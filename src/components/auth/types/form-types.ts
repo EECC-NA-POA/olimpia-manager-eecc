@@ -99,3 +99,19 @@ export const dependentRegisterSchema = z.object({
 });
 
 export type DependentRegisterFormData = z.infer<typeof dependentRegisterSchema>;
+
+/** Dados que a própria pessoa corrige no perfil. E-mail e documento só a organização muda. */
+export const editProfileSchema = z.object({
+  nome: z.string().refine(isFullName, 'Escreva o nome e o sobrenome'),
+  telefone: z.string().refine(
+    value => onlyDigits(value).length >= 10 && onlyDigits(value).length <= 15,
+    'Digite o telefone completo, com DDD'
+  ),
+  data_nascimento: birthDateSchema({
+    required: 'Digite a data completa: dia, mês e ano',
+    invalid: 'Esta data não existe. Confira o dia, o mês e o ano',
+  }),
+  genero: z.string().refine(isKnownGender, 'Selecione o gênero'),
+});
+
+export type EditProfileFormData = z.infer<typeof editProfileSchema>;

@@ -6,7 +6,7 @@ import { AREAS, getHomePath, hasRole, showsInMenu } from '@/lib/access/roles';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
 import { useActiveEvent } from '@/hooks/useActiveEvent';
-import { User, Users, Calendar, Gavel, Settings2, ClipboardList, Calendar as CalendarIcon, BookOpen, LogOut, UserCheck, Bell, Crown, LayoutDashboard } from 'lucide-react';
+import { User, Users, Calendar, Gavel, Settings2, ClipboardList, Calendar as CalendarIcon, BookOpen, LogOut, UserCheck, Bell, Crown, LayoutDashboard, Trophy } from 'lucide-react';
 import { MenuItem } from '../types';
 
 export const useMenuItems = (onLogout: () => void) => {
@@ -27,13 +27,23 @@ export const useMenuItems = (onLogout: () => void) => {
 
     // Add items in the same order as the mobile menu
 
-    // 1. Meu Dashboard
+    // 1. Início (ou Painel do Atleta)
     if (hasPersonalDashboard) {
       items.push({
         path: "/athlete-dashboard",
         label: personalLabel,
         icon: <LayoutDashboard className="h-5 w-5" />,
         tooltip: personalLabel
+      });
+    }
+
+    // Minhas pontuações: só para quem compete, em evento com o módulo de Pontuação
+    if (hasRole(user, 'atleta') && activeEvent?.has_scores !== false) {
+      items.push({
+        path: "/scores",
+        label: "Minhas pontuações",
+        icon: <Trophy className="h-5 w-5" />,
+        tooltip: "Minhas pontuações"
       });
     }
 

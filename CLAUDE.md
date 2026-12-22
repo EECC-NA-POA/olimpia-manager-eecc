@@ -109,6 +109,15 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Inscrição no evento**: só aparecem os perfis ATL e PGR que têm linha em `taxas_inscricao`. Evento sem taxa configurada mostra "Inscrições indisponíveis". Evento gratuito precisa da taxa cadastrada como isenta ou com valor zero.
 - **Formulário longo**: `noValidate`, `shouldFocusError: false` e `scrollToFirstError` no erro.
 
+## Painel do atleta (2026-12)
+
+- **Situação de pagamento e de inscrição**: rótulos e cores vêm de `src/lib/athleteStatus.ts`. O banco tem "confirmado" e "confirmada": comparar com `isConfirmedEnrollment`, `isActiveEnrollment` e `isCancelledEnrollment`, nunca com o texto.
+- **Valor a pagar** é o de `pagamentos.valor` (a organização pode ajustar), com a taxa como reserva. Se o código PIX traz outro valor (`getPixCodeAmount`, `src/lib/pix.ts`), o código e o QR não aparecem, só a chave.
+- **Modalidade que cada atleta vê**: `src/lib/modalityEligibility.ts` (situação, gênero, idade, vagas). Dado que falta não esconde nada.
+- **Reinscrição** reaproveita a inscrição cancelada (`useModalityMutations`), para não duplicar.
+- **Link de WhatsApp**: sempre `getWhatsAppUrl` (`src/lib/whatsapp.ts`). 55 também é DDD (Santa Maria/RS). **Copiar texto**: `CopyButton`.
+- **Pontuações do atleta** saem de `pontuacoes` + `tentativas_pontuacao`, como na tela do juiz. Não usar `vw_pontuacoes_gerais_atletas`: nos tipos, ela não tem `evento_id`.
+
 ## Papéis de usuário
 
 Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).

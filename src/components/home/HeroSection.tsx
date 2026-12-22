@@ -61,7 +61,7 @@ export const HeroSection = () => {
               className="bg-olimpics-orange-primary hover:bg-olimpics-orange-primary/90 text-foreground px-10 py-5 text-lg font-semibold rounded-xl shadow-lg transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5 border-0"
             >
               <Link to="/login" className="flex items-center gap-2">
-                Acessar Sistema
+                Entrar
                 <ChevronRight className="h-5 w-5" />
               </Link>
             </Button>

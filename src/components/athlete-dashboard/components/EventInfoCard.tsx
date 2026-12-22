@@ -66,8 +66,8 @@ export function EventInfoCard({ event }: EventInfoCardProps) {
               <Calendar className="h-4 w-4 text-primary" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Data do Evento</p>
-              <p className="text-sm font-medium text-foreground truncate">{getEventDates()}</p>
+              <p className="text-xs text-muted-foreground">Data do evento</p>
+              <p className="text-sm font-medium text-foreground">{getEventDates()}</p>
             </div>
           </div>
 
@@ -77,7 +77,7 @@ export function EventInfoCard({ event }: EventInfoCardProps) {
             </div>
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Local</p>
-              <p className="text-sm font-medium text-foreground truncate">{getLocation()}</p>
+              <p className="text-sm font-medium text-foreground">{getLocation()}</p>
             </div>
           </div>
 

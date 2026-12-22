@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, UserPlus } from "lucide-react";
-import { useAvailableModalitiesForAthlete, AvailableModality } from '@/components/athlete-dashboard/hooks/useAvailableModalitiesForAthlete';
+import { useAvailableModalities, AvailableModality } from '@/components/athlete-dashboard/hooks/useAvailableModalities';
+import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
+import { isCancelledEnrollment } from '@/lib/athleteStatus';
 import { useEnrollAthleteInModality, EnrollmentType } from '@/hooks/useEnrollAthleteInModality';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +38,17 @@ export function EnrollAthleteDialog({
 }: EnrollAthleteDialogProps) {
   const [selectedModality, setSelectedModality] = useState<number | null>(null);
   
-  const { data: availableModalities, isLoading } = useAvailableModalitiesForAthlete(athleteId, eventId);
+  const { data: modalities, isLoading: isLoadingModalities } = useAvailableModalities(eventId);
+  const { data: enrollments, isLoading: isLoadingEnrollments } = useRegisteredModalities(athleteId, eventId);
+  const isLoading = isLoadingModalities || isLoadingEnrollments;
+
+  const availableModalities = React.useMemo(() => {
+    if (!modalities || !enrollments) return undefined;
+    const takenIds = enrollments
+      .filter(enrollment => !isCancelledEnrollment(enrollment.status))
+      .map(enrollment => enrollment.modalidade.id);
+    return modalities.filter(modality => !takenIds.includes(modality.id));
+  }, [modalities, enrollments]);
   const enrollMutation = useEnrollAthleteInModality();
 
   const handleEnroll = async () => {

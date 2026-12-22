@@ -76,13 +76,6 @@ const EventRegulations = () => {
     return url;
   };
 
-  // Open external link in a new tab
-  const openExternalLink = (url: string | null) => {
-    if (url) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-  };
-
   if (isLoading) {
     return <LoadingState />;
   }
@@ -111,36 +104,22 @@ const EventRegulations = () => {
                 </div>
 
                 {regulation.regulamento_link && (
-                  <div className="flex justify-center mb-4">
-                    <Button 
-                      onClick={() => openExternalLink(regulation.regulamento_link)}
-                      className="flex items-center gap-2"
-                      variant="outline"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      Abrir em Nova Aba
-                    </Button>
-                  </div>
+                  <Button asChild size="lg" className="w-full text-base md:w-auto md:self-start">
+                    <a href={regulation.regulamento_link} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink />
+                      Abrir o regulamento
+                    </a>
+                  </Button>
                 )}
 
-                {/* PDF/Drive Document Embed Section */}
+                {/* No celular o quadro prende a rolagem e muitos navegadores nem mostram o PDF: lá fica só o botão */}
                 {regulation.regulamento_link && isPDFOrDriveDoc(regulation.regulamento_link) && (
-                  <div className="w-full mb-6">
-                    <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                      <h3 className="text-lg font-medium mb-2">Visualização do Documento</h3>
-                      <p className="text-sm text-muted-foreground">
-                        O documento está sendo exibido abaixo. Caso não consiga visualizar, use o botão acima para abrir em nova aba.
-                      </p>
-                    </div>
-                    <div className="border rounded-lg overflow-hidden">
-                      <iframe
-                        src={getEmbedUrl(regulation.regulamento_link)}
-                        className="w-full h-[842px] border-0"
-                        title="Regulamento do Evento"
-                        loading="lazy"
-                      />
-                    </div>
-                  </div>
+                  <iframe
+                    src={getEmbedUrl(regulation.regulamento_link)}
+                    className="hidden h-[75vh] w-full rounded-lg border md:block"
+                    title="Regulamento do evento"
+                    loading="lazy"
+                  />
                 )}
 
                 {regulation.is_regulamento_texto !== false && regulation.regulamento_texto ? (
@@ -148,17 +127,9 @@ const EventRegulations = () => {
                     className="regulation-content mt-4 text-left"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(regulation.regulamento_texto) }}
                   />
-                ) : regulation.is_regulamento_texto === false && !regulation.regulamento_link ? (
-                  <p className="text-center text-muted-foreground py-4">
-                    O regulamento não está disponível para visualização no momento.
-                  </p>
-                ) : regulation.is_regulamento_texto === false && regulation.regulamento_link ? (
-                  <p className="text-center text-muted-foreground py-4">
-                    Utilize o botão acima para acessar o regulamento completo.
-                  </p>
                 ) : !regulation.regulamento_link ? (
-                  <p className="text-center text-muted-foreground py-4">
-                    Este regulamento não possui conteúdo disponível.
+                  <p className="py-4 text-center text-muted-foreground">
+                    O texto do regulamento ainda não está disponível. Fale com a organização.
                   </p>
                 ) : null}
               </div>
@@ -166,8 +137,8 @@ const EventRegulations = () => {
           </Card>
         ) : (
           <EmptyState
-            title="Nenhum regulamento ativo"
-            description="Não há regulamentos ativos para este evento."
+            title="Ainda não há regulamento"
+            description="Quando a organização publicar, ele aparece aqui."
           />
         )}
       </div>

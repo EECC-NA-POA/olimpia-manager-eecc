@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { SessionTimeoutProvider } from "@/components/providers/SessionTimeoutProvider";
 import { GlobalHeader } from "@/components/GlobalHeader";
@@ -37,7 +37,6 @@ import Scores from "./pages/Scores";
 import NotFound from "./pages/NotFound";
 import OrganizerDashboard from "@/components/OrganizerDashboard";
 import DelegationDashboard from "@/components/DelegationDashboard";
-import AthleteRegistrations from "@/components/AthleteRegistrations";
 
 // Import Filosofo Monitor component
 import MonitorDashboard from "@/components/monitor/MonitorDashboard";
@@ -130,7 +129,7 @@ function AppContent() {
               <Route path="/regulamento" element={<EventRegulations />} />
               <Route path="/cronograma" element={<Cronograma />} />
               <Route path="/scores" element={<Scores />} />
-              <Route path="/minhas-inscricoes" element={<AthleteRegistrations />} />
+              <Route path="/minhas-inscricoes" element={<Navigate to="/athlete-dashboard" replace />} />
 
               {/* Com papel restrito: cada tela se protege com <RequireArea> */}
               <Route path="/organizador" element={<OrganizerDashboard />} />

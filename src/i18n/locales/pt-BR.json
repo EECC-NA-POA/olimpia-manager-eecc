@@ -216,7 +216,7 @@
         "time": "Horário",
         "location": "Local",
         "modality": "Modalidade",
-        "selectEventFirst": "Selecione um evento no Dashboard para ver o cronograma",
+        "selectEventFirst": "Escolha um evento para ver o cronograma",
         "days": {
             "segunda": "Segunda",
             "terca": "Terça",

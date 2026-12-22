@@ -1,22 +1,38 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { useEventData } from '@/hooks/useEventData';
-import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
-import { useAthletePaymentStatus } from './hooks/useAthletePaymentStatus';
-import { useAvailableModalitiesForAthlete } from './hooks/useAvailableModalitiesForAthlete';
-import { useModalitiesWithRepresentatives } from '@/hooks/useModalityRepresentatives';
-import { useWhatsAppGroupsByFilial } from '@/hooks/useModalityGroups';
+import { Bell, Calendar, FileText, User } from 'lucide-react';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
-import { useModalitySchedules } from './hooks/useModalitySchedules';
+import { useEventData } from '@/hooks/useEventData';
+import { useWhatsAppGroupsByFilial } from '@/hooks/useModalityGroups';
+import { useModalitiesWithRepresentatives } from '@/hooks/useModalityRepresentatives';
+import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
+import { hasRole } from '@/lib/access/roles';
+import { isActiveEnrollment, isCancelledEnrollment } from '@/lib/athleteStatus';
+import { isListedModality, matchesAthlete } from '@/lib/modalityEligibility';
+import { AvailableModalitiesCard } from './components/AvailableModalitiesCard';
 import { EventInfoCard } from './components/EventInfoCard';
 import { MyEnrollmentsCard } from './components/MyEnrollmentsCard';
-import { AvailableModalitiesCard } from './components/AvailableModalitiesCard';
+import { PaymentCard } from './components/PaymentCard';
 import { QuickSummaryCard } from './components/QuickSummaryCard';
-import { PaymentUploadCard } from './components/PaymentUploadCard';
-import { Calendar, Bell, FileText, AlertTriangle, User } from 'lucide-react';
-import { LoadingImage } from '@/components/ui/loading-image';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useAthletePaymentStatus } from './hooks/useAthletePaymentStatus';
+import { useAvailableModalities } from './hooks/useAvailableModalities';
+import { useModalitySchedules } from './hooks/useModalitySchedules';
+
+const AVAILABLE_MODALITIES_ID = 'modalidades-disponiveis';
+
+const SHORTCUTS = [
+  { to: '/cronograma', label: 'Cronograma', Icon: Calendar, inMobileBar: true },
+  { to: '/notifications', label: 'Notificações', Icon: Bell, inMobileBar: true },
+  { to: '/regulamento', label: 'Regulamento', Icon: FileText, inMobileBar: false },
+];
+
+const getInitials = (name: string) =>
+  name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('');
 
 interface AthleteDashboardContentProps {
   userId: string;
@@ -24,170 +40,167 @@ interface AthleteDashboardContentProps {
 }
 
 export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardContentProps) {
-  const { data: eventData, isLoading: eventLoading } = useEventData(eventId);
-  const { data: registeredModalities, isLoading: modalitiesLoading } = useRegisteredModalities(userId, eventId);
-  const { data: paymentStatus, isLoading: paymentLoading } = useAthletePaymentStatus(userId, eventId);
-  const { data: availableModalities, isLoading: availableLoading } = useAvailableModalitiesForAthlete(userId, eventId);
-  const { data: athleteProfile, isLoading: profileLoading } = useAthleteProfile(userId, eventId);
-  
-  // Fetch representatives data
-  const { data: modalitiesWithRepresentatives, isLoading: representativesLoading } = useModalitiesWithRepresentatives(
-    athleteProfile?.filial_id,
-    eventId
-  );
-  
-  // Fetch modality schedules
-  const { data: modalitySchedules } = useModalitySchedules(eventId);
+  const { user } = useAuth();
+  // Quem ainda não tem papel usa o painel como atleta
+  const isAudience = hasRole(user, 'publico') && !hasRole(user, 'atleta');
 
-  // Fetch WhatsApp group links for this athlete's filial
-  const { data: modalityGroups = [] } = useWhatsAppGroupsByFilial(eventId, athleteProfile?.filial_id);
+  const event = useEventData(eventId);
+  const profile = useAthleteProfile(userId, eventId);
+  const enrollments = useRegisteredModalities(userId, eventId);
+  const payment = useAthletePaymentStatus(userId, eventId);
+  const available = useAvailableModalities(eventId);
+  const { data: readOnly, isLoading: isCheckingEvent } = useReadOnlyEvent(userId, eventId);
 
-  const isLoading = eventLoading || modalitiesLoading || paymentLoading || availableLoading || profileLoading;
+  const filialId = profile.data?.filial_id ?? undefined;
+  const { data: modalitiesWithRepresentatives = [] } = useModalitiesWithRepresentatives(filialId, eventId);
+  const { data: modalitySchedules = [] } = useModalitySchedules(eventId);
+  const { data: modalityGroups = [] } = useWhatsAppGroupsByFilial(eventId, filialId);
 
-  if (isLoading) {
+  const queries = [event, profile, enrollments, payment, available];
+  if (isCheckingEvent || queries.some(query => query.isLoading)) return <LoadingState />;
+
+  // Sem estes, a tela diria "você não está inscrito" para quem está
+  const essential = [event, profile, enrollments].filter(query => query.isLoadingError);
+  if (essential.length > 0) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <LoadingImage />
-      </div>
+      <ErrorState
+        message="Não foi possível abrir o seu painel"
+        onRetry={() => essential.forEach(query => query.refetch())}
+      />
     );
   }
 
-  // Calculate summary data
-  const totalEnrolled = registeredModalities?.length || 0;
-  const pendingPayment = registeredModalities?.filter(m => m.status === 'pendente').length || 0;
+  const isReadOnly = !!readOnly?.isReadOnly;
+  const myEnrollments = enrollments.data ?? [];
+  const isEnrolledInAny = myEnrollments.some(enrollment => isActiveEnrollment(enrollment.status));
 
-  // Check if payment is pending and needs upload
-  const needsPaymentUpload = paymentStatus && 
-    paymentStatus.status_pagamento === 'pendente' && 
-    !paymentStatus.isento &&
-    paymentStatus.valor_taxa && 
-    paymentStatus.valor_taxa > 0;
+  const takenModalityIds = myEnrollments
+    .filter(enrollment => !isCancelledEnrollment(enrollment.status))
+    .map(enrollment => enrollment.modalidade.id);
+  const notTaken = (available.data ?? []).filter(modality => isListedModality(modality) && !takenModalityIds.includes(modality.id));
+  const openModalities = notTaken.filter(modality => matchesAthlete(modality, profile.data ?? {}));
 
-  // Get athlete profile info for display
-  const athleteGender = athleteProfile?.genero || '';
-  const athleteIdentifier = athleteProfile?.numero_identificador || '';
-  const isPublicUser = athleteProfile?.papeis?.some(p => p.codigo === 'PGR') || false;
-  const hasNoEnrollments = totalEnrolled === 0 && !isPublicUser;
+  const amountDue = payment.data && !payment.data.isento && payment.data.status_pagamento !== 'confirmado'
+    ? payment.data.valor ?? 0
+    : 0;
 
-  // Get initials from user name for avatar
-  const getInitials = (): string | null => {
-    const name = (athleteProfile as any)?.nome_completo || '';
-    const parts = name.split(' ').filter(Boolean);
-    if (parts.length === 0) return null;
-    return parts.slice(0, 2).map((n: string) => n[0].toUpperCase()).join('');
-  };
+  const name = profile.data?.nome_completo ?? user?.nome_completo ?? '';
+  const identifier = profile.data?.numero_identificador;
 
-  const initials = getInitials();
+  const getRepresentatives = (modalityId: number) =>
+    modalitiesWithRepresentatives.find(modality => modality.id === modalityId)?.representatives ?? [];
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6 md:px-4 md:py-6">
-      {/* Page Header */}
-      <div className="rounded-xl border bg-card p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
-        {/* Avatar with initials */}
-        <div className="flex flex-col items-center gap-2 flex-shrink-0">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-olimpics-green-primary flex items-center justify-center border-4 border-olimpics-green-primary/20">
-            {initials
-              ? <span className="text-xl sm:text-2xl font-bold text-white">{initials}</span>
-              : <User className="h-8 w-8 text-white" />
-            }
-          </div>
-          {!isPublicUser && athleteIdentifier && (
-            <span className="rounded-full bg-olimpics-green-primary/10 border border-olimpics-green-primary/30 px-3 py-0.5 text-xs font-semibold text-olimpics-green-primary">
-              #{athleteIdentifier}
-            </span>
-          )}
-          {isPublicUser && (
-            <span className="rounded-full bg-muted px-3 py-0.5 text-xs font-medium text-muted-foreground">
-              Público
-            </span>
-          )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border bg-card p-4 sm:p-5">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-4 border-olimpics-green-primary/20 bg-olimpics-green-primary text-white sm:h-20 sm:w-20">
+          {name
+            ? <span aria-hidden className="text-lg font-bold sm:text-2xl">{getInitials(name)}</span>
+            : <User className="h-7 w-7" />}
         </div>
-
-        {/* Info + Quick Links */}
-        <div className="w-full min-w-0 flex-1 text-center sm:text-left">
-          {(athleteProfile as any)?.nome_completo && (
-            <h1 className="text-lg sm:text-xl font-bold text-foreground leading-tight">
-              {(athleteProfile as any).nome_completo}
-            </h1>
-          )}
-          {eventData && (
-            <p className="mt-0.5 text-sm text-muted-foreground">{eventData.nome}</p>
-          )}
-          <div className="flex flex-wrap gap-2 justify-center sm:justify-start mt-3">
-            <Button asChild size="sm" variant="outline" className="hidden md:inline-flex gap-1.5 h-8 text-xs">
-              <Link to="/cronograma">
-                <Calendar className="h-3.5 w-3.5" />
-                Cronograma
-              </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-bold leading-tight text-foreground sm:text-xl">{name}</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">{event.data?.nome}</p>
+          <p className="mt-1.5 text-sm font-semibold text-olimpics-green-primary">
+            {isAudience ? 'Público Geral' : identifier && `Atleta nº ${identifier}`}
+          </p>
+        </div>
+        <div className="flex w-full gap-2 sm:w-auto sm:flex-wrap">
+          {SHORTCUTS.map(({ to, label, Icon, inMobileBar }) => (
+            <Button
+              key={to}
+              asChild
+              variant="outline"
+              className={inMobileBar ? 'hidden md:inline-flex' : 'flex-1'}
+            >
+              <Link to={to}><Icon />{label}</Link>
             </Button>
-            <Button asChild size="sm" variant="outline" className="hidden md:inline-flex gap-1.5 h-8 text-xs">
-              <Link to="/notifications">
-                <Bell className="h-3.5 w-3.5" />
-                Notificações
-              </Link>
-            </Button>
-            <Button asChild size="sm" variant="outline" className="gap-1.5 h-8 text-xs">
-              <Link to="/regulamento">
-                <FileText className="h-3.5 w-3.5" />
-                Regulamento
-              </Link>
-            </Button>
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* Alert for athletes with no enrollments */}
-      {hasNoEnrollments && (
-        <Alert className="border-olimpics-orange-primary bg-olimpics-orange-primary/10">
-          <AlertTriangle className="h-5 w-5 text-olimpics-orange-strong" />
-          <AlertTitle className="text-olimpics-orange-strong font-semibold">
-            Você ainda não está inscrito em nenhuma modalidade!
+      {isReadOnly && (
+        <Alert className="border-warning bg-warning/10">
+          <AlertTitle className="font-semibold">
+            {readOnly?.status === 'suspenso' ? 'Este evento está suspenso' : 'Este evento já terminou'}
           </AlertTitle>
           <AlertDescription className="text-foreground">
-            Para participar do evento, inscreva-se em pelo menos uma modalidade na seção "Modalidades Disponíveis" abaixo.
+            Não é mais possível se inscrever nem desistir. Você ainda pode consultar as suas informações.
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Quick Summary */}
-      <QuickSummaryCard
-        totalEnrolled={totalEnrolled}
-        pendingPayment={pendingPayment}
-        paymentStatus={paymentStatus}
-      />
-
-      {/* Payment Upload - Show if payment is pending */}
-      {needsPaymentUpload && (
-        <PaymentUploadCard
-          userId={userId}
-          eventId={eventId}
-          paymentStatus={paymentStatus}
-          taxaInscricaoId={paymentStatus.taxa_inscricao_id || undefined}
-        />
+      {!isAudience && !isReadOnly && !isEnrolledInAny && openModalities.length > 0 && (
+        <Alert className="border-olimpics-orange-primary bg-olimpics-orange-primary/10">
+          <AlertTitle className="font-semibold leading-snug">
+            Falta escolher as suas modalidades
+          </AlertTitle>
+          <AlertDescription className="space-y-3 text-foreground">
+            <p>Para competir, inscreva-se em pelo menos uma.</p>
+            <Button
+              className="w-full sm:w-auto"
+              onClick={() => document.getElementById(AVAILABLE_MODALITIES_ID)?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Ver modalidades
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
-      {/* Event Info */}
-      {eventData && <EventInfoCard event={eventData} />}
+      {payment.isLoadingError ? (
+        <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
+      ) : (
+        <>
+          <QuickSummaryCard enrollments={isAudience ? undefined : myEnrollments} payment={payment.data} />
+          {payment.data && amountDue > 0 && !isReadOnly && <PaymentCard payment={payment.data} amount={amountDue} />}
+        </>
+      )}
 
-      {/* My Enrollments */}
-      <MyEnrollmentsCard
-        enrollments={registeredModalities || []}
-        userId={userId}
-        eventId={eventId}
-        modalitiesWithRepresentatives={modalitiesWithRepresentatives || []}
-        modalitySchedules={modalitySchedules || []}
-        modalityGroups={modalityGroups}
-      />
+      {isAudience ? (
+        <Alert>
+          <AlertTitle className="font-semibold leading-snug">Você vai assistir ao evento</AlertTitle>
+          <AlertDescription className="space-y-3">
+            <p>
+              Não é preciso se inscrever em modalidades. Se uma criança de até 12 anos vai competir, faça a inscrição dela
+              no seu perfil.
+            </p>
+            {!isReadOnly && (
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <Link to="/athlete-profile">Inscrever uma criança</Link>
+              </Button>
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          {myEnrollments.length > 0 && (
+            <MyEnrollmentsCard
+              enrollments={myEnrollments}
+              userId={userId}
+              eventId={eventId}
+              readOnly={isReadOnly}
+              getRepresentatives={getRepresentatives}
+              modalitySchedules={modalitySchedules}
+              modalityGroups={modalityGroups}
+            />
+          )}
+          {!isReadOnly && (available.isLoadingError ? (
+            <ErrorState compact message="Não foi possível carregar as modalidades" onRetry={() => available.refetch()} />
+          ) : (
+            <AvailableModalitiesCard
+              id={AVAILABLE_MODALITIES_ID}
+              modalities={openModalities}
+              hasHiddenModalities={openModalities.length < notTaken.length}
+              userId={userId}
+              eventId={eventId}
+              getRepresentatives={getRepresentatives}
+              modalitySchedules={modalitySchedules}
+            />
+          ))}
+        </>
+      )}
 
-      {/* Available Modalities */}
-      <AvailableModalitiesCard
-        modalities={availableModalities || []}
-        userId={userId}
-        eventId={eventId}
-        registeredModalityIds={registeredModalities?.map(m => m.modalidade.id) || []}
-        modalitySchedules={modalitySchedules || []}
-        modalitiesWithRepresentatives={modalitiesWithRepresentatives || []}
-      />
+      {event.data && <EventInfoCard event={event.data} />}
     </div>
   );
 }

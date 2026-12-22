@@ -129,7 +129,7 @@ export function SystemFeaturesSection() {
               size="lg"
             >
               <Users className="h-5 w-5 mr-2" />
-              Acessar Sistema
+              Entrar
             </Button>
             <p className="text-sm text-gray-500">
               Faça login para acessar eventos específicos ou cadastrar-se como participante

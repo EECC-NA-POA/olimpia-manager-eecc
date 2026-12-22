@@ -1,7 +1,9 @@
 
 import { formatToCurrency } from "@/utils/formatters";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { differenceInYears } from "date-fns";
+import { ErrorState } from "@/components/dashboard/components/ErrorState";
+import { getPaymentStatusDisplay, isCancelledEnrollment } from "@/lib/athleteStatus";
 import { supabase } from "@/lib/supabase";
 import { ResponsiveTable, type ResponsiveColumn } from "@/components/ui/responsive-table";
 import { parseDateOnly } from "@/lib/dates";
@@ -40,13 +42,11 @@ const COLUMNS: ResponsiveColumn<Dependent>[] = [
     ),
   },
   {
-    header: 'Status do Pagamento',
-    cell: dependent => dependent.status_pagamento === 'confirmado'
-      ? <span className="text-green-700">Confirmado</span>
-      : <span className="text-red-600">Pendente</span>,
+    header: 'Pagamento',
+    cell: dependent => getPaymentStatusDisplay(dependent.isento ? 'isento' : dependent.status_pagamento).label,
   },
   {
-    header: 'Taxa de Inscrição',
+    header: 'Taxa',
     className: 'text-right',
     cell: dependent => dependent.isento
       ? <span className="text-gray-600">Isento</span>
@@ -57,11 +57,9 @@ const COLUMNS: ResponsiveColumn<Dependent>[] = [
 export function DependentsTable({ userId, eventId }: DependentsTableProps) {
   const queryKey = ['dependents', userId, eventId];
   
-  const { data: dependents, isLoading } = useQuery({
+  const { data: dependents, isLoading, isLoadingError, refetch } = useQuery({
     queryKey,
     queryFn: async () => {
-      console.log('Fetching dependents for user:', userId, 'event:', eventId);
-      
       const { data, error } = await supabase
         .from('usuarios')
         .select(`
@@ -78,6 +76,8 @@ export function DependentsTable({ userId, eventId }: DependentsTableProps) {
           ),
           pagamentos!inner (
             status,
+            valor,
+            isento,
             taxa_inscricao:taxas_inscricao (
               valor,
               isento
@@ -98,31 +98,35 @@ export function DependentsTable({ userId, eventId }: DependentsTableProps) {
         id: dependent.id,
         nome_completo: dependent.nome_completo,
         data_nascimento: dependent.data_nascimento,
-        modalidades: dependent.inscricoes_modalidades.map((inscricao: any) => inscricao.modalidade.nome),
-        valor: dependent.pagamentos[0]?.taxa_inscricao?.valor || 0,
-        isento: dependent.pagamentos[0]?.taxa_inscricao?.isento || false,
+        modalidades: dependent.inscricoes_modalidades
+          .filter((inscricao: any) => !isCancelledEnrollment(inscricao.status))
+          .map((inscricao: any) => inscricao.modalidade.nome),
+        valor: dependent.pagamentos[0]?.valor || dependent.pagamentos[0]?.taxa_inscricao?.valor || 0,
+        isento: dependent.pagamentos[0]?.isento || dependent.pagamentos[0]?.status === 'isento' || dependent.pagamentos[0]?.taxa_inscricao?.isento || false,
         status_pagamento: dependent.pagamentos[0]?.status || 'pendente'
       }));
     },
     enabled: !!userId && !!eventId
   });
 
-  if (isLoading || !dependents?.length) {
-    return null;
+  if (isLoadingError) {
+    return <ErrorState compact message="Não foi possível carregar os dependentes" onRetry={() => refetch()} />;
   }
+  if (isLoading || !dependents?.length) return null;
 
   const amountDue = dependents
     .filter(dependent => !dependent.isento && dependent.status_pagamento !== 'confirmado')
     .reduce((total, dependent) => total + dependent.valor, 0);
 
   return (
-    <div className="mt-6">
-      <h3 className="text-lg font-semibold mb-4">Dependentes Registrados</h3>
+    <div>
       <ResponsiveTable columns={COLUMNS} rows={dependents} rowKey={dependent => dependent.id} />
-      <p className="mt-4 flex justify-between gap-4 text-sm md:justify-end">
-        <span className="font-semibold">Total a pagar:</span>
-        <span>{formatToCurrency(amountDue)}</span>
-      </p>
+      {amountDue > 0 && (
+        <p className="mt-4 flex justify-between gap-4 text-sm md:justify-end">
+          <span className="font-semibold">Total a pagar:</span>
+          <span>{formatToCurrency(amountDue)}</span>
+        </p>
+      )}
     </div>
   );
 }

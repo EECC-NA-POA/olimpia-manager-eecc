@@ -77,7 +77,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
   }
 
   const NotificationsList = ({ notificationsList }: { notificationsList: Notification[] }) => (
-    <div className="md:h-[calc(100vh-300px)] md:overflow-y-auto lg:h-[calc(100vh-350px)]">
+    <div>
       <div className="space-y-3 p-1">
         {notificationsList.length === 0 ? (
           <div className="text-center py-12 text-olimpics-text-secondary">

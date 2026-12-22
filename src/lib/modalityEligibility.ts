@@ -1,0 +1,42 @@
+import { differenceInYears } from 'date-fns';
+import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
+import { parseDateOnly } from '@/lib/dates';
+
+interface ModalityRules {
+  status: string | null;
+  categoria: string | null;
+  faixa_etaria: string | null;
+  limite_vagas: number | null;
+  vagas_ocupadas: number | null;
+}
+
+interface AthleteData {
+  genero?: string | null;
+  data_nascimento?: string | null;
+}
+
+/** "Em análise" ainda não abriu e "Cancelada" não vai acontecer: nenhuma das duas aparece para o atleta. */
+export const isListedModality = ({ status }: Pick<ModalityRules, 'status'>) =>
+  status !== 'Em análise' && status !== 'Cancelada';
+
+export const hasVacancy = ({ status, limite_vagas, vagas_ocupadas }: ModalityRules) =>
+  status !== 'Esgotada' && (!limite_vagas || (vagas_ocupadas ?? 0) < limite_vagas);
+
+/** Combina com o gênero e a idade do atleta. Dado que falta, no cadastro ou na modalidade, não esconde nada. */
+export function matchesAthlete(
+  { categoria, faixa_etaria }: Pick<ModalityRules, 'categoria' | 'faixa_etaria'>,
+  { genero, data_nascimento }: AthleteData,
+  today = new Date()
+): boolean {
+  const category = categoria?.trim().toLowerCase();
+  const gender = genero?.trim().toLowerCase();
+  const isSingleGender = category === 'masculino' || category === 'feminino';
+  if (isSingleGender && gender && category !== gender) return false;
+
+  const birthDate = parseDateOnly(data_nascimento);
+  if (!birthDate) return true;
+  const isChild = differenceInYears(today, birthDate) <= MAX_DEPENDENT_AGE;
+  if (faixa_etaria === 'infantil') return isChild;
+  if (faixa_etaria === 'adulto') return !isChild;
+  return true;
+}
