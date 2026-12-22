@@ -33,3 +33,5 @@ export function useEventModalities(eventId: string) {
 /** O nome se repete entre o masculino e o feminino: a categoria vai junto */
 export const getModalityLabel = ({ nome, categoria }: Pick<EventModality, 'nome' | 'categoria'>) =>
   categoria ? `${nome} (${categoria.toLowerCase()})` : nome;
+
+export const isTeamModality = ({ tipo_modalidade }: Pick<EventModality, 'tipo_modalidade'>) => /^coletiv/i.test(tipo_modalidade ?? '');

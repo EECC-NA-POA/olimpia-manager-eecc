@@ -1,4 +1,3 @@
-
 export interface ModeloModalidade {
   id: number;
   modalidade_id: number;
@@ -39,51 +38,4 @@ export interface CampoModelo {
     max_baterias?: number;
     allows_final?: boolean;
   } | null;
-}
-
-export interface TentativaPontuacao {
-  id: number;
-  pontuacao_id: number;
-  chave_campo: string;
-  valor: number;
-  criado_em: string;
-  calculado?: boolean;
-}
-
-export interface SetPartida {
-  id: number;
-  pontuacao_id: number;
-  numero_set: number;
-  pontos_atleta1: number | null;
-  pontos_atleta2: number | null;
-  vencedor: string | null;
-}
-
-export interface DynamicFormData {
-  [key: string]: any;
-}
-
-export interface CalculationResult {
-  chave_campo: string;
-  atleta_id: string;
-  valor_calculado: number;
-  metodo_calculo: string;
-}
-
-export interface CalculationContext {
-  tipo: 'bateria' | 'modalidade' | 'evento';
-  bateria_id?: number;
-  modalidade_id: number;
-  evento_id: string;
-}
-
-export interface AthleteParticipation {
-  id?: number;
-  atleta_id: string;
-  modalidade_id: number;
-  evento_id: string;
-  bateria_id?: number;
-  participando: boolean;
-  criado_em?: string;
-  atualizado_em?: string;
 }
