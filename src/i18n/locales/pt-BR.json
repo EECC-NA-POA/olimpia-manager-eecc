@@ -481,7 +481,6 @@
         "required": "Campo obrigatório",
         "phoneMin": "Telefone incompleto: digite o DDD e o número",
         "passwordMin": "A senha ainda não tem tudo o que está na lista",
-        "passwordMismatch": "As duas senhas estão diferentes",
         "branchRequired": "Selecione uma sede",
         "docRequired": "Digite o número do documento",
         "genderRequired": "Selecione o gênero",

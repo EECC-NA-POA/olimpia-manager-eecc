@@ -481,7 +481,6 @@
         "required": "Required field",
         "phoneMin": "Incomplete phone: enter the area code and number",
         "passwordMin": "The password does not meet every item on the list",
-        "passwordMismatch": "The two passwords are different",
         "branchRequired": "Select a branch",
         "docRequired": "Enter the document number",
         "genderRequired": "Select gender",
