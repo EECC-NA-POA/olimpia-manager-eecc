@@ -63,7 +63,7 @@ Auditoria completa (13 eixos: segredos, authz, RLS, deps, LGPD etc.) rodada em 2
 - `vite.config.ts`: `esbuild.drop` remove `console.*` em produção (evita vazar PII); plugin `transformIndexHtml` remove o script `cdn.gpteng.co/gptengineer.js` (edição visual da Lovable) do build de produção, mantendo-o em dev.
 - Edge Functions `process-event-registration` e `send-payment-proof` foram **removidas** (usavam `service_role` sem checar JWT/vínculo, e eram órfãs — nada no app as invocava). Antes de criar uma Edge Function nova, confirmar que algo realmente a chama (`supabase.functions.invoke`) e que ela valida o JWT do chamador se não for `SECURITY DEFINER`-equivalente.
 - **Follow-up conhecido, não corrigido (baixa prioridade):** `inscricoes_eventos_select_policy` permite SELECT amplo (`qual=true`) a qualquer autenticado — não corrigido para evitar quebrar dashboards que dependem dessa leitura ampla sem auditoria prévia de todos os consumidores. Revisar se for mexer nessa tabela.
-- **Bug funcional conhecido, não é segurança:** `storageService.ts` usa `getPublicUrl` no bucket `payment-proofs`, que é **privado** (`public=false`, confirmado) — a URL gerada não abre. Devia usar `createSignedUrl` (já existe `getSignedPaymentProofUrl` no código, subutilizado).
+- **Bucket `payment-proofs` é privado** (`public=false`, confirmado): `getPublicUrl` gera um link que não abre. Quem for enviar ou mostrar comprovante deve usar `createSignedUrl`.
 
 ## Falha alta e visível quando faltam env vars do Supabase (2026-07-06)
 
@@ -79,6 +79,14 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Inatividade (30 min)** só derruba ADM/ORG/Master, com aviso 2 min antes. Os demais ficam logados.
 - **Rota pública nova**: incluir em `src/App.tsx` e em `PUBLIC_ROUTES` (`src/constants/routes.ts`). Rota com login: dentro de `<RequireAuth>`, que guarda o destino e volta a ele depois do login.
 - **Recuperação de senha**: `/reset-password` aceita `token_hash` (abre em qualquer navegador) e `code` (só no navegador que pediu). O modelo de e-mail no servidor precisa usar `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`.
+
+## Celular: um site só, sem app nativo (2026-12)
+
+- O app Android (Capacitor) foi abandonado e removido (`src/mobile/`, `android/`). O celular usa as **mesmas telas** do site, em `src/App.tsx`: não criar versão paralela de tela para celular, ajustar a que existe.
+- Os pacotes `@capacitor/*` e os comandos `cap:*` ainda estão no `package.json`, sem uso, até o PR de dependências. **Não voltar a importar.**
+- As tabelas, gatilhos e a função `send-push` de notificação push continuam no banco e em `supabase/`, mas nenhum aparelho novo se registra e o workflow que renovava a chave do Firebase saiu.
+- Chaves gravadas no aparelho (`olimpics_auth_token`, `olimpia_last_activity`, `olimpia_first_login`, `olimpia-language`): trocar o nome de qualquer uma desloga ou perde a preferência de quem já usa.
+- `src/components/ui/` tem peças sem uso no momento: é a biblioteca, pode ficar. Fora dali, tela ou hook que nada importa deve ser apagado, não guardado.
 
 ## Papéis de usuário
 
