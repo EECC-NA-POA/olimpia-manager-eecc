@@ -1,5 +1,4 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { PublicEventsSections } from '@/components/home/PublicEventsSections';
 import { FeaturesSection } from '@/components/home/FeaturesSection';
 import { AboutSection } from '@/components/home/AboutSection';
 import { HeroSection } from '@/components/home/HeroSection';
@@ -47,10 +46,6 @@ const LandingContent = () => {
         {/* Hero Section */}
         {/* Mantendo a Hero existente */}
         <HeroSection />
-
-        {/* Public Events Sections (Abertos e Encerrados) */}
-        {/* Public Events Sections (temporariamente oculto até configurar a KEY) */}
-        {false && <PublicEventsSections />}
 
         {/* Features Section */}
         <FeaturesSection />
