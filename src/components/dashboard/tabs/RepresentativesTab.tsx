@@ -1,110 +1,40 @@
-
-import React, { useState } from 'react';
-import { LoadingState } from "../components/LoadingState";
-import { ErrorState } from "../components/ErrorState";
-import { EmptyState } from "../components/EmptyState";
-import {
-  useModalitiesWithRepresentatives,
-  useRegisteredAthletes,
-  useRepresentativeMutations
-} from "@/hooks/useModalityRepresentatives";
-import { ModalitiesByCategory } from './representatives/ModalitiesByCategory';
+import { useAuth } from '@/contexts/AuthContext';
+import type { BranchOption } from '@/hooks/useBranchOptions';
+import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { BranchScope } from '../components/BranchScope';
+import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
+import { BranchRepresentatives } from '../representatives/BranchRepresentatives';
 
 interface RepresentativesTabProps {
-  filialId: string;
   eventId: string;
+  branches: BranchOption[];
+  /** Quem não pode mudar só consulta. O banco confere de novo. */
+  canEdit: boolean;
 }
 
-export function RepresentativesTab({ filialId, eventId }: RepresentativesTabProps) {
-  const [selectedModalityForChange, setSelectedModalityForChange] = useState<number | null>(null);
-  
-  console.log('RepresentativesTab props:', { filialId, eventId });
-
-  const {
-    data: modalities,
-    isLoading,
-    error,
-    refetch
-  } = useModalitiesWithRepresentatives(filialId, eventId);
-
-  const {
-    data: availableAthletes,
-    isLoading: athletesLoading
-  } = useRegisteredAthletes(filialId, selectedModalityForChange, eventId);
-
-  const { setRepresentative, removeRepresentative } = useRepresentativeMutations(filialId, eventId);
-
-  console.log('Modalities data:', modalities);
-  console.log('Loading state:', isLoading);
-  console.log('Error state:', error);
-
-  const handleAddRepresentative = (modalityId: number, atletaId: string) => {
-    console.log('Adding representative:', { modalityId, atletaId });
-    setRepresentative.mutate({ modalityId, atletaId });
-    setSelectedModalityForChange(null);
-  };
-
-  const handleRemoveRepresentative = (modalityId: number, atletaId: string) => {
-    console.log('Removing representative:', { modalityId, atletaId });
-    removeRepresentative.mutate({ modalityId, atletaId });
-  };
-
-  // Validate required props
-  if (!filialId || !eventId) {
-    console.error('Missing required props:', { filialId, eventId });
-    return (
-      <EmptyState
-        title="Dados insuficientes"
-        description="Não foi possível carregar os representantes. Filial ou evento não identificado."
-      />
-    );
-  }
-
-  if (isLoading) {
-    console.log('Loading modalities...');
-    return <LoadingState />;
-  }
-
-  if (error) {
-    console.error('Error loading modalities:', error);
-    return <ErrorState onRetry={refetch} />;
-  }
-
-  if (!modalities || modalities.length === 0) {
-    console.log('No modalities found');
-    return (
-      <EmptyState
-        title="Nenhuma modalidade encontrada"
-        description="Não há modalidades ativas para este evento"
-      />
-    );
-  }
-
-  console.log('Rendering modalities:', modalities.length);
+export function RepresentativesTab({ eventId, branches, canEdit }: RepresentativesTabProps) {
+  const { user } = useAuth();
+  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
+  const isReadOnly = !!readOnlyEvent?.isReadOnly;
 
   return (
-    <div className="space-y-6">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-olimpics-text mb-2">
-          Gestão de Representantes por Modalidade
-        </h2>
-        <p className="text-gray-600">
-          Defina atletas representantes para cada modalidade da sua filial. 
-          Você pode adicionar múltiplos representantes por modalidade. 
-          Apenas atletas inscritos e confirmados na modalidade podem ser selecionados como representantes.
+    <div className="space-y-5">
+      <div className="space-y-1">
+        <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Representantes por modalidade</h2>
+        <p className="text-muted-foreground">
+          O representante responde pela modalidade na sua sede. Só pode ser quem tem inscrição confirmada nela.
         </p>
       </div>
-
-      <ModalitiesByCategory
-        modalities={modalities}
-        availableAthletes={availableAthletes}
-        athletesLoading={athletesLoading}
-        selectedModalityForChange={selectedModalityForChange}
-        onSetSelectedModality={setSelectedModalityForChange}
-        onAddRepresentative={handleAddRepresentative}
-        onRemoveRepresentative={handleRemoveRepresentative}
-        onCancelSelection={() => setSelectedModalityForChange(null)}
-      />
+      {isReadOnly
+        ? <ReadOnlyNotice />
+        : !canEdit && (
+          <p className="rounded-lg bg-muted p-3 text-sm">
+            Aqui você só consulta. Quem muda os representantes é a administração do evento ou o representante da delegação.
+          </p>
+        )}
+      <BranchScope branches={branches}>
+        {branch => <BranchRepresentatives eventId={eventId} branch={branch} canEdit={canEdit && !isReadOnly} />}
+      </BranchScope>
     </div>
   );
 }

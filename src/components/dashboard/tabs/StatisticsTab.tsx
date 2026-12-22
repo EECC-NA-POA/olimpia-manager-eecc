@@ -8,7 +8,6 @@ import { transformPaymentStatusData, transformBranchRegistrationsData } from "..
 
 interface StatisticsTabProps {
   data: BranchAnalytics[];
-  currentBranchId?: string;
   onStatusClick?: (status: PaymentStatusKey) => void;
 }
 
@@ -21,29 +20,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function StatisticsTab({ data, currentBranchId, onStatusClick }: StatisticsTabProps) {
-  if (!data || data.length === 0) {
-    return (
-      <p className="text-center py-16 text-sm text-muted-foreground">
-        Não há dados estatísticos disponíveis para este evento.
-      </p>
-    );
-  }
-
-  const filteredData = currentBranchId
-    ? data.filter(item => item.filial_id === currentBranchId)
-    : data;
-
-  if (filteredData.length === 0) {
-    return (
-      <p className="text-center py-16 text-sm text-muted-foreground">
-        Não há dados disponíveis para esta filial.
-      </p>
-    );
-  }
-
+export function StatisticsTab({ data, onStatusClick }: StatisticsTabProps) {
   // ── Totals ──────────────────────────────────────────────────
-  const totals = filteredData.reduce(
+  const totals = data.reduce(
     (acc, b) => {
       acc.inscricoes += b.total_inscritos_geral;
       acc.pago       += Number(b.valor_total_pago) || 0;
@@ -56,24 +35,16 @@ export function StatisticsTab({ data, currentBranchId, onStatusClick }: Statisti
     { inscricoes: 0, pago: 0, pendente: 0, isento: 0 }
   );
 
-  // For delegation single-branch view, use raw branch values to avoid double-counting
-  const branchRecord = currentBranchId ? filteredData[0] : undefined;
-  if (branchRecord) {
-    totals.inscricoes = Number(branchRecord.total_inscritos_geral) || 0;
-    totals.pago       = Number(branchRecord.valor_total_pago)      || 0;
-    totals.pendente   = Number(branchRecord.valor_total_pendente)  || 0;
-  }
-
-  const paymentData       = transformPaymentStatusData(filteredData, {});
-  const branchData        = transformBranchRegistrationsData(filteredData);
+  const paymentData       = transformPaymentStatusData(data, {});
+  const branchData        = transformBranchRegistrationsData(data);
   const showBranchChart   = branchData.length > 1;
 
   // Check if modalities data exists
-  const hasModalities = filteredData.some(b => (b.modalidades_populares?.length ?? 0) > 0);
+  const hasModalities = data.some(b => (b.modalidades_populares?.length ?? 0) > 0);
 
   // Categories — event-wide totals repeated per branch row, read only from first record
   const categoryMap = new Map<string, number>();
-  (filteredData[0]?.atletas_por_categoria || []).forEach(c => {
+  (data[0]?.atletas_por_categoria || []).forEach(c => {
     categoryMap.set(c.categoria, c.quantidade);
   });
   const hasCategories = categoryMap.size > 0;
@@ -91,7 +62,7 @@ export function StatisticsTab({ data, currentBranchId, onStatusClick }: Statisti
       {/* Modalities */}
       {hasModalities && (
         <Section title="Inscrições por Modalidade">
-          <ModalitiesChart data={filteredData} />
+          <ModalitiesChart data={data} />
         </Section>
       )}
 
@@ -122,7 +93,7 @@ export function StatisticsTab({ data, currentBranchId, onStatusClick }: Statisti
 
       {/* Branch breakdown — only if multiple branches */}
       {showBranchChart && (
-        <Section title="Inscrições por Filial">
+        <Section title="Inscrições por sede">
           <BranchRegistrationsChart data={branchData} />
         </Section>
       )}

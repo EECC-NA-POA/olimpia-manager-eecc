@@ -124,6 +124,11 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Cada seção carrega e falha sozinha**: `QuerySection` (`src/components/dashboard/components/QuerySection.tsx`). Se só a atualização falhar, a lista continua na tela com aviso.
 - **Listas do evento inteiro**: `fetchAllPages` e `fetchByIds` (`src/lib/api/fetchAllPages.ts`), sempre com `order` por chave única. O servidor corta respostas grandes sem avisar. Erro de consulta sobe, nunca vira lista vazia ou incompleta.
 - **Mudar pagamento, isenção ou inscrição**: `src/components/athlete-card/hooks/useAthleteUpdates.ts`. Depois de gravar, `invalidateEnrollments` (`src/lib/api/enrollmentQueries.ts`). Motivo do erro: `getActionErrorDescription`.
+- **Outras gravações** (grupos, representantes, equipes): `useSaveMutation` (`src/hooks/useSaveMutation.ts`) avisa e relê a tela no sucesso e na falha. Mensagem própria para a pessoa: lançar `ActionError`. Apagar ou alterar sempre com `.select('id')`: sem permissão o banco não acusa erro, só devolve zero linhas.
+- **Inscrever em modalidade**, uma pessoa ou várias: `enrollAthletes` (`src/lib/api/modalityEnrollments.ts`). Confere antes e reabre a inscrição cancelada ou reprovada, sem duplicar.
+- **Marcar várias pessoas**: `PersonChecklist`, com `ActionBar` para o botão. **Uma sede por vez**: `BranchScope`. Uma delegação pode ter várias sedes: usar todas as `filialIds`, nunca só a primeira nem a sede da própria pessoa.
+- **Modalidades do evento**: `useEventModalities`, com o nome por `getModalityLabel`, que junta a categoria. **Evento fechado**: `useReadOnlyEvent` e `ReadOnlyNotice`, em toda seção que grava.
+- **Equipes**: `src/lib/api/teams.ts`. `posicao` e `raia` de `atletas_equipes` estão nos tipos, mas não existem no banco.
 - **Confirmação antes de agir**: `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`), com o nome da pessoa e o botão dizendo o que acontece.
 - **Busca por nome**: `matchesSearch` (`src/lib/text.ts`), que ignora acento e maiúscula. Nas telas, "sede" e não "filial".
 

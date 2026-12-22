@@ -1,31 +1,20 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { getActionErrorDescription } from '@/lib/api/actionErrors';
+import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { invalidateEnrollments } from '@/lib/api/enrollmentQueries';
 import { updateModalityStatus } from '@/lib/api/modalities';
 import { updateExemption, updatePaymentAmount, updatePaymentStatus } from '@/lib/api/payments';
 import { getModalityStatusDisplay, getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { formatToCurrency } from '@/utils/formatters';
 
-/** Grava, avisa e só termina depois que as listas mostram a mudança */
-const useAthleteUpdate = <T,>(update: (variables: T) => Promise<void>, getSuccessText: (variables: T) => string, errorText: string) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: update,
-    onSuccess: (_, variables) => {
-      toast.success(getSuccessText(variables));
-      return Promise.all([
-        invalidateEnrollments(queryClient),
-        queryClient.invalidateQueries({ queryKey: ['payment-amount'] }),
-      ]);
-    },
-    onError: error => {
-      console.error(errorText, error);
-      toast.error(errorText, { description: getActionErrorDescription(error) });
-    },
+const useAthleteUpdate = <T,>(update: (variables: T) => Promise<void>, getSuccessText: (variables: T) => string, errorText: string) =>
+  useSaveMutation({
+    save: update,
+    getSuccessText,
+    errorText,
+    refresh: queryClient => Promise.all([
+      invalidateEnrollments(queryClient),
+      queryClient.invalidateQueries({ queryKey: ['payment-amount'] }),
+    ]),
   });
-};
 
 export const useUpdatePaymentAmount = (athleteId: string, eventId: string) =>
   useAthleteUpdate(

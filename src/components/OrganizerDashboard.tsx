@@ -10,11 +10,13 @@ import { NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
 import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
-import { OrganizerRepresentativesTab } from "./dashboard/tabs/OrganizerRepresentativesTab";
+import { RepresentativesTab } from "./dashboard/tabs/RepresentativesTab";
 import { TeamsTab } from "./dashboard/tabs/TeamsTab";
 import { NotificationManager } from "./notifications/NotificationManager";
 import { DelegationsManager } from "./event-management/DelegationsManager";
+import { getAthleteBranches } from "@/hooks/useBranchOptions";
 import { useDashboardData } from "@/hooks/useDashboardData";
+import { hasRole } from "@/lib/access/roles";
 import { AttendanceReportTab } from "./dashboard/tabs/AttendanceReportTab";
 import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
@@ -81,22 +83,20 @@ function OrganizerDashboardContent() {
 
       case "whatsapp-groups":
         return (
-          <WhatsAppGroupsTab
-            eventId={currentEventId}
-            enrollmentType="organizador"
-          />
+          <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
+            {data => <WhatsAppGroupsTab eventId={currentEventId} branches={getAthleteBranches(data)} />}
+          </QuerySection>
         );
 
       case "representatives":
-        return <OrganizerRepresentativesTab eventId={currentEventId} />;
+        return (
+          <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
+            {data => <RepresentativesTab eventId={currentEventId} branches={getAthleteBranches(data)} canEdit={hasRole(user, 'admin')} />}
+          </QuerySection>
+        );
 
       case "teams":
-        return (
-          <TeamsTab
-            eventId={currentEventId}
-            branchId={null}
-          />
-        );
+        return <TeamsTab eventId={currentEventId} />;
 
       case "delegations":
         return <DelegationsManager eventId={currentEventId} />;
@@ -119,8 +119,8 @@ function OrganizerDashboardContent() {
     { value: "statistics", label: "Estatísticas", icon: BarChart, content: renderTabContent("statistics") },
     { value: "athletes", label: "Atletas", icon: Users, content: renderTabContent("athletes") },
     { value: "enrollments", label: "Inscrições", icon: ListChecks, content: renderTabContent("enrollments") },
-    { value: "bulk-enroll", label: "Inscrição em Lote", icon: UserPlus, content: renderTabContent("bulk-enroll") },
-    { value: "whatsapp-groups", label: "Grupos WhatsApp", icon: MessageCircle, content: renderTabContent("whatsapp-groups") },
+    { value: "bulk-enroll", label: "Inscrição em lote", icon: UserPlus, content: renderTabContent("bulk-enroll") },
+    { value: "whatsapp-groups", label: "Grupos de WhatsApp", icon: MessageCircle, content: renderTabContent("whatsapp-groups") },
     { value: "teams", label: "Equipes", icon: Users, content: renderTabContent("teams") },
     { value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") },
     { value: "delegations", label: "Delegações", icon: Globe, content: renderTabContent("delegations") },
