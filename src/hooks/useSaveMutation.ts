@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 
@@ -8,6 +8,15 @@ interface SaveOptions<T> {
   errorText: string;
   refresh: (queryClient: QueryClient) => Promise<unknown>;
 }
+
+const REFRESH_LIMIT_MS = 8000;
+
+/** Reler a tela não pode segurar quem está sem internet ou com sinal fraco */
+const refreshWithin = (refresh: () => Promise<unknown>) => {
+  const reading = refresh();
+  if (!onlineManager.isOnline()) return;
+  return Promise.race([reading, new Promise(resolve => setTimeout(resolve, REFRESH_LIMIT_MS))]);
+};
 
 /**
  * Grava, avisa e só termina depois que a tela mostra como ficou. Na falha também
@@ -20,12 +29,12 @@ export function useSaveMutation<T = void>({ save, getSuccessText, errorText, ref
     mutationFn: save,
     onSuccess: (_, variables) => {
       toast.success(getSuccessText(variables));
-      return refresh(queryClient);
+      return refreshWithin(() => refresh(queryClient));
     },
     onError: error => {
       console.error(errorText, error);
       toast.error(errorText, { description: getActionErrorDescription(error) });
-      return refresh(queryClient);
+      return refreshWithin(() => refresh(queryClient));
     },
   });
 }

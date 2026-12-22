@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { isScoreOf } from '@/lib/api/scores';
-import { FINAL_HEAT, getHeatLabel, getHeatSettings, getPlacementRule, getPlacements } from '@/lib/scoring';
+import { getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
 import { matchesSearch } from '@/lib/text';
-import { HeatPicker } from './HeatPicker';
+import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
 import { ScoreCard } from './ScoreCard';
 import { type ScoringContext, ScoringData } from './ScoringData';
+import { useHeat } from './useHeat';
 
 const STEP = 30;
 const SEARCH_FROM = 6;
@@ -47,14 +48,14 @@ function AthleteScoreList({
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(STEP);
 
-  const settings = getHeatSettings(modelFields);
   const athleteScores = scores.filter(({ teamId }) => teamId === null);
-  const scoredHeats = new Set(athleteScores.map(({ heat }) => heat));
-  // Desligar as baterias no modelo não pode esconder nota já lançada em uma delas
-  const usesHeats = settings.enabled || [...scoredHeats].some(heat => heat !== null);
-  const lastHeat = Math.max(1, ...athleteScores.map(({ heat }) => heat ?? 0).filter(heat => heat !== FINAL_HEAT));
-  const [chosenHeat, setChosenHeat] = useState<number | null>(settings.enabled ? lastHeat : athleteScores[0]?.heat ?? null);
-  const heat = usesHeats ? chosenHeat : null;
+  const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({
+    modelFields,
+    scores: athleteScores,
+    canEdit,
+    onChange: () => { setOnlyMissing(false); setVisibleCount(STEP); },
+  });
+  const context = heatLabel ? `${modalityName}, ${heatLabel}` : modalityName;
 
   const entries = athletes.map(athlete => {
     const target = { athleteIds: [athlete.id], teamId: null, heat };
@@ -71,21 +72,17 @@ function AthleteScoreList({
   );
   const hiddenCount = found.length - visibleCount;
 
-  const getOtherHeats = (athleteId: string) => {
-    const heats = [...new Set(athleteScores.filter(score => score.athleteId === athleteId && score.heat !== null && score.heat !== heat).map(score => score.heat!))];
-    return heats.length > 0 && `Já tem nota: ${heats.sort((a, b) => a - b).map(getHeatLabel).join(', ')}`;
-  };
-
   return (
     <div className="space-y-4">
-      {usesHeats && (
-        <HeatPicker
-          scoredHeats={scoredHeats}
-          allowsFinal={settings.allowsFinal}
-          lanes={settings.lanes}
-          canCreate={canEdit}
-          value={heat}
-          onChange={value => { setChosenHeat(value); setOnlyMissing(false); setVisibleCount(STEP); }}
+      {picker}
+      {canEdit && (
+        <ConfirmScores
+          eventId={eventId}
+          modalityId={modalityId}
+          judgeId={judgeId}
+          context={context}
+          fields={fields}
+          entries={entries.map(({ athlete, mine }) => ({ id: athlete.id, name: athlete.name, scores: mine ? [mine] : [] }))}
         />
       )}
 
@@ -94,7 +91,7 @@ function AthleteScoreList({
           <SearchInput label="Buscar por nome ou número" value={search} onChange={value => { setSearch(value); setVisibleCount(STEP); }} />
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p>{scoredCount} de {athletes.length} com nota{usesHeats && heat !== null && ` na ${getHeatLabel(heat).toLowerCase()}`}</p>
+          <p>{scoredCount} de {athletes.length} com nota{heatLabel && ` na ${heatLabel}`}</p>
           <Button variant={onlyMissing ? 'default' : 'outline'} aria-pressed={onlyMissing} onClick={() => setOnlyMissing(!onlyMissing)}>
             Só quem está sem nota
           </Button>
@@ -111,19 +108,20 @@ function AthleteScoreList({
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {found.slice(0, visibleCount).map(({ athlete, target, mine, others }) => {
-            const otherHeats = usesHeats && getOtherHeats(athlete.id);
+            const otherHeats = getOtherHeats(athleteScores.filter(({ athleteId }) => athleteId === athlete.id));
             return (
               <ScoreCard
                 key={athlete.id}
                 name={athlete.name}
                 detail={[athlete.number && `Nº ${athlete.number}`, athlete.branchName].filter(Boolean).join(', ')}
-                context={heat === null ? modalityName : `${modalityName}, ${getHeatLabel(heat).toLowerCase()}`}
+                context={context}
                 fields={fields}
                 mine={mine}
+                isChecked={!!mine && isConfirmed(mine.values)}
                 others={others}
                 placement={placements?.get(athlete.id)}
                 canEdit={canEdit}
-                target={{ eventId, modalityId, modelId, judgeId, target, heatKey: settings.key }}
+                target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}
               >
                 {otherHeats && <p className="text-sm text-muted-foreground">{otherHeats}</p>}
               </ScoreCard>

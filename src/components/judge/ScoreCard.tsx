@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import { AlertTriangle, Pencil, Plus } from 'lucide-react';
+import { AlertTriangle, CheckCheck, Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { SaveScoreParams, Score } from '@/lib/api/scores';
-import { formatSaved } from '@/lib/scoring';
+import { getShownValues } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ScoreDialog } from './ScoreDialog';
 
@@ -13,6 +13,7 @@ interface ScoreCardProps {
   context: string;
   fields: CampoModelo[];
   mine?: Score;
+  isChecked: boolean;
   others: Score[];
   placement?: number;
   warning?: string;
@@ -23,17 +24,22 @@ interface ScoreCardProps {
 
 const ScoreValues = ({ fields, score }: { fields: CampoModelo[]; score: Score }) => (
   <dl className="space-y-0.5">
-    {fields.filter(({ chave_campo: key }) => score.values[key]).map(field => (
-      <div key={field.id} className="flex flex-wrap justify-between gap-x-3">
-        <dt className="text-muted-foreground">{field.rotulo_campo}</dt>
-        <dd className="break-words font-semibold">{formatSaved(field, score.values[field.chave_campo].text)}</dd>
+    {getShownValues(fields, score.values).map(({ key, label, text }) => (
+      <div key={key} className="flex flex-wrap justify-between gap-x-3">
+        <dt className="text-muted-foreground">{label}</dt>
+        <dd className="break-words font-semibold">{text}</dd>
       </div>
     ))}
-    {score.notes && <p className="break-words text-sm text-muted-foreground">Observação: {score.notes}</p>}
+    {score.notes && (
+      <div className="break-words text-sm text-muted-foreground">
+        <dt className="inline">Observação: </dt>
+        <dd className="inline">{score.notes}</dd>
+      </div>
+    )}
   </dl>
 );
 
-export function ScoreCard({ name, detail, context, fields, mine, others, placement, warning, canEdit, target, children }: ScoreCardProps) {
+export function ScoreCard({ name, detail, context, fields, mine, isChecked, others, placement, warning, canEdit, target, children }: ScoreCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const hasScore = !!mine || others.length > 0;
 
@@ -53,6 +59,12 @@ export function ScoreCard({ name, detail, context, fields, mine, others, placeme
 
       {children}
       {mine && <ScoreValues fields={fields} score={mine} />}
+      {isChecked && (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-green-800">
+          <CheckCheck className="h-4 w-4 shrink-0" />
+          Conferido
+        </p>
+      )}
       {others.map(score => (
         <div key={score.id} className="rounded-lg bg-muted/60 p-3">
           <p className="mb-1 text-sm font-medium">Nota de outro juiz</p>

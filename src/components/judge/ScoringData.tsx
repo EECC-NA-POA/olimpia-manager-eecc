@@ -39,7 +39,7 @@ export function ScoringData({ eventId, modalityId, children }: ScoringDataProps)
           return (
             <EmptyState
               title="Esta modalidade ainda não pode receber nota"
-              description="Falta a organização definir o que o juiz preenche, em Configuração de Modelos."
+              description="Falta a organização definir o que o juiz preenche, em Regras de Pontuação."
             />
           );
         }

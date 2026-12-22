@@ -1,0 +1,121 @@
+import { isInternalField } from '@/lib/scoring';
+import { supabase } from '@/lib/supabase';
+import type { CampoModelo } from '@/types/dynamicScoring';
+
+/** Regras de nota de uma modalidade, como a organização configura */
+export interface ScoringModelConfig {
+  /** Nulo quando a modalidade ainda não tem modelo: nasce na primeira gravação */
+  modelId: number | null;
+  modalityId: number;
+  fields: CampoModelo[];
+}
+
+export type ModelFieldRow = Omit<CampoModelo, 'id' | 'modelo_id'> & { id?: number };
+
+/** Um modelo por modalidade: vale o mais antigo, o mesmo que o juiz usa (`fetchScoringModel`) */
+export async function fetchScoringModels(eventId: string): Promise<Map<number, ScoringModelConfig>> {
+  const { data, error } = await supabase.rpc('get_modelo_configurations', { p_event_id: eventId });
+  if (error) throw error;
+  const models = new Map<number, ScoringModelConfig>();
+  [...((data as any[]) ?? [])].sort((a, b) => a.id - b.id).forEach(({ id, modalidade_id: modalityId, campos_modelo: fields }) => {
+    if (models.has(modalityId)) return;
+    models.set(modalityId, {
+      modelId: id,
+      modalityId,
+      fields: [...((fields as CampoModelo[]) ?? [])].sort((a, b) => a.ordem_exibicao - b.ordem_exibicao),
+    });
+  });
+  return models;
+}
+
+const NOT_ALLOWED = { code: '42501' };
+
+async function ensureModel(modalityId: number): Promise<number> {
+  // Outra pessoa pode ter criado enquanto a tela estava aberta
+  const { data: current, error: readError } = await supabase
+    .from('modelos_modalidade').select('id').eq('modalidade_id', modalityId).order('id').limit(1);
+  if (readError) throw readError;
+  if (current.length > 0) return current[0].id;
+
+  const { data, error } = await supabase
+    .from('modelos_modalidade')
+    .insert({ modalidade_id: modalityId, codigo_modelo: `MODELO_${modalityId}` })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data.id;
+}
+
+const toColumns = (modelId: number, { id: _id, ...columns }: ModelFieldRow) => ({ modelo_id: modelId, ...columns });
+
+async function insertFields(modelId: number, rows: ModelFieldRow[]) {
+  if (rows.length === 0) return;
+  const { data, error } = await supabase.from('campos_modelo').insert(rows.map(row => toColumns(modelId, row))).select('id');
+  if (error) throw error;
+  if (data.length < rows.length) throw NOT_ALLOWED;
+}
+
+/** Quais destes campos já têm nota lançada */
+async function findUsedKeys(modelId: number, keys: string[]): Promise<Set<string>> {
+  const used = await Promise.all(keys.map(async key => {
+    const { data, error } = await supabase
+      .from('tentativas_pontuacao')
+      .select('id, pontuacoes!inner(modelo_id)')
+      .eq('pontuacoes.modelo_id', modelId)
+      .eq('chave_campo', key)
+      .limit(1);
+    if (error) throw error;
+    return data.length > 0 ? key : null;
+  }));
+  return new Set(used.filter((key): key is string => key !== null));
+}
+
+/**
+ * Troca os campos do modelo. Grava os novos antes de apagar os que saíram: se a
+ * internet cair no meio, o juiz não fica sem ficha. Campo com nota lançada não é
+ * apagado, só deixa de ser obrigatório: devolve o nome destes.
+ */
+export async function saveScoringModel({ modelId, modalityId, rows }: { modelId: number | null; modalityId: number; rows: ModelFieldRow[] }): Promise<string[]> {
+  const id = modelId ?? await ensureModel(modalityId);
+  const { data, error } = await supabase.from('campos_modelo').select('id, chave_campo, rotulo_campo, tipo_input').eq('modelo_id', id);
+  if (error) throw error;
+
+  // A tela mostrou campos que esta leitura não vê: gravar agora repetiria todos
+  if (data.length === 0 && rows.some(row => row.id)) throw NOT_ALLOWED;
+
+  const existing = [...data].sort((a, b) => a.id - b.id);
+  const matches = rows.map(row => ({
+    row,
+    current: existing.find(field => field.id === row.id) ?? existing.find(field => field.chave_campo === row.chave_campo),
+  }));
+  await Promise.all(matches.map(async ({ row, current }) => {
+    if (!current) return;
+    const { data: changed, error: updateError } = await supabase
+      .from('campos_modelo').update(toColumns(id, row)).eq('id', current.id).select('id');
+    if (updateError) throw updateError;
+    if (changed.length === 0) throw NOT_ALLOWED;
+  }));
+  await insertFields(id, matches.filter(({ current }) => !current).map(({ row }) => row));
+
+  const matchedIds = new Set(matches.map(({ current }) => current?.id));
+  const leftovers = existing.filter(field => !matchedIds.has(field.id) && !isInternalField(field));
+  if (leftovers.length === 0) return [];
+
+  const isRepeated = (key: string) => rows.some(row => row.chave_campo === key);
+  const usedKeys = await findUsedKeys(id, leftovers.map(field => field.chave_campo).filter(key => !isRepeated(key)));
+  const kept = leftovers.filter(field => usedKeys.has(field.chave_campo));
+  const removed = leftovers.filter(field => !usedKeys.has(field.chave_campo));
+
+  if (removed.length > 0) {
+    const { data: deleted, error: deleteError } = await supabase
+      .from('campos_modelo').delete().in('id', removed.map(field => field.id)).select('id');
+    if (deleteError) throw deleteError;
+    if (deleted.length < removed.length) throw NOT_ALLOWED;
+  }
+  if (kept.length > 0) {
+    const { error: keepError } = await supabase
+      .from('campos_modelo').update({ obrigatorio: false }).in('id', kept.map(field => field.id)).select('id');
+    if (keepError) throw keepError;
+  }
+  return kept.map(field => field.rotulo_campo);
+}

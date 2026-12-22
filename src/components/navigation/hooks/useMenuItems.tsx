@@ -6,14 +6,19 @@ import { AREAS, getHomePath, hasRole, showsInMenu } from '@/lib/access/roles';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
 import { useActiveEvent } from '@/hooks/useActiveEvent';
+import { useDependents } from '@/hooks/useDependents';
 import { User, Users, Calendar, Gavel, Settings2, ClipboardList, Calendar as CalendarIcon, BookOpen, LogOut, UserCheck, Bell, Crown, LayoutDashboard, Trophy } from 'lucide-react';
 import { MenuItem } from '../types';
 
 export const useMenuItems = (onLogout: () => void) => {
   const navigate = useNavigate();
-  const { user } = useNavigation();
+  const { user, currentEventId } = useNavigation();
   const unreadCount = useUnreadNotificationsCount();
   const { activeEvent } = useActiveEvent();
+  const isAthlete = hasRole(user, 'atleta');
+  const { data: dependents } = useDependents(isAthlete || hasRole(user, 'publico') ? user?.id : undefined, currentEventId);
+  const hasDependents = !!dependents?.length;
+  const hasScoresPage = isAthlete || hasDependents;
 
   // Atleta, responsável (PGR) e quem ainda não tem papel usam o mesmo painel
   const hasPersonalDashboard = hasRole(user, 'atleta', 'publico') || user?.papeis?.length === 0;
@@ -37,13 +42,14 @@ export const useMenuItems = (onLogout: () => void) => {
       });
     }
 
-    // Minhas pontuações: só para quem compete, em evento com o módulo de Pontuação
-    if (hasRole(user, 'atleta') && activeEvent?.has_scores !== false) {
+    // Pontuações: para quem compete ou tem criança competindo, em evento com o módulo de Pontuação
+    if (hasScoresPage && activeEvent?.has_scores !== false) {
+      const label = hasDependents ? 'Pontuações' : 'Minhas pontuações';
       items.push({
         path: "/scores",
-        label: "Minhas pontuações",
+        label,
         icon: <Trophy className="h-5 w-5" />,
-        tooltip: "Minhas pontuações"
+        tooltip: label
       });
     }
 
@@ -162,7 +168,7 @@ export const useMenuItems = (onLogout: () => void) => {
     });
 
     return items;
-  }, [hasPersonalDashboard, personalLabel, unreadCount, user, navigate, onLogout, activeEvent]);
+  }, [hasPersonalDashboard, personalLabel, unreadCount, user, navigate, onLogout, activeEvent, hasScoresPage, hasDependents]);
 
   return menuItems;
 };

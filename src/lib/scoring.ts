@@ -4,10 +4,23 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 export const FINAL_HEAT = 999;
 export const DEFAULT_HEAT_KEY = 'bateria';
 
+/** Por que não houve resultado. Fica no lugar dele, nunca um zero. */
+export const SITUATION_KEY = 'sem_resultado';
+export const SITUATIONS = ['Não compareceu', 'Não terminou', 'Sem marca válida', 'Desclassificado'];
+
+/** Gravado quando o juiz confere: até lá, o resultado do atleta é provisório */
+export const CONFIRMED_KEY = 'conferida';
+
 const HEAT_KEYS = [DEFAULT_HEAT_KEY, 'numero_bateria'];
-const SETTING_KEYS = ['baterias', 'usar_baterias', 'pontuacao', 'configuracao_pontuacao'];
+const SETTING_KEYS = ['baterias', 'usar_baterias', 'pontuacao', 'configuracao_pontuacao', CONFIRMED_KEY];
 /** Colocação calculada não é digitada por ninguém */
 const NOT_TYPED = ['checkbox', 'config', 'configuration', 'calculated'];
+
+const OPTION_KEYS = ['baterias', 'pontuacao'];
+
+/** Regra gravada em campo próprio, que a tela de regras não mostra e não pode apagar */
+export const isInternalField = ({ chave_campo: key, tipo_input: type }: Pick<CampoModelo, 'chave_campo' | 'tipo_input'>) =>
+  !OPTION_KEYS.includes(key) && ['config', 'configuration', 'calculated'].includes(type);
 
 export const isHeatKey = (key: string) => HEAT_KEYS.includes(key.toLowerCase());
 
@@ -22,7 +35,24 @@ export function parseHeat(text: string | number | null | undefined): number | nu
 
 export const getHeatLabel = (heat: number) => heat === FINAL_HEAT ? 'Bateria final' : `Bateria ${heat}`;
 
+/** Nome interno de um campo novo, tirado do que a organização escreveu, sem repetir os que já existem */
+export function createFieldKey(label: string, usedKeys: string[]): string {
+  const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY];
+  const base = slug || 'campo';
+  let key = base;
+  for (let number = 2; taken.includes(key); number += 1) key = `${base}_${number}`;
+  return key;
+}
+
 export type ScoringField = Pick<CampoModelo, 'chave_campo' | 'rotulo_campo' | 'tipo_input' | 'obrigatorio' | 'metadados'>;
+
+/** Colocação antiga pode ter ficado gravada na nota mesmo depois de sair do modelo */
+const PLACEMENT_KEY = /coloca|posic|classifica|rank/i;
+
+/** O atleta vê o próprio resultado, nunca a colocação nem o que é da configuração */
+export const isHiddenFromAthlete = (key: string, type?: string) =>
+  (!!type && NOT_TYPED.includes(type)) || SETTING_KEYS.includes(key.toLowerCase()) || isHeatKey(key) || PLACEMENT_KEY.test(key);
 
 /** Campos que o juiz preenche: sem os de configuração do modelo e sem a bateria, que a tela já sabe */
 export const getScoringFields = <T extends ScoringField>(fields: T[]): T[] =>
@@ -44,10 +74,12 @@ export function getHeatSettings(fields: ScoringField[]) {
 type ResultFormat = 'tempo' | 'distancia' | 'pontos';
 export type FieldFormat = ResultFormat | 'number' | 'integer' | 'select' | 'text';
 
+const RESULT_KEY = /resultado|tempo|dist|marca|ponto|pontua/i;
+
 export function getFieldFormat({ chave_campo: key, tipo_input: type, metadados }: ScoringField): FieldFormat {
   const format = metadados?.formato_resultado;
-  // Todo campo criado na configuração recebe um formato, até os de número comum
-  if (format && (type === 'text' || key === 'resultado' || key === format)) return format;
+  // Até 12/2026 a configuração carimbava um formato em todo campo, até nos de texto livre
+  if (format && (key === 'resultado' || key === format || (type === 'text' && RESULT_KEY.test(key)))) return format;
   if (type === 'select') return metadados?.opcoes?.length ? 'select' : 'text';
   return type === 'number' || type === 'integer' ? type : 'text';
 }
@@ -61,7 +93,7 @@ export interface FieldValue {
 const countDecimals = (text: string) => text.split(/[.,]/)[1]?.length ?? 0;
 
 /** Aceita vírgula ou ponto. Nulo quando não é um número. */
-function parseDecimal(text: string): number | null {
+export function parseDecimal(text: string): number | null {
   const clean = text.trim();
   return /^-?\d+([.,]\d+)?$/.test(clean) ? Number(clean.replace(',', '.')) : null;
 }
@@ -100,6 +132,10 @@ export function toInputText(field: ScoringField, saved: string): string {
 
 type ParsedField = { error: string } | { value: FieldValue | null };
 
+/** Nenhuma prova do sistema passa disso: 532 no lugar de 5,32 é vírgula esquecida */
+const MAX_DISTANCE = 100;
+const NO_ZERO = 'O resultado não pode ser zero. Se não houve resultado, escolha o motivo mais abaixo.';
+
 /** Confere o que foi digitado. `value` nulo é campo opcional em branco. */
 export function parseField(field: ScoringField, input: string): ParsedField {
   const text = input.trim();
@@ -111,9 +147,11 @@ export function parseField(field: ScoringField, input: string): ParsedField {
 
   if (format === 'tempo') {
     const time = parseTime(text);
-    return time === null
-      ? { error: 'Confira o tempo. Os segundos vão até 59, com até 3 casas depois da vírgula.' }
-      : { value: { value: time, text: formatTime(time) } };
+    // Só segundos, sem minutos: 3245 é 32,45 sem a vírgula, e não 54 minutos
+    if (time === null || Number(text.split(':').at(-1)!.replace(',', '.')) >= 60) {
+      return { error: 'Confira o tempo. Os segundos vão até 59, com até 3 casas depois da vírgula. Passou disso, use os minutos.' };
+    }
+    return time === 0 ? { error: NO_ZERO } : { value: { value: time, text: formatTime(time) } };
   }
 
   const value = parseDecimal(text);
@@ -123,18 +161,46 @@ export function parseField(field: ScoringField, input: string): ParsedField {
     if (value < 0) return { error: 'O resultado não pode ser negativo.' };
     if (countDecimals(text) > 2) return { error: 'Use no máximo 2 casas depois da vírgula.' };
   }
-  const { min, max } = field.metadados ?? {};
+  const { min, max = format === 'distancia' ? MAX_DISTANCE : undefined } = field.metadados ?? {};
+  if (format === 'distancia' && value === 0) return { error: NO_ZERO };
   if (typeof min === 'number' && value < min) return { error: `O menor valor aceito é ${toText(min)}.` };
-  if (typeof max === 'number' && value > max) return { error: `O maior valor aceito é ${toText(max)}.` };
+  if (typeof max === 'number' && value > max) {
+    return { error: `O maior valor aceito é ${toText(max)}.${format === 'distancia' && !/[.,]/.test(text) ? ' Faltou a vírgula?' : ''}` };
+  }
 
   return { value: { value, text: format === 'distancia' ? `${value.toFixed(2).replace('.', ',')} m` : toText(value) } };
 }
+
+/** Medida sem vírgula costuma ser esquecimento: 53 no lugar de 5,3. Vale perguntar antes de gravar. */
+export const isMissingComma = (field: ScoringField, input: string) =>
+  getFieldFormat(field) === 'distancia' && !!input.trim() && !/[.,]/.test(input);
+
+/** O juiz já conferiu esta nota? Mudar a nota depois volta para 0. */
+export const isConfirmed = (values: Record<string, FieldValue>) => values[CONFIRMED_KEY]?.value === 1;
+export const CONFIRMED: FieldValue = { value: 1, text: 'Sim' };
+export const NOT_CONFIRMED: FieldValue = { value: 0, text: 'Não' };
 
 /** O que foi lançado, sempre no mesmo formato. Nota antiga que não dá para ler aparece como foi gravada. */
 export function formatSaved(field: ScoringField, saved: string): string {
   const parsed = parseField(field, toInputText(field, saved));
   return ('value' in parsed && parsed.value?.text) || saved;
 }
+
+/** O que mostrar de uma nota: os campos preenchidos, ou por que não houve resultado */
+export function getShownValues<T extends ScoringField>(fields: T[], values: Record<string, FieldValue>) {
+  const situation = values[SITUATION_KEY];
+  return [
+    ...(situation ? [{ key: SITUATION_KEY, label: 'Situação', text: situation.text }] : []),
+    ...fields.filter(({ chave_campo: key }) => values[key]).map(field => ({
+      key: field.chave_campo,
+      label: field.rotulo_campo,
+      text: formatSaved(field, values[field.chave_campo].text),
+    })),
+  ];
+}
+
+export const summarizeScore = (fields: ScoringField[], values: Record<string, FieldValue>) =>
+  getShownValues(fields, values).map(({ label, text }) => `${label}: ${text}`).join(', ');
 
 interface PlacementRule {
   key: string;
@@ -144,8 +210,8 @@ interface PlacementRule {
 
 /** Como a modalidade ordena os resultados. Nulo quando a configuração não deixa claro. */
 export function getPlacementRule(fields: CampoModelo[]): PlacementRule | null {
-  const settings = (fields.find(({ tipo_input: type }) => type === 'calculated')
-    ?? fields.find(({ chave_campo: key }) => key === 'pontuacao'))?.metadados;
+  const options = fields.filter(({ chave_campo: key, tipo_input: type }) => key === 'pontuacao' || type === 'calculated');
+  const settings = (options.find(({ metadados }) => metadados?.tipo_calculo) ?? options[0])?.metadados;
   const numeric = getScoringFields(fields).filter(field => !['text', 'select'].includes(getFieldFormat(field)));
   const field = numeric.find(({ chave_campo: key }) => key === settings?.campo_referencia)
     ?? numeric.find(({ chave_campo: key }) => key === 'resultado')
@@ -154,9 +220,11 @@ export function getPlacementRule(fields: CampoModelo[]): PlacementRule | null {
 
   const format = getFieldFormat(field);
   const isTime = format === 'tempo';
-  // Sem tipo de cálculo a ordem gravada é só o valor inicial da tela, não uma escolha
-  const order = (settings?.tipo_calculo && settings.ordem_calculo)
-    || (isTime ? 'asc' : format === 'distancia' || format === 'pontos' ? 'desc' : null);
+  // Só em pontos há escolha: menor tempo e maior distância sempre ganham
+  const order = isTime ? 'asc'
+    : format === 'distancia' ? 'desc'
+    // Sem tipo de cálculo a ordem gravada é só o valor inicial da tela antiga, não uma escolha
+    : (settings?.tipo_calculo && settings.ordem_calculo) || (format === 'pontos' ? 'desc' : null);
   return order && { key: field.chave_campo, isTime, order };
 }
 

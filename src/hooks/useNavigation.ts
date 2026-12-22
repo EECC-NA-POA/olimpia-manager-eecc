@@ -31,5 +31,5 @@ export const useNavigation = () => {
     }
   }, [loading, user, currentEventId, location, navigate]);
 
-  return { user, roles, signOut, rolesLoaded: Array.isArray(user?.papeis) };
+  return { user, roles, signOut, currentEventId, rolesLoaded: Array.isArray(user?.papeis) };
 };

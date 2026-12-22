@@ -34,7 +34,7 @@ Checklist do organizador antes de todos começarem:
   - **Visibilidade pública** ligada (para aparecer na seleção de eventos).
   - Toggles **Pontuação** e **Chamadas** **ligados** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
 - [ ] **Conferir Perfis e Taxas.** *Administração → Perfis e Taxas*: existem perfis com taxa (ex.: **Atleta**, **Público Geral**) e o perfil **Juiz** cadastrado.
-- [ ] **Conferir modelos de pontuação.** *Administração → Configuração de Modelos*: as modalidades que o juiz vai testar precisam ter **modelo configurado** (campos de nota). Sem modelo, a tela do juiz cai num formato legado com aviso âmbar.
+- [ ] **Conferir as regras de pontuação.** *Administração → Regras de Pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Sem regras, o juiz não consegue dar nota.
 - [ ] **Atribuir papéis aos voluntários.** *Administração → Perfis de usuários*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
 - [ ] **(Se for testar Delegação/Monitor)**:
   - *Administração → Delegações*: crie uma delegação, vincule **filiais** e adicione o **Rep. de Delegação**.
@@ -85,7 +85,10 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 3.5 | Tocar em "Dar nota" e preencher | Cartão do atleta | Abre a ficha com os campos do modelo | Aceita vírgula ou ponto. Valor inválido mostra o erro e não salva |
 | 3.6 | Salvar | "Salvar nota" | Aviso "Nota de ... salva" | A nota é **por juiz** (2 juízes = 2 notas) |
 | 3.7 | Editar e apagar | "Editar nota" | Muda só a nota deste juiz, nesta bateria | Conferir que a nota das outras baterias continua igual |
-| 3.8 | Conferir a colocação | Cartões | "1º lugar" e seguintes aparecem sozinhos | Não aparece se dois juízes deram nota para a mesma pessoa |
+| 3.8 | Conferir os resultados | "Conferir resultados" → marcar quem está certo → "Confirmar" | O cartão mostra "Conferido" | Editar a nota depois tira o "Conferido" |
+| 3.9 | Atleta olha o celular antes e depois | Menu → **Minhas pontuações** | Antes: aviso "Ainda não é o resultado final". Depois: "Oficial" | A tela se atualiza sozinha em até 30 segundos |
+| 3.10 | Lançar quem não teve resultado | "Não teve resultado? Escolha o motivo" | O cartão mostra a situação, sem tempo nem colocação | Zero não é aceito em tempo e distância |
+| 3.11 | Conferir a colocação | Cartões | "1º lugar" e seguintes aparecem sozinhos | Não aparece se dois juízes deram nota para a mesma pessoa |
 
 ### Rodada 4 — Delegação e Monitor
 
@@ -105,7 +108,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 5.1 | Atleta vê a própria pontuação | Menu **/scores** ("Minhas Pontuações") | Desempenho por modalidade | Atleta vê **agregado** (via view), não campo a campo |
+| 5.1 | Atleta vê a própria pontuação | Menu → **Minhas pontuações** | Resultado de cada modalidade, com "Oficial" no que foi conferido | A colocação não aparece para o atleta. Quem cadastrou criança vê o resultado dela também |
 | 5.2 | Organizador confere estatísticas | Dashboard → **Estatísticas** | Total Pago/Pendente, status, inscrições por modalidade | Números batem com a lista de atletas |
 | 5.3 | Clicar nos cards de status | Estatísticas → card Confirmado/Pendente | Vai para Atletas já filtrado | Contagem do card = lista filtrada |
 

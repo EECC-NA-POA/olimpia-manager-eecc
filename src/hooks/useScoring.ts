@@ -1,5 +1,6 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import {
+  confirmScores,
   deleteScore,
   fetchScoreCounts,
   fetchScores,
@@ -34,5 +35,13 @@ export const useDeleteScore = (name: string) =>
     save: deleteScore,
     getSuccessText: () => `Nota de ${name} apagada`,
     errorText: 'A nota não foi apagada',
+    refresh,
+  });
+
+export const useConfirmScores = () =>
+  useSaveMutation({
+    save: confirmScores,
+    getSuccessText: () => 'Resultados conferidos',
+    errorText: 'A conferência não foi salva',
     refresh,
   });

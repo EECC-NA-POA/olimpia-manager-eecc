@@ -53,7 +53,20 @@ export function ScoreFieldInput({ field, value, onChange, error, preview }: Scor
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-seconds`} className="font-normal">Segundos</Label>
-            <Input id={`${id}-seconds`} inputMode="decimal" autoComplete="off" placeholder="12,5" value={seconds} onChange={event => change(minutes, event.target.value.replace(/:/g, ''))} {...described} />
+            <Input
+              id={`${id}-seconds`}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="12,5"
+              value={seconds}
+              // Tempo colado inteiro ("1:02,5") vai para os dois campos
+              onChange={event => {
+                const [first, ...rest] = event.target.value.split(':');
+                if (rest.length > 0) change(first.replace(/\D/g, ''), rest.join(''));
+                else change(minutes, first);
+              }}
+              {...described}
+            />
           </div>
         </div>
         {help}
