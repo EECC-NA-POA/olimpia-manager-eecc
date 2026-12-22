@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -12,7 +12,7 @@ import { ExemptionCheckbox } from './athlete-card/ExemptionCheckbox';
 import { useAthleteCardData } from './athlete-card/hooks/useAthleteCardData';
 import { useExemptionStatus } from './athlete-card/hooks/useExemptionStatus';
 import { useModalityHandlers } from './athlete-card/hooks/useModalityHandlers';
-import { usePaymentHandlers } from './athlete-card/hooks/usePaymentHandlers';
+import { useUpdatePaymentAmount } from './athlete-card/hooks/useUpdatePaymentAmount';
 import { EnrollAthleteDialog } from './athlete-card/EnrollAthleteDialog';
 import { EnrollmentType } from '@/hooks/useEnrollAthleteInModality';
 import { useAuth } from '@/contexts/AuthContext';
@@ -88,27 +88,7 @@ export function AthleteRegistrationCard({
     handleStatusChange
   } = useModalityHandlers({ onStatusChange });
 
-  const {
-    isUpdatingAmount,
-    setIsUpdatingAmount,
-    localInputAmount,
-    setLocalInputAmount,
-    handleAmountInputChange,
-    handleSaveAmount,
-    handleAmountBlur
-  } = usePaymentHandlers({
-    athleteId: registration.id,
-    eventId: effectiveEventId ?? '',
-    paymentData,
-    refetchPayment
-  });
-
-  // Initialize localInputAmount when payment data is loaded
-  useEffect(() => {
-    if (paymentData?.valor && !localInputAmount) {
-      setLocalInputAmount(paymentData.valor.toString());
-    }
-  }, [paymentData?.valor]);
+  const updateAmount = useUpdatePaymentAmount(registration.id, registration.evento_id);
 
   const getStatusBadgeStyle = (status: string): string => {
     switch (status) {
@@ -177,12 +157,11 @@ export function AthleteRegistrationCard({
             registradorInfo={registradorInfo}
             onPaymentStatusChange={onPaymentStatusChange ? (status) => onPaymentStatusChange(registration.id, status) : undefined}
             paymentControlProps={{
-              value: localInputAmount,
-              disabled: isUpdatingAmount || isExempt || readOnly,
-              isUpdating: isUpdatingAmount,
-              onInputChange: handleAmountInputChange,
-              onSave: handleSaveAmount,
-              onBlur: handleAmountBlur,
+              amount: paymentData ? Number(paymentData.valor) : undefined,
+              feeAmount: Number(paymentData?.taxas_inscricao?.valor) || undefined,
+              disabled: isExempt || readOnly,
+              isSavingAmount: updateAmount.isPending,
+              onSaveAmount: updateAmount.mutate,
               currentStatus: registration.status_pagamento
             }}
             modalitiesProps={registration.modalidades.length > 0 ? {

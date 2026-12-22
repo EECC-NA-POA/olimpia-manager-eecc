@@ -6,7 +6,7 @@ import { ModalitiesTable } from './ModalitiesTable';
 import { AthleteBadges } from './AthleteBadges';
 import { PaymentStatusControls } from './PaymentStatusControls';
 import { AthleteModality } from '@/lib/api';
-import CopyableCode from '@/components/CopyableCode';
+import { formatToCurrency } from '@/utils/formatters';
 
 interface AthleteDialogContentProps {
   nome: string;
@@ -23,12 +23,11 @@ interface AthleteDialogContentProps {
   registradorInfo: any;
   onPaymentStatusChange?: (status: string) => void;
   paymentControlProps?: {
-    value: string;
+    amount?: number;
+    feeAmount?: number;
     disabled: boolean;
-    isUpdating: boolean;
-    onInputChange: (value: string) => void;
-    onSave: () => void;
-    onBlur: () => void;
+    isSavingAmount: boolean;
+    onSaveAmount: (amount: number) => void;
     currentStatus?: string;
   };
   modalitiesProps?: {
@@ -120,7 +119,7 @@ export const AthleteDialogContent: React.FC<AthleteDialogContentProps> = ({
                     <div>
                       <span className="text-muted-foreground">Valor:</span>
                       <p className="font-medium">
-                        {feeInfo.isento ? 'Isento' : `R$ ${feeInfo.valor.toFixed(2)}`}
+                        {feeInfo.isento ? 'Isento' : formatToCurrency(Number(feeInfo.valor))}
                       </p>
                     </div>
                   </div>
