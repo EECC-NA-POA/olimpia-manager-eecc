@@ -1,108 +1,55 @@
+import { Building2, CreditCard, Mail, MessageCircle, Phone, User, type LucideIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import type { AthleteManagement } from '@/lib/api';
+import { formatDocument, formatPhone } from '@/lib/masks';
+import { getWhatsAppUrl } from '@/lib/whatsapp';
+import { isDependent } from './AthleteBadges';
+import { usePerson } from './hooks/usePerson';
 
-import React from 'react';
-import { Mail, Phone, Building2, CreditCard, User } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
-interface AthleteInfoGridProps {
-  email: string | null;
-  telefone: string;
-  filialNome?: string;
-  tipoDocumento: string;
-  numeroDocumento: string;
-  genero: string;
-  onWhatsAppClick: (phone: string) => void;
-  registradorInfo?: {
-    nome_completo: string;
-    email: string;
-    telefone: string;
-  };
-  hasRegistrador?: boolean;
-  showRegistradorEmail?: boolean;
+function InfoLine({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-2 text-sm text-foreground">
+      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{children}</span>
+    </p>
+  );
 }
 
-export const AthleteInfoGrid: React.FC<AthleteInfoGridProps> = ({
-  email,
-  telefone,
-  filialNome,
-  tipoDocumento,
-  numeroDocumento,
-  genero,
-  onWhatsAppClick,
-  registradorInfo,
-  hasRegistrador
-}) => {
+function PhoneLine({ phone, name }: { phone: string; name: string }) {
   return (
-    <div className="grid grid-cols-1 gap-2">
-      {email && (
-        <div className="flex items-center gap-2">
-          <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="break-all text-left text-sm text-foreground">{email}</span>
-        </div>
+    <div className="flex items-center justify-between gap-2">
+      <InfoLine icon={Phone}><span className="whitespace-nowrap">{formatPhone(phone)}</span></InfoLine>
+      <Button asChild variant="outline" size="sm" className="shrink-0 px-2">
+        <a href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp de ${name}`}>
+          <MessageCircle className="mr-1 h-4 w-4" />
+          WhatsApp
+        </a>
+      </Button>
+    </div>
+  );
+}
+
+export function AthleteInfoGrid({ athlete }: { athlete: AthleteManagement }) {
+  const { data: guardian } = usePerson(isDependent(athlete) ? athlete.usuario_registrador_id : null);
+
+  return (
+    <div className="space-y-2 rounded-lg bg-muted/50 p-3 sm:p-4">
+      {athlete.telefone && <PhoneLine phone={athlete.telefone} name={athlete.nome_atleta} />}
+      {athlete.email && <InfoLine icon={Mail}>{athlete.email}</InfoLine>}
+      <InfoLine icon={Building2}>{athlete.filial_nome || 'Sede não informada'}</InfoLine>
+      {athlete.numero_documento && (
+        <InfoLine icon={CreditCard}>{formatDocument(athlete.tipo_documento, athlete.numero_documento)}</InfoLine>
       )}
-      
-      <div className="flex items-center gap-2">
-        <Phone className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm text-foreground">
-          {telefone}
-          <Button
-            variant="link"
-            className="text-olimpics-green-primary p-0 h-auto ml-2"
-            onClick={() => onWhatsAppClick(telefone)}
-          >
-            WhatsApp
-          </Button>
-        </span>
-      </div>
+      {athlete.genero && <InfoLine icon={User}>{athlete.genero}</InfoLine>}
 
-      {filialNome && (
-        <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="text-sm text-foreground">{filialNome}</span>
-        </div>
-      )}
-
-      <div className="flex items-center gap-2">
-        <CreditCard className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm text-foreground">
-          {tipoDocumento}: {numeroDocumento}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <User className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm text-foreground">Gênero: {genero}</span>
-      </div>
-
-      {hasRegistrador && registradorInfo && (
-        <div className="mt-4 pt-4 border-t border-border">
-          <div className="text-sm">
-            <h4 className="font-medium text-muted-foreground mb-2">Informações do Responsável:</h4>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <User className="h-4 w-4 text-muted-foreground" />
-                <span className="text-foreground">{registradorInfo.nome_completo}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="text-foreground">{registradorInfo.email}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-muted-foreground" />
-                <span className="text-foreground">
-                  {registradorInfo.telefone}
-                  <Button
-                    variant="link"
-                    className="text-olimpics-green-primary p-0 h-auto ml-2"
-                    onClick={() => onWhatsAppClick(registradorInfo.telefone)}
-                  >
-                    WhatsApp
-                  </Button>
-                </span>
-              </div>
-            </div>
-          </div>
+      {guardian && (
+        <div className="space-y-2 border-t pt-3">
+          <h4 className="text-sm font-semibold">Responsável</h4>
+          <InfoLine icon={User}>{guardian.nome_completo}</InfoLine>
+          {guardian.telefone && <PhoneLine phone={guardian.telefone} name={guardian.nome_completo} />}
+          {guardian.email && <InfoLine icon={Mail}>{guardian.email}</InfoLine>}
         </div>
       )}
     </div>
   );
-};
+}

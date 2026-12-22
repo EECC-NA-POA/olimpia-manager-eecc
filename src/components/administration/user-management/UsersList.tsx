@@ -15,6 +15,7 @@ import { BranchFilter } from './BranchFilter';
 import { UserTypesSummary } from './UserTypesSummary';
 import { toast } from 'sonner';
 import { fetchBranches } from '@/lib/api';
+import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface BranchUser {
@@ -185,8 +186,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
   };
 
   const handlePhoneClick = (phone: string) => {
-    const cleanPhone = phone.replace(/\D/g, '');
-    window.open(`https://wa.me/55${cleanPhone}`, '_blank');
+    window.open(getWhatsAppUrl(phone), '_blank');
   };
 
   const handleClearFilters = () => {

@@ -1,104 +1,63 @@
-
-import { AthleteManagement } from "@/types/api";
-import { AthleteFilters } from "../AthleteFilters";
-import { PaginatedAthleteList } from "../PaginatedAthleteList";
-import { updateModalityStatus } from "@/lib/api/modalities";
-import { updatePaymentStatus } from "@/lib/api/payments";
-import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
-import { EnrollmentType } from "@/hooks/useEnrollAthleteInModality";
+import { useMemo, useState } from 'react';
+import { AthleteDialog } from '@/components/athlete-card/AthleteDialog';
+import { useAuth } from '@/contexts/AuthContext';
+import type { EnrollmentType } from '@/hooks/useEnrollAthleteInModality';
+import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { matchesSearch } from '@/lib/text';
+import type { AthleteManagement } from '@/types/api';
+import { AthleteFilters, type AthleteFilterValues } from '../AthleteFilters';
+import { PaginatedAthleteList } from '../PaginatedAthleteList';
 
 interface AthletesTabProps {
   athletes: AthleteManagement[];
-  branches: { id: string; nome: string; }[];
-  currentUserId?: string;
-  currentEventId: string;
-  filters: {
-    nameFilter: string;
-    branchFilter: string;
-    paymentStatusFilter: string;
-  };
-  onFilterChange: {
-    setNameFilter: (value: string) => void;
-    setBranchFilter: (value: string) => void;
-    setPaymentStatusFilter: (value: string) => void;
-  };
-  enrollmentType?: EnrollmentType;
+  eventId: string;
+  filters: AthleteFilterValues;
+  onFiltersChange: (filters: AthleteFilterValues) => void;
+  enrollmentType: EnrollmentType;
 }
 
-export function AthletesTab({
-  athletes,
-  branches,
-  currentUserId,
-  currentEventId,
-  filters,
-  onFilterChange,
-  enrollmentType
-}: AthletesTabProps) {
-  const queryClient = useQueryClient();
-  const filteredAthletes = athletes?.filter(athlete => {
-    const nameMatch = athlete.nome_atleta?.toLowerCase().includes(filters.nameFilter.toLowerCase()) ?? false;
-    const branchMatch = filters.branchFilter === "all" || athlete.filial_id === filters.branchFilter;
-    const statusMatch = filters.paymentStatusFilter === "all" || athlete.status_pagamento === filters.paymentStatusFilter;
-    return nameMatch && branchMatch && statusMatch;
-  }).sort((a, b) => {
-    if (a.id === currentUserId) return -1;
-    if (b.id === currentUserId) return 1;
-    return (a.nome_atleta || '').localeCompare(b.nome_atleta || '', 'pt-BR', { sensitivity: 'base' });
-  });
+const compareNames = (a: string | null, b: string | null) =>
+  (a || '').localeCompare(b || '', 'pt-BR', { sensitivity: 'base' });
+
+export function AthletesTab({ athletes, eventId, filters, onFiltersChange, enrollmentType }: AthletesTabProps) {
+  const { user } = useAuth();
+  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const branches = useMemo(() => {
+    const names = new Map(athletes.filter(({ filial_id }) => filial_id).map(({ filial_id, filial_nome }) => [filial_id, filial_nome]));
+    return [...names].map(([id, nome]) => ({ id, nome })).sort((a, b) => compareNames(a.nome, b.nome));
+  }, [athletes]);
+
+  const filteredAthletes = useMemo(() => athletes
+    .filter(athlete =>
+      matchesSearch(athlete.nome_atleta, filters.name) &&
+      (filters.branch === 'all' || athlete.filial_id === filters.branch) &&
+      (filters.payment === 'all' || athlete.status_pagamento === filters.payment)
+    )
+    .sort((a, b) =>
+      Number(b.id === user?.id) - Number(a.id === user?.id) || compareNames(a.nome_atleta, b.nome_atleta)
+    ), [athletes, filters, user?.id]);
+
+  // Vem da lista inteira: ao mudar o pagamento, a pessoa pode sair do filtro com a janela ainda aberta
+  const selectedAthlete = athletes.find(({ id }) => id === selectedId);
 
   return (
-    <div className="mt-4">
-      <h2 className="text-2xl font-bold mb-4 text-olimpics-text">Gerenciamento de Atletas</h2>
-      
-      <AthleteFilters
-        nameFilter={filters.nameFilter}
-        onNameFilterChange={onFilterChange.setNameFilter}
-        branchFilter={filters.branchFilter}
-        onBranchFilterChange={onFilterChange.setBranchFilter}
-        paymentStatusFilter={filters.paymentStatusFilter}
-        onPaymentStatusFilterChange={onFilterChange.setPaymentStatusFilter}
-        branches={branches}
-      />
+    <div className="space-y-4">
+      <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Atletas</h2>
+      <AthleteFilters filters={filters} onChange={onFiltersChange} branches={branches} />
+      <PaginatedAthleteList athletes={filteredAthletes} currentUserId={user?.id} onSelect={setSelectedId} />
 
-      <div className="mt-4">
-        <PaginatedAthleteList
-          athletes={filteredAthletes || []}
-          onStatusChange={async (modalityId, status, justification) => {
-            try {
-              await updateModalityStatus(modalityId, status, justification);
-              toast.success("Status atualizado com sucesso!");
-              await queryClient.invalidateQueries({ 
-                queryKey: ['branch-analytics', currentEventId]
-              });
-              await queryClient.invalidateQueries({ 
-                queryKey: ['athlete-management', currentEventId]
-              });
-            } catch (error) {
-              console.error('Error updating status:', error);
-              toast.error("Erro ao atualizar status");
-            }
-          }}
-          onPaymentStatusChange={async (athleteId, status) => {
-            try {
-              await updatePaymentStatus(athleteId, status, currentEventId);
-              toast.success("Status de pagamento atualizado com sucesso!");
-              await queryClient.invalidateQueries({ 
-                queryKey: ['branch-analytics', currentEventId]
-              });
-              await queryClient.invalidateQueries({ 
-                queryKey: ['athlete-management', currentEventId]
-              });
-            } catch (error) {
-              console.error('Error updating payment status:', error);
-              toast.error("Erro ao atualizar status de pagamento");
-            }
-          }}
-          currentUserId={currentUserId}
-          eventId={currentEventId}
+      {selectedAthlete && (
+        <AthleteDialog
+          key={selectedAthlete.id}
+          athlete={selectedAthlete}
+          eventId={eventId}
           enrollmentType={enrollmentType}
+          readOnly={!!readOnlyEvent?.isReadOnly}
+          onClose={() => setSelectedId(null)}
         />
-      </div>
+      )}
     </div>
   );
 }

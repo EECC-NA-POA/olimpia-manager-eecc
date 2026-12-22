@@ -46,7 +46,7 @@ Ambos usam `COALESCE(NULLIF(valor, 0), taxa_do_perfil, 0)` — ou seja, se por a
 ## Onde isso vive no código
 
 - Trigger de criação: `create_event_registration` (banco, em `inscricoes_eventos`).
-- Isenção: `conceder_isencao` (banco) ↔ `useExemptionStatus.ts` / `ExemptionCheckbox.tsx` (front).
+- Isenção: `conceder_isencao` (banco) ↔ `updateExemption` (`src/lib/api/payments.ts`) / `ExemptionControl.tsx` (front).
 - Confirmação/status: `atualizar_status_pagamento` (banco) ↔ `updatePaymentStatus` (`src/lib/api/payments.ts`).
-- Override de valor: `updatePaymentAmount` (`src/lib/api/payments.ts`) ↔ `usePaymentHandlers.ts`.
+- Override de valor: `updatePaymentAmount` (`src/lib/api/payments.ts`) ↔ `useAthleteUpdates.ts`.
 - Totais: view `vw_analytics_inscricoes` → `StatisticsTab` / `SummaryCards`.

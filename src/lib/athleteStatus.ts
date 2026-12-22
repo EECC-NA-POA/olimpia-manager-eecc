@@ -23,7 +23,7 @@ export const getPaymentStatusDisplay = (status: string | null | undefined): Stat
   PAYMENT_STATUS[status?.toLowerCase() || 'pendente'] ?? { label: status!, className: TONES.muted };
 
 /** O banco tem as duas formas: "confirmado" e "confirmada" */
-const normalizeStatus = (status: string) => status.toLowerCase().replace(/a$/, 'o');
+export const normalizeStatus = (status: string) => status.toLowerCase().replace(/a$/, 'o');
 
 const MODALITY_STATUS: Record<string, StatusDisplay> = {
   confirmado: { label: 'Confirmada', className: TONES.success },

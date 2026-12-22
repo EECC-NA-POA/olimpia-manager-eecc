@@ -1,3 +1,4 @@
+import type * as React from "react"
 import { Toaster as Sonner } from "sonner"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -16,6 +17,12 @@ export const Toaster = () => {
       richColors
       containerAriaLabel="Avisos"
       className="toaster group"
+      // As cores da biblioteca são claras demais para ler
+      style={{
+        "--success-text": "hsl(140 100% 20%)",
+        "--warning-text": "hsl(26 90% 27%)",
+        "--error-text": "hsl(360 85% 36%)",
+      } as React.CSSProperties}
       toastOptions={{
         classNames: {
           toast:

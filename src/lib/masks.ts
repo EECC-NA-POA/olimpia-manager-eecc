@@ -47,3 +47,15 @@ export const isValidCpf = (value: string) => {
   };
   return checkDigit(9) === Number(digits[9]) && checkDigit(10) === Number(digits[10]);
 };
+
+/** Telefone gravado, para mostrar na tela */
+export const formatPhone = (phone: string | null) => {
+  const digits = onlyDigits(phone);
+  const isBrazilian = digits.length <= 11 || digits.startsWith('55');
+  return isBrazilian ? maskBrazilianPhone(digits) : digits;
+};
+
+export const formatDocument = (type: string | null, number: string | null) => {
+  if (!number) return '';
+  return `${type ?? 'Documento'} ${type === 'CPF' ? maskCpf(number) : number}`;
+};

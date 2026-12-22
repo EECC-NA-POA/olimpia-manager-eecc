@@ -12,21 +12,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
 import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { formatDateOnly } from '@/lib/dates';
-import { maskBrazilianPhone, maskCpf, onlyDigits } from '@/lib/masks';
+import { formatDocument, formatPhone } from '@/lib/masks';
 import { formatToCurrency } from '@/utils/formatters';
 import { DependentsTable } from './athlete/DependentsTable';
 import { EditProfileDialog } from './athlete/EditProfileDialog';
-
-const formatPhone = (phone: string | null) => {
-  const digits = onlyDigits(phone);
-  const isBrazilian = digits.length <= 11 || digits.startsWith('55');
-  return isBrazilian ? maskBrazilianPhone(digits) : digits;
-};
-
-const formatDocument = (type: string | null, number: string | null) => {
-  if (!number) return '';
-  return `${type ?? 'Documento'} ${type === 'CPF' ? maskCpf(number) : number}`;
-};
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <Card className="border-border/50 shadow-sm">

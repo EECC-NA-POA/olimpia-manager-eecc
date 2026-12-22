@@ -6,14 +6,8 @@ export interface EnrolledUser {
   telefone: string;
   email: string;
   filial: string;
-  filial_id: string;
   modalidade_nome: string;
-  // Optional properties from the alternative data source
-  id?: any;
-  atleta_id?: any;
-  modalidade_id?: any;
-  status_inscricao?: any;
-  evento_id?: string;
+  id?: number;
 }
 
 export interface GroupedEnrollments {
@@ -39,7 +33,6 @@ export interface ModalitySectionProps {
   filiais: {
     [filial: string]: EnrolledUser[];
   };
-  searchTerm: string;
   isExpanded: boolean;
   expandedFilial: string | null;
   allSectionsExpanded: boolean;

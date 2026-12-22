@@ -1,4 +1,4 @@
-
+import { matchesSearch } from "@/lib/text";
 import { EnrolledUser, GroupedEnrollments } from "../types/enrollmentTypes";
 
 export const groupEnrollmentsByModalityAndFilial = (enrollments: EnrolledUser[]): GroupedEnrollments => {
@@ -18,12 +18,7 @@ export const groupEnrollmentsByModalityAndFilial = (enrollments: EnrolledUser[])
   }, {});
 };
 
-export const filterEnrollments = (users: EnrolledUser[], searchTerm: string) => {
-  if (!searchTerm) return users;
-  const term = searchTerm.toLowerCase();
-  return users.filter(user => 
-    user.nome_atleta.toLowerCase().includes(term) ||
-    user.email.toLowerCase().includes(term) ||
-    user.numero_documento.toLowerCase().includes(term)
+export const filterEnrollments = (users: EnrolledUser[], searchTerm: string) =>
+  users.filter(({ nome_atleta, email, numero_documento }) =>
+    [nome_atleta, email, numero_documento].some(text => matchesSearch(text, searchTerm))
   );
-};

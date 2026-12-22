@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { SearchBar } from './components/SearchBar';
 import { ModalitySection } from './components/ModalitySection';
 import { EnrolledUser } from './types/enrollmentTypes';
-import { groupEnrollmentsByModalityAndFilial } from './utils/enrollmentUtils';
+import { filterEnrollments, groupEnrollmentsByModalityAndFilial } from './utils/enrollmentUtils';
 
 interface ModalityEnrollmentsProps {
   enrollments: EnrolledUser[];
@@ -15,7 +15,9 @@ export const ModalityEnrollments = ({ enrollments }: ModalityEnrollmentsProps) =
   const [expandedFilial, setExpandedFilial] = useState<string | null>(null);
   const [allSectionsExpanded, setAllSectionsExpanded] = useState(false);
 
-  const groupedEnrollments = groupEnrollmentsByModalityAndFilial(enrollments);
+  const groupedEnrollments = groupEnrollmentsByModalityAndFilial(filterEnrollments(enrollments, searchTerm));
+  // Buscando, quem foi encontrado aparece sem precisar abrir modalidade por modalidade
+  const showAll = allSectionsExpanded || !!searchTerm.trim();
 
   const toggleAllSections = () => {
     const newExpandedState = !allSectionsExpanded;
@@ -119,15 +121,17 @@ export const ModalityEnrollments = ({ enrollments }: ModalityEnrollmentsProps) =
       />
 
       <div className="space-y-4 enrollment-list">
+        {Object.keys(groupedEnrollments).length === 0 && (
+          <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com esta busca.</p>
+        )}
         {Object.entries(groupedEnrollments).map(([modalidade, filiais]) => (
           <ModalitySection
             key={modalidade}
             modalidade={modalidade}
             filiais={filiais}
-            searchTerm={searchTerm}
-            isExpanded={expandedModality === modalidade || allSectionsExpanded}
+            isExpanded={expandedModality === modalidade || showAll}
             expandedFilial={expandedFilial}
-            allSectionsExpanded={allSectionsExpanded}
+            allSectionsExpanded={showAll}
             onModalityToggle={() => setExpandedModality(expandedModality === modalidade ? null : modalidade)}
             onFilialToggle={(filialKey: string) => setExpandedFilial(expandedFilial === filialKey ? null : filialKey)}
           />

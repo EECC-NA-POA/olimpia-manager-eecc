@@ -1,41 +1,26 @@
+import { UserPlus2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import type { AthleteManagement } from '@/lib/api';
 
-import React from 'react';
-import { Badge } from "@/components/ui/badge";
-import { Hash, UserPlus2 } from "lucide-react";
+/** Quem foi cadastrado por outra pessoa, o responsável */
+export const isDependent = ({ id, usuario_registrador_id }: AthleteManagement) =>
+  !!usuario_registrador_id && usuario_registrador_id !== id;
 
-interface AthleteBadgesProps {
-  numeroIdentificador?: string;
-  isDependent: boolean;
-  isExempt: boolean;
-}
-
-export const AthleteBadges: React.FC<AthleteBadgesProps> = ({
-  numeroIdentificador,
-  isDependent,
-  isExempt
-}) => {
+export function AthleteBadges({ athlete, isCurrentUser }: { athlete: AthleteManagement; isCurrentUser: boolean }) {
   return (
     <>
-      {numeroIdentificador && (
-        <Badge 
-          variant="outline" 
-          className="ml-2 text-lg font-mono bg-olimpics-orange-primary text-foreground hover:bg-olimpics-orange-secondary"
-        >
-          <Hash className="h-4 w-4 mr-1" />
-          {numeroIdentificador}
-        </Badge>
+      {athlete.numero_identificador && (
+        <Badge variant="outline" className="font-mono text-sm">Nº {athlete.numero_identificador}</Badge>
       )}
-      {isDependent && (
-        <Badge variant="secondary" className="bg-blue-600 text-white">
-          <UserPlus2 className="h-3 w-3 mr-1" />
+      {isCurrentUser && (
+        <Badge variant="secondary" className="bg-olimpics-orange-primary text-foreground">Meu cadastro</Badge>
+      )}
+      {isDependent(athlete) && (
+        <Badge variant="secondary" className="bg-blue-600 text-white hover:bg-blue-600">
+          <UserPlus2 className="mr-1 h-3 w-3" />
           Dependente
-        </Badge>
-      )}
-      {isExempt && (
-        <Badge variant="secondary" className="bg-green-700 text-white">
-          Isento
         </Badge>
       )}
     </>
   );
-};
+}
