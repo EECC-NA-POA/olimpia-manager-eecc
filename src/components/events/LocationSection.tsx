@@ -1,60 +1,32 @@
-
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import type { UseFormReturn } from 'react-hook-form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { UseFormReturn } from 'react-hook-form';
-import { EventFormValues } from './EventFormSchema';
+import type { EventFormValues } from './EventFormSchema';
 
-interface LocationSectionProps {
-  form: UseFormReturn<EventFormValues>;
-}
+const FIELDS = [
+  { name: 'cidade', label: 'Cidade' },
+  { name: 'estado', label: 'Estado' },
+  { name: 'pais', label: 'País' },
+] as const;
 
-export function LocationSection({ form }: LocationSectionProps) {
+/** Campos soltos: entram na grade de quem usa */
+export function LocationSection({ form }: { form: UseFormReturn<EventFormValues> }) {
   return (
-    <div className="space-y-4">
-      <h3 className="text-lg font-medium">Localização</h3>
-      <div className="grid gap-6 md:grid-cols-3">
+    <>
+      {FIELDS.map(({ name, label }) => (
         <FormField
+          key={name}
           control={form.control}
-          name="pais"
+          name={name}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>País (opcional)</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Brasil" />
-              </FormControl>
+              <FormLabel>{label}</FormLabel>
+              <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-
-        <FormField
-          control={form.control}
-          name="estado"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Estado (opcional)</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Estado do evento" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="cidade"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Cidade (opcional)</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Cidade do evento" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-    </div>
+      ))}
+    </>
   );
 }

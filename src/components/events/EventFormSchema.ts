@@ -1,55 +1,55 @@
-
 import { z } from 'zod';
+import type { EventInfo } from '@/lib/eventInfo';
 
-// Form schema for event creation
-export const eventSchema = z.object({
-  nome: z.string().min(3, 'Nome do evento deve ter pelo menos 3 caracteres'),
-  descricao: z.string().min(10, 'Descrição do evento deve ter pelo menos 10 caracteres'),
-  tipo: z.enum(['estadual', 'nacional', 'internacional', 'regional'], {
-    required_error: 'Selecione o tipo do evento',
-  }),
-  data_inicio_inscricao: z.date({
-    required_error: 'Data de início das inscrições é obrigatória',
-  }),
-  data_fim_inscricao: z.date({
-    required_error: 'Data de fim das inscrições é obrigatória',
-  }),
-  data_inicio_evento: z.date().optional(),
-  data_fim_evento: z.date().optional(),
-  pais: z.string().optional(),
-  estado: z.string().optional(),
-  cidade: z.string().optional(),
-  status_evento: z.enum(['ativo', 'encerrado', 'suspenso', 'encerrado_oculto']),
-  visibilidade_publica: z.boolean().default(false),
-  foto_evento: z.string().optional(),
-  selectedBranches: z.array(z.string().uuid()).optional(),
-  has_scores: z.boolean().default(true),
-  has_attendance: z.boolean().default(true),
-  // Campos para taxas de inscrição - Atleta
-  taxa_atleta: z.number().min(0, 'Taxa do atleta deve ser maior ou igual a zero').default(0),
-  pix_key_atleta: z.string().optional(),
-  data_limite_inscricao_atleta: z.date().optional(),
-  contato_nome_atleta: z.string().optional(),
-  contato_telefone_atleta: z.string().optional(),
-  isento_atleta: z.boolean().default(false),
-  link_formulario_atleta: z.string().optional(),
-  mostra_card_atleta: z.boolean().default(false),
-  // Campos para taxas de inscrição - Público Geral
-  taxa_publico_geral: z.number().min(0, 'Taxa do público geral deve ser maior ou igual a zero').default(0),
-  pix_key_publico_geral: z.string().optional(),
-  data_limite_inscricao_publico_geral: z.date().optional(),
-  contato_nome_publico_geral: z.string().optional(),
-  contato_telefone_publico_geral: z.string().optional(),
-  isento_publico_geral: z.boolean().default(false),
-  link_formulario_publico_geral: z.string().optional(),
-  mostra_card_publico_geral: z.boolean().default(false),
-}).refine(data => data.data_fim_inscricao >= data.data_inicio_inscricao, {
-  message: 'A data de fim das inscrições deve ser posterior à data de início',
-  path: ['data_fim_inscricao'],
-}).refine(
-  data => !data.data_inicio_evento || !data.data_fim_evento || data.data_fim_evento >= data.data_inicio_evento, {
-  message: 'A data de fim do evento deve ser posterior à data de início',
-  path: ['data_fim_evento'],
+const isDate = (value: string) => /^20\d\d-\d\d-\d\d$/.test(value);
+const requiredDate = z.string().min(1, 'Escolha a data').refine(isDate, 'Confira a data');
+const optionalDate = z.string().refine(value => !value || isDate(value), 'Confira a data');
+
+const feeSchema = z.object({
+  valor: z.number({ invalid_type_error: 'Escreva o valor assim: 149,90' }),
+  isento: z.boolean(),
+  mostra_card: z.boolean(),
+  pix_key: z.string(),
+  data_limite_inscricao: optionalDate,
+  contato_nome: z.string(),
+  contato_telefone: z.string(),
+  link_formulario: z.string(),
 });
 
-export type EventFormValues = z.infer<typeof eventSchema>;
+export const EMPTY_FEE: z.infer<typeof feeSchema> = {
+  valor: 0, isento: false, mostra_card: false, pix_key: '', data_limite_inscricao: '', contato_nome: '', contato_telefone: '', link_formulario: '',
+};
+
+export const eventSchema = z.object({
+  nome: z.string().trim().min(3, 'Escreva o nome do evento'),
+  descricao: z.string().trim().min(10, 'Conte em pelo menos uma frase como é o evento'),
+  tipo: z.enum(['estadual', 'nacional', 'internacional', 'regional'], { required_error: 'Escolha o tipo do evento' }),
+  data_inicio_inscricao: requiredDate,
+  data_fim_inscricao: requiredDate,
+  data_inicio_evento: optionalDate,
+  data_fim_evento: optionalDate,
+  pais: z.string(),
+  estado: z.string(),
+  cidade: z.string(),
+  info: z.object({ place: z.string(), address: z.string(), hostBranch: z.string(), contact: z.string() }),
+  status_evento: z.enum(['ativo', 'encerrado', 'suspenso', 'em_teste', 'encerrado_oculto']),
+  visibilidade_publica: z.boolean(),
+  foto_evento: z.string(),
+  selectedBranches: z.array(z.string()).min(1, 'Marque pelo menos uma sede. Sem sede, ninguém consegue se inscrever.'),
+  has_scores: z.boolean(),
+  has_attendance: z.boolean(),
+  fees: z.object({ athlete: feeSchema, audience: feeSchema }),
+}).superRefine((data, context) => {
+  const require = (isValid: boolean, path: string, message: string) => {
+    if (!isValid) context.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+  };
+  const { data_inicio_inscricao, data_fim_inscricao, data_inicio_evento, data_fim_evento } = data;
+  const lastDay = data_fim_evento || data_inicio_evento;
+  require(data_fim_inscricao >= data_inicio_inscricao, 'data_fim_inscricao', 'As inscrições terminam antes de começar');
+  require(!data_fim_evento || !!data_inicio_evento, 'data_inicio_evento', 'Escolha também quando o evento começa');
+  require(!data_fim_evento || data_fim_evento >= data_inicio_evento, 'data_fim_evento', 'O evento termina antes de começar');
+  require(!lastDay || data_fim_inscricao <= lastDay, 'data_fim_inscricao', 'As inscrições terminam depois do evento');
+});
+
+// Sem o modo estrito, o zod marca os textos como opcionais
+export type EventFormValues = z.infer<typeof eventSchema> & { info: EventInfo };

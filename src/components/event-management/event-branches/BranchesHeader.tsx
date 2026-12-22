@@ -31,7 +31,7 @@ export function BranchesHeader({ searchTerm, onSearchChange, onSave, isSaving, o
           className="flex-1 sm:flex-none"
         >
           <Plus className="h-4 w-4 mr-2" />
-          Nova Filial
+          Nova sede
         </Button>
         <Button 
           onClick={onSave} 

@@ -12,17 +12,15 @@ interface BasicInfoSectionProps {
 
 export function BasicInfoSection({ form }: BasicInfoSectionProps) {
   return (
-    <div className="space-y-4">
-      <h3 className="text-lg font-medium">Informações Básicas</h3>
-      <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-5 md:grid-cols-2">
         <FormField
           control={form.control}
           name="nome"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nome do Evento</FormLabel>
+              <FormLabel>Nome</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="Digite o nome do evento" />
+                <Input {...field} placeholder="Olimpíadas Estaduais 2027" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -34,11 +32,11 @@ export function BasicInfoSection({ form }: BasicInfoSectionProps) {
           name="tipo"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tipo do Evento</FormLabel>
+              <FormLabel>Tipo</FormLabel>
               <Select onValueChange={field.onChange} value={field.value || ""}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione o tipo do evento" />
+                    <SelectValue placeholder="Escolher" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -58,11 +56,11 @@ export function BasicInfoSection({ form }: BasicInfoSectionProps) {
           name="descricao"
           render={({ field }) => (
             <FormItem className="md:col-span-2">
-              <FormLabel>Descrição do Evento</FormLabel>
+              <FormLabel>Como é o evento</FormLabel>
               <FormControl>
                 <Textarea 
                   {...field} 
-                  placeholder="Descreva o evento detalhadamente"
+                  placeholder="O que vai acontecer, o que levar, quem pode participar"
                   rows={4}
                 />
               </FormControl>
@@ -70,7 +68,6 @@ export function BasicInfoSection({ form }: BasicInfoSectionProps) {
             </FormItem>
           )}
         />
-      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { UseFormReturn } from 'react-hook-form';
 import { EventFormValues } from './EventFormSchema';
+import { PhotoPreview } from './PhotoPreview';
 
 interface EventDetailsSectionProps {
   form: UseFormReturn<EventFormValues>;
@@ -12,24 +13,22 @@ interface EventDetailsSectionProps {
 
 export function EventDetailsSection({ form }: EventDetailsSectionProps) {
   return (
-    <div className="space-y-4">
-      <h3 className="text-lg font-medium">Detalhes do Evento</h3>
-      <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-5 md:grid-cols-2">
         <FormField
           control={form.control}
           name="status_evento"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Status do Evento</FormLabel>
+              <FormLabel>Situação</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione o status" />
+                    <SelectValue placeholder="Escolher" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   <SelectItem value="ativo">Ativo</SelectItem>
-                  <SelectItem value="encerrado">Encerrado</SelectItem>
+                  <SelectItem value="em_teste">Em teste</SelectItem>
                   <SelectItem value="suspenso">Suspenso</SelectItem>
                 </SelectContent>
               </Select>
@@ -43,13 +42,11 @@ export function EventDetailsSection({ form }: EventDetailsSectionProps) {
           name="foto_evento"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>URL da Foto do Evento (opcional)</FormLabel>
+              <FormLabel>Link da foto (opcional)</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="URL da imagem" />
+                <Input {...field} type="url" placeholder="https://" />
               </FormControl>
-              <FormDescription>
-                Adicione uma URL para a imagem do evento
-              </FormDescription>
+              <PhotoPreview url={field.value} />
               <FormMessage />
             </FormItem>
           )}
@@ -59,13 +56,13 @@ export function EventDetailsSection({ form }: EventDetailsSectionProps) {
           control={form.control}
           name="visibilidade_publica"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 md:col-span-2">
+            <FormItem className="flex flex-row items-center justify-between gap-4 rounded-md border p-4 md:col-span-2">
               <div className="space-y-0.5">
                 <FormLabel className="text-base">
-                  Visibilidade Pública
+                  Página pública
                 </FormLabel>
                 <FormDescription>
-                  Tornar o evento visível para o público geral
+                  O evento aparece na página principal e qualquer pessoa abre o link dele.
                 </FormDescription>
               </div>
               <FormControl>
@@ -82,13 +79,13 @@ export function EventDetailsSection({ form }: EventDetailsSectionProps) {
           control={form.control}
           name="has_scores"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 md:col-span-2">
+            <FormItem className="flex flex-row items-center justify-between gap-4 rounded-md border p-4 md:col-span-2">
               <div className="space-y-0.5">
                 <FormLabel className="text-base">
-                  Módulo de Pontuações (Competição)
+                  Pontuação
                 </FormLabel>
                 <FormDescription>
-                  Habilita os rankings, chaves e pontuações para este evento.
+                  Os juízes lançam os resultados e os atletas acompanham.
                 </FormDescription>
               </div>
               <FormControl>
@@ -105,13 +102,13 @@ export function EventDetailsSection({ form }: EventDetailsSectionProps) {
           control={form.control}
           name="has_attendance"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 md:col-span-2">
+            <FormItem className="flex flex-row items-center justify-between gap-4 rounded-md border p-4 md:col-span-2">
               <div className="space-y-0.5">
                 <FormLabel className="text-base">
-                  Módulo de Chamadas (Presença)
+                  Chamada
                 </FormLabel>
                 <FormDescription>
-                  Habilita o controle de presença (chamadas) para os participantes do evento.
+                  Os monitores marcam a presença.
                 </FormDescription>
               </div>
               <FormControl>
@@ -123,7 +120,6 @@ export function EventDetailsSection({ form }: EventDetailsSectionProps) {
             </FormItem>
           )}
         />
-      </div>
     </div>
   );
 }

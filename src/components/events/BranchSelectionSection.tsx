@@ -1,11 +1,10 @@
 
 import { UseFormReturn } from 'react-hook-form';
-import { FormField, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from '@/components/ui/form';
+import { FormField, FormItem, FormControl, FormDescription, FormMessage } from '@/components/ui/form';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { EventFormValues } from './EventFormSchema';
 import type { Branch } from '@/types/api';
-import { cn } from '@/lib/utils';
+import { getStateName } from '@/lib/brazilStates';
 import { checkboxRow, checkboxStateRow } from '@/lib/utils/form-layout';
 
 interface BranchSelectionSectionProps {
@@ -56,12 +55,11 @@ export function BranchSelectionSection({ form, branches }: BranchSelectionSectio
         name="selectedBranches"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Filiais que podem participar do evento</FormLabel>
-            <FormDescription>
-              Selecione as filiais que poderão visualizar e se inscrever neste evento
+            <FormDescription className="text-base text-foreground">
+              Só quem é de uma sede marcada consegue se inscrever.
             </FormDescription>
             <FormControl>
-              <ScrollArea className="h-[200px] border rounded-md p-4">
+              <div className="max-h-80 overflow-y-auto rounded-md border p-4">
                 <div className="space-y-4">
                   {sortedStates.map(state => (
                     <div key={state} className="space-y-2">
@@ -73,13 +71,13 @@ export function BranchSelectionSection({ form, branches }: BranchSelectionSectio
                         />
                         <label 
                           htmlFor={`state-${state}`}
-                          className="font-medium text-sm cursor-pointer"
+                          className="flex min-h-[var(--tap-min)] flex-1 cursor-pointer items-center text-base font-semibold"
                         >
-                          {state} (Selecionar todas)
+                          {getStateName(state)}, todas
                         </label>
                       </div>
                       
-                      <div className="grid grid-cols-2 gap-2 ml-6 mt-1">
+                      <div className="ml-6 mt-1 grid gap-2 sm:grid-cols-2">
                         {groupedBranches[state]
                           .sort((a, b) => a.nome.localeCompare(b.nome))
                           .map(branch => (
@@ -97,9 +95,9 @@ export function BranchSelectionSection({ form, branches }: BranchSelectionSectio
                               />
                               <label 
                                 htmlFor={`branch-${branch.id}`}
-                                className="text-sm leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                                className="flex min-h-[var(--tap-min)] flex-1 cursor-pointer items-center text-base"
                               >
-                                {branch.nome} ({branch.cidade})
+                                {branch.nome}
                               </label>
                             </div>
                           ))}
@@ -107,7 +105,7 @@ export function BranchSelectionSection({ form, branches }: BranchSelectionSectio
                     </div>
                   ))}
                 </div>
-              </ScrollArea>
+              </div>
             </FormControl>
             <FormMessage />
           </FormItem>

@@ -26,36 +26,36 @@ export function EventBasicDetailsFields({
   return (
     <>
       <div className="space-y-2">
-        <Label htmlFor="nome">Nome do Evento</Label>
+        <Label htmlFor="nome">Nome</Label>
         <Input 
           id="nome" 
           {...register('nome')} 
-          placeholder="Nome do evento" 
+          aria-invalid={!!errors.nome}
           className={errors.nome ? 'border-red-500' : ''}
         />
-        {errors.nome && <p className="text-sm text-red-600">{errors.nome.message}</p>}
+        {errors.nome && <p className="text-sm text-red-700">{errors.nome.message}</p>}
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="status_evento">Status do Evento</Label>
+        <Label htmlFor="status_evento">Situação</Label>
         <Select value={statusValue} onValueChange={handleStatusChange}>
-          <SelectTrigger>
+          <SelectTrigger id="status_evento">
             <SelectValue placeholder="Selecione o status" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="ativo">Ativo</SelectItem>
             <SelectItem value="suspenso">Suspenso</SelectItem>
-            <SelectItem value="em_teste">Em Teste</SelectItem>
+            <SelectItem value="em_teste">Em teste</SelectItem>
             <SelectItem value="encerrado">Encerrado</SelectItem>
-            <SelectItem value="encerrado_oculto">Encerrado (Oculto)</SelectItem>
+            <SelectItem value="encerrado_oculto">Encerrado e escondido</SelectItem>
           </SelectContent>
         </Select>
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="tipo">Tipo de Evento</Label>
+        <Label htmlFor="tipo">Tipo</Label>
         <Select value={tipoValue} onValueChange={handleTipoChange}>
-          <SelectTrigger>
+          <SelectTrigger id="tipo">
             <SelectValue placeholder="Selecione o tipo" />
           </SelectTrigger>
           <SelectContent>

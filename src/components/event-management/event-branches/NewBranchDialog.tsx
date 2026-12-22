@@ -69,16 +69,16 @@ export function NewBranchDialog({ isOpen, onClose, onSave, isSaving }: NewBranch
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Nova Filial</DialogTitle>
+          <DialogTitle>Nova sede</DialogTitle>
         </DialogHeader>
         
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="nome">Nome da Filial *</Label>
+            <Label htmlFor="nome">Nome da sede *</Label>
             <Input
               id="nome"
               {...register('nome')}
-              placeholder="Ex: Filial Centro"
+              placeholder="Ex.: Porto Alegre, Centro"
               className={errors.nome ? 'border-destructive' : ''}
             />
             {errors.nome && (
@@ -133,7 +133,7 @@ export function NewBranchDialog({ isOpen, onClose, onSave, isSaving }: NewBranch
               disabled={isSaving}
               className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
             >
-              {isSaving ? 'Criando...' : 'Criar Filial'}
+              {isSaving ? 'Criando...' : 'Criar sede'}
             </Button>
           </div>
         </form>

@@ -37,6 +37,17 @@ export function parseEventDescription(description: string | null | undefined): {
     if (field && !info[field]) info[field] = line.slice(separator + 1).trim();
     else if (line.trim()) unknown.push(line);
   });
+  // Título igual escrito por conta própria, sem nenhum dos campos: faz parte do texto
+  if (FIELDS.every(key => !info[key])) return { about: lines.join('\n').trim(), info };
   const about = [lines.slice(0, start).join('\n').trim(), unknown.join('\n')].filter(Boolean).join('\n\n');
   return { about, info };
+}
+
+/** Junta o texto e o bloco "Informações do evento" para gravar na descrição */
+export function composeEventDescription(about: string, info: EventInfo): string {
+  const filled = FIELDS
+    .map(key => ({ label: LABELS[key], value: info[key].replace(/\s+/g, ' ').trim() }))
+    .filter(({ value }) => value)
+    .map(({ label, value }) => `${label}: ${value}`);
+  return [about.trim(), filled.length > 0 && [HEADING, ...filled].join('\n')].filter(Boolean).join('\n\n');
 }
