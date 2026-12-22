@@ -1,169 +1,107 @@
-import React, { useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, UserPlus } from "lucide-react";
-import { useAvailableModalities, AvailableModality } from '@/components/athlete-dashboard/hooks/useAvailableModalities';
+import { useState } from 'react';
+import { AlertTriangle, Check, Loader2 } from 'lucide-react';
+import { useAvailableModalities } from '@/components/athlete-dashboard/hooks/useAvailableModalities';
+import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useBirthDates } from '@/hooks/useBirthDates';
+import { getModalityLabel } from '@/hooks/useEventModalities';
+import { useEnrollAthletes } from '@/hooks/useModalityEnrollments';
 import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
-import { isCancelledEnrollment } from '@/lib/athleteStatus';
-import { useEnrollAthleteInModality, EnrollmentType } from '@/hooks/useEnrollAthleteInModality';
+import type { AthleteManagement } from '@/lib/api';
+import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
+import { isActiveEnrollment } from '@/lib/athleteStatus';
+import { getModalityMismatch, hasVacancy } from '@/lib/modalityEligibility';
 import { cn } from '@/lib/utils';
 
 interface EnrollAthleteDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  athleteId: string;
-  athleteName: string;
+  athlete: AthleteManagement;
   eventId: string;
   enrolledBy: string;
   enrollmentType: EnrollmentType;
+  onClose: () => void;
 }
 
-export function EnrollAthleteDialog({
-  open,
-  onOpenChange,
-  athleteId,
-  athleteName,
-  eventId,
-  enrolledBy,
-  enrollmentType
-}: EnrollAthleteDialogProps) {
-  const [selectedModality, setSelectedModality] = useState<number | null>(null);
-  
-  const { data: modalities, isLoading: isLoadingModalities } = useAvailableModalities(eventId);
-  const { data: enrollments, isLoading: isLoadingEnrollments } = useRegisteredModalities(athleteId, eventId);
-  const isLoading = isLoadingModalities || isLoadingEnrollments;
+export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentType, onClose }: EnrollAthleteDialogProps) {
+  const [chosenId, setChosenId] = useState<number | null>(null);
+  const modalities = useAvailableModalities(eventId);
+  const enrollments = useRegisteredModalities(athlete.id, eventId);
+  const { data: birthDates } = useBirthDates([athlete.id]);
+  const enroll = useEnrollAthletes();
 
-  const availableModalities = React.useMemo(() => {
-    if (!modalities || !enrollments) return undefined;
-    const takenIds = enrollments
-      .filter(enrollment => !isCancelledEnrollment(enrollment.status))
-      .map(enrollment => enrollment.modalidade.id);
-    return modalities.filter(modality => !takenIds.includes(modality.id));
-  }, [modalities, enrollments]);
-  const enrollMutation = useEnrollAthleteInModality();
-
-  const handleEnroll = async () => {
-    if (!selectedModality) return;
-
-    await enrollMutation.mutateAsync({
-      athleteId,
-      modalityId: selectedModality,
-      eventId,
-      enrolledBy,
-      enrollmentType
-    });
-
-    setSelectedModality(null);
-    onOpenChange(false);
+  const query = {
+    data: modalities.data && enrollments.data && { modalities: modalities.data, enrollments: enrollments.data },
+    isError: modalities.isError || enrollments.isError,
+    refetch: () => { modalities.refetch(); enrollments.refetch(); },
   };
 
-  const groupedModalities = React.useMemo(() => {
-    if (!availableModalities) return {};
-    
-    return availableModalities.reduce((acc, mod) => {
-      const category = mod.categoria || 'Sem categoria';
-      if (!acc[category]) acc[category] = [];
-      acc[category].push(mod);
-      return acc;
-    }, {} as Record<string, AvailableModality[]>);
-  }, [availableModalities]);
-
-  const enrollmentTypeLabel = enrollmentType === 'organizador' ? 'Organizador' : 'Delegação';
+  const handleEnroll = () => {
+    if (chosenId === null) return;
+    enroll.mutate(
+      { athleteIds: [athlete.id], modalityId: chosenId, eventId, enrolledBy, enrollmentType },
+      { onSuccess: ({ failures }) => { if (failures.length === 0) onClose(); } }
+    );
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[80vh]">
+    <Dialog open onOpenChange={open => { if (!open && !enroll.isPending) onClose(); }}>
+      <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5" />
-            Inscrever Atleta em Modalidade
-          </DialogTitle>
-          <DialogDescription>
-            Inscrever <span className="font-semibold">{athleteName}</span> em uma modalidade como {enrollmentTypeLabel}.
-          </DialogDescription>
+          <DialogTitle>Inscrever em modalidade</DialogTitle>
+          <DialogDescription>Escolha a modalidade de {athlete.nome_atleta}. A inscrição já entra confirmada.</DialogDescription>
         </DialogHeader>
 
-        {isLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        ) : !availableModalities || availableModalities.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <p>Não há modalidades disponíveis para inscrição.</p>
-            <p className="text-sm mt-2">O atleta já pode estar inscrito em todas as modalidades do evento.</p>
-          </div>
-        ) : (
-          <ScrollArea className="h-[400px] pr-4">
-            <div className="space-y-4">
-              {Object.entries(groupedModalities).map(([category, modalities]) => (
-                <div key={category}>
-                  <h4 className="text-sm font-semibold text-muted-foreground mb-2">{category}</h4>
-                  <div className="space-y-2">
-                    {modalities.map((modality) => (
-                      <div
-                        key={modality.id}
-                        onClick={() => setSelectedModality(modality.id)}
+        <QuerySection query={query} errorMessage="Não foi possível carregar as modalidades">
+          {data => {
+            const takenIds = data.enrollments.filter(({ status }) => isActiveEnrollment(status)).map(({ modalidade }) => modalidade.id);
+            const available = data.modalities.filter(({ id }) => !takenIds.includes(id));
+            if (available.length === 0) {
+              return <p className="py-6 text-center text-muted-foreground">Não há outra modalidade para inscrever.</p>;
+            }
+            return (
+              <ul className="space-y-2">
+                {available.map(modality => {
+                  const isChosen = modality.id === chosenId;
+                  const mismatch = getModalityMismatch(modality, { genero: athlete.genero, data_nascimento: birthDates?.[athlete.id] });
+                  const warning = [mismatch && 'Não combina com o cadastro da pessoa', !hasVacancy(modality) && 'Sem vagas'].filter(Boolean).join('. ');
+                  return (
+                    <li key={modality.id}>
+                      <button
+                        type="button"
+                        aria-pressed={isChosen}
+                        onClick={() => setChosenId(modality.id)}
                         className={cn(
-                          "p-3 rounded-lg border cursor-pointer transition-all",
-                          selectedModality === modality.id
-                            ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                            : "border-border hover:border-primary/50 hover:bg-muted/50"
+                          'flex min-h-[var(--tap-field)] w-full items-center justify-between gap-3 rounded-lg border p-3 text-left',
+                          isChosen ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'hover:bg-muted/50'
                         )}
                       >
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">{modality.nome}</p>
-                            <div className="flex items-center gap-2 mt-1">
-                              <Badge variant="outline" className="text-xs">
-                                {modality.tipo_modalidade}
-                              </Badge>
-                              {modality.limite_vagas && (
-                                <span className="text-xs text-muted-foreground">
-                                  {modality.vagas_ocupadas}/{modality.limite_vagas} vagas
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          {selectedModality === modality.id && (
-                            <div className="h-4 w-4 rounded-full bg-primary flex items-center justify-center">
-                              <div className="h-2 w-2 rounded-full bg-primary-foreground" />
-                            </div>
+                        <span className="min-w-0 space-y-1">
+                          <span className="block break-words font-medium">{getModalityLabel(modality)}</span>
+                          {!!modality.limite_vagas && (
+                            <span className="block text-sm text-muted-foreground">{modality.vagas_ocupadas ?? 0} de {modality.limite_vagas} vagas</span>
                           )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </ScrollArea>
-        )}
+                          {warning && (
+                            <span className="flex items-center gap-1.5 text-sm font-medium text-amber-800">
+                              <AlertTriangle className="h-4 w-4 shrink-0" />
+                              {warning}
+                            </span>
+                          )}
+                        </span>
+                        {isChosen && <Check className="h-5 w-5 shrink-0 text-primary" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            );
+          }}
+        </QuerySection>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleEnroll}
-            disabled={!selectedModality || enrollMutation.isPending}
-          >
-            {enrollMutation.isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Inscrevendo...
-              </>
-            ) : (
-              'Confirmar Inscrição'
-            )}
+          <Button variant="outline" disabled={enroll.isPending} onClick={onClose}>Voltar</Button>
+          <Button disabled={chosenId === null || enroll.isPending} onClick={handleEnroll}>
+            {enroll.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Inscrever
           </Button>
         </DialogFooter>
       </DialogContent>

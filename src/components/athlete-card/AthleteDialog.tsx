@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
+import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDelegacaoFiliais } from '@/hooks/useDelegacoes';
-import type { EnrollmentType } from '@/hooks/useEnrollAthleteInModality';
 import { hasRole } from '@/lib/access/roles';
 import type { AthleteManagement } from '@/lib/api';
+import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
 import { AthleteBadges } from './AthleteBadges';
 import { AthleteInfoGrid } from './AthleteInfoGrid';
 import { EnrollAthleteDialog } from './EnrollAthleteDialog';
@@ -47,9 +48,7 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
 
           <AthleteInfoGrid athlete={athlete} />
 
-          {readOnly && (
-            <p className="rounded-lg bg-muted p-3 text-sm">Este evento está fechado. Aqui você só consulta.</p>
-          )}
+          {readOnly && <ReadOnlyNotice />}
 
           <PaymentSection athlete={athlete} eventId={eventId} readOnly={readOnly} canManageExemption={canManageExemption} />
 
@@ -74,15 +73,13 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
         </DialogContent>
       </Dialog>
 
-      {user && (
+      {user && isEnrolling && (
         <EnrollAthleteDialog
-          open={isEnrolling}
-          onOpenChange={setIsEnrolling}
-          athleteId={athlete.id}
-          athleteName={athlete.nome_atleta}
+          athlete={athlete}
           eventId={eventId}
           enrolledBy={user.id}
           enrollmentType={enrollmentType}
+          onClose={() => setIsEnrolling(false)}
         />
       )}
     </>

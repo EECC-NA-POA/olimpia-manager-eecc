@@ -7,6 +7,10 @@ const ENROLLMENT_QUERIES = [
   'confirmed-enrollments',
   'cancelled-enrollments',
   'athlete-modalities',
+  'available-modalities-athlete',
+  'event-modalities',
+  'modality-enrollments',
+  'confirmed-athletes',
 ];
 
 /** Tudo que muda na tela quando um pagamento ou uma inscrição muda */

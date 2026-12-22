@@ -17,6 +17,7 @@ import { RepresentativesTab } from "./dashboard/tabs/RepresentativesTab";
 import { TeamsTab } from "./dashboard/tabs/TeamsTab";
 import { NotificationManager } from "./notifications/NotificationManager";
 import { useDashboardData } from "@/hooks/useDashboardData";
+import { useBranchesByIds } from "@/hooks/useBranchOptions";
 import { useDelegacaoFiliais } from "@/hooks/useDelegacoes";
 import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
@@ -70,8 +71,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
   // Check if the user is a delegation representative
   const isDelegationRep = hasRole(user, 'delegacao');
   const isOrganizer = hasRole(user, 'organizador', 'admin');
-  // Sede principal, usada pelos componentes que ainda trabalham com uma só
-  const primaryFilialId = filialIds[0];
+  const branches = useBranchesByIds(filialIds);
 
   const { athletes, analytics, enrollments, isRefreshing, handleRefresh } = useDashboardData(currentEventId, filialIds);
 
@@ -82,7 +82,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
           <QuerySection query={analytics} errorMessage="Não foi possível carregar as estatísticas">
             {data => data.length === 0
               ? <EmptyState title="Ainda não há estatísticas" description="Elas aparecem quando o evento tiver inscrições." />
-              : <StatisticsTab data={data} currentBranchId={primaryFilialId} onStatusClick={handleStatusCardClick} />}
+              : <StatisticsTab data={data} onStatusClick={handleStatusCardClick} />}
           </QuerySection>
         );
 
@@ -115,34 +115,20 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
       case "whatsapp-groups":
         return (
-          <WhatsAppGroupsTab
-            eventId={currentEventId}
-            enrollmentType="delegacao"
-            filialIds={filialIds}
-          />
+          <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
+            {data => <WhatsAppGroupsTab eventId={currentEventId} branches={data} />}
+          </QuerySection>
         );
 
       case "representatives":
-        if (!primaryFilialId) {
-          return <EmptyState title="Sede não identificada" description="Não foi possível identificar a sua sede" />;
-        }
         return (
-          <RepresentativesTab
-            filialId={primaryFilialId}
-            eventId={currentEventId}
-          />
+          <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
+            {data => <RepresentativesTab eventId={currentEventId} branches={data} canEdit={hasRole(user, 'admin', 'delegacao')} />}
+          </QuerySection>
         );
 
       case "teams":
-        if (!primaryFilialId) {
-          return <EmptyState title="Sede não identificada" description="Não foi possível identificar a sua sede" />;
-        }
-        return (
-          <TeamsTab
-            eventId={currentEventId}
-            branchId={primaryFilialId}
-          />
-        );
+        return <TeamsTab eventId={currentEventId} filialIds={filialIds} />;
 
       case "notifications":
         return (
@@ -164,8 +150,8 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
     { value: "statistics", label: "Estatísticas", icon: BarChart, content: renderTabContent("statistics") },
     { value: "athletes", label: "Atletas", icon: Users, content: renderTabContent("athletes") },
     { value: "enrollments", label: "Inscrições", icon: ListChecks, content: renderTabContent("enrollments") },
-    { value: "bulk-enroll", label: "Inscrição em Lote", icon: UserPlus, content: renderTabContent("bulk-enroll") },
-    { value: "whatsapp-groups", label: "Grupos WhatsApp", icon: MessageCircle, content: renderTabContent("whatsapp-groups") },
+    { value: "bulk-enroll", label: "Inscrição em lote", icon: UserPlus, content: renderTabContent("bulk-enroll") },
+    { value: "whatsapp-groups", label: "Grupos de WhatsApp", icon: MessageCircle, content: renderTabContent("whatsapp-groups") },
     { value: "teams", label: "Equipes", icon: Users, content: renderTabContent("teams") },
     ...(isDelegationRep || isOrganizer
       ? [{ value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") }]

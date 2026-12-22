@@ -1,6 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { toast } from 'sonner';
+import { ActionError } from '@/lib/api/actionErrors';
+import { useSaveMutation } from './useSaveMutation';
 
 export interface WhatsAppGroup {
   id: number;
@@ -11,7 +12,7 @@ export interface WhatsAppGroup {
   modalidade_ids: number[];
 }
 
-/** Busca os grupos de uma filial num evento, com suas modalidades */
+/** Busca os grupos de uma sede num evento, com suas modalidades */
 export function useWhatsAppGroupsByFilial(eventId: string | null, filialId: string | null | undefined) {
   return useQuery({
     queryKey: ['whatsapp-groups', eventId, filialId],
@@ -46,73 +47,75 @@ export function findGroupLinkForModality(groups: WhatsAppGroup[], modalidadeId: 
   return group ? { nome: group.nome, link: group.link_grupo } : null;
 }
 
-/** Cria ou atualiza um grupo com suas modalidades */
-export function useUpsertWhatsAppGroup() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({
-      id,
-      eventoId,
-      filialId,
-      nome,
-      linkGrupo,
-      modalidadeIds,
-    }: {
-      id?: number;
-      eventoId: string;
-      filialId: string;
-      nome: string;
-      linkGrupo: string;
-      modalidadeIds: number[];
-    }) => {
-      let groupId = id;
-
-      if (groupId) {
-        // Atualiza o grupo existente
-        const { error } = await supabase
-          .from('grupos_whatsapp')
-          .update({ nome, link_grupo: linkGrupo })
-          .eq('id', groupId);
-        if (error) throw error;
-      } else {
-        // Cria novo grupo
-        const { data, error } = await supabase
-          .from('grupos_whatsapp')
-          .insert({ evento_id: eventoId, filial_id: filialId, nome, link_grupo: linkGrupo })
-          .select('id')
-          .single();
-        if (error) throw error;
-        groupId = data.id;
-      }
-
-      // Reseta as modalidades do grupo
-      await supabase.from('grupos_whatsapp_modalidades').delete().eq('grupo_id', groupId);
-      if (modalidadeIds.length > 0) {
-        const rows = modalidadeIds.map(mid => ({ grupo_id: groupId, modalidade_id: mid }));
-        const { error: linkError } = await supabase.from('grupos_whatsapp_modalidades').insert(rows);
-        if (linkError) throw linkError;
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['whatsapp-groups'] });
-      toast.success('Grupo salvo!');
-    },
-    onError: () => toast.error('Erro ao salvar grupo.'),
-  });
+export interface GroupInput {
+  id?: number;
+  eventoId: string;
+  filialId: string;
+  nome: string;
+  linkGrupo: string;
+  modalidadeIds: number[];
 }
 
-/** Remove um grupo (cascade remove as modalidades) */
-export function useDeleteWhatsAppGroup() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const { error } = await supabase.from('grupos_whatsapp').delete().eq('id', id);
+const addModalities = async (groupId: number, modalityIds: number[]) => {
+  const { error } = await supabase
+    .from('grupos_whatsapp_modalidades')
+    .upsert(modalityIds.map(id => ({ grupo_id: groupId, modalidade_id: id })), { onConflict: 'grupo_id,modalidade_id', ignoreDuplicates: true });
+  if (error) throw error;
+};
+
+const createGroup = async ({ eventoId, filialId, nome, linkGrupo, modalidadeIds }: GroupInput) => {
+  const { data, error } = await supabase
+    .from('grupos_whatsapp')
+    .insert({ evento_id: eventoId, filial_id: filialId, nome, link_grupo: linkGrupo })
+    .select('id')
+    .single();
+  if (error) throw error;
+
+  try {
+    await addModalities(data.id, modalidadeIds);
+  } catch (modalitiesError) {
+    // Sem modalidade ninguém vê o grupo, e salvar de novo criaria outro igual
+    await supabase.from('grupos_whatsapp').delete().eq('id', data.id);
+    throw modalitiesError;
+  }
+};
+
+/** As modalidades novas entram antes de as antigas saírem: se a internet cair no meio, o grupo não fica vazio */
+const updateGroup = async (groupId: number, { nome, linkGrupo, modalidadeIds }: GroupInput) => {
+  const { data, error } = await supabase
+    .from('grupos_whatsapp')
+    .update({ nome, link_grupo: linkGrupo })
+    .eq('id', groupId)
+    .select('id');
+  if (error) throw error;
+  if (data.length === 0) throw new ActionError('Este grupo não existe mais ou você não pode mudá-lo.');
+
+  await addModalities(groupId, modalidadeIds);
+
+  const { error: removeError } = await supabase
+    .from('grupos_whatsapp_modalidades')
+    .delete()
+    .eq('grupo_id', groupId)
+    .not('modalidade_id', 'in', `(${modalidadeIds.join(',')})`);
+  if (removeError) throw removeError;
+};
+
+export const useSaveWhatsAppGroup = () =>
+  useSaveMutation({
+    save: (group: GroupInput) => group.id ? updateGroup(group.id, group) : createGroup(group),
+    getSuccessText: ({ nome }) => `Grupo ${nome} salvo`,
+    errorText: 'O grupo não foi salvo',
+    refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['whatsapp-groups'] }),
+  });
+
+export const useDeleteWhatsAppGroup = () =>
+  useSaveMutation({
+    save: async ({ id }: WhatsAppGroup) => {
+      const { data, error } = await supabase.from('grupos_whatsapp').delete().eq('id', id).select('id');
       if (error) throw error;
+      if (data.length === 0) throw new ActionError('Este grupo já tinha sido removido ou você não pode mudá-lo.');
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['whatsapp-groups'] });
-      toast.success('Grupo removido.');
-    },
-    onError: () => toast.error('Erro ao remover grupo.'),
+    getSuccessText: ({ nome }) => `Grupo ${nome} removido`,
+    errorText: 'O grupo não foi removido',
+    refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['whatsapp-groups'] }),
   });
-}

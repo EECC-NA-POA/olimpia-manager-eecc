@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { AthleteDialog } from '@/components/athlete-card/AthleteDialog';
 import { useAuth } from '@/contexts/AuthContext';
-import type { EnrollmentType } from '@/hooks/useEnrollAthleteInModality';
+import { getAthleteBranches } from '@/hooks/useBranchOptions';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
 import { matchesSearch } from '@/lib/text';
 import type { AthleteManagement } from '@/types/api';
 import { AthleteFilters, type AthleteFilterValues } from '../AthleteFilters';
@@ -24,10 +25,7 @@ export function AthletesTab({ athletes, eventId, filters, onFiltersChange, enrol
   const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const branches = useMemo(() => {
-    const names = new Map(athletes.filter(({ filial_id }) => filial_id).map(({ filial_id, filial_nome }) => [filial_id, filial_nome]));
-    return [...names].map(([id, nome]) => ({ id, nome })).sort((a, b) => compareNames(a.nome, b.nome));
-  }, [athletes]);
+  const branches = useMemo(() => getAthleteBranches(athletes), [athletes]);
 
   const filteredAthletes = useMemo(() => athletes
     .filter(athlete =>

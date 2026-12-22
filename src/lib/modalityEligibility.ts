@@ -22,21 +22,26 @@ export const isListedModality = ({ status }: Pick<ModalityRules, 'status'>) =>
 export const hasVacancy = ({ status, limite_vagas, vagas_ocupadas }: ModalityRules) =>
   status !== 'Esgotada' && (!limite_vagas || (vagas_ocupadas ?? 0) < limite_vagas);
 
-/** Combina com o gênero e a idade do atleta. Dado que falta, no cadastro ou na modalidade, não esconde nada. */
-export function matchesAthlete(
+/**
+ * Por que a modalidade não combina com o gênero ou a idade do atleta ("modalidade feminina").
+ * Nulo quando combina. Dado que falta, no cadastro ou na modalidade, não acusa nada.
+ */
+export function getModalityMismatch(
   { categoria, faixa_etaria }: Pick<ModalityRules, 'categoria' | 'faixa_etaria'>,
   { genero, data_nascimento }: AthleteData,
   today = new Date()
-): boolean {
+): string | null {
   const category = categoria?.trim().toLowerCase();
   const gender = genero?.trim().toLowerCase();
   const isSingleGender = category === 'masculino' || category === 'feminino';
-  if (isSingleGender && gender && category !== gender) return false;
+  if (isSingleGender && gender && category !== gender) return `modalidade ${category === 'masculino' ? 'masculina' : 'feminina'}`;
 
   const birthDate = parseDateOnly(data_nascimento);
-  if (!birthDate) return true;
+  if (!birthDate) return null;
   const isChild = differenceInYears(today, birthDate) <= MAX_DEPENDENT_AGE;
-  if (faixa_etaria === 'infantil') return isChild;
-  if (faixa_etaria === 'adulto') return !isChild;
-  return true;
+  if (faixa_etaria === 'infantil' && !isChild) return 'modalidade infantil';
+  if (faixa_etaria === 'adulto' && isChild) return 'modalidade de adultos';
+  return null;
 }
+
+export const matchesAthlete = (...args: Parameters<typeof getModalityMismatch>) => getModalityMismatch(...args) === null;

@@ -1,0 +1,44 @@
+import { type QueryClient, useQuery } from '@tanstack/react-query';
+import { addTeamMembers, createTeam, deleteTeam, fetchTeams, removeTeamMember, type Team, type TeamMember } from '@/lib/api/teams';
+import { useSaveMutation } from './useSaveMutation';
+
+export const useTeams = (eventId: string) =>
+  useQuery({
+    queryKey: ['teams', eventId],
+    queryFn: () => fetchTeams(eventId),
+    enabled: !!eventId,
+  });
+
+const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ['teams'] });
+
+export const useCreateTeam = () =>
+  useSaveMutation({
+    save: createTeam,
+    getSuccessText: ({ name }) => `Equipe ${name} criada`,
+    errorText: 'A equipe não foi criada',
+    refresh,
+  });
+
+export const useAddTeamMembers = (team: Team, eventId: string) =>
+  useSaveMutation({
+    save: (athleteIds: string[]) => addTeamMembers(team, eventId, athleteIds),
+    getSuccessText: ({ length }) => `${length === 1 ? '1 pessoa entrou' : `${length} pessoas entraram`} na equipe ${team.name}`,
+    errorText: 'Ninguém entrou na equipe',
+    refresh,
+  });
+
+export const useRemoveTeamMember = () =>
+  useSaveMutation({
+    save: ({ id }: TeamMember) => removeTeamMember(id),
+    getSuccessText: ({ name }) => `${name} saiu da equipe`,
+    errorText: 'A pessoa não saiu da equipe',
+    refresh,
+  });
+
+export const useDeleteTeam = () =>
+  useSaveMutation({
+    save: ({ id }: Team) => deleteTeam(id),
+    getSuccessText: ({ name }) => `Equipe ${name} excluída`,
+    errorText: 'A equipe não foi excluída',
+    refresh,
+  });

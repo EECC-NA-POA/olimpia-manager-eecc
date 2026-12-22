@@ -9,3 +9,12 @@ export function getWhatsAppUrl(phone: string, message?: string): string {
   const fullNumber = digits.length <= 11 ? `55${digits}` : digits;
   return `https://wa.me/${fullNumber}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
 }
+
+/**
+ * Acha o link do grupo no que a pessoa colou: serve o link sem "https://" e também
+ * o convite inteiro ("Entre no meu grupo: https://chat.whatsapp.com/...").
+ */
+export function parseGroupLink(text: string): string | null {
+  const link = text.match(/(?:chat\.whatsapp\.com|wa\.me)\/[^\s/?]\S*/i)?.[0];
+  return link ? `https://${link}` : null;
+}

@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
 import { useEventData } from '@/hooks/useEventData';
 import { useWhatsAppGroupsByFilial } from '@/hooks/useModalityGroups';
-import { useModalitiesWithRepresentatives } from '@/hooks/useModalityRepresentatives';
+import { useRepresentatives } from '@/hooks/useModalityRepresentatives';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
 import { hasRole } from '@/lib/access/roles';
@@ -52,7 +52,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   const { data: readOnly, isLoading: isCheckingEvent } = useReadOnlyEvent(userId, eventId);
 
   const filialId = profile.data?.filial_id ?? undefined;
-  const { data: modalitiesWithRepresentatives = [] } = useModalitiesWithRepresentatives(filialId, eventId);
+  const { data: representatives = [] } = useRepresentatives(filialId, eventId);
   const { data: modalitySchedules = [] } = useModalitySchedules(eventId);
   const { data: modalityGroups = [] } = useWhatsAppGroupsByFilial(eventId, filialId);
 
@@ -88,7 +88,9 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   const identifier = profile.data?.numero_identificador;
 
   const getRepresentatives = (modalityId: number) =>
-    modalitiesWithRepresentatives.find(modality => modality.id === modalityId)?.representatives ?? [];
+    representatives
+      .filter(representative => representative.modalityId === modalityId && representative.name)
+      .map(({ name: nome_completo, phone }) => ({ nome_completo, telefone: phone ?? undefined }));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6 md:px-4 md:py-6">
