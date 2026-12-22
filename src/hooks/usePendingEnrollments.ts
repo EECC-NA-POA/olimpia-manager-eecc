@@ -16,9 +16,10 @@ export interface PendingEnrollment {
 
 export function usePendingEnrollments(eventId: string | null, filialIds?: string[]) {
   return useQuery({
-    queryKey: ['pending-enrollments', eventId, filialIds?.join(',') || 'all'],
+    queryKey: ['pending-enrollments', eventId, filialIds ? filialIds.join(',') : 'all'],
     queryFn: async (): Promise<PendingEnrollment[]> => {
       if (!eventId) return [];
+      if (filialIds && filialIds.length === 0) return [];
 
       // 1. Fetch pending modality enrollments with basic athlete info
       const { data, error } = await supabase

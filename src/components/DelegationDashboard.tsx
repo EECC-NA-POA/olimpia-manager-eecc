@@ -1,7 +1,5 @@
 
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, ListChecks, BarChart, Bell, UserCheck, UserPlus, MessageCircle } from "lucide-react";
@@ -9,7 +7,7 @@ import { EmptyState } from "./dashboard/components/EmptyState";
 import { LoadingState } from "./dashboard/components/LoadingState";
 import { ErrorState } from "./dashboard/components/ErrorState";
 import { DashboardHeader } from "./dashboard/components/DashboardHeader";
-import { NoEventSelected } from "./dashboard/components/NoEventSelected";
+import { RequireArea } from "./auth/RequireArea";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
 import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
@@ -22,8 +20,41 @@ import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
 
 export default function DelegationDashboard() {
+  return (
+    <RequireArea area="delegacao">
+      <DelegationScope />
+    </RequireArea>
+  );
+}
+
+// Resolve as filiais da delegação ANTES de montar o painel: sem isso as
+// consultas sairiam sem filtro e trariam os atletas do evento inteiro.
+function DelegationScope() {
   const { user, currentEventId } = useAuth();
-  const navigate = useNavigate();
+  const { data: filialIds, isError, refetch } = useDelegacaoFiliais(user?.id, currentEventId || undefined);
+
+  if (filialIds && filialIds.length > 0) {
+    return <DelegationDashboardContent filialIds={filialIds} />;
+  }
+
+  if (isError) {
+    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar a sua delegação" />;
+  }
+
+  if (!filialIds) {
+    return <LoadingState />;
+  }
+
+  return (
+    <EmptyState
+      title="Nenhuma sede vinculada a você"
+      description="Peça à organização do evento para vincular a sua sede ou delegação ao seu usuário."
+    />
+  );
+}
+
+function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
+  const { user, currentEventId } = useAuth();
 
   // Filter states
   const [nameFilter, setNameFilter] = useState("");
@@ -40,21 +71,8 @@ export default function DelegationDashboard() {
   // Check if the user is a delegation representative
   const isDelegationRep = user?.papeis?.some(role => role.codigo === 'RDD') || false;
   const isOrganizer = user?.papeis?.some(role => role.codigo === 'ORG') || false;
-  const isAdminOrMaster = !!user?.is_master || (user?.papeis?.some(role => ['ADM', 'MST'].includes(role.codigo)) ?? false);
-  const rolesLoaded = Array.isArray(user?.papeis);
-
-  // Sem o papel certo, redireciona (rota não tinha nenhuma guarda antes)
-  useEffect(() => {
-    if (rolesLoaded && !isDelegationRep && !isOrganizer && !isAdminOrMaster) {
-      toast.error('Você não tem permissão para acessar esta página');
-      navigate('/');
-    }
-  }, [rolesLoaded, isDelegationRep, isOrganizer, isAdminOrMaster, navigate]);
-
-  // Get the filial IDs from the delegation scope (or fallback to user.filial_id)
-  const { data: delegacaoFiliais } = useDelegacaoFiliais(user?.id, currentEventId || undefined);
-  // Primary filial ID for backward-compatible components
-  const primaryFilialId = delegacaoFiliais?.[0] || user?.filial_id;
+  // Filial principal, usada pelos componentes que ainda trabalham com uma só
+  const primaryFilialId = filialIds[0];
 
   const {
     isRefreshing,
@@ -65,11 +83,7 @@ export default function DelegationDashboard() {
     isLoading,
     error,
     handleRefresh
-  } = useDashboardData(currentEventId, delegacaoFiliais);
-
-  if (!currentEventId) {
-    return <NoEventSelected />;
-  }
+  } = useDashboardData(currentEventId, filialIds);
 
   // Always show loading state when any data is loading to prevent showing stale/wrong data
   if (isLoading.any) {
@@ -79,7 +93,6 @@ export default function DelegationDashboard() {
   // Only show global error if everything failed
   if (error.any && (!athletes && !branchAnalytics && !confirmedEnrollments)) {
     console.error('Error fetching dashboard data:', error);
-    toast.error('Erro ao carregar dados');
     return <ErrorState onRetry={handleRefresh} />;
   }
 
@@ -143,14 +156,11 @@ export default function DelegationDashboard() {
         if (error.enrollments) {
           return <ErrorState onRetry={handleRefresh} />;
         }
-        if (!confirmedEnrollments || confirmedEnrollments.length === 0) {
-          return <EmptyState title="Nenhuma inscrição confirmada" description="Não há inscrições confirmadas para este evento" />;
-        }
         return (
           <EnrollmentsTab
             enrollments={confirmedEnrollments}
             eventId={currentEventId}
-            filialIds={delegacaoFiliais || undefined}
+            filialIds={filialIds}
           />
         );
 
@@ -168,7 +178,7 @@ export default function DelegationDashboard() {
           <WhatsAppGroupsTab
             eventId={currentEventId}
             enrollmentType="delegacao"
-            filialIds={delegacaoFiliais || undefined}
+            filialIds={filialIds}
           />
         );
 
@@ -199,7 +209,7 @@ export default function DelegationDashboard() {
           <DelegationNotificationManager
             eventId={currentEventId}
             userId={user?.id || ''}
-            userBranchIds={delegacaoFiliais || (user?.filial_id ? [user.filial_id] : [])}
+            userBranchIds={filialIds}
             isRepresentanteDelegacao={isDelegationRep}
             isOrganizer={false}
           />

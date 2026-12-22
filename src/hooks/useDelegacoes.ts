@@ -7,6 +7,9 @@ import { supabase } from '@/lib/supabase';
  * Uses the `get_user_delegacao_filiais` RPC which:
  * - If the user has a delegation → returns all filial_ids from that delegation
  * - Otherwise → falls back to [user.filial_id]
+ *
+ * Lista vazia significa "nenhuma filial", nunca "todas". Se não der para
+ * descobrir o escopo, a query falha em vez de devolver vazio.
  */
 export function useDelegacaoFiliais(userId: string | undefined, eventId: string | undefined) {
     return useQuery({
@@ -22,16 +25,17 @@ export function useDelegacaoFiliais(userId: string | undefined, eventId: string 
             if (error) {
                 console.error('Error fetching delegacao filiais:', error);
                 // Fallback: try to get user's own filial_id
-                const { data: userData } = await supabase
+                const { data: userData, error: userError } = await supabase
                     .from('usuarios')
                     .select('filial_id')
                     .eq('id', userId)
-                    .single();
+                    .maybeSingle();
 
-                return userData?.filial_id ? [userData.filial_id] : [];
+                if (userError) throw userError;
+                return userData?.filial_id ? [userData.filial_id as string] : [];
             }
 
-            return (data as string[]) || [];
+            return ((data as (string | null)[]) || []).filter((id): id is string => !!id);
         },
         enabled: !!userId && !!eventId,
         staleTime: 5 * 60 * 1000, // 5 minutes

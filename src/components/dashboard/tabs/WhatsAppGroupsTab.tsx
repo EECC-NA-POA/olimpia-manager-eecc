@@ -322,8 +322,12 @@ export function WhatsAppGroupsTab({ eventId, enrollmentType, filialIds }: WhatsA
         <strong> confirmada</strong> em qualquer modalidade do grupo verá o link.
       </p>
 
-      {enrollmentType === 'delegacao' && primaryFilialId ? (
-        <FilialGroups eventId={eventId} filialId={primaryFilialId} />
+      {enrollmentType === 'delegacao' ? (
+        primaryFilialId ? (
+          <FilialGroups eventId={eventId} filialId={primaryFilialId} />
+        ) : (
+          <p className="text-sm text-muted-foreground">Nenhuma sede vinculada a você.</p>
+        )
       ) : (
         <OrganizerView eventId={eventId} />
       )}

@@ -174,7 +174,6 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         enrollments={registeredModalities || []}
         userId={userId}
         eventId={eventId}
-        athleteName={(athleteProfile as any)?.nome_completo || ''}
         modalitiesWithRepresentatives={modalitiesWithRepresentatives || []}
         modalitySchedules={modalitySchedules || []}
         modalityGroups={modalityGroups}

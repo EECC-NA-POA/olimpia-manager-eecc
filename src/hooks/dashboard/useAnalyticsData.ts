@@ -10,7 +10,7 @@ export const useAnalyticsData = (eventId: string | null, filialIds?: string[]) =
     error,
     refetch
   } = useQuery({
-    queryKey: ['branch-analytics', eventId, filialIds?.join(',') || 'all'],
+    queryKey: ['branch-analytics', eventId, filialIds ? filialIds.join(',') : 'all'],
     queryFn: async () => {
       try {
         console.log('Fetching branch analytics with eventId:', eventId, 'filialIds:', filialIds);

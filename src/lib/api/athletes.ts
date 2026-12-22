@@ -7,6 +7,8 @@ export const fetchAthleteManagement = async (filialIds: string[] | undefined, ev
 
   try {
     if (!eventId) return [];
+    // undefined = sem filtro (organizador); lista vazia = nenhuma filial
+    if (filialIds && filialIds.length === 0) return [];
 
     const { data: { user } } = await supabase.auth.getUser();
 
