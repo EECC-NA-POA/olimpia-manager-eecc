@@ -31,7 +31,7 @@ export function SelectField({ campo, form }: SelectFieldProps) {
         <FormItem>
           <FormLabel>
             {campo.rotulo_campo}
-            {campo.obrigatorio && <span className="text-red-500 ml-1">*</span>}
+            {campo.obrigatorio && <span className="text-red-600 ml-1">*</span>}
           </FormLabel>
           <Select onValueChange={field.onChange} defaultValue={field.value}>
             <FormControl>

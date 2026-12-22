@@ -137,7 +137,7 @@ export function UserCreationDialog({ trigger }: UserCreationDialogProps) {
                 placeholder="Nome completo do usuário"
               />
               {errors.nome_completo && (
-                <p className="text-sm text-red-500">{errors.nome_completo.message}</p>
+                <p className="text-sm text-red-600">{errors.nome_completo.message}</p>
               )}
             </div>
 
@@ -150,7 +150,7 @@ export function UserCreationDialog({ trigger }: UserCreationDialogProps) {
                 placeholder="email@exemplo.com"
               />
               {errors.email && (
-                <p className="text-sm text-red-500">{errors.email.message}</p>
+                <p className="text-sm text-red-600">{errors.email.message}</p>
               )}
             </div>
 
@@ -162,7 +162,7 @@ export function UserCreationDialog({ trigger }: UserCreationDialogProps) {
                 placeholder="(11) 99999-9999"
               />
               {errors.telefone && (
-                <p className="text-sm text-red-500">{errors.telefone.message}</p>
+                <p className="text-sm text-red-600">{errors.telefone.message}</p>
               )}
             </div>
 
@@ -183,7 +183,7 @@ export function UserCreationDialog({ trigger }: UserCreationDialogProps) {
                 placeholder="000.000.000-00"
               />
               {errors.numero_documento && (
-                <p className="text-sm text-red-500">{errors.numero_documento.message}</p>
+                <p className="text-sm text-red-600">{errors.numero_documento.message}</p>
               )}
             </div>
 
@@ -200,7 +200,7 @@ export function UserCreationDialog({ trigger }: UserCreationDialogProps) {
                 </SelectContent>
               </Select>
               {errors.genero && (
-                <p className="text-sm text-red-500">{errors.genero.message}</p>
+                <p className="text-sm text-red-600">{errors.genero.message}</p>
               )}
             </div>
 
@@ -212,7 +212,7 @@ export function UserCreationDialog({ trigger }: UserCreationDialogProps) {
                 {...register('data_nascimento')}
               />
               {errors.data_nascimento && (
-                <p className="text-sm text-red-500">{errors.data_nascimento.message}</p>
+                <p className="text-sm text-red-600">{errors.data_nascimento.message}</p>
               )}
             </div>
 
@@ -270,7 +270,7 @@ export function UserCreationDialog({ trigger }: UserCreationDialogProps) {
                 </Button>
               </div>
               {errors.senha && (
-                <p className="text-sm text-red-500">{errors.senha.message}</p>
+                <p className="text-sm text-red-600">{errors.senha.message}</p>
               )}
             </div>
           </div>

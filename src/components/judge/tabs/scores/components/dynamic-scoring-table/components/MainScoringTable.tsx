@@ -59,7 +59,7 @@ export function MainScoringTable({
               <TableHead key={campo.id} className="text-center min-w-[120px]">
                 <div className="flex flex-col items-center">
                   <span className="font-medium">{campo.rotulo_campo}</span>
-                  {campo.obrigatorio && <span className="text-red-500 text-xs">*obrigatório</span>}
+                  {campo.obrigatorio && <span className="text-red-600 text-xs">*obrigatório</span>}
                 </div>
               </TableHead>
             ))}

@@ -89,7 +89,7 @@ export const FeaturesSection = () => {
           <Button
             asChild
             size="lg"
-            className="bg-olimpics-orange-primary hover:bg-olimpics-orange-primary/90 text-white px-10 py-5 text-base font-semibold rounded-xl shadow-lg transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5 border-0"
+            className="bg-olimpics-orange-primary hover:bg-olimpics-orange-primary/90 text-foreground px-10 py-5 text-base font-semibold rounded-xl shadow-lg transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5 border-0"
           >
             <Link to="/login" className="flex items-center gap-2">
               <Zap className="h-4 w-4" />

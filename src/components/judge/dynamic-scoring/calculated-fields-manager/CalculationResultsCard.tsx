@@ -117,7 +117,7 @@ export function CalculationResultsCard({
           </Button>
         </div>
         
-        <div className="text-xs text-green-600 text-center">
+        <div className="text-xs text-green-700 text-center">
           {calculationResults.length} colocação(ões) calculada(s)
         </div>
       </CardContent>

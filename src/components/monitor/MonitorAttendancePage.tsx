@@ -90,7 +90,7 @@ function SessionRow({
           </p>
         )}
         {hasObs && (
-          <p className="text-[11px] text-amber-600 mt-0.5 flex items-center gap-1">
+          <p className="text-[11px] text-amber-700 mt-0.5 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 flex-shrink-0" />
             <span className="truncate">{session.observacoes}</span>
           </p>
@@ -111,7 +111,7 @@ function SessionRow({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+            className="h-8 w-8 min-w-[var(--tap-min)] p-0 text-muted-foreground hover:text-destructive"
             onClick={() => onDelete(session)}
           >
             <Trash2 className="h-4 w-4" />

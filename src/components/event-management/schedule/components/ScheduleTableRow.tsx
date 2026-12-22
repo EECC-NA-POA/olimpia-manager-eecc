@@ -123,7 +123,7 @@ export const ScheduleTableRow: React.FC<ScheduleTableRowProps> = ({
             variant="outline" 
             size="sm" 
             onClick={() => handleDelete(item.id)}
-            className="text-red-500 hover:text-red-700"
+            className="text-red-600 hover:text-red-700"
           >
             <Trash className="h-4 w-4" />
           </Button>

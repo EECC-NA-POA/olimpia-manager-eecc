@@ -25,12 +25,12 @@ export function CleanTeamFormFields({ campos, form, scoreFormat }: CleanTeamForm
             <FormItem>
               <FormLabel>
                 {campo.rotulo_campo}
-                {campo.obrigatorio && <span className="text-red-500 ml-1">*</span>}
+                {campo.obrigatorio && <span className="text-red-600 ml-1">*</span>}
                 {campo.chave_campo === 'resultado' && scoreFormat === 'tempo' && (
-                  <span className="text-green-600 text-xs ml-2">(MM:SS.mmm)</span>
+                  <span className="text-green-700 text-xs ml-2">(MM:SS.mmm)</span>
                 )}
                 {campo.chave_campo === 'resultado' && scoreFormat === 'distancia' && (
-                  <span className="text-green-600 text-xs ml-2">(##,## m)</span>
+                  <span className="text-green-700 text-xs ml-2">(##,## m)</span>
                 )}
               </FormLabel>
               <FormControl>

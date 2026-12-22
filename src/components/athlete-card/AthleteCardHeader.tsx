@@ -29,12 +29,12 @@ export const AthleteCardHeader: React.FC<AthleteCardHeaderProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="text-lg font-semibold text-foreground">{nome}</h3>
           {isCurrentUser && (
-            <Badge variant="secondary" className="bg-olimpics-orange-primary text-white">
+            <Badge variant="secondary" className="bg-olimpics-orange-primary text-foreground">
               Meu Cadastro
             </Badge>
           )}
           {isDependent && (
-            <Badge variant="secondary" className="bg-blue-500 text-white">
+            <Badge variant="secondary" className="bg-blue-600 text-white">
               <UserPlus2 className="h-3 w-3 mr-1" />
               Dependente
             </Badge>

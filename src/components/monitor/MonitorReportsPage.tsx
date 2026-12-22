@@ -14,8 +14,8 @@ import { ptBR } from 'date-fns/locale';
 
 function taxaColor(t: number) {
   if (t >= 75) return 'text-emerald-600';
-  if (t >= 50) return 'text-amber-500';
-  return 'text-red-500';
+  if (t >= 50) return 'text-amber-700';
+  return 'text-red-600';
 }
 
 function taxaBg(t: number) {
@@ -151,7 +151,7 @@ export default function MonitorReportsPage() {
               <Tooltip content={<CustomLineTooltip />} />
               <Line
                 type="monotone" dataKey="taxa_acumulada" name="Taxa"
-                stroke="#009B40" strokeWidth={2} dot={{ r: 3, fill: '#009B40' }}
+                stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3, fill: 'hsl(var(--primary))' }}
               />
             </LineChart>
           </ResponsiveContainer>

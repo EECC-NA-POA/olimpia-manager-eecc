@@ -28,7 +28,7 @@ export function BranchSelector({
   }
 
   if (!branches) {
-    return <div className="text-sm text-red-500">Erro ao carregar filiais</div>;
+    return <div className="text-sm text-red-600">Erro ao carregar filiais</div>;
   }
 
   // Se é representante de delegação, mostrar todas as filiais da delegação

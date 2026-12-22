@@ -17,7 +17,7 @@ export function EventsGrid({ events }: EventsGridProps) {
     return (
       <div className="text-center py-12">
         <div className="max-w-md mx-auto">
-          <Calendar className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+          <Calendar className="h-16 w-16 text-gray-500 mx-auto mb-4" />
           <h3 className="text-xl font-semibold text-gray-700 mb-2">
             Nenhum evento público disponível
           </h3>
@@ -33,7 +33,7 @@ export function EventsGrid({ events }: EventsGridProps) {
               <Users className="h-4 w-4 mr-2" />
               Fazer Login
             </Button>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-gray-500">
               Já possui cadastro? Faça login para acessar eventos específicos
             </p>
           </div>
@@ -66,10 +66,10 @@ export function EventsGrid({ events }: EventsGridProps) {
       {Object.entries(groupedEvents).map(([key, group]) => (
         <div key={key}>
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-800 border-b-2 border-olimpics-green-primary pb-2">
+            <h2 className="text-2xl font-bold text-white border-b-2 border-white/60 pb-2">
               {group.month} {group.year}
             </h2>
-            <ArrowRight className="h-6 w-6 text-olimpics-green-primary" />
+            <ArrowRight className="h-6 w-6 text-white" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {group.events.map((event) => (

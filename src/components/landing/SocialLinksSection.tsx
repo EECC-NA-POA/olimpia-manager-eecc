@@ -34,7 +34,7 @@ export const SocialLinksSection = () => {
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 px-4 py-2 bg-white/90 rounded-full text-olimpics-green-primary hover:bg-white transition-all shadow-md hover:shadow-lg"
+          className="flex items-center gap-2 px-4 py-3 bg-white/90 rounded-full text-olimpics-green-primary hover:bg-white transition-all shadow-md hover:shadow-lg"
         >
           {link.icon}
           <span className="text-sm font-medium">{link.name}</span>

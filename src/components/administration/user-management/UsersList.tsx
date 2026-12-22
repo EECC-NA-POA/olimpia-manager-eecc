@@ -267,7 +267,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
       {/* Search and Filters */}
       <div className="flex flex-col md:flex-row gap-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar por nome, email, documento ou tipo..."
             value={searchTerm}
@@ -275,7 +275,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            className="pl-10 border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary/30"
+            className="pl-10 /30"
           />
         </div>
         <div className="flex gap-2">
@@ -383,12 +383,12 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
                       </Badge>
                     )}
                     {branchUser.tipo_cadastro === 'Apenas Usuário' && (
-                      <Badge variant="secondary" className="bg-blue-500 text-white">
+                      <Badge variant="secondary" className="bg-blue-600 text-white">
                         👤 Apenas Usuário
                       </Badge>
                     )}
                     {branchUser.tipo_cadastro === 'Apenas Auth' && (
-                      <Badge variant="outline" className="border-olimpics-orange-primary text-olimpics-orange-primary">
+                      <Badge variant="outline" className="border-olimpics-orange-primary text-olimpics-orange-strong">
                         🔑 Apenas Auth
                       </Badge>
                     )}
@@ -411,7 +411,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
                           onValueChange={(value) => handleBranchChange(branchUser.id, value)}
                           disabled={updatingUserId === branchUser.id || !branches || branchUser.tipo_cadastro === 'Apenas Auth'}
                         >
-                          <SelectTrigger className="border-olimpics-green-primary/20 focus:ring-olimpics-green-primary/30">
+                          <SelectTrigger>
                             <SelectValue placeholder={branchUser.filial?.nome || 'Selecionar filial'} />
                           </SelectTrigger>
                           <SelectContent>

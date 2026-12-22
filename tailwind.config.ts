@@ -12,7 +12,7 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: "var(--container-padding)",
       screens: {
         "2xl": "1400px",
       },
@@ -26,13 +26,15 @@ export default {
         foreground: "hsl(var(--foreground))",
         olimpics: {
           green: {
-            primary: "#009B40",
-            secondary: "#009C3F",
+            primary: "hsl(var(--primary))",
+            secondary: "#006B28",
           },
           orange: {
             primary: "#EE7E01",
             secondary: "#EF7E00",
             tertiary: "#F27C00",
+            // Laranja para TEXTO em fundo claro. Os outros, como fundo, pedem texto escuro.
+            strong: "#B45309",
           },
           background: "#f8fafc",
           text: "#1f2937",
@@ -86,6 +88,9 @@ export default {
           background: "hsl(var(--neutral-background))",
         },
       },
+      // dvh desconta a barra do navegador do celular; vh fica para navegador antigo
+      height: { screen: ["100vh", "100dvh"] },
+      minHeight: { screen: ["100vh", "100dvh"] },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

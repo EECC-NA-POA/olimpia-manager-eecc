@@ -65,7 +65,7 @@ export const DependentRegistrationForm = ({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Alert className="bg-lime-700 hover:bg-lime-600">
+        <Alert className="border-success/30 bg-success-background text-success-foreground">
           <Info className="h-4 w-4" />
           <AlertDescription>
             Este formulário é exclusivo para cadastro de dependentes até 12 anos de idade.

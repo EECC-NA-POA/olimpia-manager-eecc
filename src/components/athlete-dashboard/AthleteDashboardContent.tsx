@@ -139,8 +139,8 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
       {/* Alert for athletes with no enrollments */}
       {hasNoEnrollments && (
         <Alert className="border-olimpics-orange-primary bg-olimpics-orange-primary/10">
-          <AlertTriangle className="h-5 w-5 text-olimpics-orange-primary" />
-          <AlertTitle className="text-olimpics-orange-primary font-semibold">
+          <AlertTriangle className="h-5 w-5 text-olimpics-orange-strong" />
+          <AlertTitle className="text-olimpics-orange-strong font-semibold">
             Você ainda não está inscrito em nenhuma modalidade!
           </AlertTitle>
           <AlertDescription className="text-foreground">

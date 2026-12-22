@@ -131,9 +131,9 @@ export function NotificationsList({ eventId, userId, isDelegationDashboard = fal
                         onCheckedChange={() => handleVisibilityToggle(notification.id, notification.visivel)}
                       />
                       {notification.visivel ? (
-                        <Eye className="h-4 w-4 text-green-600" />
+                        <Eye className="h-4 w-4 text-green-700" />
                       ) : (
-                        <EyeOff className="h-4 w-4 text-gray-400" />
+                        <EyeOff className="h-4 w-4 text-gray-500" />
                       )}
                     </div>
                     

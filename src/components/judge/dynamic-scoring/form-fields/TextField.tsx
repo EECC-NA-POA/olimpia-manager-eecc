@@ -25,9 +25,9 @@ export function TextField({ campo, form }: TextFieldProps) {
         <FormItem>
           <FormLabel>
             {campo.rotulo_campo}
-            {campo.obrigatorio && <span className="text-red-500 ml-1">*</span>}
+            {campo.obrigatorio && <span className="text-red-600 ml-1">*</span>}
             {campo.metadados?.formato_resultado && (
-              <span className="text-green-600 text-xs ml-2">
+              <span className="text-green-700 text-xs ml-2">
                 ({campo.metadados.formato_resultado})
               </span>
             )}

@@ -273,7 +273,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                             variant="ghost"
                             size="sm"
                             onClick={handleCopyPassword}
-                            className={passwordCopied ? "text-green-600" : ""}
+                            className={passwordCopied ? "text-green-700" : ""}
                           >
                             <Copy className="h-4 w-4" />
                           </Button>

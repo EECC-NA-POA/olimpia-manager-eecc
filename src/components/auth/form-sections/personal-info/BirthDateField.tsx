@@ -69,8 +69,9 @@ export const BirthDateField = ({ form }: BirthDateFieldProps) => {
                 {(inputProps: any) => (
                   <Input
                     {...inputProps}
+                    inputMode="numeric"
                     placeholder="DD/MM/AAAA"
-                    className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                    className="bg-white text-gray-900"
                   />
                 )}
               </InputMask>

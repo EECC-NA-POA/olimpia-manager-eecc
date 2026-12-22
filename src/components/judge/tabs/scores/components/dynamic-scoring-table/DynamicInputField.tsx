@@ -90,6 +90,7 @@ export function DynamicInputField({
       return (
         <Input
           type="number"
+          inputMode="decimal"
           value={value || ''}
           onChange={(e) => {
             const numValue = parseFloat(e.target.value) || 0;
@@ -107,6 +108,7 @@ export function DynamicInputField({
       return (
         <Input
           type="number"
+          inputMode="numeric"
           value={value || ''}
           onChange={(e) => {
             const intValue = parseInt(e.target.value) || 0;

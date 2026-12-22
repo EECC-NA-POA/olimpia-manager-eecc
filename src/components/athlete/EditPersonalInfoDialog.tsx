@@ -69,8 +69,9 @@ export const EditPersonalInfoDialog = ({
                         <Input
                           {...inputProps}
                           type="tel"
+                          autoComplete="tel-national"
                           placeholder="(XX) XXXXX-XXXX"
-                          className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                          className="bg-white text-gray-900"
                         />
                       )}
                     </InputMask>

@@ -88,6 +88,14 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - Chaves gravadas no aparelho (`olimpics_auth_token`, `olimpia_last_activity`, `olimpia_first_login`, `olimpia-language`): trocar o nome de qualquer uma desloga ou perde a preferência de quem já usa.
 - `src/components/ui/` tem peças sem uso no momento: é a biblioteca, pode ficar. Fora dali, tela ou hook que nada importa deve ser apagado, não guardado.
 
+## Base visual (2026-12)
+
+- **Tamanho de toque**: `src/index.css` define `--tap-min` (44 px), `--tap-field` (48 px), `--tap-box` (24 px) e `--tap`. As peças de `src/components/ui/` usam como tamanho **mínimo** no celular e tablet; no computador com mouse valem `auto` e nada muda. `h-8` ou `size="sm"` numa tela continua com 44 px no celular. Botão sem usar `<Button>`: pôr `min-h-[var(--tap-min)]`, ou a classe `tap-area` (aumenta só a área que responde ao dedo).
+- **Letra**: campos têm 16 px no celular (menos que isso o iPhone dá zoom sozinho). Texto nunca abaixo de 12 px (`text-xs`).
+- **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
+- **Avisos**: um único `<Toaster />`, em `src/App.tsx`. Usar `toast` do `sonner`.
+- **Diálogos**: `DialogContent` já limita a altura e rola. Não repetir `max-h`/`overflow` sem motivo.
+
 ## Papéis de usuário
 
 Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).

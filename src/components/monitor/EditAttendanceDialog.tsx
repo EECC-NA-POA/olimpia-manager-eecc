@@ -200,7 +200,7 @@ export default function EditAttendanceDialog({
           {/* Alerta sobre observações se houver */}
           {sessionForm.observacoes && (
             <Alert className="border-amber-200 bg-amber-50">
-              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <AlertTriangle className="h-4 w-4 text-amber-700" />
               <AlertDescription className="text-amber-800">
                 <strong>Observações registradas:</strong> {sessionForm.observacoes}
                 <br />
@@ -212,7 +212,7 @@ export default function EditAttendanceDialog({
           {/* Informação de atletas inscritos */}
           {athletes && athletes.length > 0 && (
             <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg">
-              <Users className="h-4 w-4 text-green-600" />
+              <Users className="h-4 w-4 text-green-700" />
               <span className="text-sm text-green-700 font-medium">
                 {athletes.length} atleta{athletes.length !== 1 ? 's' : ''} inscrito{athletes.length !== 1 ? 's' : ''} nesta modalidade
               </span>

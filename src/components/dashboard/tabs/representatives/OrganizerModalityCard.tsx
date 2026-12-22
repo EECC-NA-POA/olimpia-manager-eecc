@@ -49,7 +49,7 @@ export function OrganizerModalityCard({
               {representatives.length} Rep{representatives.length > 1 ? 's' : ''}
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-orange-600 border-orange-300">
+            <Badge variant="outline" className="text-orange-700 border-orange-300">
               Sem Rep
             </Badge>
           )}

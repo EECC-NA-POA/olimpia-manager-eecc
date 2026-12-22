@@ -15,7 +15,7 @@ export const UserSearchAndFilters = ({
   return (
     <div className="flex flex-col md:flex-row gap-4 mb-6">
       <div className="relative flex-1">
-        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Buscar por nome ou email..."
           value={searchTerm}
@@ -23,7 +23,7 @@ export const UserSearchAndFilters = ({
             setSearchTerm(e.target.value);
             setCurrentPage(1); // Reset to first page on search
           }}
-          className="pl-10 border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary/30"
+          className="pl-10 /30"
         />
       </div>
       <div className="relative">
@@ -34,7 +34,7 @@ export const UserSearchAndFilters = ({
             setCurrentPage(1); // Reset to first page on filter change
           }}
         >
-          <SelectTrigger className="w-full md:w-[220px] border-olimpics-green-primary/20 focus:ring-olimpics-green-primary/30">
+          <SelectTrigger className="w-full md:w-[220px]">
             <div className="flex items-center gap-2">
               <Building className="h-4 w-4 text-muted-foreground" />
               <SelectValue placeholder="Filtrar por filial" />

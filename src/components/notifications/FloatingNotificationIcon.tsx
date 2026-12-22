@@ -33,11 +33,11 @@ export function FloatingNotificationIcon() {
       <Button
         onClick={handleClick}
         size="lg"
-        className="relative bg-olimpics-orange-primary hover:bg-olimpics-orange-secondary text-white rounded-full shadow-lg p-3 h-14 w-14"
+        className="relative bg-olimpics-orange-primary hover:bg-olimpics-orange-secondary text-foreground rounded-full shadow-lg p-3 h-14 w-14"
       >
         <AlarmClock className="h-6 w-6" />
         <Badge 
-          className="absolute -top-2 -right-2 bg-red-500 text-white text-xs min-w-6 h-6 flex items-center justify-center rounded-full border-2 border-white"
+          className="absolute -top-2 -right-2 bg-red-600 text-white text-xs min-w-6 h-6 flex items-center justify-center rounded-full border-2 border-white"
         >
           {unreadCount}
         </Badge>

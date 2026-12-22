@@ -22,13 +22,13 @@ export function AttendanceSummaryCards({ counts }: AttendanceSummaryCardsProps) 
       </Card>
       <Card>
         <CardContent className="p-3 sm:p-4 text-center">
-          <div className="text-lg sm:text-2xl font-bold text-green-600">{counts.presente}</div>
+          <div className="text-lg sm:text-2xl font-bold text-green-700">{counts.presente}</div>
           <div className="text-xs sm:text-sm text-gray-500">Presentes</div>
         </CardContent>
       </Card>
       <Card>
         <CardContent className="p-3 sm:p-4 text-center">
-          <div className="text-lg sm:text-2xl font-bold text-yellow-600">{counts.atrasado}</div>
+          <div className="text-lg sm:text-2xl font-bold text-amber-700">{counts.atrasado}</div>
           <div className="text-xs sm:text-sm text-gray-500">Atrasados</div>
         </CardContent>
       </Card>

@@ -37,7 +37,7 @@ export default function PaymentAndBranchInfo({
             <CreditCard className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm">
               Status do Pagamento: {' '}
-              <span className={`font-medium ${pagamento_status === 'confirmado' ? 'text-green-600' : pagamento_status === 'isento' ? 'text-blue-600' : 'text-orange-500'}`}>
+              <span className={`font-medium ${pagamento_status === 'confirmado' ? 'text-green-700' : pagamento_status === 'isento' ? 'text-blue-600' : 'text-orange-700'}`}>
                 {pagamento_status === 'confirmado' ? 'Confirmado' : pagamento_status === 'isento' ? 'Isento' : 'Pendente'}
               </span>
             </span>
@@ -46,7 +46,7 @@ export default function PaymentAndBranchInfo({
             <CreditCard className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm">
               Valor do Pagamento: {' '}
-              <span className={`font-medium ${pagamento_status === 'confirmado' ? 'text-green-600' : pagamento_status === 'isento' ? 'text-blue-600' : 'text-orange-500'}`}>
+              <span className={`font-medium ${pagamento_status === 'confirmado' ? 'text-green-700' : pagamento_status === 'isento' ? 'text-blue-600' : 'text-orange-700'}`}>
                 {pagamento_status === 'isento' ? 'Isento' : formatCurrency(pagamento_valor)}
               </span>
             </span>

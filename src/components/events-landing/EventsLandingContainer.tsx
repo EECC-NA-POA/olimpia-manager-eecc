@@ -121,7 +121,7 @@ export function EventsLandingContainer() {
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
               Eventos Disponíveis
             </h2>
-            <p className="text-xl text-white/90 max-w-2xl mx-auto">
+            <p className="text-xl text-white max-w-2xl mx-auto">
               Descubra e participe dos eventos esportivos organizados pela EECC
             </p>
           </div>

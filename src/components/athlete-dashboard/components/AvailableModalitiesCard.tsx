@@ -236,7 +236,7 @@ export function AvailableModalitiesCard({
                           {representatives.map((rep, idx) => (
                             <div key={idx} className="flex items-start gap-2.5 p-2.5 rounded-md bg-background border border-border/50">
                               <div className="p-1.5 rounded-full bg-green-500/10 shrink-0 mt-0.5">
-                                <User className="h-3.5 w-3.5 text-green-600" />
+                                <User className="h-3.5 w-3.5 text-green-700" />
                               </div>
                               <div className="flex-1">
                                 <p className="font-medium text-foreground text-xs leading-snug">{rep.nome_completo}</p>
@@ -245,7 +245,7 @@ export function AvailableModalitiesCard({
                                     href={`https://wa.me/${formatPhoneForWhatsApp(rep.telefone)}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-green-600 hover:text-green-700 text-xs mt-0.5 transition-colors"
+                                    className="tap-area inline-flex items-center gap-1 text-green-700 hover:text-green-800 text-xs mt-0.5 transition-colors"
                                   >
                                     <Phone className="h-3 w-3 shrink-0" />
                                     <span>{rep.telefone}</span>

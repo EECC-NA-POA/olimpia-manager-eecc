@@ -106,7 +106,7 @@ export function NotificationDetailDialog({
           </DialogTitle>
           <DialogDescription asChild>
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm text-gray-600">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
                 <span>Por: {notification.autor_nome}</span>
                 <Badge variant={notification.tipo_autor === 'organizador' ? 'default' : 'secondary'}>
                   {notification.tipo_autor === 'organizador' ? 'Organizador' : 'Representante'}

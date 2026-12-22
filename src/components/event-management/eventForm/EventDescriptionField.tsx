@@ -21,7 +21,7 @@ export function EventDescriptionField({ register, errors }: EventDescriptionFiel
         rows={5} 
         className={errors.descricao ? 'border-red-500' : ''}
       />
-      {errors.descricao && <p className="text-sm text-red-500">{errors.descricao.message}</p>}
+      {errors.descricao && <p className="text-sm text-red-600">{errors.descricao.message}</p>}
     </div>
   );
 }

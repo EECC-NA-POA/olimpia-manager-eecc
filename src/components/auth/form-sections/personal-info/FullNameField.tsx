@@ -18,8 +18,10 @@ export const FullNameField = ({ form }: FullNameFieldProps) => {
           <FormLabel className="text-left w-full text-gray-700">Nome Completo</FormLabel>
           <FormControl>
             <Input
+              autoComplete="name"
+              autoCapitalize="words"
               placeholder="Seu nome completo"
-              className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+              className="bg-white text-gray-900"
               {...field}
             />
           </FormControl>

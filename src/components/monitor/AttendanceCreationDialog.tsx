@@ -130,15 +130,15 @@ export default function AttendanceCreationDialog({
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Total</div>
                 </div>
                 <div className="bg-card text-center py-2.5 px-1">
-                  <div className="text-xl font-bold text-green-600">{presentes}</div>
+                  <div className="text-xl font-bold text-green-700">{presentes}</div>
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Presentes</div>
                 </div>
                 <div className="bg-card text-center py-2.5 px-1">
-                  <div className="text-xl font-bold text-amber-500">{atrasados}</div>
+                  <div className="text-xl font-bold text-amber-700">{atrasados}</div>
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Atrasados</div>
                 </div>
                 <div className="bg-card text-center py-2.5 px-1">
-                  <div className="text-xl font-bold text-red-500">{ausentes}</div>
+                  <div className="text-xl font-bold text-red-600">{ausentes}</div>
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Ausentes</div>
                 </div>
               </div>
@@ -164,7 +164,7 @@ export default function AttendanceCreationDialog({
             <div className="px-5 mt-4 mb-2">
               <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
                 <CollapsibleTrigger asChild>
-                  <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground w-full py-2 transition-colors">
+                  <button className="flex min-h-[var(--tap-min)] items-center gap-2 text-sm text-muted-foreground hover:text-foreground w-full py-2 transition-colors">
                     <Settings2 className="h-4 w-4" />
                     <span>Detalhes opcionais</span>
                     <ChevronDown className={`h-4 w-4 ml-auto transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />

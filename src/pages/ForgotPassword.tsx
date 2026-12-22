@@ -118,8 +118,11 @@ export default function ForgotPassword() {
                     <FormControl>
                       <Input
                         type="email"
+                        inputMode="email"
+                        autoCapitalize="none"
+                        autoComplete="email"
                         placeholder="seu@email.com"
-                        className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary"
+                       
                         {...field}
                       />
                     </FormControl>
