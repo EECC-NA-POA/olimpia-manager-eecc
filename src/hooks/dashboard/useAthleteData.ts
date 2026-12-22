@@ -9,7 +9,7 @@ export const useAthleteData = (eventId: string | null, filialIds?: string[]) => 
     error,
     refetch
   } = useQuery({
-    queryKey: ['athlete-management', eventId, filialIds?.join(',') || 'all'],
+    queryKey: ['athlete-management', eventId, filialIds ? filialIds.join(',') : 'all'],
     queryFn: () => {
       console.log('useAthleteData query executing with:', { eventId, filialIds });
       return fetchAthleteManagement(filialIds, eventId);

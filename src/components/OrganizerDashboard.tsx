@@ -8,7 +8,7 @@ import { EmptyState } from "./dashboard/components/EmptyState";
 import { LoadingState } from "./dashboard/components/LoadingState";
 import { ErrorState } from "./dashboard/components/ErrorState";
 import { DashboardHeader } from "./dashboard/components/DashboardHeader";
-import { NoEventSelected } from "./dashboard/components/NoEventSelected";
+import { RequireArea } from "./auth/RequireArea";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
 import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
@@ -22,6 +22,14 @@ import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
 
 export default function OrganizerDashboard() {
+  return (
+    <RequireArea area="organizador">
+      <OrganizerDashboardContent />
+    </RequireArea>
+  );
+}
+
+function OrganizerDashboardContent() {
   const { user, currentEventId } = useAuth();
   const [activeTab, setActiveTab] = useState("statistics");
 
@@ -46,10 +54,6 @@ export default function OrganizerDashboard() {
     error,
     handleRefresh
   } = useDashboardData(currentEventId);
-
-  if (!currentEventId) {
-    return <NoEventSelected />;
-  }
 
   const renderTabContent = (tabName: string) => {
     switch (tabName) {
@@ -107,12 +111,6 @@ export default function OrganizerDashboard() {
         }
         if (error.enrollments) {
           return <ErrorState onRetry={handleRefresh} />;
-        }
-        if (!confirmedEnrollments || confirmedEnrollments.length === 0) {
-          return <EmptyState
-            title="Nenhuma inscrição confirmada"
-            description="Não há inscrições confirmadas para este evento"
-          />;
         }
         return <EnrollmentsTab enrollments={confirmedEnrollments} eventId={currentEventId} />;
 

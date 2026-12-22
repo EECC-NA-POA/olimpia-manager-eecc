@@ -91,5 +91,5 @@ Docs já registrados (`src/lib/docs/registry.ts`): **Papéis e Permissões**, **
 
 ## Verificação antes de PR
 
-- Sempre `npx tsc --noEmit`.
+- Sempre `npx tsc --noEmit -p tsconfig.app.json`. **Sem o `-p` o comando não verifica nada** (o `tsconfig.json` da raiz tem `"files": []`) e sai com sucesso mesmo havendo erro.
 - Se mexer em imports `?raw` (ou qualquer coisa que o `tsc` não valida), rode também **`npx vite build`** — o `tsc` sozinho não pega esses imports.

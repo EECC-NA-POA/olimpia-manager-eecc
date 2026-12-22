@@ -24,6 +24,8 @@ export interface PaymentStatus {
 
 export const fetchBranchAnalytics = async (eventId: string | null, filialIds?: string[]) => {
   if (!eventId) return [];
+  // undefined = sem filtro (organizador); lista vazia = nenhuma filial
+  if (filialIds && filialIds.length === 0) return [];
 
   try {
     console.log('fetchBranchAnalytics called with eventId:', eventId, 'filialIds:', filialIds);
@@ -52,47 +54,7 @@ export const fetchBranchAnalytics = async (eventId: string | null, filialIds?: s
     console.log('Raw analytics data received:', data);
 
     if (!data || data.length === 0) {
-      console.warn('No analytics data found with filters - creating mock data for development');
-
-      // If no data is found, let's create mock data for development/testing
-      const mockData = [{
-        filial_id: filialIds?.[0] || 'mock-filial-id',
-        filial: 'Filial Exemplo',
-        evento_id: eventId,
-        total_inscritos_geral: 15,
-        total_inscritos_modalidades: 25,
-        valor_total_pago: 1500,
-        valor_total_pendente: 500,
-        modalidades_populares: [
-          { modalidade: 'Atletismo', total_inscritos: 5 },
-          { modalidade: 'Natação', total_inscritos: 8 }
-        ],
-        total_inscritos_por_status: [
-          { status_pagamento: 'confirmado', quantidade: 10 },
-          { status_pagamento: 'pendente', quantidade: 5 }
-        ],
-        inscritos_por_status_pagamento: [
-          { status_pagamento: 'confirmado', quantidade: 10 },
-          { status_pagamento: 'pendente', quantidade: 5 }
-        ],
-        ranking_filiais: [{ total_pontos: 120 }],
-        atletas_por_categoria: [
-          { categoria: 'Masculino', quantidade: 8 },
-          { categoria: 'Feminino', quantidade: 7 }
-        ],
-        media_pontuacao_por_modalidade: [
-          { modalidade: 'Atletismo', media_pontuacao: 8.5 },
-          { modalidade: 'Natação', media_pontuacao: 9.2 }
-        ],
-        registros_por_filial: [
-          { filial_nome: 'Filial A', status_pagamento: 'confirmado', quantidade: 7 },
-          { filial_nome: 'Filial A', status_pagamento: 'pendente', quantidade: 3 },
-          { filial_nome: 'Filial B', status_pagamento: 'confirmado', quantidade: 5 },
-          { filial_nome: 'Filial B', status_pagamento: 'pendente', quantidade: 2 }
-        ]
-      }];
-
-      return mockData;
+      return [];
     }
 
     // Process the data to ensure JSON fields are properly parsed

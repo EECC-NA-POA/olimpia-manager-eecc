@@ -33,7 +33,6 @@ interface MyEnrollmentsCardProps {
   enrollments: RegisteredModality[];
   userId: string;
   eventId: string;
-  athleteName?: string;
   modalitiesWithRepresentatives?: Array<{
     id: number;
     representatives: Representative[];
@@ -57,7 +56,6 @@ export function MyEnrollmentsCard({
   enrollments,
   userId,
   eventId,
-  athleteName = 'Atleta',
   modalitiesWithRepresentatives = [],
   modalitySchedules = [],
   modalityGroups = [],
@@ -78,8 +76,6 @@ export function MyEnrollmentsCard({
       {
         inscricaoId: withdrawDialog.id,
         justificativa,
-        modalityName: withdrawDialog.nome,
-        athleteName,
       },
       { onSuccess: () => setWithdrawDialog(null) }
     );
@@ -324,7 +320,7 @@ export function MyEnrollmentsCard({
             <AlertDialogTitle>Desistir da modalidade</AlertDialogTitle>
             <AlertDialogDescription>
               Você está desistindo de <strong>{withdrawDialog?.nome}</strong>. Informe o motivo
-              (mínimo {MIN_JUSTIFICATION} caracteres).
+              (mínimo {MIN_JUSTIFICATION} caracteres). Só a organização e a sua delegação vão ler.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

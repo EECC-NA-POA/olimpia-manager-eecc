@@ -10,9 +10,10 @@ export const useEnrollmentData = (eventId: string | null, filialIds?: string[]) 
     error,
     refetch
   } = useQuery({
-    queryKey: ['confirmed-enrollments', eventId, filialIds?.join(',') || 'all'],
+    queryKey: ['confirmed-enrollments', eventId, filialIds ? filialIds.join(',') : 'all'],
     queryFn: async () => {
       if (!eventId) return [];
+      if (filialIds && filialIds.length === 0) return [];
 
       try {
         // Check if the view exists

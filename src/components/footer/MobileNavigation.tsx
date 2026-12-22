@@ -114,23 +114,29 @@ export const MobileNavigationLink = () => {
     return null;
   }
   
-  // Handle logout reliably
+  return <AuthenticatedMobileNavigation currentPath={location.pathname} />;
+};
+
+// Componente separado para que os hooks do menu nunca rodem depois de um return condicional
+const AuthenticatedMobileNavigation = ({ currentPath }: { currentPath: string }) => {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+
   const handleLogout = async () => {
     try {
-      console.log('MobileNavigation - Handling logout');
-      localStorage.removeItem('currentEventId');
-      toast.success('Logout realizado com sucesso!');
-      window.location.href = '/';
+      await signOut();
+      toast.success('Você saiu da sua conta.');
+      navigate('/', { replace: true });
     } catch (error) {
       console.error('MobileNavigation - Error during logout:', error);
-      toast.error("Erro ao fazer logout");
+      toast.error('Não foi possível sair da conta. Verifique sua internet e tente de novo.');
     }
   };
 
   // Use the same menu items logic as desktop
   const menuItems = useMenuItems(handleLogout);
   
-  return <MobileNavigation menuItems={menuItems} currentPath={location.pathname} />;
+  return <MobileNavigation menuItems={menuItems} currentPath={currentPath} />;
 };
 
 export default MobileNavigation;

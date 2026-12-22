@@ -27,6 +27,7 @@ import {
 import { ModalityEnrollments } from '../ModalityEnrollments';
 import { EnrolledUser } from '../types/enrollmentTypes';
 import { usePendingEnrollments, PendingEnrollment } from '@/hooks/usePendingEnrollments';
+import { useCancelledEnrollments } from '@/hooks/useCancelledEnrollments';
 import { updateModalityStatus } from '@/lib/api/modalities';
 
 interface EnrollmentsTabProps {
@@ -73,11 +74,18 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
   const [confirmAction, setConfirmAction] = useState<{
     ids: number[];
     athleteName: string;
-    action: 'aprovado' | 'rejeitado';
+    action: 'confirmado' | 'rejeitado';
   } | null>(null);
 
   const { data: pendingEnrollments = [], isLoading: loadingPending } =
     usePendingEnrollments(eventId, filialIds);
+
+  const {
+    data: cancelledEnrollments = [],
+    isLoading: loadingCancelled,
+    isError: cancelledError,
+    refetch: refetchCancelled,
+  } = useCancelledEnrollments(eventId, filialIds);
 
   const athleteGroups = groupByAthlete(pendingEnrollments);
 
@@ -125,9 +133,9 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
   const requestAction = (
     group: AthleteGroup,
     ids: number[],
-    action: 'aprovado' | 'rejeitado'
+    action: 'confirmado' | 'rejeitado'
   ) => {
-    if (action === 'aprovado' && group.status_pagamento !== 'confirmado') {
+    if (action === 'confirmado' && group.status_pagamento !== 'confirmado') {
       setConfirmAction({ ids, athleteName: group.nome_atleta, action });
     } else {
       applyStatus(ids, action);
@@ -168,6 +176,15 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
               {enrollments.length > 0 && (
                 <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
                   {enrollments.length}
+                </Badge>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="canceladas" className="flex items-center gap-2">
+              <XCircle className="h-4 w-4" />
+              Canceladas
+              {cancelledEnrollments.length > 0 && (
+                <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                  {cancelledEnrollments.length}
                 </Badge>
               )}
             </TabsTrigger>
@@ -256,7 +273,7 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                             variant="outline"
                             className="text-green-600 border-green-600 hover:bg-green-50 hover:text-green-700 h-8"
                             disabled={loading}
-                            onClick={() => requestAction(group, ids, 'aprovado')}
+                            onClick={() => requestAction(group, ids, 'confirmado')}
                           >
                             {loading ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
@@ -316,7 +333,7 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                                   variant="ghost"
                                   className="text-green-600 hover:bg-green-50 hover:text-green-700 h-7 px-2"
                                   disabled={loadingIds.has(m.id)}
-                                  onClick={() => requestAction(group, [m.id], 'aprovado')}
+                                  onClick={() => requestAction(group, [m.id], 'confirmado')}
                                 >
                                   {loadingIds.has(m.id) ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -366,6 +383,40 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
               </div>
             ) : (
               <ModalityEnrollments enrollments={enrollments} />
+            )}
+          </TabsContent>
+
+          <TabsContent value="canceladas">
+            {loadingCancelled ? (
+              <div className="flex items-center gap-2 text-muted-foreground py-8 justify-center">
+                <Loader2 className="h-5 w-5 animate-spin" /> Carregando canceladas...
+              </div>
+            ) : cancelledError ? (
+              <div className="text-center py-8 space-y-3">
+                <p className="text-muted-foreground">
+                  Não foi possível carregar as inscrições canceladas. Verifique sua internet.
+                </p>
+                <Button variant="outline" onClick={() => refetchCancelled()}>Tentar de novo</Button>
+              </div>
+            ) : cancelledEnrollments.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                Nenhuma inscrição cancelada.
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {cancelledEnrollments.map(item => (
+                  <li key={item.id} className="border rounded-lg p-4 space-y-1">
+                    <p className="font-semibold">{item.nome_atleta}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {item.modalidade_nome} · {item.filial}
+                    </p>
+                    <p className="text-sm break-words">
+                      <span className="font-medium">Motivo: </span>
+                      {item.justificativa || 'não informado'}
+                    </p>
+                  </li>
+                ))}
+              </ul>
             )}
           </TabsContent>
         </Tabs>
