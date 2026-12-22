@@ -1,30 +1,27 @@
 
 import React, { useState } from 'react';
-import { formatToCurrency } from '@/utils/formatters';
 import { Button } from "@/components/ui/button";
 import { PaymentAmountField } from './PaymentAmountField';
 import { Check } from 'lucide-react';
 
 interface PaymentStatusControlsProps {
   onPaymentStatusChange: (status: string) => void;
-  value: string;
+  amount?: number;
+  feeAmount?: number;
   disabled: boolean;
-  isUpdating: boolean;
-  onInputChange: (value: string) => void;
-  onSave: () => void;
-  onBlur: () => void;
+  isSavingAmount: boolean;
+  onSaveAmount: (amount: number) => void;
   readOnly?: boolean;
   currentStatus?: string;
 }
 
 export const PaymentStatusControls: React.FC<PaymentStatusControlsProps> = ({
   onPaymentStatusChange,
-  value,
+  amount,
+  feeAmount,
   disabled,
-  isUpdating,
-  onInputChange,
-  onSave,
-  onBlur,
+  isSavingAmount,
+  onSaveAmount,
   readOnly,
   currentStatus
 }) => {
@@ -100,12 +97,11 @@ export const PaymentStatusControls: React.FC<PaymentStatusControlsProps> = ({
         </div>
       </div>
       <PaymentAmountField
-        value={value}
+        amount={amount}
+        feeAmount={feeAmount}
         disabled={disabled || !!readOnly}
-        isUpdating={isUpdating}
-        onInputChange={onInputChange}
-        onSave={onSave}
-        onBlur={onBlur}
+        isSaving={isSavingAmount}
+        onSave={onSaveAmount}
       />
     </div>
   );

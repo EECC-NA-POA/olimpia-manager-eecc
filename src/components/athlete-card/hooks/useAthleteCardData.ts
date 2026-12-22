@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { AthleteManagement } from '@/lib/api';
@@ -26,9 +26,6 @@ export const useAthleteCardData = (registration: AthleteManagement) => {
   const [justifications, setJustifications] = useState<Record<string, string>>({});
   const [isUpdating, setIsUpdating] = useState<Record<string, boolean>>({});
   const [modalityStatuses, setModalityStatuses] = useState<Record<string, string>>({});
-  const [isUpdatingAmount, setIsUpdatingAmount] = useState(false);
-  const [localInputAmount, setLocalInputAmount] = useState<string>('');
-  const [hasInitialized, setHasInitialized] = useState(false);
 
   // Query to fetch payment data
   const { data: paymentData, refetch: refetchPayment } = useQuery({
@@ -123,13 +120,6 @@ export const useAthleteCardData = (registration: AthleteManagement) => {
     enabled: !!registration.id && !!registration.evento_id,
   });
 
-  // Initialize localInputAmount when payment data is loaded
-  useEffect(() => {
-    if (paymentData?.valor && !localInputAmount) {
-      setLocalInputAmount(paymentData.valor.toString());
-    }
-  }, [paymentData?.valor]);
-
   const hasRegistrador = !!registration.usuario_registrador_id;
   const hasRegistradorInfo = !!registradorInfo;
   const hasDependentProfile = userProfiles?.some(profile => 
@@ -144,12 +134,6 @@ export const useAthleteCardData = (registration: AthleteManagement) => {
     setIsUpdating,
     modalityStatuses,
     setModalityStatuses,
-    isUpdatingAmount,
-    setIsUpdatingAmount,
-    localInputAmount,
-    setLocalInputAmount,
-    hasInitialized,
-    setHasInitialized,
     paymentData,
     refetchPayment,
     registradorInfo,
