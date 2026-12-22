@@ -81,7 +81,7 @@ export const useRepresentativeMutations = (filialId: string | undefined, eventId
         throw new Error(permissionResult.errorMessage || 'Sem permissão para esta operação');
       }
       
-      console.log('Permission validation successful. User role:', permissionResult.userRole);
+      console.log('Permission validation successful. User role:', permissionResult.role);
       console.log('Calling setModalityRepresentative API...');
       const result = await setModalityRepresentative(filialId, modalityId, atletaId);
       console.log('setModalityRepresentative API result:', result);
@@ -153,7 +153,7 @@ export const useRepresentativeMutations = (filialId: string | undefined, eventId
         throw new Error(permissionResult.errorMessage || 'Sem permissão para esta operação');
       }
       
-      console.log('Permission validation successful. User role:', permissionResult.userRole);
+      console.log('Permission validation successful. User role:', permissionResult.role);
       console.log('Calling removeModalityRepresentative API...');
       const result = await removeModalityRepresentative(filialId, modalityId, atletaId);
       console.log('removeModalityRepresentative API result:', result);
@@ -238,7 +238,7 @@ export const useOrganizerRepresentativeMutations = (eventId: string) => {
         throw new Error(validation.errorMessage || 'Sem permissão para gerenciar representantes');
       }
       
-      if (validation.userRole !== 'Administração') {
+      if (validation.role !== 'admin') {
         throw new Error('Apenas administradores podem gerenciar representantes de outras filiais');
       }
 
@@ -265,7 +265,7 @@ export const useOrganizerRepresentativeMutations = (eventId: string) => {
         throw new Error(validation.errorMessage || 'Sem permissão para gerenciar representantes');
       }
       
-      if (validation.userRole !== 'Administração') {
+      if (validation.role !== 'admin') {
         throw new Error('Apenas administradores podem gerenciar representantes de outras filiais');
       }
 

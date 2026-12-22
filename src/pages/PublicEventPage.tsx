@@ -1,8 +1,11 @@
 
 import React from 'react';
-import { useParams, Navigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
+import { publicFetch } from '@/lib/api/publicFetch';
+import { endOfDateOnly, parseDateOnly } from '@/lib/dates';
+import { useAuth } from '@/contexts/AuthContext';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { Event } from '@/lib/types/database';
 import { EventsHeader } from '@/components/events-landing/EventsHeader';
 import { LoadingImage } from '@/components/ui/loading-image';
@@ -13,24 +16,26 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
+const formatDay = (value: string | null) => {
+  const date = parseDateOnly(value);
+  return date ? format(date, 'dd/MM/yyyy') : 'A definir';
+};
+
 const PublicEventPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const { data: event, isLoading, error } = useQuery({
+  const { data: event, isLoading, isError, refetch } = useQuery({
     queryKey: ['public-event', slug],
     queryFn: async () => {
-      if (!slug) throw new Error('Slug não fornecido');
-      
-      const { data, error } = await supabase
-        .from('eventos')
-        .select('*')
-        .eq('pagina_evento', slug)
-        .eq('visibilidade_publica', true)
-        .single();
-
-      if (error) throw error;
-      return data as Event;
+      const [found] = await publicFetch<Event>('eventos', {
+        select: '*',
+        slug_pagina: `eq.${slug}`,
+        visibilidade_publica: 'eq.true',
+        limit: '1',
+      });
+      return found ?? null;
     },
     enabled: !!slug,
   });
@@ -48,14 +53,31 @@ const PublicEventPage = () => {
     );
   }
 
-  if (error || !event) {
-    return <Navigate to="/" replace />;
+  // Sem o cabeçalho grande: no celular ele empurrava o aviso para fora da tela
+  if (isError) {
+    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar o evento" />;
   }
+
+  if (!event) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[80vh] gap-4 px-4 text-center">
+        <Calendar className="h-12 w-12 text-muted-foreground" />
+        <h1 className="text-xl font-semibold">Evento não encontrado</h1>
+        <p className="text-base text-muted-foreground max-w-md">
+          O endereço pode estar errado ou o evento saiu do ar.
+        </p>
+        <Button size="lg" onClick={() => navigate('/events')}>Ver eventos abertos</Button>
+      </div>
+    );
+  }
+
+  // Sem login, a rota manda para a tela de entrar e volta para cá depois
+  const enterEvent = () => navigate(`/events/${event.id}`);
 
   const getEventStatus = () => {
     const now = new Date();
-    const startDate = new Date(event.data_inicio_inscricao);
-    const endDate = new Date(event.data_fim_inscricao);
+    const startDate = parseDateOnly(event.data_inicio_inscricao);
+    const endDate = endOfDateOnly(event.data_fim_inscricao);
     
     if (event.status_evento === 'encerrado') {
       return { label: 'Encerrado', variant: 'secondary' as const };
@@ -65,11 +87,11 @@ const PublicEventPage = () => {
       return { label: 'Suspenso', variant: 'destructive' as const };
     }
     
-    if (now < startDate) {
+    if (startDate && now < startDate) {
       return { label: 'Em Breve', variant: 'outline' as const };
     }
     
-    if (now >= startDate && now <= endDate) {
+    if (startDate && endDate && now <= endDate) {
       return { label: 'Inscrições Abertas', variant: 'default' as const };
     }
     
@@ -86,7 +108,7 @@ const PublicEventPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-olimpics-green-primary to-olimpics-green-secondary">
-      <EventsHeader />
+      <EventsHeader onEnter={enterEvent} />
       
       <div className="container mx-auto px-4 py-16">
         <div className="max-w-4xl mx-auto">
@@ -130,13 +152,13 @@ const PublicEventPage = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">Início:</span>
                     <span className="font-semibold">
-                      {format(new Date(event.data_inicio_inscricao), 'dd/MM/yyyy')}
+                      {formatDay(event.data_inicio_inscricao)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">Fim:</span>
                     <span className="font-semibold">
-                      {format(new Date(event.data_fim_inscricao), 'dd/MM/yyyy')}
+                      {formatDay(event.data_fim_inscricao)}
                     </span>
                   </div>
                 </div>
@@ -157,7 +179,7 @@ const PublicEventPage = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-gray-600">Início:</span>
                         <span className="font-semibold">
-                          {format(new Date(event.data_inicio_evento), 'dd/MM/yyyy')}
+                          {formatDay(event.data_inicio_evento)}
                         </span>
                       </div>
                     )}
@@ -165,7 +187,7 @@ const PublicEventPage = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-gray-600">Fim:</span>
                         <span className="font-semibold">
-                          {format(new Date(event.data_fim_evento), 'dd/MM/yyyy')}
+                          {formatDay(event.data_fim_evento)}
                         </span>
                       </div>
                     )}
@@ -211,17 +233,19 @@ const PublicEventPage = () => {
                     Participe do Evento
                   </h3>
                   <p className="text-gray-600 mb-6">
-                    Faça login ou cadastre-se para se inscrever neste evento
+                    {user
+                      ? 'Abra o evento para ver a sua inscrição'
+                      : 'Faça login ou cadastre-se para se inscrever neste evento'}
                   </p>
                 </div>
                 <div className="space-y-3">
                   <Button 
-                    onClick={() => navigate('/login')}
+                    onClick={enterEvent}
                     className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-primary/90 text-white py-3"
                     size="lg"
                   >
                     <Users className="h-5 w-5 mr-2" />
-                    Entrar / Cadastrar-se
+                    {user ? 'Abrir evento' : 'Entrar / Cadastrar-se'}
                   </Button>
                   <Button 
                     onClick={() => navigate('/')}

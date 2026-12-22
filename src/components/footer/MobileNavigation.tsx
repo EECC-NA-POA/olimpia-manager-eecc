@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EVENT_SELECTION_ROUTE, isPublicPath } from '@/constants/routes';
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useMenuItems } from "@/components/navigation/hooks/useMenuItems";
@@ -106,11 +107,8 @@ export const MobileNavigationLink = () => {
   const { user } = useAuth();
   const location = useLocation();
   
-  // Public routes that should not show the mobile navigation
-  const publicRoutes = ['/event-selection', '/torneio-concordia', '/'];
-  
   // Don't show mobile navigation on public pages or when no user
-  if (!user || publicRoutes.includes(location.pathname)) {
+  if (!user || isPublicPath(location.pathname) || location.pathname === EVENT_SELECTION_ROUTE) {
     return null;
   }
   
@@ -120,17 +118,10 @@ export const MobileNavigationLink = () => {
 // Componente separado para que os hooks do menu nunca rodem depois de um return condicional
 const AuthenticatedMobileNavigation = ({ currentPath }: { currentPath: string }) => {
   const { signOut } = useAuth();
-  const navigate = useNavigate();
 
   const handleLogout = async () => {
-    try {
-      await signOut();
-      toast.success('Você saiu da sua conta.');
-      navigate('/', { replace: true });
-    } catch (error) {
-      console.error('MobileNavigation - Error during logout:', error);
-      toast.error('Não foi possível sair da conta. Verifique sua internet e tente de novo.');
-    }
+    await signOut();
+    toast.success('Você saiu da sua conta.');
   };
 
   // Use the same menu items logic as desktop

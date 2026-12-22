@@ -14,11 +14,13 @@ console.log('🔧 Supabase Configuration:', {
   timestamp: new Date().toISOString()
 });
 
+export const AUTH_STORAGE_KEY = 'olimpics_auth_token';
+
 // Create SINGLE Supabase client instance
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
-    storageKey: 'olimpics_auth_token',
+    storageKey: AUTH_STORAGE_KEY,
     storage: new CapacitorStorageAdapter(),
     autoRefreshToken: true,
     detectSessionInUrl: false, // Disable to prevent conflicts

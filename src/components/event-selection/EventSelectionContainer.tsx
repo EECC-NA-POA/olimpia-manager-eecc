@@ -1,63 +1,21 @@
 
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
-import { LoadingImage } from '@/components/ui/loading-image';
 import { EventSelectionContent } from './EventSelectionContent';
 import { toast } from "sonner";
-import { supabase } from '@/lib/supabase';
+import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
 import { Plus, Trophy } from 'lucide-react';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 import { CreateEventDialog } from '@/components/events/CreateEventDialog';
 
 export function EventSelectionContainer() {
-  const navigate = useNavigate();
-  const { user, signOut, setCurrentEventId } = useAuth();
-  const [needsBranchSelection, setNeedsBranchSelection] = useState(false);
-  const [existingState, setExistingState] = useState<string | undefined>(undefined);
-  const [existingBranchName, setExistingBranchName] = useState<string | undefined>(undefined);
+  const { user, signOut } = useAuth();
   const [createEventOpen, setCreateEventOpen] = useState(false);
   const { canCreateEvents } = useCanCreateEvents();
 
-  useEffect(() => {
-    const checkUserBranchAndState = async () => {
-      if (!user?.id) return;
-      try {
-        const { data, error } = await supabase
-          .from('usuarios')
-          .select('filial_id, filiais:filial_id(estado, nome)')
-          .eq('id', user.id)
-          .single();
-        if (error) return;
-        const needsSelection = !data.filial_id;
-        setNeedsBranchSelection(needsSelection);
-        if (!needsSelection && data.filiais) {
-          const filiais = data.filiais as any;
-          setExistingState(filiais.estado);
-          setExistingBranchName(filiais.nome);
-        }
-      } catch {}
-    };
-    if (user?.id) checkUserBranchAndState();
-  }, [user]);
-
-  const handleLogout = async () => {
-    try {
-      localStorage.removeItem('currentEventId');
-      setCurrentEventId(null);
-      await signOut();
-      toast.success('Logout realizado com sucesso!');
-      navigate('/', { replace: true });
-    } catch {
-      toast.error("Erro ao fazer logout");
-    }
-  };
-
-  const handlePreferencesComplete = async () => {
-    window.location.reload();
-  };
+  const { data: needsBranchSelection } = useNeedsBranch(user?.id);
 
   if (!user) return null;
 
@@ -65,13 +23,8 @@ export function EventSelectionContainer() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 flex items-center justify-center p-4">
         <WelcomePolicyBranchModal
-          isOpen={true}
-          onClose={handleLogout}
-          needsLocationSelection={needsBranchSelection}
-          existingBranchId={user?.filial_id}
-          existingState={existingState}
-          existingBranchName={existingBranchName}
-          onComplete={handlePreferencesComplete}
+          onSignOut={signOut}
+          onComplete={() => window.location.reload()}
         />
       </div>
     );

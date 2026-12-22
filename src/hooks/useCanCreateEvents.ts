@@ -53,7 +53,7 @@ export function useCanCreateEvents() {
     };
 
     checkPermission();
-  }, [user]);
+  }, [user?.id]);
 
   return { canCreateEvents, isLoading };
 }

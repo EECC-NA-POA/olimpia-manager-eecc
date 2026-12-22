@@ -1,4 +1,5 @@
 
+import { hasRole } from '@/lib/access/roles';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,9 +36,7 @@ export function TeamCard({
   const { user } = useAuth();
   
   // Determina se é juiz
-  const isJudgeOnly = user?.papeis?.some(role => role.codigo === 'JUZ') &&
-                      !user?.papeis?.some(role => role.codigo === 'RDD') &&
-                      !user?.papeis?.some(role => role.codigo === 'ORE');
+  const isJudgeOnly = hasRole(user, 'juiz') && !hasRole(user, 'delegacao', 'organizador', 'admin');
 
   // Só pode deletar se não for juiz nem uma das telas de visualização
   const canDelete = !isJudgeOnly && !isReadOnly && !isViewAll;

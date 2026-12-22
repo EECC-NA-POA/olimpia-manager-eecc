@@ -1,15 +1,15 @@
 
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { 
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from "@/components/ui/dialog";
-import { MapPin } from "lucide-react"; // Added this import
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { LogOut, MapPin } from "lucide-react";
 import { LocationSelector } from "./form-sections/location/LocationSelector";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,12 +20,7 @@ import { supabase } from "@/lib/supabase";
 import { SubmitButton } from "./modal-sections/SubmitButton";
 
 interface WelcomePolicyBranchModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  needsLocationSelection: boolean;
-  existingBranchId?: string;
-  existingState?: string;
-  existingBranchName?: string;
+  onSignOut: () => void;
   onComplete: () => void;
 }
 
@@ -36,12 +31,7 @@ const branchSelectionSchema = z.object({
 });
 
 export const WelcomePolicyBranchModal = ({
-  isOpen,
-  onClose,
-  needsLocationSelection,
-  existingBranchId,
-  existingState,
-  existingBranchName,
+  onSignOut,
   onComplete
 }: WelcomePolicyBranchModalProps) => {
   const { user } = useAuth();
@@ -50,8 +40,8 @@ export const WelcomePolicyBranchModal = ({
   const form = useForm({
     resolver: zodResolver(branchSelectionSchema),
     defaultValues: {
-      state: existingState || "",
-      branchId: existingBranchId || "",
+      state: "",
+      branchId: "",
     },
   });
 
@@ -59,18 +49,15 @@ export const WelcomePolicyBranchModal = ({
     try {
       setIsSubmitting(true);
       
-      if (needsLocationSelection) {
-        // Update user's branch information
-        const { error } = await supabase
-          .from('usuarios')
-          .update({ filial_id: data.branchId })
-          .eq('id', user?.id);
-          
-        if (error) {
-          console.error('Error updating user branch:', error);
-          toast.error("Erro ao salvar informações da sede");
-          return;
-        }
+      const { error } = await supabase
+        .from('usuarios')
+        .update({ filial_id: data.branchId })
+        .eq('id', user?.id);
+
+      if (error) {
+        console.error('Error updating user branch:', error);
+        toast.error("Erro ao salvar informações da sede");
+        return;
       }
       
       toast.success("Preferências salvas com sucesso!");
@@ -86,21 +73,17 @@ export const WelcomePolicyBranchModal = ({
   
 
   return (
-    <Dialog open={isOpen} onOpenChange={() => {
-      // Prevent closing if the form is being submitted
-      if (!isSubmitting) {
-        onClose();
-      }
-    }}>
-      <DialogContent className="sm:max-w-md md:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="text-xl flex justify-center items-center mb-2">
+    // AlertDialog: tocar fora não fecha. Antes, um toque sem querer saía da conta.
+    <AlertDialog open>
+      <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md md:max-w-lg">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-xl flex justify-center items-center mb-2">
             Bem-vindo(a)
-          </DialogTitle>
-          <DialogDescription>
+          </AlertDialogTitle>
+          <AlertDialogDescription>
             Para continuar, precisamos que você selecione seu estado e sede.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
@@ -112,14 +95,22 @@ export const WelcomePolicyBranchModal = ({
               <LocationSelector form={form} disabled={false} />
             </div>
             
-            <DialogFooter className="gap-2 sm:gap-0">
-              <SubmitButton 
-                isSubmitting={isSubmitting} 
-              />
-            </DialogFooter>
+            <div className="space-y-2">
+              <SubmitButton isSubmitting={isSubmitting} />
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                disabled={isSubmitting}
+                onClick={onSignOut}
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Sair da conta
+              </Button>
+            </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };

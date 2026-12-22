@@ -59,7 +59,7 @@ Auditoria completa (13 eixos: segredos, authz, RLS, deps, LGPD etc.) rodada em 2
 - **`.env` não é mais versionado** (`.gitignore` cobre `*-adminsdk-*.json`/`*service-account*.json`); nunca commitar segredos de servidor (`service_role`, private keys) — só em variáveis de ambiente do host.
 - **RPCs de pagamento/papéis** (`atualizar_status_pagamento`, `atualizar_valor_pagamento`, `assign_user_profiles`, `swap_user_profile`, `process_dependent_registration`) validam papel do chamador — seguir o padrão acima em qualquer RPC nova sobre essas tabelas.
 - **RLS mais crítica encontrada:** `papeis_usuarios` tinha policy `role=public` com `qual=true`/`with_check=true` — permitia auto-atribuição de **qualquer papel** (inclusive ADM) **sem login**, contornando toda RPC segura. `pagamentos` tinha uma policy de RDD sem correlacionar `pu.usuario_id`/`pu.evento_id` ao chamador/evento — qualquer autenticado controlava pagamento de qualquer atleta da própria filial. **Lição:** ao escrever/revisar uma policy, sempre correlacione explicitamente `pu.usuario_id = auth.uid()` e `pu.evento_id = <evento do registro-alvo>` — nunca deixe um `EXISTS` sem essa correlação.
-- Rotas `/monitor` e `/delegacao` agora têm guarda de papel (padrão: `useEffect` + `toast.error` + `navigate('/')`, ver `src/pages/Administration.tsx`). Ao criar uma rota nova sob papel restrito, **sempre** adicionar essa guarda — não confiar só em esconder o item de menu.
+- Toda tela sob papel restrito usa `<RequireArea area="...">` (`src/components/auth/RequireArea.tsx`), que só monta o conteúdo depois de confirmar o papel. Papéis por tela e por item de menu ficam **só** em `src/lib/access/roles.ts` (`AREAS`). Rota nova restrita: incluir a área ali e envolver a tela; não confiar só em esconder o item de menu, nem copiar guarda com `useEffect`.
 - `vite.config.ts`: `esbuild.drop` remove `console.*` em produção (evita vazar PII); plugin `transformIndexHtml` remove o script `cdn.gpteng.co/gptengineer.js` (edição visual da Lovable) do build de produção, mantendo-o em dev.
 - Edge Functions `process-event-registration` e `send-payment-proof` foram **removidas** (usavam `service_role` sem checar JWT/vínculo, e eram órfãs — nada no app as invocava). Antes de criar uma Edge Function nova, confirmar que algo realmente a chama (`supabase.functions.invoke`) e que ela valida o JWT do chamador se não for `SECURITY DEFINER`-equivalente.
 - **Follow-up conhecido, não corrigido (baixa prioridade):** `inscricoes_eventos_select_policy` permite SELECT amplo (`qual=true`) a qualquer autenticado — não corrigido para evitar quebrar dashboards que dependem dessa leitura ampla sem auditoria prévia de todos os consumidores. Revisar se for mexer nessa tabela.
@@ -71,9 +71,18 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 **Corrigido:** `src/lib/requireSupabaseEnv.ts` centraliza a checagem — se as env vars faltarem, renderiza uma tela de erro clara e interrompe o boot, em vez de seguir com uma chave falsa; `vite.config.ts` agora aborta o build de produção (`process.exit(1)`) se essas env vars não estiverem no ambiente do build. **Lição:** nunca usar fallback silencioso para credencial de serviço externo — se cada arquivo inventa seu próprio fallback, uma env var faltando vira um bug "fantasma" difícil de diagnosticar; prefira falhar alto e cedo, no boot ou no build.
 
+## Sessão, papéis e rotas no front (2026-12)
+
+- **Papel se decide por `perfis_tipo.codigo`, nunca pelo nome do perfil** (o nome é editável). Com o usuário logado: `hasRole(user, 'admin', 'organizador')`. Consulta direta ao banco: `fetchRoleCodes` + `codesInclude` (`src/lib/access/eventRoles.ts`), que **lança** em erro: "não consegui verificar" não é "sem permissão".
+- **`AuthProvider`**: eventos de autenticação disparam a cada volta para a aba, então nunca substituem o usuário carregado. Falha de rede mantém os papéis atuais; sem papéis ainda, a tela mostra "Tentar novamente" (`profileError`/`reloadProfile`).
+- **`signOut()` do `useAuth`** já limpa tudo e navega para o início; vale só para o aparelho atual. Não chamar `navigate` nem apagar `currentEventId` antes.
+- **Inatividade (30 min)** só derruba ADM/ORG/Master, com aviso 2 min antes. Os demais ficam logados.
+- **Rota pública nova**: incluir em `src/App.tsx` e em `PUBLIC_ROUTES` (`src/constants/routes.ts`). Rota com login: dentro de `<RequireAuth>`, que guarda o destino e volta a ele depois do login.
+- **Recuperação de senha**: `/reset-password` aceita `token_hash` (abre em qualquer navegador) e `code` (só no navegador que pediu). O modelo de e-mail no servidor precisa usar `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`.
+
 ## Papéis de usuário
 
-Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `user?.papeis?.some(r => r.codigo === 'ADM')`.
+Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).
 
 - **ADM** Administrador · **ORG** Organizador (variante legada `ORE`) · **RDD** Representante de Delegação (escopo por `get_user_delegacao_filiais`) · **ATL** Atleta · **PGR** Responsável/Guardião · **JUZ** Juiz · **MST/MSTR** Master · **FMON/FMO** Filósofo Monitor.
 - Detalhes e permissões em `docs/PAPEIS_E_PERMISSOES.md`.

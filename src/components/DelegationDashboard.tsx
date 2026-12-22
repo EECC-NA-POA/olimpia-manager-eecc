@@ -8,6 +8,7 @@ import { LoadingState } from "./dashboard/components/LoadingState";
 import { ErrorState } from "./dashboard/components/ErrorState";
 import { DashboardHeader } from "./dashboard/components/DashboardHeader";
 import { RequireArea } from "./auth/RequireArea";
+import { hasRole } from "@/lib/access/roles";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
 import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
@@ -69,8 +70,8 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
   };
 
   // Check if the user is a delegation representative
-  const isDelegationRep = user?.papeis?.some(role => role.codigo === 'RDD') || false;
-  const isOrganizer = user?.papeis?.some(role => role.codigo === 'ORG') || false;
+  const isDelegationRep = hasRole(user, 'delegacao');
+  const isOrganizer = hasRole(user, 'organizador', 'admin');
   // Filial principal, usada pelos componentes que ainda trabalham com uma só
   const primaryFilialId = filialIds[0];
 

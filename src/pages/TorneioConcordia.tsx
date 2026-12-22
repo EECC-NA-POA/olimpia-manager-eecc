@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { takePostLoginPath } from '@/lib/access/returnTo';
 import { ConcordiaLogos } from '@/components/concordia/ConcordiaLogos';
 import { ConcordiaHeaderTitle } from '@/components/concordia/ConcordiaHeaderTitle';
 import { ConcordiaEventInfo } from '@/components/concordia/ConcordiaEventInfo';
@@ -14,7 +14,7 @@ import { SignUpForm } from '@/components/auth/SignUpForm';
 import concordiaBanner from '@/assets/concordia-banner.jpg';
 
 const TorneioConcordia = () => {
-  const { user } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<string>('login');
 
   return (
@@ -72,7 +72,7 @@ const TorneioConcordia = () => {
               <TabsContent value="login" className="mt-4 space-y-8">
                 <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-lg">
                   <CardContent className="pt-6">
-                    <LoginForm />
+                    <LoginForm onSuccess={() => navigate(takePostLoginPath(null), { replace: true })} />
                   </CardContent>
                 </Card>
                 

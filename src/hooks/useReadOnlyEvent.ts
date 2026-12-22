@@ -1,6 +1,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { codesInclude, fetchRoleCodes } from '@/lib/access/eventRoles';
 
 interface ReadOnlyResult {
   isReadOnly: boolean;
@@ -17,29 +18,20 @@ export function useReadOnlyEvent(userId?: string, eventId?: string | null) {
         return { isReadOnly: false, status: null, hasPrivilegedRole: false };
       }
 
-      const [eventRes, rolesRes] = await Promise.all([
+      const [eventRes, roleCodes] = await Promise.all([
         supabase
           .from('eventos')
           .select('status_evento')
           .eq('id', eventId)
           .single(),
-        supabase
-          .from('papeis_usuarios')
-          .select('perfis!inner(nome)')
-          .eq('usuario_id', userId)
-          .eq('evento_id', eventId)
+        fetchRoleCodes(userId, eventId),
       ]);
 
       if (eventRes.error) throw eventRes.error;
-      if (rolesRes.error) throw rolesRes.error;
 
       const status = (eventRes.data as any)?.status_evento as string;
       const isLockedStatus = status === 'encerrado' || status === 'suspenso';
-
-      const hasPrivilegedRole = (rolesRes.data || []).some((r: any) => {
-        const nome = r.perfis?.nome;
-        return nome === 'Administração' || nome === 'Organizador' || nome === 'Administrador';
-      });
+      const hasPrivilegedRole = codesInclude(roleCodes, 'admin', 'organizador');
 
       return {
         isReadOnly: isLockedStatus && !hasPrivilegedRole,

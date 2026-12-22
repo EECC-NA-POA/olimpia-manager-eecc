@@ -41,7 +41,7 @@ export const DOCS: DocEntry[] = [
     title: 'Papéis e Permissões',
     description: 'Papéis de usuário (ADM/ORG/RDD/…) e a permissão de isenção.',
     category: 'Referência',
-    updatedAt: '2026-07-02',
+    updatedAt: '2026-12-22',
     content: papeisPermissoes,
   },
 ];

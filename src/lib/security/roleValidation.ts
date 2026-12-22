@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { codesInclude, fetchRoleCodes } from '@/lib/access/eventRoles';
 
 /**
  * Validates if the current user has administrative permissions for an event
@@ -13,25 +14,7 @@ export const validateAdminPermission = async (eventId: string): Promise<boolean>
       return false;
     }
 
-    // Check if user has 'Administração' role for this event
-    const { data: adminRoles, error: roleError } = await supabase
-      .from('papeis_usuarios')
-      .select(`
-        perfis!inner(
-          nome
-        )
-      `)
-      .eq('usuario_id', user.id)
-      .eq('evento_id', eventId);
-
-    if (roleError) {
-      console.error('Error checking admin permissions:', roleError);
-      return false;
-    }
-
-    return adminRoles?.some((role: any) => 
-      role.perfis?.nome === 'Administração'
-    ) || false;
+    return codesInclude(await fetchRoleCodes(user.id, eventId), 'admin');
   } catch (error) {
     console.error('Exception in validateAdminPermission:', error);
     return false;
@@ -77,7 +60,7 @@ export const validateProfileAssignment = async (
     // Check if any of the profiles being assigned are administrative
     const { data: profiles, error } = await supabase
       .from('perfis')
-      .select('nome, id')
+      .select('id, perfis_tipo(codigo)')
       .in('id', profileIds);
 
     if (error) {
@@ -85,7 +68,10 @@ export const validateProfileAssignment = async (
       return false;
     }
 
-    const hasAdminProfile = profiles?.some(profile => profile.nome === 'Administração');
+    const hasAdminProfile = codesInclude(
+      (profiles || []).map((profile: any) => profile.perfis_tipo?.codigo),
+      'admin'
+    );
     
     // If assigning admin profile, must be admin themselves
     if (hasAdminProfile) {

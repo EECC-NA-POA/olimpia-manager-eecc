@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNavigation } from '@/hooks/useNavigation';
-import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
+import { AREAS, hasRole, showsInMenu } from '@/lib/access/roles';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveEvent } from '@/hooks/useActiveEvent';
 import { User, Users, Calendar, Gavel, Settings2, ClipboardList, Calendar as CalendarIcon, BookOpen, LogOut, UserCheck, Bell, Crown, LayoutDashboard } from 'lucide-react';
@@ -10,23 +10,14 @@ import { MenuItem } from '../types';
 
 export const useMenuItems = (onLogout: () => void) => {
   const navigate = useNavigate();
-  const { roles, user } = useNavigation();
-  const { canCreateEvents } = useCanCreateEvents();
+  const { user } = useNavigation();
   const { setCurrentEventId } = useAuth();
   const { activeEvent } = useActiveEvent();
 
-  // Check for specific roles
-  const isJudge = user?.papeis?.some(role => role.codigo === 'JUZ') || false;
-  const isAdmin = roles.isAdmin;
-  const isOrganizer = roles.isOrganizer;
-  const isDelegationRep = roles.isDelegationRep;
-  const isAthlete = roles.isAthlete;
-  const isFilosofoMonitor = roles.isFilosofoMonitor;
-  const isMaster = roles.isMaster;
+  // Atleta, responsável (PGR) e quem ainda não tem papel usam o mesmo painel
+  const hasPersonalDashboard = hasRole(user, 'atleta', 'publico') || user?.papeis?.length === 0;
 
   const handleEventSwitch = () => {
-    // Clear current event and redirect to event selection
-    localStorage.removeItem('currentEventId');
     setCurrentEventId(null);
     navigate('/event-selection', { replace: true });
   };
@@ -37,8 +28,8 @@ export const useMenuItems = (onLogout: () => void) => {
 
     // Add items in the same order as the mobile menu
 
-    // 1. Meu Dashboard - for all athletes (regardless of other roles)
-    if (isAthlete) {
+    // 1. Meu Dashboard
+    if (hasPersonalDashboard) {
       items.push({
         path: "/athlete-dashboard",
         label: "Dashboard",
@@ -72,9 +63,9 @@ export const useMenuItems = (onLogout: () => void) => {
     });
 
     // 5. Organizador (Organizer)
-    if (isOrganizer) {
+    if (showsInMenu(user, 'organizador')) {
       items.push({
-        path: "/organizador",
+        path: AREAS.organizador.path,
         label: "Organizador",
         icon: <Users className="h-5 w-5" />,
         tooltip: "Organizador"
@@ -82,9 +73,9 @@ export const useMenuItems = (onLogout: () => void) => {
     }
 
     // 6. Delegação (Delegation)
-    if (isDelegationRep) {
+    if (showsInMenu(user, 'delegacao')) {
       items.push({
-        path: "/delegacao",
+        path: AREAS.delegacao.path,
         label: "Delegação",
         icon: <Users className="h-5 w-5" />,
         tooltip: "Delegação"
@@ -92,9 +83,9 @@ export const useMenuItems = (onLogout: () => void) => {
     }
 
     // 7. Filósofo Monitor - ÚNICA ENTRADA NO MENU (Depende do módulo de Chamadas)
-    if (isFilosofoMonitor && (activeEvent?.has_attendance !== false)) {
+    if (showsInMenu(user, 'monitor') && (activeEvent?.has_attendance !== false)) {
       items.push({
-        path: "/monitor",
+        path: AREAS.monitor.path,
         label: "Filósofo Monitor",
         icon: <UserCheck className="h-5 w-5" />,
         tooltip: "Filósofo Monitor"
@@ -102,9 +93,9 @@ export const useMenuItems = (onLogout: () => void) => {
     }
 
     // 8. Juiz (Judge) (Depende do módulo de Pontuação)
-    if (isJudge && (activeEvent?.has_scores !== false)) {
+    if (showsInMenu(user, 'juiz') && (activeEvent?.has_scores !== false)) {
       items.push({
-        path: "/judge-dashboard",
+        path: AREAS.juiz.path,
         label: "Juiz",
         icon: <Gavel className="h-5 w-5" />,
         tooltip: "Juiz"
@@ -112,9 +103,9 @@ export const useMenuItems = (onLogout: () => void) => {
     }
 
     // 9. Administração (Administration) - for admins only
-    if (isAdmin) {
+    if (showsInMenu(user, 'administracao')) {
       items.push({
-        path: "/administration",
+        path: AREAS.administracao.path,
         label: "Administração",
         icon: <Settings2 className="h-5 w-5" />,
         tooltip: "Administração"
@@ -122,9 +113,9 @@ export const useMenuItems = (onLogout: () => void) => {
     }
 
     // 10. Master - for master users only
-    if (isMaster) {
+    if (showsInMenu(user, 'master')) {
       items.push({
-        path: "/master",
+        path: AREAS.master.path,
         label: "Master",
         icon: <Crown className="h-5 w-5" />,
         tooltip: "Gestão Master"
@@ -161,7 +152,7 @@ export const useMenuItems = (onLogout: () => void) => {
     });
 
     return items;
-  }, [isAthlete, isOrganizer, isDelegationRep, isFilosofoMonitor, isJudge, isAdmin, isMaster, onLogout, activeEvent]);
+  }, [hasPersonalDashboard, user, onLogout, activeEvent]);
 
   return menuItems;
 };

@@ -1,34 +1,27 @@
-import React, { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { PublicEventsSections } from '@/components/home/PublicEventsSections';
 import { FeaturesSection } from '@/components/home/FeaturesSection';
 import { AboutSection } from '@/components/home/AboutSection';
 import { HeroSection } from '@/components/home/HeroSection';
+import { RedirectIfLoggedIn } from '@/components/auth/RedirectIfLoggedIn';
+import { isRecoveryLink } from '@/lib/access/recoveryLink';
 
 const Index = () => {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const { search, hash } = useLocation();
 
-  // Interceptar parâmetros de recuperação de senha e redirecionar para /reset-password
-  useEffect(() => {
-    const code = searchParams.get('code');
-    const token = searchParams.get('token');
-    const type = searchParams.get('type');
-    
-    console.log('🏠 Index: Verificando parâmetros de recuperação', { 
-      code: code ? 'presente' : 'ausente',
-      token: token ? 'presente' : 'ausente',
-      type 
-    });
-    
-    // Se houver code ou token (parâmetros de recovery), redirecionar para reset-password
-    if (code || token) {
-      console.log('🔄 Redirecionando para /reset-password com parâmetros de recuperação');
-      const params = new URLSearchParams(searchParams);
-      navigate(`/reset-password?${params.toString()}`, { replace: true });
-    }
-  }, [searchParams, navigate]);
+  // O servidor de e-mail às vezes devolve o link de recuperação na página inicial
+  if (isRecoveryLink(search, hash)) {
+    return <Navigate to={{ pathname: '/reset-password', search, hash }} replace />;
+  }
 
+  return (
+    <RedirectIfLoggedIn>
+      <LandingContent />
+    </RedirectIfLoggedIn>
+  );
+};
+
+const LandingContent = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-olimpics-green-primary to-olimpics-green-secondary relative overflow-hidden">
       {/* Background image with overlay */}

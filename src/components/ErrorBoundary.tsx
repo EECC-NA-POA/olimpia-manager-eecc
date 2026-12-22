@@ -1,52 +1,56 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 interface Props {
-    children: ReactNode;
+  children: ReactNode;
+  /** Quando muda (ex.: a pessoa foi para outra tela), tenta mostrar o conteúdo de novo */
+  resetKey?: string;
 }
 
 interface State {
-    hasError: boolean;
-    error: Error | null;
-    errorInfo: ErrorInfo | null;
+  error: Error | null;
 }
 
 class ErrorBoundary extends Component<Props, State> {
-    public state: State = {
-        hasError: false,
-        error: null,
-        errorInfo: null
-    };
+  public state: State = { error: null };
 
-    public static getDerivedStateFromError(error: Error): State {
-        return { hasError: true, error, errorInfo: null };
+  public static getDerivedStateFromError(error: Error): State {
+    return { error };
+  }
+
+  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('Erro não tratado na tela:', error, errorInfo);
+  }
+
+  public componentDidUpdate(previous: Props) {
+    if (this.state.error && previous.resetKey !== this.props.resetKey) {
+      this.setState({ error: null });
     }
+  }
 
-    public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-        console.error('Uncaught error:', error, errorInfo);
-        this.setState({ error, errorInfo });
-    }
+  public render() {
+    if (!this.state.error) return this.props.children;
 
-    public render() {
-        if (this.state.hasError) {
-            return (
-                <div className="min-h-screen p-4 bg-red-50 flex flex-col items-center justify-center text-red-900">
-                    <h1 className="text-xl font-bold mb-4">Ops! Algo deu errado.</h1>
-                    <div className="bg-white p-4 rounded shadow border border-red-200 w-full overflow-auto text-xs font-mono">
-                        <p className="font-bold mb-2">{this.state.error?.toString()}</p>
-                        <pre>{this.state.errorInfo?.componentStack}</pre>
-                    </div>
-                    <button
-                        className="mt-4 px-4 py-2 bg-red-600 text-white rounded"
-                        onClick={() => window.location.reload()}
-                    >
-                        Recarregar App
-                    </button>
-                </div>
-            );
-        }
-
-        return this.props.children;
-    }
+    return (
+      <div role="alert" className="flex flex-col items-center justify-center min-h-[70vh] gap-4 px-4 text-center">
+        <AlertTriangle className="h-12 w-12 text-amber-500" />
+        <h1 className="text-xl font-semibold">Esta tela parou de funcionar</h1>
+        <p className="text-base text-muted-foreground max-w-md">
+          O que você já tinha salvo está guardado. Toque no botão para carregar de novo.
+        </p>
+        <button
+          type="button"
+          className="min-h-[44px] px-6 rounded-md bg-primary text-primary-foreground font-medium"
+          onClick={() => window.location.reload()}
+        >
+          Carregar de novo
+        </button>
+        {import.meta.env.DEV && (
+          <pre className="max-w-full overflow-auto text-left text-xs">{this.state.error.stack}</pre>
+        )}
+      </div>
+    );
+  }
 }
 
 export default ErrorBoundary;

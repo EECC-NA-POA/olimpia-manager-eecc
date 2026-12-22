@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 interface EventCardProps {
   event: Event & {
     isRegistered: boolean;
+    /** Inscrito ou com papel no evento (organização, juiz etc.) */
+    canAccess: boolean;
     hasBranchPermission?: boolean;
     roles?: Array<{ nome: string; codigo: string }>;
     availableRoles?: Array<{ nome: string; codigo: string }>;
@@ -20,7 +22,8 @@ interface EventCardProps {
   };
   selectedRole: 'ATL' | 'PGR';
   onRoleChange: (value: 'ATL' | 'PGR') => void;
-  onEventAction: () => void;
+  onAccess: () => void;
+  onRegister: () => void;
   isUnderAge?: boolean;
 }
 
@@ -35,20 +38,25 @@ export const EventCard = ({
   event,
   selectedRole,
   onRoleChange,
-  onEventAction,
+  onAccess,
+  onRegister,
   isUnderAge = false,
 }: EventCardProps) => {
   const status = STATUS_CONFIG[event.status_evento] ?? STATUS_CONFIG.ativo;
 
-  const isDisabled =
+  const cannotRegister =
     !event.isRegistered &&
     !event.isAdmin &&
     (event.status_evento === 'encerrado' ||
       event.status_evento === 'suspenso' ||
       event.hasBranchPermission === false);
 
+  const isDisabled = !event.canAccess && cannotRegister;
+  // Quem trabalha no evento também pode querer competir ou assistir
+  const canAlsoRegister = event.canAccess && !event.isRegistered && !cannotRegister;
+
   const getButtonLabel = () => {
-    if (event.isRegistered) return 'Acessar evento';
+    if (event.canAccess) return 'Acessar evento';
     if (event.hasBranchPermission === false) return 'Filial não autorizada';
     if (event.status_evento === 'encerrado') return 'Inscrições encerradas';
     if (event.status_evento === 'suspenso') return 'Evento suspenso';
@@ -57,15 +65,36 @@ export const EventCard = ({
 
   const showRoleSelector =
     !event.isRegistered &&
-    !isDisabled &&
+    !cannotRegister &&
     (event.availableRoles?.some(r => r.codigo === 'ATL') ||
       (!isUnderAge && event.availableRoles?.some(r => r.codigo === 'PGR')));
+
+  const roleSelector = showRoleSelector && (
+    <RadioGroup
+      value={selectedRole}
+      onValueChange={(v) => onRoleChange(v as 'ATL' | 'PGR')}
+      className="flex gap-4"
+    >
+      {event.availableRoles?.some(r => r.codigo === 'ATL') && (
+        <div className="flex items-center gap-1.5">
+          <RadioGroupItem value="ATL" id={`atl-${event.id}`} />
+          <Label htmlFor={`atl-${event.id}`} className="text-xs cursor-pointer">Atleta</Label>
+        </div>
+      )}
+      {!isUnderAge && event.availableRoles?.some(r => r.codigo === 'PGR') && (
+        <div className="flex items-center gap-1.5">
+          <RadioGroupItem value="PGR" id={`pgr-${event.id}`} />
+          <Label htmlFor={`pgr-${event.id}`} className="text-xs cursor-pointer">Público Geral</Label>
+        </div>
+      )}
+    </RadioGroup>
+  );
 
   return (
     <div
       className={cn(
         "rounded-2xl border bg-white overflow-hidden transition-all duration-200",
-        event.isRegistered
+        event.canAccess
           ? "border-emerald-300 shadow-md shadow-emerald-100/60"
           : "border-gray-200 hover:border-gray-300 hover:shadow-md",
         isDisabled && "opacity-70"
@@ -120,7 +149,7 @@ export const EventCard = ({
         </div>
 
         {/* User roles */}
-        {event.isRegistered && event.roles && event.roles.length > 0 && (
+        {event.canAccess && event.roles && event.roles.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {event.roles.map((role, i) => (
               <Badge
@@ -135,51 +164,45 @@ export const EventCard = ({
         )}
 
         {/* Branch not authorized */}
-        {event.hasBranchPermission === false && (
+        {!event.canAccess && event.hasBranchPermission === false && (
           <div className="flex items-center gap-1.5 text-xs text-amber-600 bg-amber-50 rounded-lg px-2.5 py-2">
             <Lock className="w-3.5 h-3.5 flex-shrink-0" />
             Sua filial não está autorizada neste evento
           </div>
         )}
 
-        {/* Role selector */}
-        {showRoleSelector && (
-          <RadioGroup
-            value={selectedRole}
-            onValueChange={(v) => onRoleChange(v as 'ATL' | 'PGR')}
-            className="flex gap-4"
-          >
-            {event.availableRoles?.some(r => r.codigo === 'ATL') && (
-              <div className="flex items-center gap-1.5">
-                <RadioGroupItem value="ATL" id={`atl-${event.id}`} />
-                <Label htmlFor={`atl-${event.id}`} className="text-xs cursor-pointer">Atleta</Label>
-              </div>
-            )}
-            {!isUnderAge && event.availableRoles?.some(r => r.codigo === 'PGR') && (
-              <div className="flex items-center gap-1.5">
-                <RadioGroupItem value="PGR" id={`pgr-${event.id}`} />
-                <Label htmlFor={`pgr-${event.id}`} className="text-xs cursor-pointer">Público Geral</Label>
-              </div>
-            )}
-          </RadioGroup>
-        )}
+        {!event.canAccess && roleSelector}
 
         {/* Action button */}
         <Button
           size="sm"
           className={cn(
             "w-full text-xs h-9 font-semibold rounded-xl",
-            event.isRegistered
+            event.canAccess
               ? "bg-emerald-600 hover:bg-emerald-700 text-white"
               : isDisabled
               ? "bg-gray-100 text-gray-400 cursor-not-allowed hover:bg-gray-100"
               : "bg-olimpics-green-primary hover:bg-olimpics-green-primary/90 text-white"
           )}
           disabled={isDisabled}
-          onClick={onEventAction}
+          onClick={event.canAccess ? onAccess : onRegister}
         >
           {getButtonLabel()}
         </Button>
+
+        {canAlsoRegister && (
+          <div className="space-y-2 border-t border-gray-100 pt-3">
+            <p className="text-sm text-gray-600">Quer se inscrever também?</p>
+            {roleSelector}
+            <Button
+              variant="outline"
+              className="w-full rounded-xl"
+              onClick={onRegister}
+            >
+              Inscrever-se
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -9,6 +9,8 @@ import { PerfilTipo } from "@/lib/types/database";
 import { EventCard } from "./event-selection/EventCard";
 import { useEventQuery } from "./event-selection/useEventQuery";
 import { useEventRegistration } from "./event-selection/useEventRegistration";
+import { ErrorState } from "@/components/dashboard/components/ErrorState";
+import { takeReturnTo } from "@/lib/access/returnTo";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -28,11 +30,11 @@ export const EventSelection = ({
   onEventsRefresh,
 }: EventSelectionProps) => {
   const navigate = useNavigate();
-  const { user, signOut, setCurrentEventId } = useAuth();
+  const { user, signOut, setCurrentEventId, reloadProfile } = useAuth();
   const [selectedRoleByEvent, setSelectedRoleByEvent] = useState<Record<string, PerfilTipo>>({});
   const [showHistory, setShowHistory] = useState(false);
 
-  const { data: events = [], isLoading, refetch } = useEventQuery(user?.id, true);
+  const { data: events = [], isLoading, isLoadingError, refetch } = useEventQuery(user?.id, true);
   const registerEventMutation = useEventRegistration(user?.id);
 
   React.useEffect(() => {
@@ -42,43 +44,29 @@ export const EventSelection = ({
   // Separate active vs historical
   const activeEvents = events.filter(e => e.status_evento !== 'encerrado');
   const historicalEvents = events.filter(
-    (e) => e.status_evento === 'encerrado' && (e as any).isRegistered
+    (e) => e.status_evento === 'encerrado' && e.canAccess
   );
+
+  const openEvent = (eventId: string) => {
+    setCurrentEventId(eventId);
+    navigate(takeReturnTo() ?? '/dashboard');
+  };
 
   const handleEventRegistration = async (eventId: string) => {
     try {
       const role = selectedRoleByEvent[eventId] ?? 'ATL';
       const result = await registerEventMutation.mutateAsync({ eventId, selectedRole: role });
-      localStorage.setItem('currentEventId', eventId);
-      setCurrentEventId(eventId);
       toast(result.isExisting ? 'Bem-vindo de volta ao evento!' : 'Inscrição realizada com sucesso!');
-      setTimeout(() => navigate('/dashboard'), 300);
+      reloadProfile(); // a inscrição deu um papel novo, talvez no evento já aberto
+      openEvent(eventId);
     } catch {
       toast.error('Erro ao processar inscrição. Tente novamente.');
     }
   };
 
-  const handleEventAction = (eventId: string, isRegistered: boolean) => {
-    if (isRegistered) {
-      localStorage.setItem('currentEventId', eventId);
-      setCurrentEventId(eventId);
-      toast('Evento selecionado com sucesso!');
-      setTimeout(() => navigate('/dashboard'), 300);
-    } else {
-      handleEventRegistration(eventId);
-    }
-  };
-
   const handleExit = async () => {
-    try {
-      localStorage.removeItem('currentEventId');
-      setCurrentEventId(null);
-      await signOut();
-      toast.success('Logout realizado com sucesso!');
-      navigate('/', { replace: true });
-    } catch {
-      toast.error('Erro ao fazer logout. Tente novamente.');
-    }
+    await signOut();
+    toast.success('Você saiu da sua conta.');
   };
 
   if (isLoading) {
@@ -87,6 +75,10 @@ export const EventSelection = ({
         <LoadingImage text="Carregando eventos..." />
       </div>
     );
+  }
+
+  if (isLoadingError) {
+    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar os eventos" />;
   }
 
   const hasNoEvents = activeEvents.length === 0 && historicalEvents.length === 0;
@@ -116,7 +108,7 @@ export const EventSelection = ({
         ) : (
           <>
             {/* Role tip — only shown when there are unregistered active events */}
-            {activeEvents.some((e: any) => !e.isRegistered) && (
+            {activeEvents.some((e: any) => !e.canAccess) && (
               <div className="flex items-start gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 mb-4">
                 <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                 <span>
@@ -134,7 +126,8 @@ export const EventSelection = ({
                   onRoleChange={(value) =>
                     setSelectedRoleByEvent((prev) => ({ ...prev, [event.id]: value }))
                   }
-                  onEventAction={() => handleEventAction(event.id, event.isRegistered)}
+                  onAccess={() => openEvent(event.id)}
+                  onRegister={() => handleEventRegistration(event.id)}
                   isUnderAge={isUnderAge}
                 />
               ))}
@@ -174,7 +167,8 @@ export const EventSelection = ({
                   onRoleChange={(value) =>
                     setSelectedRoleByEvent((prev) => ({ ...prev, [event.id]: value }))
                   }
-                  onEventAction={() => handleEventAction(event.id, event.isRegistered)}
+                  onAccess={() => openEvent(event.id)}
+                  onRegister={() => handleEventRegistration(event.id)}
                   isUnderAge={isUnderAge}
                 />
               ))}

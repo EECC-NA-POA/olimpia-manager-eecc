@@ -10,7 +10,6 @@ import {
 import { MenuItems } from './MenuItems';
 import { EventSwitcher } from './EventSwitcher';
 import { toast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
 
 interface AppSidebarProps {
   isHeaderVisible: boolean;
@@ -18,16 +17,10 @@ interface AppSidebarProps {
 
 export function AppSidebar({ isHeaderVisible }: AppSidebarProps) {
   const { user, signOut } = useAuth();
-  const navigate = useNavigate();
 
   const handleLogout = async () => {
-    try {
-      await signOut();
-      toast.success('Logout realizado com sucesso!');
-      navigate('/', { replace: true });
-    } catch (error) {
-      toast.error('Erro ao fazer logout');
-    }
+    await signOut();
+    toast.success('Você saiu da sua conta.');
   };
 
   if (!user) {

@@ -19,7 +19,20 @@ const isAdmin = user?.papeis?.some(r => r.codigo === 'ADM');
 | **MST** / **MSTR** | Master | Acesso total ao sistema (multi-evento). Também sinalizado por `usuarios.is_master`. |
 | **FMON** / **FMO** | Filósofo Monitor | Registra chamadas/presenças das suas modalidades. |
 
-> Nota: `useUserRoleCheck.ts` referencia `'DEL'` para representante — é um resíduo sem uso real. O código canônico do Representante de Delegação é **RDD**.
+## Quem abre cada tela
+
+| Tela | Quem abre | Quem vê no menu |
+|------|-----------|-----------------|
+| Organizador (`/organizador`) | ORG, ADM, Master | ORG, ADM |
+| Delegação (`/delegacao`) | RDD, ORG, ADM, Master | RDD |
+| Filósofo Monitor (`/monitor`) | FMON, ORG, ADM, Master | FMON |
+| Juiz (`/judge-dashboard`) | JUZ | JUZ |
+| Administração (`/administration`) | ADM | ADM |
+| Master (`/master`) | Master | Master |
+
+As demais telas (painel, cronograma, regulamento, notificações, perfil) abrem para qualquer pessoa logada. A lista usada pelo sistema fica em `src/lib/access/roles.ts`.
+
+**Inatividade:** ADM, ORG e Master saem da conta após 30 minutos sem uso, com aviso 2 minutos antes. Os demais papéis continuam logados.
 
 ## Permissão de isenção de pagamento
 

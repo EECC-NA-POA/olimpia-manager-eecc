@@ -1,16 +1,17 @@
 
+import { Outlet } from 'react-router-dom';
 import { useNavigation } from '@/hooks/useNavigation';
+import { useAuth } from '@/contexts/AuthContext';
 import { useState, useEffect } from 'react';
-import { LoadingImage } from '@/components/ui/loading-image';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from './navigation/AppSidebar';
 
-interface MainNavigationProps {
-  children: React.ReactNode;
-}
-
-export function MainNavigation({ children }: MainNavigationProps) {
-  const { user } = useNavigation();
+/** Moldura das telas logadas. Só mostra a tela depois de saber os papéis da pessoa no evento. */
+export function MainNavigation() {
+  useNavigation();
+  const { isProfileLoading, profileError, reloadProfile } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
@@ -44,14 +45,6 @@ export function MainNavigation({ children }: MainNavigationProps) {
     }
   }, []);
 
-  if (!user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <LoadingImage />
-      </div>
-    );
-  }
-
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-olimpics-background">
@@ -63,7 +56,13 @@ export function MainNavigation({ children }: MainNavigationProps) {
           </div>
           <div className="main-navigation-content">
             <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-6">
-              {children}
+              {!isProfileLoading ? (
+                <Outlet />
+              ) : profileError ? (
+                <ErrorState onRetry={reloadProfile} message="Não foi possível carregar os seus dados" />
+              ) : (
+                <LoadingState />
+              )}
             </main>
           </div>
         </SidebarInset>

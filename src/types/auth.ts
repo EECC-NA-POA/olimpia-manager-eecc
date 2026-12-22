@@ -22,7 +22,11 @@ export interface AuthUser extends User {
 export interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
+  /** Os papéis do evento atual ainda não chegaram */
   isProfileLoading: boolean;
+  /** As tentativas de carregar os papéis falharam (ex.: sem internet) */
+  profileError: boolean;
+  reloadProfile: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   signUp: (email: string, password: string, userData: any) => Promise<any>;

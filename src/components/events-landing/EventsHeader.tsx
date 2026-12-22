@@ -4,7 +4,12 @@ import { Calendar, Users, Trophy, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 
-export function EventsHeader() {
+interface EventsHeaderProps {
+  /** O que fazer ao tocar em Entrar. Padrão: ir para a tela de login */
+  onEnter?: () => void;
+}
+
+export function EventsHeader({ onEnter }: EventsHeaderProps) {
   const navigate = useNavigate();
 
   return (
@@ -46,7 +51,7 @@ export function EventsHeader() {
               Faça login ou cadastre-se para participar dos eventos
             </p>
             <div className="space-y-3">
-              <Button onClick={() => navigate('/login')} className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-primary/90 text-white py-3" size="lg">
+              <Button onClick={onEnter ?? (() => navigate('/login'))} className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-primary/90 text-white py-3" size="lg">
                 <Users className="h-5 w-5 mr-2" />
                 Entrar / Cadastrar-se
               </Button>

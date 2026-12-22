@@ -1,42 +1,35 @@
-
 import { useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase, handleSupabaseError } from '@/lib/supabase';
+import { supabase, AUTH_STORAGE_KEY } from '@/lib/supabase';
 
+const SIGN_OUT_TIMEOUT_MS = 4_000;
+
+/**
+ * Encerra a sessão SÓ neste aparelho e sempre conclui: sem internet, apaga a
+ * sessão guardada mesmo assim. Quem toca em "Sair" num celular emprestado não
+ * pode continuar logado porque o sinal caiu.
+ */
 export const useSignOut = () => {
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
 
   const signOut = useCallback(async (): Promise<void> => {
+    setLoading(true);
     try {
-      setLoading(true);
-      console.log('🚪 Starting signout process');
-
-      // Clear any stored event ID
-      localStorage.removeItem('currentEventId');
-
-      const { error } = await supabase.auth.signOut({ scope: 'global' });
-      
-      if (error) {
-        console.warn('⚠️ Global signout failed, trying local signout');
-        const { error: localError } = await supabase.auth.signOut({ scope: 'local' });
-        if (localError) {
-          console.error('❌ Signout error:', localError);
-          throw localError;
-        }
-      }
-
-      // Clear all react-query cache to prevent stale data
-      console.log('🗑️ Clearing all query cache');
-      queryClient.clear();
-
-      console.log('✅ Signout successful');
-      
-    } catch (error: any) {
-      console.error('Sign out error occurred');
-      const errorMessage = handleSupabaseError(error);
-      throw new Error(errorMessage);
+      const result = await Promise.race([
+        supabase.auth.signOut({ scope: 'local' }),
+        new Promise<{ error: Error }>(resolve =>
+          setTimeout(() => resolve({ error: new Error('timeout') }), SIGN_OUT_TIMEOUT_MS)
+        ),
+      ]);
+      if (result.error) throw result.error;
+    } catch (error) {
+      console.warn('Servidor não confirmou a saída, limpando a sessão local:', error);
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      localStorage.removeItem(`${AUTH_STORAGE_KEY}-code-verifier`);
     } finally {
+      localStorage.removeItem('currentEventId');
+      queryClient.clear();
       setLoading(false);
     }
   }, [queryClient]);
