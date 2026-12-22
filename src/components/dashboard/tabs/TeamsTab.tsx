@@ -1,6 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { type EventModality, useEventModalities } from '@/hooks/useEventModalities';
+import { isTeamModality, useEventModalities } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useTeams } from '@/hooks/useTeams';
 import { EmptyState } from '../components/EmptyState';
@@ -14,8 +14,6 @@ interface TeamsTabProps {
   /** Sedes da delegação. Sem ela, vale o evento inteiro (organização). */
   filialIds?: string[];
 }
-
-const isTeamModality = ({ tipo_modalidade }: EventModality) => /^coletiv/i.test(tipo_modalidade ?? '');
 
 export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
   const { user } = useAuth();

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { formatSaved, getHeatLabel, isHeatKey, parseHeat } from '@/lib/scoring';
 
 export interface AthleteResult {
   id: number;
@@ -12,12 +13,6 @@ export interface ModalityResults {
   nome: string;
   resultados: AthleteResult[];
 }
-
-const HEAT_KEYS = ['numero_bateria', 'bateria'];
-const FINAL_HEAT = '999';
-
-const formatHeat = (value: string) =>
-  value === FINAL_HEAT || value.toLowerCase() === 'final' ? 'Bateria final' : `Bateria ${value}`;
 
 /** "tempo_final" → "Tempo final", para campo que saiu do modelo depois do lançamento */
 const labelFromKey = (key: string) => {
@@ -47,7 +42,7 @@ export function useAthleteResults(athleteId: string | undefined, eventId: string
         supabase.from('modalidades').select('id, nome').in('id', modalityIds),
         supabase
           .from('campos_modelo')
-          .select('modelo_id, chave_campo, rotulo_campo, tipo_input, ordem_exibicao')
+          .select('modelo_id, chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados')
           .in('modelo_id', modelIds)
           .order('ordem_exibicao'),
       ]);
@@ -62,21 +57,25 @@ export function useAthleteResults(athleteId: string | undefined, eventId: string
         };
         const isConfiguration = (key: string) =>
           modelFields.some(field => field.chave_campo === key && field.tipo_input === 'configuration');
-        const attempts = (row.tentativas_pontuacao as any[])
-          .map(attempt => ({ key: attempt.chave_campo as string, text: String(attempt.valor_formatado ?? attempt.valor ?? '') }))
+        // Edições antigas repetiam o campo em vez de trocar o valor: vale o mais novo
+        const attempts = [...new Map((row.tentativas_pontuacao as any[])
+          .sort((a, b) => a.id - b.id)
+          .map(attempt => [attempt.chave_campo as string, String(attempt.valor_formatado ?? attempt.valor ?? '')])
+        )]
+          .map(([key, text]) => ({ key, text }))
           .filter(({ text }) => text !== '');
-        const heat = attempts.find(({ key }) => HEAT_KEYS.includes(key));
+        const heat = parseHeat(attempts.find(({ key }) => isHeatKey(key))?.text);
 
         return {
           id: row.id,
-          bateria: heat ? formatHeat(heat.text) : null,
+          bateria: heat ? getHeatLabel(heat) : null,
           valores: attempts
-            .filter(({ key }) => !HEAT_KEYS.includes(key) && !isConfiguration(key))
+            .filter(({ key }) => !isHeatKey(key) && !isConfiguration(key))
             .sort((a, b) => order(a.key) - order(b.key))
-            .map(({ key, text }) => ({
-              rotulo: modelFields.find(field => field.chave_campo === key)?.rotulo_campo ?? labelFromKey(key),
-              valor: text,
-            })),
+            .map(({ key, text }) => {
+              const field = modelFields.find(current => current.chave_campo === key);
+              return { rotulo: field?.rotulo_campo ?? labelFromKey(key), valor: field ? formatSaved(field, text) : text };
+            }),
         };
       };
 

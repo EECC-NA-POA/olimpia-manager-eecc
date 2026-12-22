@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { TeamScoreCard } from '@/components/judge/score-card/components/TeamScoreCard';
+import { TeamScores } from '@/components/judge/TeamScores';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
@@ -75,35 +75,26 @@ export function AllTeams({ eventId, modalities, teams, canScore }: AllTeamsProps
             {getModalityLabel(modality)}
             <span className="font-normal text-muted-foreground">: {modalityTeams.length === 1 ? '1 equipe' : `${modalityTeams.length} equipes`}</span>
           </h3>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {modalityTeams.map(team => canScore && user ? (
-              <TeamScoreCard
-                key={team.id}
-                team={{
-                  equipe_id: team.id,
-                  equipe_nome: team.name,
-                  members: team.members.map(({ athleteId, name, number }) => ({ atleta_id: athleteId, atleta_nome: name, numero_identificador: number })),
-                }}
-                modalityId={modality.id}
-                eventId={eventId}
-                judgeId={user.id}
-                scoreType={(modality.tipo_pontuacao ?? 'pontos') as 'tempo' | 'distancia' | 'pontos'}
-              />
-            ) : (
-              <div key={team.id} className="space-y-2 rounded-xl border bg-card p-4">
-                <h4 className="break-words font-semibold">{team.name}</h4>
-                <p className="text-sm text-muted-foreground">{getMemberCount(team)}</p>
-                <ul className="space-y-1">
-                  {team.members.map(member => (
-                    <li key={member.id} className="break-words">
-                      {member.name}
-                      {member.branchName && <span className="text-sm text-muted-foreground"> ({member.branchName})</span>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          {canScore && user ? (
+            <TeamScores eventId={eventId} judgeId={user.id} modalityId={modality.id} teams={modalityTeams} canEdit />
+          ) : (
+            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {modalityTeams.map(team => (
+                <li key={team.id} className="space-y-2 rounded-xl border bg-card p-4">
+                  <h4 className="break-words font-semibold">{team.name}</h4>
+                  <p className="text-sm text-muted-foreground">{getMemberCount(team)}</p>
+                  <ul className="space-y-1">
+                    {team.members.map(member => (
+                      <li key={member.id} className="break-words">
+                        {member.name}
+                        {member.branchName && <span className="text-sm text-muted-foreground"> ({member.branchName})</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       ))}
     </div>

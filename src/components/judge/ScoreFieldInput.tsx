@@ -1,0 +1,88 @@
+import { useId } from 'react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getFieldFormat } from '@/lib/scoring';
+import type { CampoModelo } from '@/types/dynamicScoring';
+
+interface ScoreFieldInputProps {
+  field: CampoModelo;
+  value: string;
+  onChange: (value: string) => void;
+  error: string | null;
+  /** Como o valor digitado será gravado */
+  preview?: string;
+}
+
+const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
+  distancia: 'Em metros. Exemplo: 5,32',
+  pontos: 'Exemplo: 8,5',
+};
+
+export function ScoreFieldInput({ field, value, onChange, error, preview }: ScoreFieldInputProps) {
+  const id = useId();
+  const format = getFieldFormat(field);
+  const hint = field.metadados?.placeholder || HINTS[format];
+  const described = { 'aria-invalid': !!error, 'aria-describedby': `${id}-help` };
+  const label = (
+    <>
+      {field.rotulo_campo}
+      {!field.obrigatorio && <span className="font-normal text-muted-foreground"> (opcional)</span>}
+    </>
+  );
+  const help = (
+    <div id={`${id}-help`} className="text-sm">
+      {error ? <p role="alert" className="text-red-700">{error}</p>
+        : preview && (format === 'tempo' || format === 'distancia') ? <p>Vai ficar <strong>{preview}</strong></p>
+        : hint && <p className="text-muted-foreground">{hint}</p>}
+    </div>
+  );
+
+  // O teclado de números do celular não tem dois pontos
+  if (format === 'tempo') {
+    const [minutes, seconds] = value.includes(':') ? value.split(':') : ['', value];
+    const change = (nextMinutes: string, nextSeconds: string) =>
+      onChange(nextMinutes || nextSeconds ? `${nextMinutes}:${nextSeconds}` : '');
+    return (
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{label}</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-minutes`} className="font-normal">Minutos</Label>
+            <Input id={`${id}-minutes`} inputMode="numeric" autoComplete="off" value={minutes} onChange={event => change(event.target.value.replace(/\D/g, ''), seconds)} {...described} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-seconds`} className="font-normal">Segundos</Label>
+            <Input id={`${id}-seconds`} inputMode="decimal" autoComplete="off" placeholder="12,5" value={seconds} onChange={event => change(minutes, event.target.value.replace(/:/g, ''))} {...described} />
+          </div>
+        </div>
+        {help}
+      </fieldset>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      {format === 'select' ? (
+        <Select value={value} onValueChange={onChange}>
+          <SelectTrigger id={id} {...described}><SelectValue placeholder="Escolha" /></SelectTrigger>
+          <SelectContent>
+            {field.metadados!.opcoes!.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      ) : (
+        <Input
+          id={id}
+          // Só o teclado comum tem o sinal de menos
+          inputMode={format === 'text' || (field.metadados?.min ?? 0) < 0 ? 'text' : format === 'integer' ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          {...described}
+        />
+      )}
+      {help}
+    </div>
+  );
+}

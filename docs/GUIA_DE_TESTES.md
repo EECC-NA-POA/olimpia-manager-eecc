@@ -16,7 +16,7 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 |---|---|---|
 | **Atleta** | Inscrição no evento, modalidades, pagamento, cronograma, ver resultado | Nenhum (auto-serviço) |
 | **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, estatísticas | Papel ADM/ORG já atribuído |
-| **Juiz** | Pontuar atletas nas modalidades, calcular colocação, ranking | Papel **atribuído** por ADM/ORG |
+| **Juiz** | Dar nota aos atletas e às equipes, ver a colocação | Papel **atribuído** por ADM/ORG |
 | **Rep. de Delegação** | Escopo por filial, inscrição em lote, representantes | Papel + delegação configurada |
 | **Filósofo Monitor** | Criar chamada, registrar presença, histórico | Ser **representante de modalidade** |
 
@@ -78,14 +78,14 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 3.1 | Entrar como juiz | **Menu lateral → Juiz** (não é pela seleção de perfil) | Abre "Painel do Juiz" (abas Pontuações / Equipes) | Se o menu **Juiz não aparece**: papel não atribuído **ou** Pontuação desligada no evento |
-| 3.2 | Selecionar uma modalidade **com modelo** | Aba Pontuações → "Selecionar Modalidade" | Mostra "Modelo: N campos" | Se **aviso âmbar "nenhum modelo"**: escolha outra modalidade (ou configure o modelo) |
-| 3.3 | Ver a lista de atletas | Tabela de pontuação | Lista atletas **confirmados** | Vazio? Quase sempre é inscrição **não confirmada** (Rodada 1.2) |
-| 3.4 | (Se usar baterias) Criar bateria | Botão "Nova Bateria" | Bateria criada e selecionada | Bateria só "existe" após a 1ª nota salva nela |
-| 3.5 | Editar (lápis) e digitar as notas | Linha do atleta | Inputs habilitados; máscara conforme o campo (tempo/distância/pontos) | Formato errado gera valor 0 |
-| 3.6 | Salvar | Botão salvar da linha | Toast "Pontuação salva" | Pontuação é **por juiz** (2 juízes = 2 registros) |
-| 3.7 | **Calcular colocação** | Célula de campo calculado → "Calcular colocação" | Preenche posição/medalha | **Salvar nota ≠ gerar ranking** — sem este passo, o ranking fica sem colocação/medalha |
-| 3.8 | Conferir o ranking | Classificação da modalidade | Top 10 ordenado com medalhas | Ordena por valor de pontuação; medalha só se calculada |
+| 3.1 | Entrar como juiz | **Menu → Juiz** (não é pela seleção de perfil) | Abre "Painel do Juiz" com a lista de modalidades | Se o menu **Juiz não aparece**: papel não atribuído **ou** Pontuação desligada no evento |
+| 3.2 | Tocar em uma modalidade **com modelo** | Lista de modalidades | Mostra os atletas, ou as equipes se for coletiva | Se disser que ainda não pode receber nota, falta configurar o modelo |
+| 3.3 | Ver a lista de atletas | Cartões da modalidade | Lista atletas **confirmados** | Vazio? Quase sempre é inscrição **não confirmada** (Rodada 1.2) |
+| 3.4 | (Se usar baterias) Escolher ou criar a bateria | "Escolha a bateria" | Bateria selecionada | A bateria só passa a existir com a 1ª nota salva nela |
+| 3.5 | Tocar em "Dar nota" e preencher | Cartão do atleta | Abre a ficha com os campos do modelo | Aceita vírgula ou ponto. Valor inválido mostra o erro e não salva |
+| 3.6 | Salvar | "Salvar nota" | Aviso "Nota de ... salva" | A nota é **por juiz** (2 juízes = 2 notas) |
+| 3.7 | Editar e apagar | "Editar nota" | Muda só a nota deste juiz, nesta bateria | Conferir que a nota das outras baterias continua igual |
+| 3.8 | Conferir a colocação | Cartões | "1º lugar" e seguintes aparecem sozinhos | Não aparece se dois juízes deram nota para a mesma pessoa |
 
 ### Rodada 4 — Delegação e Monitor
 
@@ -113,8 +113,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 - **Menu do papel some sem aviso:** Juiz depende do toggle **Pontuação**; Filósofo Monitor depende de **Chamadas**. Se o módulo estiver off no evento, o menu não aparece mesmo com o papel certo.
 - **Atleta não confirmado não aparece pro juiz nem vira representante.** O filtro `confirmado` é silencioso — a tela só mostra "nenhum atleta".
-- **Salvar nota não gera ranking/medalha.** É preciso rodar **Calcular colocação**.
-- **Pontuação é por juiz.** Dois juízes no mesmo atleta geram dois registros.
+- **A nota é por juiz.** Com duas notas para a mesma pessoa, a colocação não aparece.
 - **Acesso direto por URL** (`/delegacao`, `/monitor`) abre a tela mesmo sem escopo (dados vêm vazios) — vale testar.
 - **Papel só vale após recarregar** a sessão do usuário após ser atribuído.
 

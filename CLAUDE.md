@@ -133,6 +133,15 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Confirmação antes de agir**: `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`), com o nome da pessoa e o botão dizendo o que acontece.
 - **Busca por nome**: `matchesSearch` (`src/lib/text.ts`), que ignora acento e maiúscula. Nas telas, "sede" e não "filial".
 
+## Notas do juiz (2026-12)
+
+- **Telas** em `src/components/judge/`: `AthleteScores` (individual) e `TeamScores` (equipe, também usada pela organização em Equipes). A nota é dada em `ScoreDialog`, uma pessoa ou equipe por vez.
+- **Ler e gravar**: só por `src/lib/api/scores.ts`. O banco guarda em `pontuacoes` quem recebeu a nota e quem deu, e em `tentativas_pontuacao` cada campo do modelo. `pontuacoes` **não tem** `valor_pontuacao`, `unidade`, `numero_bateria`, `raia` nem `posicao_final`, mesmo que os tipos digam que sim.
+- **A bateria é um campo da nota** (`bateria` ou `numero_bateria` em `tentativas_pontuacao`). Final é 999. Registros antigos têm "Final" ou 0: ler com `parseHeat`.
+- **Cada juiz tem a sua nota** por pessoa e bateria. Editar e apagar mexem só na dele. Nota de equipe é gravada em cada atleta da equipe.
+- **Conversão de valores**: `src/lib/scoring.ts`. Tempo vai em milissegundos, distância em metros. Valor inválido é erro na tela, nunca 0. Os números antigos de tempo com menos de 3 casas estão errados no banco: comparar pelo texto (`getPlacements`).
+- **Colocação** é calculada na hora, só para mostrar. Não aparece quando dois juízes deram nota para a mesma pessoa ou quando a configuração não diz qual resultado é melhor.
+
 ## Papéis de usuário
 
 Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).
