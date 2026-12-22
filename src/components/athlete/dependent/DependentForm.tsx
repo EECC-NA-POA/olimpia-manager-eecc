@@ -1,0 +1,152 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { BirthDateField } from '@/components/auth/form-sections/personal-info/BirthDateField';
+import { DocumentFields } from '@/components/auth/form-sections/personal-info/DocumentFields';
+import { FullNameField } from '@/components/auth/form-sections/personal-info/FullNameField';
+import { GenderField } from '@/components/auth/form-sections/personal-info/GenderField';
+import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
+import { type FormStep, StepForm } from '@/components/auth/StepForm';
+import { type DependentRegisterFormData, dependentRegisterSchema } from '@/components/auth/types/form-types';
+import { getModalityLabel } from '@/hooks/useEventModalities';
+import { DependentReview, formatReviewDate, type ReviewItem } from './DependentReview';
+import { ModalitiesField } from './ModalitiesField';
+import { useChildrenModalities } from './useChildrenModalities';
+import { useDependentRegistration } from './useDependentRegistration';
+
+interface DependentFormProps {
+  guardianId: string;
+  eventId: string;
+  /** No lugar do "Voltar", no primeiro passo */
+  exitButton: ReactNode;
+  onRegistered: (name: string) => void;
+}
+
+/** Cadastro de uma criança com uma pergunta por tela, como o da própria pessoa (`SignUpForm`). */
+export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }: DependentFormProps) => {
+  const navigation = useFormSteps();
+  const { isSubmitting, register } = useDependentRegistration(guardianId, eventId);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const form = useForm<DependentRegisterFormData>({
+    resolver: zodResolver(dependentRegisterSchema),
+    shouldFocusError: false,
+    defaultValues: {
+      nome: '',
+      tipo_documento: 'CPF',
+      numero_documento: '',
+      genero: '',
+      data_nascimento: undefined,
+      modalidades: [],
+    },
+  });
+  const values = form.watch();
+  const modalities = useChildrenModalities(eventId, form);
+
+  // Trocar o gênero muda a lista: o que saiu dela não pode continuar marcado sem ninguém ver
+  const openIds = modalities.openIds?.join();
+  useEffect(() => {
+    if (openIds === undefined) return;
+    const chosen = form.getValues('modalidades');
+    const kept = chosen.filter(id => openIds.split(',').includes(id));
+    if (kept.length < chosen.length) form.setValue('modalidades', kept);
+  }, [openIds, form]);
+
+  if (modalities.all?.length === 0) {
+    return (
+      <div className="space-y-4">
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+          Este evento não tem modalidades infantis abertas, então ainda não dá para cadastrar dependentes. Fale com a
+          organização do evento.
+        </p>
+        {exitButton}
+      </div>
+    );
+  }
+
+  const chosenModalities = modalities.forChild?.filter(({ id }) => values.modalidades.includes(id.toString())) ?? [];
+  const reviewItems: ReviewItem[] = [
+    { label: 'Nome', value: values.nome.trim(), step: 0 },
+    {
+      label: 'Nascimento e gênero',
+      value: [formatReviewDate(values.data_nascimento), values.genero.toLowerCase()].filter(Boolean).join(', '),
+      step: 1,
+    },
+    { label: 'Documento', value: values.numero_documento.trim(), step: 2 },
+    { label: 'Modalidades', value: chosenModalities.map(getModalityLabel).join(', '), step: 3 },
+  ];
+
+  const steps: FormStep<DependentRegisterFormData>[] = [
+    {
+      title: 'Qual é o nome completo da criança?',
+      hint: 'Só para crianças de até 12 anos. A partir dos 13, cada pessoa faz o próprio cadastro.',
+      fields: ['nome'],
+      focus: 'nome',
+      hideLabels: true,
+      content: <FullNameField form={form} placeholder="Nome e sobrenome da criança" autoComplete="off" />,
+    },
+    {
+      title: 'Quando a criança nasceu?',
+      fields: ['data_nascimento', 'genero'],
+      focus: 'data_nascimento',
+      content: (
+        <>
+          <BirthDateField form={form} autoComplete="off" />
+          <GenderField form={form} />
+        </>
+      ),
+    },
+    {
+      title: 'Qual é o documento da criança?',
+      hint: 'Se ela ainda não tem, deixe em branco e continue.',
+      fields: ['tipo_documento', 'numero_documento'],
+      focus: 'numero_documento',
+      content: <DocumentFields form={form} optional cpfFirst />,
+    },
+    {
+      title: 'Em que modalidades a criança vai competir?',
+      hint: 'Marque uma ou mais.',
+      fields: ['modalidades'],
+      content: <ModalitiesField form={form} modalities={modalities} />,
+    },
+    {
+      title: 'Está tudo certo?',
+      hint: 'Confira antes de cadastrar. A criança fica na mesma sede que você.',
+      fields: [],
+      content: <DependentReview items={reviewItems} disabled={isSubmitting} onCorrect={navigation.correct} />,
+    },
+  ];
+
+  const onSubmit = async (submitted: DependentRegisterFormData) => {
+    setSubmitError(null);
+    const result = await register(submitted);
+    if (result?.status === 'registered') {
+      navigation.rewind();
+      onRegistered(submitted.nome.trim());
+    } else if (result?.status === 'document_taken') {
+      form.setError('numero_documento', {
+        type: 'document_taken',
+        message: submitted.numero_documento
+          ? 'Já existe um cadastro com este documento. Confira o número.'
+          : 'Não deu para cadastrar sem documento. Digite o CPF ou outro documento da criança.',
+      });
+      navigation.correct(2);
+    } else if (result) {
+      setSubmitError(result.message);
+    }
+  };
+
+  return (
+    <StepForm
+      form={form}
+      steps={steps}
+      navigation={navigation}
+      startLabel={exitButton}
+      submitLabel="Cadastrar"
+      submittingLabel="Cadastrando..."
+      isSubmitting={isSubmitting}
+      error={submitError}
+      onSubmit={onSubmit}
+    />
+  );
+};

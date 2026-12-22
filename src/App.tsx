@@ -32,6 +32,7 @@ import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail";
 import RejectedAccess from "./pages/RejectedAccess";
 import AthleteProfile from "./pages/AthleteProfile";
+import DependentRegistration from "./pages/DependentRegistration";
 import Notifications from "./pages/Notifications";
 import Scores from "./pages/Scores";
 import NotFound from "./pages/NotFound";
@@ -125,6 +126,7 @@ function AppContent() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/athlete-dashboard" element={<AthleteDashboard />} />
               <Route path="/athlete-profile" element={<AthleteProfile />} />
+              <Route path="/cadastrar-dependente" element={<DependentRegistration />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/regulamento" element={<EventRegulations />} />
               <Route path="/cronograma" element={<Cronograma />} />

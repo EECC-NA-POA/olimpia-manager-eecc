@@ -1,17 +1,12 @@
-import { FormEvent, ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from "react-hook-form";
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from '@/components/ui/button';
-import { Form } from "@/components/ui/form";
-import { Progress } from '@/components/ui/progress';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
-import { cn } from '@/lib/utils';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { ConfirmEmailNotice } from './ConfirmEmailNotice';
-import { FormAlert } from './FormAlert';
 import { EmailField } from './form-sections/EmailField';
 import { LocationSelector } from './form-sections/location/LocationSelector';
 import { PasswordField } from './form-sections/password/PasswordField';
@@ -23,7 +18,8 @@ import { PhoneInput } from './form-sections/phone/PhoneInput';
 import { PrivacyPolicySection } from './form-sections/PrivacyPolicySection';
 import { createRegisterSchema, RegisterFormData } from './types/form-types';
 import { useRegisterForm } from './hooks/useRegisterForm';
-import { useSignUpSteps } from './hooks/useSignUpSteps';
+import { useFormSteps } from './hooks/useFormSteps';
+import { type FormStep, StepForm } from './StepForm';
 
 interface SignUpFormProps {
   /** Abre a aba "Entrar", com o e-mail já preenchido quando houver */
@@ -34,33 +30,15 @@ interface SignUpFormProps {
   onSuccess?: () => void;
 }
 
-type FieldName = keyof RegisterFormData;
-
-interface Step {
-  title: string;
-  hint?: string;
-  /** Campos conferidos ao tocar em "Continuar" */
-  fields: FieldName[];
-  /** Campo que já abre com o teclado */
-  focus?: FieldName;
-  /** O título já faz a pergunta: o nome do campo fica só para leitores de tela */
-  hideLabels?: boolean;
-  content: ReactNode;
-}
-
 const FINISH_MESSAGE = 'Não foi possível concluir o cadastro. Tente de novo em alguns minutos.';
-/** Um toque duplo em "Continuar" não pode valer também para a pergunta seguinte */
-const DOUBLE_TAP_MS = 400;
 
 /** Cadastro com uma pergunta por tela. */
 export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFormProps) => {
   const { t } = useTranslation();
   const { isSubmitting, register } = useRegisterForm();
-  const { step, goBack, goNext, correct } = useSignUpSteps();
+  const navigation = useFormSteps();
+  const { step, correct } = navigation;
   const formRef = useRef<HTMLFormElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const shownStepRef = useRef(step);
-  const stepShownAtRef = useRef(0);
   const [emailToConfirm, setEmailToConfirm] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -87,7 +65,7 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
 
   const emailAlreadyUsed = form.formState.errors.email?.type === 'user_exists';
 
-  const steps: Step[] = [
+  const steps: FormStep<RegisterFormData>[] = [
     {
       title: 'Qual é o seu nome completo?',
       fields: ['nome'],
@@ -148,6 +126,19 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     },
     {
       title: 'Crie a sua senha',
+      hint: (
+        <span className="flex flex-wrap items-center gap-x-2">
+          <span className="min-w-0 break-words">Você vai entrar com <strong>{form.watch('email')}</strong></span>
+          <button
+            type="button"
+            className="tap-area font-medium text-olimpics-green-primary underline"
+            onClick={() => correct(emailStep)}
+            disabled={isSubmitting}
+          >
+            Corrigir e-mail
+          </button>
+        </span>
+      ),
       fields: ['password', 'acceptPrivacyPolicy'],
       focus: 'password',
       content: (
@@ -159,18 +150,7 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     },
   ];
 
-  const current = steps[step];
-  const isLastStep = step === steps.length - 1;
   const emailStep = steps.findIndex(({ fields }) => fields.includes('email'));
-
-  // Antes de a tela aparecer: assim o teclado continua aberto de uma pergunta para a outra
-  useLayoutEffect(() => {
-    if (shownStepRef.current === step) return;
-    shownStepRef.current = step;
-    stepShownAtRef.current = Date.now();
-    if (current.focus) form.setFocus(current.focus);
-    else titleRef.current?.focus();
-  }, [step, current.focus, form]);
 
   const hasStarted = step > 0;
   useLayoutEffect(() => onStartedChange(hasStarted), [hasStarted, onStartedChange]);
@@ -203,77 +183,22 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     }
   };
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (Date.now() - stepShownAtRef.current < DOUBLE_TAP_MS) return;
-
-    if (!(await form.trigger(current.fields))) {
-      scrollToFirstError(formRef.current);
-    } else if (isLastStep) {
-      await form.handleSubmit(onSubmit, errors => {
-        correct(steps.findIndex(({ fields }) => fields.some(field => errors[field])));
-      })();
-    } else {
-      goNext();
-    }
-  };
-
   if (emailToConfirm) {
     return <ConfirmEmailNotice email={emailToConfirm} onGoToLogin={() => onGoToLogin(emailToConfirm)} />;
   }
 
   return (
-    <Form {...form}>
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <div className="flex min-h-[var(--tap-min)] items-center justify-between">
-            {hasStarted ? (
-              <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={goBack} disabled={isSubmitting}>
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Voltar
-              </Button>
-            ) : (
-              <span className="text-sm text-gray-700">Novo cadastro</span>
-            )}
-            <span className="text-sm text-gray-700" aria-live="polite">Passo {step + 1} de {steps.length}</span>
-          </div>
-          <Progress value={((step + 1) / steps.length) * 100} className="h-2" aria-hidden />
-        </div>
-
-        <div>
-          <h2 ref={titleRef} tabIndex={-1} className="scroll-mt-20 text-xl font-bold text-gray-900 outline-none">
-            {current.title}
-          </h2>
-          {current.hint && <p className="mt-1 text-sm text-gray-700">{current.hint}</p>}
-          {isLastStep && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-gray-700">
-              <span className="min-w-0 break-words">Você vai entrar com <strong>{form.getValues('email')}</strong></span>
-              <button
-                type="button"
-                className="tap-area font-medium text-olimpics-green-primary underline"
-                onClick={() => correct(emailStep)}
-                disabled={isSubmitting}
-              >
-                Corrigir e-mail
-              </button>
-            </p>
-          )}
-        </div>
-
-        {/* Todos os passos ficam montados: nada do que foi digitado se perde e as sedes carregam antes da hora */}
-        {steps.map(({ title, hideLabels, content }, index) => (
-          <div key={title} hidden={index !== step}>
-            <div className={cn("space-y-4", hideLabels && "[&_label]:sr-only")}>{content}</div>
-          </div>
-        ))}
-
-        {isLastStep && submitError && <FormAlert message={submitError} />}
-
-        <Button type="submit" className="w-full text-base" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {!isLastStep ? 'Continuar' : isSubmitting ? 'Cadastrando...' : 'Cadastrar'}
-        </Button>
-      </form>
-    </Form>
+    <StepForm
+      ref={formRef}
+      form={form}
+      steps={steps}
+      navigation={navigation}
+      startLabel={<span className="text-sm text-gray-700">Novo cadastro</span>}
+      submitLabel="Cadastrar"
+      submittingLabel="Cadastrando..."
+      isSubmitting={isSubmitting}
+      error={submitError}
+      onSubmit={onSubmit}
+    />
   );
 };

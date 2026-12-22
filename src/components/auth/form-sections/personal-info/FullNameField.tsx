@@ -7,9 +7,11 @@ import { UseFormReturn } from 'react-hook-form';
 interface FullNameFieldProps {
   form: UseFormReturn<any>;
   placeholder?: string;
+  /** Desligado quando a pessoa cadastra outra: o celular sugeriria o nome dela */
+  autoComplete?: string;
 }
 
-export const FullNameField = ({ form, placeholder = "Seu nome completo" }: FullNameFieldProps) => {
+export const FullNameField = ({ form, placeholder = "Seu nome completo", autoComplete = "name" }: FullNameFieldProps) => {
   return (
     <FormField
       control={form.control}
@@ -19,7 +21,7 @@ export const FullNameField = ({ form, placeholder = "Seu nome completo" }: FullN
           <FormLabel className="text-left w-full text-gray-700">Nome Completo</FormLabel>
           <FormControl>
             <Input
-              autoComplete="name"
+              autoComplete={autoComplete}
               autoCapitalize="words"
               placeholder={placeholder}
               className="bg-white text-gray-900"

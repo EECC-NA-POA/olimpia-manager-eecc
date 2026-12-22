@@ -7,10 +7,11 @@ import { maskDate } from '@/lib/masks';
 
 interface BirthDateFieldProps {
   form: UseFormReturn<any>;
+  autoComplete?: string;
 }
 
 /** O calendário saiu daqui: chegar ao ano de nascimento exigia centenas de toques. */
-export const BirthDateField = ({ form }: BirthDateFieldProps) => {
+export const BirthDateField = ({ form, autoComplete = 'bday' }: BirthDateFieldProps) => {
   const [text, setText] = useState(() => {
     const date = form.getValues('data_nascimento');
     return date && isValid(date) ? format(date, 'dd/MM/yyyy') : '';
@@ -43,7 +44,7 @@ export const BirthDateField = ({ form }: BirthDateFieldProps) => {
                 field.onBlur();
                 if (text) form.trigger('data_nascimento');
               }}
-              autoComplete="bday"
+              autoComplete={autoComplete}
               placeholder="DD/MM/AAAA"
               className="bg-white text-gray-900"
             />
