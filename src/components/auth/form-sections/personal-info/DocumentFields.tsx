@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MaskedInput } from "@/components/ui/masked-input";
@@ -12,10 +13,14 @@ interface DocumentFieldsProps {
   form: UseFormReturn<any>;
   /** Criança pode ainda não ter documento */
   optional?: boolean;
+  /** Pede só o CPF, com um botão para quem não tem */
+  cpfFirst?: boolean;
 }
 
-export const DocumentFields = ({ form, optional = false }: DocumentFieldsProps) => {
+export const DocumentFields = ({ form, optional = false, cpfFirst = false }: DocumentFieldsProps) => {
   const tipoDocumento = form.watch('tipo_documento');
+
+  const showsOnlyCpf = cpfFirst && tipoDocumento === 'CPF';
 
   const handleDocTypeChange = (value: string) => {
     form.setValue('tipo_documento', value);
@@ -25,7 +30,7 @@ export const DocumentFields = ({ form, optional = false }: DocumentFieldsProps) 
 
   return (
     <div className={formRow}>
-      <FormField
+      {!showsOnlyCpf && <FormField
         control={form.control}
         name="tipo_documento"
         render={({ field }) => (
@@ -49,7 +54,7 @@ export const DocumentFields = ({ form, optional = false }: DocumentFieldsProps) 
             <FormMessage />
           </FormItem>
         )}
-      />
+      />}
 
       <FormField
         control={form.control}
@@ -57,7 +62,7 @@ export const DocumentFields = ({ form, optional = false }: DocumentFieldsProps) 
         render={({ field }) => (
           <FormItem className={formColumn}>
             <FormLabel className="text-gray-700">
-              {tipoDocumento === 'PASSAPORTE' ? 'Número do Passaporte' : 'Número do Documento'}
+              {showsOnlyCpf ? 'CPF' : tipoDocumento === 'PASSAPORTE' ? 'Número do Passaporte' : 'Número do Documento'}
               {optional && ' (se tiver)'}
             </FormLabel>
             <FormControl>
@@ -89,6 +94,16 @@ export const DocumentFields = ({ form, optional = false }: DocumentFieldsProps) 
               )}
             </FormControl>
             <FormMessage />
+            {showsOnlyCpf && (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto self-start px-0"
+                onClick={() => handleDocTypeChange('PASSAPORTE')}
+              >
+                Não tenho CPF
+              </Button>
+            )}
           </FormItem>
         )}
       />

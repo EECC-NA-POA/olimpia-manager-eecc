@@ -48,7 +48,6 @@ export const createRegisterSchema = (t: (key: string) => string) => z.object({
   ddi: z.string().regex(/^\+\d{1,3}$/, t('validation.required')),
   telefone: z.string(),
   password: z.string().refine(isStrongPassword, t('validation.passwordMin')),
-  confirmPassword: z.string(),
   country: z.string().min(1, t('validation.countryRequired')).default('Brasil'),
   state: z.string().min(1, t('validation.stateRequired')),
   branchId: z.string().min(1, t('validation.branchRequired')),
@@ -64,7 +63,6 @@ export const createRegisterSchema = (t: (key: string) => string) => z.object({
   const fail = (path: string, message: string) =>
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message: t(message) });
 
-  if (data.password !== data.confirmPassword) fail('confirmPassword', 'validation.passwordMismatch');
   if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', 'validation.phoneMin');
   if (!data.numero_documento) fail('numero_documento', 'validation.docRequired');
   else if (!isValidDocument(data.tipo_documento, data.numero_documento)) {

@@ -482,7 +482,6 @@
         "required": "Campo obligatorio",
         "phoneMin": "Teléfono incompleto: escriba el código de área y el número",
         "passwordMin": "La contraseña aún no cumple todo lo que está en la lista",
-        "passwordMismatch": "Las dos contraseñas son diferentes",
         "branchRequired": "Seleccione una sede",
         "docRequired": "Escriba el número del documento",
         "genderRequired": "Seleccione el género",
