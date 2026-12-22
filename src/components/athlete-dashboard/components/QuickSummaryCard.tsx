@@ -88,7 +88,7 @@ export function QuickSummaryCard({ totalEnrolled, pendingPayment, paymentStatus 
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-yellow-500/10 shrink-0">
-              <Clock className="h-5 w-5 text-yellow-600" />
+              <Clock className="h-5 w-5 text-amber-700" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-2xl font-bold text-foreground">{pendingPayment}</p>
@@ -103,7 +103,7 @@ export function QuickSummaryCard({ totalEnrolled, pendingPayment, paymentStatus 
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-green-500/10 shrink-0">
-              <CreditCard className="h-5 w-5 text-green-600" />
+              <CreditCard className="h-5 w-5 text-green-700" />
             </div>
             <div className="min-w-0 flex-1">
               <Badge className={`text-xs font-medium ${paymentDisplay.className}`}>

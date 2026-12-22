@@ -21,8 +21,9 @@ export const PasswordInput = ({ form, name, label }: PasswordInputProps) => {
           <FormLabel className="text-left w-full text-gray-700">{label}</FormLabel>
           <FormControl>
             <PasswordInputWithToggle
+              autoComplete="new-password"
               placeholder="••••••"
-              className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+              className="bg-white text-gray-900"
               {...field}
             />
           </FormControl>

@@ -137,7 +137,7 @@ export default function MonitorNotificationsPage() {
                                                         setSelectedModalities(selectedModalities.filter(id => id !== m.modalidade_id));
                                                     }
                                                 }}
-                                                className="rounded border-input text-olimpics-green-primary focus:ring-olimpics-green-primary"
+                                                className="h-6 w-6 shrink-0 md:h-4 md:w-4 rounded border-input text-olimpics-green-primary focus:ring-olimpics-green-primary"
                                             />
                                             <span className="text-sm text-foreground flex-1 font-medium select-none">{m.nome}</span>
                                         </label>
@@ -149,7 +149,7 @@ export default function MonitorNotificationsPage() {
 
                     <div className="bg-muted/30 p-4 rounded-lg border border-border/50 space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="titulo" className="text-foreground font-semibold">{t('notifications.titleLabel')} <span className="text-red-500">*</span></Label>
+                            <Label htmlFor="titulo" className="text-foreground font-semibold">{t('notifications.titleLabel')} <span className="text-red-600">*</span></Label>
                             <Input
                                 id="titulo"
                                 type="text"
@@ -162,7 +162,7 @@ export default function MonitorNotificationsPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="mensagem" className="text-foreground font-semibold">{t('notifications.messageLabel')} <span className="text-red-500">*</span></Label>
+                            <Label htmlFor="mensagem" className="text-foreground font-semibold">{t('notifications.messageLabel')} <span className="text-red-600">*</span></Label>
                             <Textarea
                                 id="mensagem"
                                 value={mensagem}

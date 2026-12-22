@@ -339,7 +339,7 @@ function DelegationCard({ delegacao, eventBranches, delegationReps, isExpanded, 
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-red-500 hover:text-red-700"
+                                className="h-7 w-7 text-red-600 hover:text-red-700"
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 <Trash2 className="h-4 w-4" />
@@ -455,7 +455,7 @@ function DelegationCard({ delegacao, eventBranches, delegationReps, isExpanded, 
                                         <Button
                                             size="icon"
                                             variant="ghost"
-                                            className="h-6 w-6 text-red-500"
+                                            className="h-6 w-6 text-red-600"
                                             onClick={() => handleRemoveRep(rep.id)}
                                         >
                                             <X className="h-3 w-3" />

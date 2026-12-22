@@ -71,10 +71,10 @@ export default function MonitorModalitiesPage() {
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-olimpics-orange-primary/10 rounded-lg">
-                    <Target className="h-5 w-5 text-olimpics-orange-primary" />
+                    <Target className="h-5 w-5 text-olimpics-orange-strong" />
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-olimpics-orange-primary">
+                    <div className="text-2xl font-bold text-olimpics-orange-strong">
                       {new Set(validModalities.map(m => m.modalidades.categoria)).size}
                     </div>
                     <div className="text-sm text-muted-foreground">Categorias</div>
@@ -136,7 +136,7 @@ export default function MonitorModalitiesPage() {
                 <CardContent className="pt-0 relative">
                   <div className="space-y-3">
                     <div className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg">
-                      <MapPin className="h-4 w-4 text-olimpics-orange-primary flex-shrink-0" />
+                      <MapPin className="h-4 w-4 text-olimpics-orange-strong flex-shrink-0" />
                       <div>
                         <div className="font-medium text-sm">{modality.filiais.nome}</div>
                         <div className="text-xs text-muted-foreground">

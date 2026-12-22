@@ -193,7 +193,7 @@ export function ScoresTab({ userId, eventId }: ScoresTabProps) {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex-1">
                             <div className="font-medium text-sm">{modality.nome}</div>
-                            <div className="text-xs opacity-70 mt-1">
+                            <div className="text-xs mt-1">
                               {modality.tipo_pontuacao === 'tempo' ? 'Tempo' : 
                                modality.tipo_pontuacao === 'distancia' ? 'Distância' : 'Pontos'}
                             </div>
@@ -246,7 +246,7 @@ export function ScoresTab({ userId, eventId }: ScoresTabProps) {
                     </div>
                   </div>
                   {modalityRule && (
-                    <div className="mt-2 text-xs text-green-600">
+                    <div className="mt-2 text-xs text-green-700">
                       Regra: {modalityRule.regra_tipo}
                       {modalityRule.parametros.baterias && ' | Usa Baterias'}
                       {modalityRule.parametros.num_raias && ` | ${modalityRule.parametros.num_raias} raias`}
@@ -257,10 +257,10 @@ export function ScoresTab({ userId, eventId }: ScoresTabProps) {
               
               {!hasModelo && (
                 <div className="mt-3 pt-3 border-t">
-                  <div className="text-xs sm:text-sm text-amber-600">
+                  <div className="text-xs sm:text-sm text-amber-700">
                     ⚠️ Nenhum modelo de pontuação configurado para esta modalidade
                   </div>
-                  <div className="text-xs text-amber-500 mt-1">
+                  <div className="text-xs text-amber-700 mt-1">
                     Configure um modelo na seção "Configuração de Modelos de Pontuação" do evento
                   </div>
                 </div>

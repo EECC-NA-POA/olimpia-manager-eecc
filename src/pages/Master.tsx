@@ -62,7 +62,7 @@ function MasterContent() {
 
         <Card className="border-yellow-500/20">
           <CardHeader className="bg-yellow-500/5 px-3 sm:px-6 py-3 sm:py-6">
-            <CardTitle className="text-yellow-600 dark:text-yellow-500 text-base sm:text-lg md:text-xl line-clamp-2">
+            <CardTitle className="text-amber-700 dark:text-yellow-500 text-base sm:text-lg md:text-xl line-clamp-2">
               {eventData.nome}
             </CardTitle>
           </CardHeader>

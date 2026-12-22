@@ -74,7 +74,7 @@ export function DraggableCampoCard({
                     {isRequiredField ? "Obrigatório" : "Opcional"}
                   </Badge>
                   {campo.chave_campo === 'resultado' && (
-                    <Badge variant="outline" className="text-green-600">
+                    <Badge variant="outline" className="text-green-700">
                       Campo Principal
                     </Badge>
                   )}
@@ -154,7 +154,7 @@ export function DraggableCampoCard({
               {campo.chave_campo === 'resultado' && (
                 <div className="bg-green-50 p-3 rounded-md">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-green-600">
+                    <Badge variant="outline" className="text-green-700">
                       {campo.metadados?.formato_resultado === 'tempo' ? 'MM:SS.mmm' : 
                        campo.metadados?.formato_resultado === 'distancia' ? '##,## m' : 
                        '###.##'}

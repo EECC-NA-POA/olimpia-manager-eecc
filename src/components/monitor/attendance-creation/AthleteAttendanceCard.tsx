@@ -21,21 +21,21 @@ const STATUS_CONFIG = {
     label: 'P',
     labelFull: 'Presente',
     icon: UserCheck,
-    active: 'bg-green-500 text-white border-green-500',
+    active: 'bg-green-700 text-white border-green-700',
     row: 'border-l-green-500 bg-green-50/60',
   },
   atrasado: {
     label: 'A',
     labelFull: 'Atrasado',
     icon: Clock,
-    active: 'bg-amber-500 text-white border-amber-500',
+    active: 'bg-amber-700 text-white border-amber-700',
     row: 'border-l-amber-400 bg-amber-50/60',
   },
   ausente: {
     label: 'F',
     labelFull: 'Faltou',
     icon: UserX,
-    active: 'bg-red-500 text-white border-red-500',
+    active: 'bg-red-600 text-white border-red-600',
     row: 'border-l-red-400 bg-red-50/60',
   },
 } as const;
@@ -75,8 +75,9 @@ export default function AthleteAttendanceCard({ athlete, onStatusChange }: Athle
               key={s}
               onClick={() => onStatusChange(athlete.id, s)}
               title={cfg.labelFull}
+              aria-pressed={isActive}
               className={cn(
-                "h-9 w-9 rounded-lg border text-xs font-bold transition-all duration-100 flex items-center justify-center",
+                "h-9 min-h-[var(--tap-min)] w-9 min-w-[var(--tap-min)] rounded-lg border text-xs font-bold transition-all duration-100 flex items-center justify-center",
                 isActive
                   ? cfg.active
                   : "bg-white border-border text-muted-foreground hover:border-gray-400"

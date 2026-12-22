@@ -44,7 +44,7 @@ export function ModalityCard({
               {representatives.length} Representante{representatives.length > 1 ? 's' : ''}
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-orange-600 border-orange-300">
+            <Badge variant="outline" className="text-orange-700 border-orange-300">
               Sem Representante
             </Badge>
           )}

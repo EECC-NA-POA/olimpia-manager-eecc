@@ -104,7 +104,7 @@ export function TeamCard({
                       size="sm"
                       onClick={() => onRemoveAthlete(athlete.id)}
                       disabled={isRemoving}
-                      className="h-7 w-7 p-0 flex-shrink-0"
+                      className="h-7 w-7 min-w-[var(--tap-min)] p-0 flex-shrink-0"
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>

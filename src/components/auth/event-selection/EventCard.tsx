@@ -97,7 +97,7 @@ export const EventCard = ({
         event.canAccess
           ? "border-emerald-300 shadow-md shadow-emerald-100/60"
           : "border-gray-200 hover:border-gray-300 hover:shadow-md",
-        isDisabled && "opacity-70"
+        isDisabled && "border-dashed bg-gray-50"
       )}
     >
       {/* Image */}
@@ -122,7 +122,7 @@ export const EventCard = ({
 
         {/* Registered badge */}
         {event.isRegistered && (
-          <div className="absolute top-3 right-3 flex items-center gap-1 bg-emerald-600 rounded-full px-2.5 py-1 shadow-sm">
+          <div className="absolute top-3 right-3 flex items-center gap-1 bg-emerald-700 rounded-full px-2.5 py-1 shadow-sm">
             <CheckCircle2 className="w-3 h-3 text-white flex-shrink-0" />
             <span className="text-[11px] font-semibold text-white">Inscrito</span>
           </div>
@@ -165,7 +165,7 @@ export const EventCard = ({
 
         {/* Branch not authorized */}
         {!event.canAccess && event.hasBranchPermission === false && (
-          <div className="flex items-center gap-1.5 text-xs text-amber-600 bg-amber-50 rounded-lg px-2.5 py-2">
+          <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 rounded-lg px-2.5 py-2">
             <Lock className="w-3.5 h-3.5 flex-shrink-0" />
             Sua filial não está autorizada neste evento
           </div>
@@ -179,9 +179,9 @@ export const EventCard = ({
           className={cn(
             "w-full text-xs h-9 font-semibold rounded-xl",
             event.canAccess
-              ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+              ? "bg-emerald-700 hover:bg-emerald-800 text-white"
               : isDisabled
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed hover:bg-gray-100"
+              ? "bg-gray-100 text-gray-500 cursor-not-allowed hover:bg-gray-100"
               : "bg-olimpics-green-primary hover:bg-olimpics-green-primary/90 text-white"
           )}
           disabled={isDisabled}

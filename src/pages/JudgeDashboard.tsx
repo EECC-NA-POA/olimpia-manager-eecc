@@ -27,16 +27,16 @@ function JudgeDashboardContent() {
       <h1 className="text-xl sm:text-2xl font-bold">Painel do Juiz</h1>
       
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className={`grid grid-cols-2 w-full ${isMobile ? 'h-12' : 'max-w-md h-10'}`}>
+        <TabsList className={`grid grid-cols-2 w-full ${isMobile ? '' : 'max-w-md h-10'}`}>
           <TabsTrigger 
             value="scores" 
-            className={`${isMobile ? 'text-xs px-2' : 'text-sm px-4'}`}
+            className={`${isMobile ? 'text-sm px-2' : 'text-sm px-4'}`}
           >
             {isMobile ? 'Pontuações' : 'Pontuações Individuais'}
           </TabsTrigger>
           <TabsTrigger 
             value="teams"
-            className={`${isMobile ? 'text-xs px-2' : 'text-sm px-4'}`}
+            className={`${isMobile ? 'text-sm px-2' : 'text-sm px-4'}`}
           >
             Equipes
           </TabsTrigger>

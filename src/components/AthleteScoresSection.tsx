@@ -77,7 +77,7 @@ export default function AthleteScoresSection({ athleteId, eventId }: AthleteScor
   if (!scores?.length) {
     return (
       <Alert variant="default" className="bg-yellow-50 border-yellow-200">
-        <AlertCircle className="h-4 w-4 text-yellow-600" />
+        <AlertCircle className="h-4 w-4 text-amber-700" />
         <AlertDescription>
           Ainda não há registros de pontuação disponíveis.
         </AlertDescription>

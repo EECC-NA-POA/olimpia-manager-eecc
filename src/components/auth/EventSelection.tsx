@@ -98,10 +98,10 @@ export const EventSelection = ({
         </div>
 
         {activeEvents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center text-gray-400 rounded-2xl border border-dashed border-gray-200 bg-gray-50/50">
+          <div className="flex flex-col items-center justify-center py-12 text-center text-gray-500 rounded-2xl border border-dashed border-gray-200 bg-gray-50/50">
             <Zap className="w-10 h-10 mb-3 text-gray-300" />
             <p className="text-sm font-medium text-gray-500">Nenhum evento ativo no momento</p>
-            <p className="text-xs mt-1 text-gray-400 max-w-xs">
+            <p className="text-xs mt-1 text-gray-500 max-w-xs">
               Novos eventos serão exibidos aqui quando estiverem com inscrições abertas.
             </p>
           </div>
@@ -145,14 +145,14 @@ export const EventSelection = ({
           >
             <History className="w-4 h-4 flex-shrink-0" />
             <span>Meu histórico de eventos</span>
-            <span className="text-xs font-medium text-gray-400 bg-gray-100 rounded-full px-2 py-0.5 ml-0.5">
+            <span className="text-xs font-medium text-gray-500 bg-gray-100 rounded-full px-2 py-0.5 ml-0.5">
               {historicalEvents.length}
             </span>
             <span className="ml-auto">
               {showHistory ? (
-                <ChevronUp className="w-4 h-4 text-gray-400" />
+                <ChevronUp className="w-4 h-4 text-gray-500" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
+                <ChevronDown className="w-4 h-4 text-gray-500" />
               )}
             </span>
           </button>
@@ -179,7 +179,7 @@ export const EventSelection = ({
 
       {/* ── NO EVENTS AT ALL ── */}
       {hasNoEvents && (
-        <div className="flex flex-col items-center justify-center py-12 text-center text-gray-400">
+        <div className="flex flex-col items-center justify-center py-12 text-center text-gray-500">
           <p className="text-sm">Nenhum evento disponível no momento.</p>
         </div>
       )}
@@ -190,7 +190,7 @@ export const EventSelection = ({
           onClick={handleExit}
           variant="ghost"
           size="sm"
-          className="flex items-center gap-2 text-gray-400 hover:text-gray-600"
+          className="flex items-center gap-2 text-gray-500 hover:text-gray-600"
         >
           <LogOut className="w-4 h-4" />
           Sair da conta

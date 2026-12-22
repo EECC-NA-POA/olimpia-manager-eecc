@@ -77,7 +77,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
       <div className="space-y-3 p-1">
         {notificationsList.length === 0 ? (
           <div className="text-center py-12 text-olimpics-text-secondary">
-            <Bell className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+            <Bell className="h-12 w-12 mx-auto mb-4 text-gray-500" />
             <p className="text-lg font-medium mb-2">
               {searchQuery ? 'Nenhuma notificação encontrada' : 'Nenhuma notificação'}
             </p>
@@ -109,7 +109,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-olimpics-orange-primary/10 rounded-lg">
-            <Bell className="h-6 w-6 text-olimpics-orange-primary" />
+            <Bell className="h-6 w-6 text-olimpics-orange-strong" />
           </div>
           <div>
             <h1 className="text-2xl lg:text-3xl font-bold text-olimpics-text">
@@ -126,7 +126,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
 
         {/* Search */}
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
           <Input
             placeholder="Buscar notificações..."
             value={searchQuery}

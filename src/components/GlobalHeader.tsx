@@ -49,7 +49,7 @@ export function GlobalHeader() {
         <Button
           variant="ghost"
           onClick={handleClick}
-          className="text-sm font-semibold text-[hsl(142,72%,22%)] hover:text-[hsl(142,100%,30%)] hover:bg-[hsl(142,40%,93%)] gap-2 px-3"
+          className="text-sm font-semibold text-[hsl(142,72%,22%)] hover:text-primary hover:bg-accent gap-2 px-3"
         >
           <img
             src="/lovable-uploads/EECC_marca_portugues_cores_RGB.png"

@@ -35,6 +35,7 @@ export const PaymentAmountField = React.memo(({
       <label className="text-sm text-muted-foreground">Valor do pagamento:</label>
       <Input
         type="text"
+        inputMode="decimal"
         value={value}
         onChange={handleChange}
         onBlur={onBlur}

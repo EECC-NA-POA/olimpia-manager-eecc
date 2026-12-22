@@ -25,11 +25,12 @@ export function NumberField({ campo, form }: NumberFieldProps) {
         <FormItem>
           <FormLabel>
             {campo.rotulo_campo}
-            {campo.obrigatorio && <span className="text-red-500 ml-1">*</span>}
+            {campo.obrigatorio && <span className="text-red-600 ml-1">*</span>}
           </FormLabel>
           <FormControl>
             <Input
               type="number"
+              inputMode={campo.tipo_input === 'integer' ? 'numeric' : 'decimal'}
               step={campo.tipo_input === 'integer' ? '1' : (campo.metadados?.step || 'any')}
               min={campo.metadados?.min}
               max={campo.metadados?.max}

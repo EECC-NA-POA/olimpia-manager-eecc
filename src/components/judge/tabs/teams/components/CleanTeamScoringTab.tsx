@@ -154,7 +154,7 @@ export function CleanTeamScoringTab({
           <div className="flex gap-4">
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Buscar equipes..."
                   value={searchTerm}
@@ -200,7 +200,7 @@ export function CleanTeamScoringTab({
                 }
               </p>
               {modalities.length === 0 && (
-                <p className="text-sm mt-1 text-orange-600">
+                <p className="text-sm mt-1 text-orange-700">
                   Nenhuma modalidade coletiva encontrada no evento
                 </p>
               )}

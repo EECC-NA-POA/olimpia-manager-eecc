@@ -87,14 +87,14 @@ export function NotificationCard({ notification, onClick }: NotificationCardProp
               </div>
 
               {isUnread && (
-                <span className="text-xs text-olimpics-orange-primary font-medium whitespace-nowrap shrink-0">
+                <span className="text-xs text-olimpics-orange-strong font-medium whitespace-nowrap shrink-0">
                   Toque para ler
                 </span>
               )}
             </div>
           </div>
 
-          <ChevronRight className={`h-5 w-5 shrink-0 mt-1 ${isUnread ? 'text-olimpics-orange-primary' : 'text-muted-foreground'}`} />
+          <ChevronRight className={`h-5 w-5 shrink-0 mt-1 ${isUnread ? 'text-olimpics-orange-strong' : 'text-muted-foreground'}`} />
         </div>
       </CardContent>
     </Card>

@@ -30,7 +30,7 @@ export function NotificationManager({
       <Card className="shadow-sm">
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-2 sm:space-y-0 pb-3 sm:pb-6 px-3 sm:px-6 pt-3 sm:pt-6">
           <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <Bell className="h-4 w-4 sm:h-5 sm:w-5 text-olimpics-orange-primary flex-shrink-0" />
+            <Bell className="h-4 w-4 sm:h-5 sm:w-5 text-olimpics-orange-strong flex-shrink-0" />
             <span className="truncate">Gerenciamento de Notificações</span>
           </CardTitle>
           <Button

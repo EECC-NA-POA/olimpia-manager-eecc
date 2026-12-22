@@ -117,7 +117,7 @@ export function AthleteRegistrationCard({
       case 'pendente':
         return 'bg-warning-background text-warning-foreground border-warning/20';
       case 'cancelado':
-        return 'bg-destructive/10 text-destructive-foreground border-destructive/20';
+        return 'bg-destructive/10 text-red-800 border-destructive/20';
       case 'isento':
         return 'bg-sky-50 text-sky-700 border-sky-200';
       default:

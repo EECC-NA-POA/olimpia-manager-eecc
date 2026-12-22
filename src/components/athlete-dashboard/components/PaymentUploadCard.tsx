@@ -96,7 +96,7 @@ export function PaymentUploadCard({ paymentStatus }: PaymentUploadCardProps) {
                 {paymentStatus.pix_key}
               </code>
               <Button variant="outline" size="sm" onClick={handleCopyPix}>
-                {copied ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                {copied ? <CheckCircle2 className="h-4 w-4 text-green-700" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
           </div>
@@ -117,7 +117,7 @@ export function PaymentUploadCard({ paymentStatus }: PaymentUploadCardProps) {
         {hasFormLink ? (
           <Button 
             onClick={handleOpenForm}
-            className="w-full bg-olimpics-orange-primary hover:bg-olimpics-orange-secondary"
+            className="w-full bg-olimpics-orange-primary hover:bg-olimpics-orange-secondary text-foreground"
           >
             <ExternalLink className="h-4 w-4 mr-2" />
             Enviar Comprovante de Pagamento
@@ -138,9 +138,9 @@ export function PaymentUploadCard({ paymentStatus }: PaymentUploadCardProps) {
               href={`https://wa.me/${formatPhoneForWhatsApp(paymentStatus.contato_telefone)}?text=Olá! Tenho uma dúvida sobre o pagamento da taxa de inscrição.`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="tap-area flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              <MessageCircle className="h-4 w-4 text-green-600" />
+              <MessageCircle className="h-4 w-4 text-green-700" />
               <span>Dúvidas? Fale com {paymentStatus.contato_nome || 'a organização'}</span>
             </a>
           </div>

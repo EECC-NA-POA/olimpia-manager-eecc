@@ -143,7 +143,7 @@ export function BateriaSelector({
               )}
               
               {!selectedBateriaId && (
-                <div className="text-xs text-green-600 bg-green-50 p-2 rounded">
+                <div className="text-xs text-green-700 bg-green-50 p-2 rounded">
                   ℹ️ Calculando colocação final considerando todas as baterias
                 </div>
               )}

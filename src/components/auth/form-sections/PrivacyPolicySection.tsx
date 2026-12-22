@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { FormField, FormItem, FormControl, FormMessage } from "@/components/ui/form";
+import { FormField, FormItem, FormControl, FormLabel, FormMessage } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UseFormReturn } from 'react-hook-form';
 import { PrivacyPolicySectionModal } from '../modal-sections/PrivacyPolicySectionModal';
@@ -34,17 +34,17 @@ export const PrivacyPolicySection = ({ form }: PrivacyPolicySectionProps) => {
               />
             </FormControl>
             <div className="space-y-1 leading-none">
-              <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-gray-700">
+              <FormLabel className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-gray-700">
                 Aceito a{' '}
                 <button
                   type="button"
                   onClick={handleViewPolicy}
-                  className="text-olimpics-green-primary hover:underline font-medium"
+                  className="tap-area text-olimpics-green-primary hover:underline font-medium"
                 >
                   política de privacidade
                 </button>
                 {' '}e os termos de uso
-              </label>
+              </FormLabel>
               <FormMessage />
             </div>
           </FormItem>

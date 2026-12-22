@@ -55,8 +55,8 @@ const MobileNavigation = ({ menuItems, currentPath }: MobileNavigationProps) => 
             className={cn(
               "flex flex-col items-center justify-center py-2 px-1 text-[10px] rounded-xl transition-all duration-150 min-h-[56px] gap-1",
               currentPath === item.path
-                ? "text-[hsl(142,100%,30%)] bg-[hsl(142,40%,93%)] font-medium"
-                : "text-muted-foreground hover:text-[hsl(142,100%,30%)] hover:bg-[hsl(142,40%,96%)]"
+                ? "text-primary bg-accent font-medium"
+                : "text-muted-foreground hover:text-primary hover:bg-[hsl(142,40%,96%)]"
             )}
           >
             {item.icon}
@@ -66,7 +66,7 @@ const MobileNavigation = ({ menuItems, currentPath }: MobileNavigationProps) => 
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex flex-col items-center justify-center py-2 px-1 text-[10px] text-muted-foreground rounded-xl hover:text-[hsl(142,100%,30%)] hover:bg-[hsl(142,40%,96%)] min-h-[56px] gap-1 transition-all duration-150">
+            <button className="flex flex-col items-center justify-center py-2 px-1 text-[10px] text-muted-foreground rounded-xl hover:text-primary hover:bg-[hsl(142,40%,96%)] min-h-[56px] gap-1 transition-all duration-150">
               <MoreHorizontal className="w-5 h-5" />
               <span className="text-center leading-tight">Mais</span>
             </button>

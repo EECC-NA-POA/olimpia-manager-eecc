@@ -119,7 +119,7 @@ function GroupDialog({
               className={link && !linkValid ? 'border-red-400' : ''}
             />
             {link && !linkValid && (
-              <p className="text-xs text-red-500">Deve começar com https://chat.whatsapp.com/ ou https://wa.me/</p>
+              <p className="text-xs text-red-600">Deve começar com https://chat.whatsapp.com/ ou https://wa.me/</p>
             )}
           </div>
 
@@ -218,7 +218,7 @@ function FilialGroups({ eventId, filialId }: { eventId: string; filialId: string
             <div key={g.id} className="border rounded-lg p-4 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <MessageCircle className="h-4 w-4 text-green-600 shrink-0" />
+                  <MessageCircle className="h-4 w-4 text-green-700 shrink-0" />
                   <span className="font-semibold text-sm truncate">{g.nome}</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -313,7 +313,7 @@ export function WhatsAppGroupsTab({ eventId, enrollmentType, filialIds }: WhatsA
   return (
     <div className="mt-4 space-y-4">
       <div className="flex items-center gap-2">
-        <MessageCircle className="h-5 w-5 text-green-600" />
+        <MessageCircle className="h-5 w-5 text-green-700" />
         <h2 className="text-2xl font-bold text-olimpics-text">Grupos WhatsApp</h2>
       </div>
       <p className="text-sm text-muted-foreground">

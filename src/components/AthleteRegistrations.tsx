@@ -157,7 +157,7 @@ export default function AthleteRegistrations() {
                                   href={`https://wa.me/${formatPhoneForWhatsApp(rep.telefone)}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400 text-xs mt-0.5 transition-colors"
+                                  className="tap-area inline-flex items-center gap-1.5 text-green-700 hover:text-green-800 dark:text-green-500 dark:hover:text-green-400 text-xs mt-0.5 transition-colors"
                                 >
                                   <Phone className="h-3 w-3" />
                                   <span>{rep.telefone}</span>

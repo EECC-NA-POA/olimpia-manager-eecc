@@ -117,6 +117,7 @@ export function MaskedResultInput({ campo, form, value, onChange }: MaskedResult
     <div className="relative">
       <Input
         type="text"
+        inputMode={formato ? 'numeric' : undefined}
         value={inputValue}
         onChange={handleInputChange}
         placeholder={getPlaceholder()}

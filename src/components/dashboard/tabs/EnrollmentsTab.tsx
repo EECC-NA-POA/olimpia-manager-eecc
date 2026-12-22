@@ -271,7 +271,7 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-green-600 border-green-600 hover:bg-green-50 hover:text-green-700 h-8"
+                            className="text-green-700 border-green-600 hover:bg-green-50 hover:text-green-700 h-8"
                             disabled={loading}
                             onClick={() => requestAction(group, ids, 'confirmado')}
                           >
@@ -300,7 +300,7 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                               Reprovar todas
                             </span>
                           </Button>
-                          <button className="text-muted-foreground p-1">
+                          <button className="tap-area text-muted-foreground p-1" aria-label={expanded ? "Recolher" : "Expandir"}>
                             {expanded ? (
                               <ChevronUp className="h-4 w-4" />
                             ) : (
@@ -331,7 +331,7 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  className="text-green-600 hover:bg-green-50 hover:text-green-700 h-7 px-2"
+                                  className="text-green-700 hover:bg-green-50 hover:text-green-700 h-7 px-2"
                                   disabled={loadingIds.has(m.id)}
                                   onClick={() => requestAction(group, [m.id], 'confirmado')}
                                 >

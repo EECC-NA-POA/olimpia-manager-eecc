@@ -158,7 +158,7 @@ export function AthleteTableRow({
                 size="sm"
                 onClick={() => onSave(athlete.atleta_id)}
                 disabled={isSaving}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 min-w-[var(--tap-min)] p-0"
               >
                 <Save className="h-4 w-4" />
               </Button>
@@ -167,7 +167,7 @@ export function AthleteTableRow({
                 variant="outline"
                 onClick={() => onCancel(athlete.atleta_id)}
                 disabled={isSaving}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 min-w-[var(--tap-min)] p-0"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -193,7 +193,7 @@ export function AthleteTableRow({
                       size="sm"
                       variant="outline"
                       onClick={() => onDeleteScores(athlete.atleta_id)}
-                      className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="h-8 w-8 min-w-[var(--tap-min)] p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
                       title="Remover pontuações do atleta"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -212,7 +212,7 @@ export function AthleteTableRow({
             size="sm"
             variant="outline"
             onClick={() => onRemove(athlete.atleta_id)}
-            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="h-8 w-8 min-w-[var(--tap-min)] p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
             title="Remover atleta da tabela"
           >
             <X className="h-4 w-4" />

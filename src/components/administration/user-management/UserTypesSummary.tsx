@@ -37,7 +37,7 @@ export function UserTypesSummary({ users }: UserTypesSummaryProps) {
           
           {counts.apenasUsuario > 0 && (
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="bg-blue-500 text-white">
+              <Badge variant="secondary" className="bg-blue-600 text-white">
                 👤 Apenas Usuário
               </Badge>
               <span className="text-muted-foreground">{counts.apenasUsuario}</span>
@@ -46,7 +46,7 @@ export function UserTypesSummary({ users }: UserTypesSummaryProps) {
           
           {counts.apenasAuth > 0 && (
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="border-olimpics-orange-primary text-olimpics-orange-primary">
+              <Badge variant="outline" className="border-olimpics-orange-primary text-olimpics-orange-strong">
                 🔑 Apenas Auth
               </Badge>
               <span className="text-muted-foreground">{counts.apenasAuth}</span>

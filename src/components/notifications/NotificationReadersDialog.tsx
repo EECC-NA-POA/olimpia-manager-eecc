@@ -111,7 +111,7 @@ export function NotificationReadersDialog({
       <DialogContent className="max-w-2xl max-h-[80vh]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-olimpics-orange-primary" />
+            <Users className="h-5 w-5 text-olimpics-orange-strong" />
             Leituras da Notificação
           </DialogTitle>
           {notificationInfo && (
@@ -135,7 +135,7 @@ export function NotificationReadersDialog({
           ) : (
             <>
               <div className="flex items-center gap-2 mb-4">
-                <CheckCircle className="h-4 w-4 text-green-600" />
+                <CheckCircle className="h-4 w-4 text-green-700" />
                 <span className="text-sm font-medium">
                   {readers.length} leitura{readers.length !== 1 ? 's' : ''} registrada{readers.length !== 1 ? 's' : ''}
                 </span>

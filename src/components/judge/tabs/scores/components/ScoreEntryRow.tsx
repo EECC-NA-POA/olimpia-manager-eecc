@@ -122,7 +122,7 @@ export function ScoreEntryRow({
                 variant="outline"
                 onClick={() => onSaveScore(athlete.atleta_id)}
                 disabled={isSubmitting}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 min-w-[var(--tap-min)] p-0"
               >
                 <Check className="h-4 w-4" />
               </Button>
@@ -131,7 +131,7 @@ export function ScoreEntryRow({
                 variant="outline"
                 onClick={() => onCancelEditing(athlete.atleta_id)}
                 disabled={isSubmitting}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 min-w-[var(--tap-min)] p-0"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -141,7 +141,7 @@ export function ScoreEntryRow({
               size="sm"
               variant="outline"
               onClick={() => onStartEditing(athlete.atleta_id)}
-              className="h-8 w-8 p-0"
+              className="h-8 w-8 min-w-[var(--tap-min)] p-0"
             >
               {existingScore ? <Edit className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             </Button>
@@ -150,7 +150,7 @@ export function ScoreEntryRow({
             size="sm"
             variant="outline"
             onClick={() => onOpenNotesDialog(athlete)}
-            className="h-8 w-8 p-0"
+            className="h-8 w-8 min-w-[var(--tap-min)] p-0"
             title="Adicionar observações"
           >
             <MessageSquare className="h-4 w-4" />

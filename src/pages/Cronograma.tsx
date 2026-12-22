@@ -291,7 +291,7 @@ function MobileDaySection({
                     : 'bg-background border-border text-foreground',
                 )}>
                   <span className="text-[10px] font-bold leading-none tabular-nums">{fmtTime(start)}</span>
-                  {end && <span className="text-[9px] leading-none mt-0.5 opacity-70 tabular-nums">{fmtTime(end)}</span>}
+                  {end && <span className="text-[9px] leading-none mt-0.5 tabular-nums">{fmtTime(end)}</span>}
                 </div>
               </div>
 

@@ -31,13 +31,13 @@ export default function AttendanceStatusSummary({ athletesAttendance }: Attendan
       </Card>
       <Card>
         <CardContent className="p-3 text-center">
-          <div className="text-lg font-bold text-green-600">{presente}</div>
+          <div className="text-lg font-bold text-green-700">{presente}</div>
           <div className="text-xs text-gray-500">Presentes</div>
         </CardContent>
       </Card>
       <Card>
         <CardContent className="p-3 text-center">
-          <div className="text-lg font-bold text-yellow-600">{atrasado}</div>
+          <div className="text-lg font-bold text-amber-700">{atrasado}</div>
           <div className="text-xs text-gray-500">Atrasados</div>
         </CardContent>
       </Card>

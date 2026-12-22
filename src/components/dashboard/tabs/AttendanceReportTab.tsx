@@ -64,9 +64,9 @@ function TrendChart({ stat }: { stat: AthleteModalityStat }) {
           <Line
             type="monotone"
             dataKey="taxa"
-            stroke="#009B40"
+            stroke="hsl(var(--primary))"
             strokeWidth={2}
-            dot={{ r: 3, fill: '#009B40' }}
+            dot={{ r: 3, fill: 'hsl(var(--primary))' }}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -109,13 +109,13 @@ function AthleteRow({ atleta, modFiltro }: { atleta: AthleteAttendanceRow; modFi
 
           {/* Stats rápidas */}
           <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground flex-shrink-0">
-            <span className="text-green-600 font-medium">
+            <span className="text-green-700 font-medium">
               {mods.reduce((s, m) => s + m.presentes, 0)}P
             </span>
-            <span className="text-amber-500 font-medium">
+            <span className="text-amber-700 font-medium">
               {mods.reduce((s, m) => s + m.atrasados, 0)}A
             </span>
-            <span className="text-red-500 font-medium">
+            <span className="text-red-600 font-medium">
               {mods.reduce((s, m) => s + m.ausentes, 0)}F
             </span>
             <span className="text-muted-foreground">/ {totalSessoes} sessões</span>
@@ -182,7 +182,7 @@ export function AttendanceReportTab() {
 
   if (error) {
     return (
-      <div className="text-center py-12 text-red-500 text-sm">
+      <div className="text-center py-12 text-red-600 text-sm">
         Erro ao carregar relatório de chamadas.
       </div>
     );
@@ -260,14 +260,14 @@ export function AttendanceReportTab() {
           <p className="text-xs text-muted-foreground mt-0.5">Atletas</p>
         </div>
         <div className="rounded-xl border bg-card p-4 text-center">
-          <p className={cn('text-2xl font-bold', mediaGeral >= 75 ? 'text-green-600' : mediaGeral >= 40 ? 'text-amber-500' : 'text-red-500')}>
+          <p className={cn('text-2xl font-bold', mediaGeral >= 75 ? 'text-green-700' : mediaGeral >= 40 ? 'text-amber-700' : 'text-red-600')}>
             {mediaGeral}%
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">Média geral</p>
         </div>
         <div className="rounded-xl border bg-card p-4 text-center">
           <AlertTriangle className={cn('h-4 w-4 mx-auto mb-1', emAlerta > 0 ? 'text-amber-500' : 'text-muted-foreground')} />
-          <p className={cn('text-2xl font-bold', emAlerta > 0 ? 'text-amber-600' : 'text-foreground')}>
+          <p className={cn('text-2xl font-bold', emAlerta > 0 ? 'text-amber-700' : 'text-foreground')}>
             {emAlerta}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">Em alerta (&lt;50%)</p>

@@ -66,8 +66,9 @@ export const DocumentFields = ({ form }: DocumentFieldsProps) => {
                   {(inputProps: any) => (
                     <Input
                       {...inputProps}
+                      inputMode="numeric"
                       placeholder="000.000.000-00"
-                      className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                      className="bg-white text-gray-900"
                     />
                   )}
                 </InputMask>
@@ -76,7 +77,7 @@ export const DocumentFields = ({ form }: DocumentFieldsProps) => {
                   {...field}
                   placeholder="A12345678"
                   maxLength={9}
-                  className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900 uppercase"
+                  className="bg-white text-gray-900 uppercase"
                   onChange={(e) => {
                     const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
                     field.onChange(value);
@@ -86,7 +87,7 @@ export const DocumentFields = ({ form }: DocumentFieldsProps) => {
                 <Input
                   {...field}
                   placeholder="Número do documento"
-                  className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                  className="bg-white text-gray-900"
                 />
               )}
             </FormControl>

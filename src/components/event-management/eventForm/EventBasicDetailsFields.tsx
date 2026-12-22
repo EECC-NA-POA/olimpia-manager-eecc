@@ -33,7 +33,7 @@ export function EventBasicDetailsFields({
           placeholder="Nome do evento" 
           className={errors.nome ? 'border-red-500' : ''}
         />
-        {errors.nome && <p className="text-sm text-red-500">{errors.nome.message}</p>}
+        {errors.nome && <p className="text-sm text-red-600">{errors.nome.message}</p>}
       </div>
       
       <div className="space-y-2">

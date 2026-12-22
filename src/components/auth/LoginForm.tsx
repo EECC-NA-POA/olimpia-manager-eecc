@@ -100,8 +100,11 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
               <FormControl>
                 <Input
                   type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoComplete="email"
                   placeholder="seu@email.com"
-                  className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                  className="bg-white text-gray-900"
                   {...field}
                 />
               </FormControl>
@@ -117,8 +120,9 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
               <FormLabel className="text-left w-full text-gray-700">Senha</FormLabel>
               <FormControl>
                 <PasswordInput
+                  autoComplete="current-password"
                   placeholder="••••••"
-                  className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                  className="bg-white text-gray-900"
                   {...field}
                 />
               </FormControl>
@@ -143,7 +147,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
         <div className="text-center">
           <Link
             to="/forgot-password"
-            className="text-olimpics-green-primary hover:text-olimpics-green-secondary text-sm"
+            className="tap-area inline-block text-olimpics-green-primary hover:text-olimpics-green-secondary text-sm"
           >
             Esqueceu sua senha?
           </Link>

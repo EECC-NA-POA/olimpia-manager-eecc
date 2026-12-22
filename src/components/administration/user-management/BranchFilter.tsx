@@ -24,7 +24,7 @@ export function BranchFilter({ branches, selectedBranchId, onBranchChange, isMas
         value={selectedBranchId || "all"} 
         onValueChange={(value) => onBranchChange(value === "all" ? null : value)}
       >
-        <SelectTrigger className="border-olimpics-green-primary/20 focus:ring-olimpics-green-primary/30">
+        <SelectTrigger>
           <div className="flex items-center gap-2">
             <Building className="h-4 w-4 text-muted-foreground" />
             <SelectValue placeholder="Filtrar por filial" />

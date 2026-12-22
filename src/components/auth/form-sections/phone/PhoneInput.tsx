@@ -38,9 +38,11 @@ export const PhoneInput = ({ form }: PhoneInputProps) => {
                 <Input
                   value={field.value || '+55'}
                   onChange={handleDDIChange}
+                  type="tel"
+                  autoComplete="tel-country-code"
                   placeholder="+55"
                   maxLength={4}
-                  className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                  className="bg-white text-gray-900"
                 />
               </FormControl>
               <FormMessage />
@@ -59,9 +61,10 @@ export const PhoneInput = ({ form }: PhoneInputProps) => {
                   value={field.value || ''}
                   onChange={handlePhoneChange}
                   type="tel"
+                  autoComplete="tel-national"
                   placeholder="11999999999"
                   maxLength={11}
-                  className="border-olimpics-green-primary/20 focus-visible:ring-olimpics-green-primary bg-white text-gray-900"
+                  className="bg-white text-gray-900"
                 />
               </FormControl>
               <FormMessage />

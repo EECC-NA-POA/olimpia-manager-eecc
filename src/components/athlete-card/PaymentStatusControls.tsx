@@ -47,26 +47,26 @@ export const PaymentStatusControls: React.FC<PaymentStatusControlsProps> = ({
     { 
       value: 'pendente', 
       label: 'Pendente', 
-      bgColor: 'bg-yellow-500 hover:bg-yellow-600',
-      bgColorSelected: 'bg-yellow-600',
+      bgColor: 'bg-amber-700 hover:bg-amber-800',
+      bgColorSelected: 'bg-amber-700',
       textColor: 'text-white',
-      ringColor: 'ring-yellow-500'
+      ringColor: 'ring-amber-700'
     },
     { 
       value: 'confirmado', 
       label: 'Confirmado', 
-      bgColor: 'bg-green-500 hover:bg-green-600',
-      bgColorSelected: 'bg-green-600',
+      bgColor: 'bg-green-700 hover:bg-green-800',
+      bgColorSelected: 'bg-green-700',
       textColor: 'text-white',
-      ringColor: 'ring-green-500'
+      ringColor: 'ring-green-700'
     },
     { 
       value: 'cancelado', 
       label: 'Cancelado', 
-      bgColor: 'bg-red-500 hover:bg-red-600',
+      bgColor: 'bg-red-600 hover:bg-red-700',
       bgColorSelected: 'bg-red-600',
       textColor: 'text-white',
-      ringColor: 'ring-red-500'
+      ringColor: 'ring-red-600'
     }
   ];
 

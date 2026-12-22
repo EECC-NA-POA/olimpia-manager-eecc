@@ -9,7 +9,7 @@ export function BateriaRequiredMessage() {
       <CardContent className="pt-6">
         <div className="flex flex-col items-center text-center space-y-4">
           <div className="rounded-full bg-orange-100 p-3">
-            <AlertCircle className="h-8 w-8 text-orange-600" />
+            <AlertCircle className="h-8 w-8 text-orange-700" />
           </div>
           
           <div className="space-y-2">
@@ -22,7 +22,7 @@ export function BateriaRequiredMessage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-orange-600 bg-orange-100 px-3 py-2 rounded-lg">
+          <div className="flex items-center gap-2 text-sm text-orange-700 bg-orange-100 px-3 py-2 rounded-lg">
             <Plus className="h-4 w-4" />
             <span>Clique em "Nova Bateria" para começar</span>
           </div>

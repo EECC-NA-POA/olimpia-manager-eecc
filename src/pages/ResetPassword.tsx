@@ -163,6 +163,7 @@ export default function ResetPassword() {
                     <FormLabel>Nova Senha</FormLabel>
                     <FormControl>
                       <PasswordInput
+                        autoComplete="new-password"
                         placeholder="••••••"
                         {...field}
                       />
@@ -180,6 +181,7 @@ export default function ResetPassword() {
                     <FormLabel>Confirmar Nova Senha</FormLabel>
                     <FormControl>
                       <PasswordInput
+                        autoComplete="new-password"
                         placeholder="••••••"
                         {...field}
                       />
