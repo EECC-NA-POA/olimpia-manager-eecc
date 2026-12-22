@@ -13,8 +13,6 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { FloatingNotificationIcon } from "@/components/notifications/FloatingNotificationIcon";
 import { toast } from "sonner";
-import { isNativePlatform } from "@/utils/platform";
-import MobileApp from "@/mobile/MobileApp";
 
 import Index from "./pages/Index";
 import OlimpiadasNacionais from "./pages/OlimpiadasNacionais";
@@ -154,22 +152,6 @@ function AppContent() {
 }
 
 function App() {
-  console.log('🚀 App component rendering...');
-
-  let isMobile = false;
-  try {
-    isMobile = isNativePlatform();
-    console.log('📱 Platform detection:', {
-      isMobile,
-      platform: typeof window !== 'undefined' ? window.navigator.userAgent : 'unknown'
-    });
-  } catch (error) {
-    console.error('❌ Error detecting platform:', error);
-    isMobile = false;
-  }
-
-  console.log('🎯 Rendering', isMobile ? 'MobileApp' : 'WebApp');
-
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -179,7 +161,7 @@ function App() {
           <BrowserRouter>
             <AuthProvider>
               <SessionTimeoutProvider>
-                {isMobile ? <MobileApp /> : <AppContent />}
+                <AppContent />
               </SessionTimeoutProvider>
             </AuthProvider>
           </BrowserRouter>

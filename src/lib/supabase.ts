@@ -1,5 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
-import { CapacitorStorageAdapter } from './storageAdapter';
 import { requireSupabaseEnv } from './requireSupabaseEnv';
 
 const { url: supabaseUrl, anonKey: supabaseAnonKey } = requireSupabaseEnv(
@@ -21,7 +20,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     storageKey: AUTH_STORAGE_KEY,
-    storage: new CapacitorStorageAdapter(),
+    storage: window.localStorage,
     autoRefreshToken: true,
     detectSessionInUrl: false, // Disable to prevent conflicts
     flowType: 'pkce'

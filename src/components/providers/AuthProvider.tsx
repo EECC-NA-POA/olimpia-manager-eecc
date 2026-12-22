@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import type { User } from '@supabase/supabase-js';
 import { supabase, AUTH_STORAGE_KEY } from '@/lib/supabase';
 import i18n from '@/i18n';
-import { updateLastActivity, setFirstLoginIfNeeded, clearSessionTimestamps, isSessionExpiredByInactivity } from '@/lib/storageAdapter';
+import { updateLastActivity, setFirstLoginIfNeeded, clearSessionTimestamps, isSessionExpiredByInactivity } from '@/lib/sessionActivity';
 import { AuthUser } from '@/types/auth';
 import { fetchUserProfile, UserProfile } from '@/services/authService';
 import { AuthContext } from '@/contexts/AuthContext';
@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfileError(false);
     setLoadedProfileKey(null);
     loadedProfileKeyRef.current = null;
-    void clearSessionTimestamps();
+    clearSessionTimestamps();
   }, [setCurrentEventId]);
 
   const signOut = useCallback(async () => {
@@ -143,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ]);
         const sessionUser = session?.user ?? readStoredUser();
 
-        if (sessionUser && await isSessionExpiredByInactivity()) {
+        if (sessionUser && isSessionExpiredByInactivity()) {
           if (!mounted) return;
           await signOut();
           toast.error(i18n.t('errors.sessionExpired'), { duration: 5000 });
@@ -202,8 +202,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setLoadedProfileKey(key);
           setProfileError(false);
           lastProfileLoadRef.current = Date.now();
-          void updateLastActivity();
-          void setFirstLoginIfNeeded();
+          updateLastActivity();
+          setFirstLoginIfNeeded();
           return;
         } catch (error) {
           console.error('Erro ao carregar o perfil:', error);
