@@ -119,6 +119,14 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Link de WhatsApp**: sempre `getWhatsAppUrl` (`src/lib/whatsapp.ts`). 55 também é DDD (Santa Maria/RS). **Copiar texto**: `CopyButton`.
 - **Pontuações do atleta** saem de `pontuacoes` + `tentativas_pontuacao`, como na tela do juiz. Não usar `vw_pontuacoes_gerais_atletas`: nos tipos, ela não tem `evento_id`.
 
+## Painéis da organização e da delegação (2026-12)
+
+- **Cada seção carrega e falha sozinha**: `QuerySection` (`src/components/dashboard/components/QuerySection.tsx`). Se só a atualização falhar, a lista continua na tela com aviso.
+- **Listas do evento inteiro**: `fetchAllPages` e `fetchByIds` (`src/lib/api/fetchAllPages.ts`), sempre com `order` por chave única. O servidor corta respostas grandes sem avisar. Erro de consulta sobe, nunca vira lista vazia ou incompleta.
+- **Mudar pagamento, isenção ou inscrição**: `src/components/athlete-card/hooks/useAthleteUpdates.ts`. Depois de gravar, `invalidateEnrollments` (`src/lib/api/enrollmentQueries.ts`). Motivo do erro: `getActionErrorDescription`.
+- **Confirmação antes de agir**: `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`), com o nome da pessoa e o botão dizendo o que acontece.
+- **Busca por nome**: `matchesSearch` (`src/lib/text.ts`), que ignora acento e maiúscula. Nas telas, "sede" e não "filial".
+
 ## Papéis de usuário
 
 Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).

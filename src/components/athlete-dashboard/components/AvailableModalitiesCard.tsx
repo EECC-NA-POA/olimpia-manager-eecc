@@ -18,6 +18,7 @@ import { hasVacancy } from '@/lib/modalityEligibility';
 import { AvailableModality } from '../hooks/useAvailableModalities';
 import { ModalityScheduleItem, getSchedulesForModality } from '../hooks/useModalitySchedules';
 import { ModalityCard, ModalitySchedules, Representative } from './ModalityDetails';
+import { matchesSearch } from '@/lib/text';
 
 /** Com poucas modalidades, a busca só ocupa espaço no celular */
 const SEARCH_THRESHOLD = 6;
@@ -32,9 +33,6 @@ interface AvailableModalitiesCardProps {
   getRepresentatives: (modalityId: number) => Representative[];
   modalitySchedules: ModalityScheduleItem[];
 }
-
-// Ignora acento e maiúscula: "volei" encontra "Vôlei"
-const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function AvailableModalitiesCard({
   id,
@@ -61,7 +59,7 @@ export function AvailableModalitiesCard({
   };
 
   const found = modalities.filter(({ nome, categoria }) =>
-    normalize(`${nome} ${categoria ?? ''}`).includes(normalize(search.trim()))
+    matchesSearch(`${nome} ${categoria ?? ''}`, search)
   );
 
   return (

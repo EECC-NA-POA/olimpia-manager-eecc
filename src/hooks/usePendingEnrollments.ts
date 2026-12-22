@@ -1,86 +1,60 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { fetchAllPages, fetchByIds } from '@/lib/api/fetchAllPages';
 
 export interface PendingEnrollment {
   id: number;
   atleta_id: string;
   nome_atleta: string;
-  modalidade_id: number;
   modalidade_nome: string;
   filial: string;
-  filial_id: string;
-  data_inscricao: string;
-  evento_id: string;
-  status_pagamento: 'pendente' | 'confirmado' | 'cancelado';
+  data_inscricao: string | null;
+  isPaid: boolean;
 }
 
+/** `filialIds` undefined = evento inteiro (organizador); lista vazia = nenhuma sede. */
 export function usePendingEnrollments(eventId: string | null, filialIds?: string[]) {
   return useQuery({
     queryKey: ['pending-enrollments', eventId, filialIds ? filialIds.join(',') : 'all'],
     queryFn: async (): Promise<PendingEnrollment[]> => {
-      if (!eventId) return [];
-      if (filialIds && filialIds.length === 0) return [];
+      if (filialIds?.length === 0) return [];
 
-      // 1. Fetch pending modality enrollments with basic athlete info
-      const { data, error } = await supabase
-        .from('inscricoes_modalidades')
-        .select(`
-          id,
-          atleta_id,
-          modalidade_id,
-          data_inscricao,
-          evento_id,
-          modalidades(nome),
-          usuarios!atleta_id(nome_completo, filial_id, filiais(nome))
-        `)
-        .eq('evento_id', eventId)
-        .eq('status', 'pendente')
-        .order('data_inscricao', { ascending: false });
+      const enrollments = (await fetchAllPages<any>((from, to) =>
+        supabase
+          .from('inscricoes_modalidades')
+          .select('id, atleta_id, data_inscricao, modalidades(nome), usuarios!atleta_id(nome_completo, filial_id, filiais(nome))')
+          .eq('evento_id', eventId!)
+          .eq('status', 'pendente')
+          .order('id', { ascending: false })
+          .range(from, to)
+      )).filter(({ usuarios: person }) => person && (!filialIds || filialIds.includes(person.filial_id)));
 
-      if (error) throw error;
+      // Mesma fonte da lista de atletas: nem todo representante lê `pagamentos` de todas as suas sedes
+      const athletes = await fetchByIds<any>(enrollments.map(({ atleta_id }) => atleta_id), (ids, from, to) =>
+        supabase
+          .from('vw_athletes_management')
+          .select('atleta_id, status_pagamento')
+          .eq('evento_id', eventId!)
+          .in('atleta_id', ids)
+          .order('atleta_id')
+          .order('inscricao_id')
+          .range(from, to)
+      );
+      const paidIds = new Set(
+        athletes
+          .filter(({ status_pagamento }) => ['confirmado', 'isento'].includes(status_pagamento))
+          .map(({ atleta_id }) => atleta_id)
+      );
 
-      let items = (data || []).filter((item: any) => item.usuarios !== null);
-
-      if (filialIds && filialIds.length > 0) {
-        items = items.filter((item: any) => {
-          const user = item.usuarios as any;
-          return user?.filial_id && filialIds.includes(user.filial_id);
-        });
-      }
-
-      if (items.length === 0) return [];
-
-      // 2. Fetch payment status for these athletes from inscricoes_eventos
-      // (mirrors the pattern used in src/lib/api/athletes.ts)
-      const athleteIds = [...new Set(items.map((i: any) => i.atleta_id as string))];
-      const { data: eventRegs } = await supabase
-        .from('inscricoes_eventos')
-        .select('usuario_id, status_pagamento, isento')
-        .eq('evento_id', eventId)
-        .in('usuario_id', athleteIds);
-
-      const paymentMap = new Map<string, 'pendente' | 'confirmado' | 'cancelado'>();
-      for (const reg of eventRegs || []) {
-        const status: 'pendente' | 'confirmado' | 'cancelado' =
-          (reg as any).isento ? 'confirmado' : ((reg as any).status_pagamento || 'pendente');
-        paymentMap.set((reg as any).usuario_id, status);
-      }
-
-      return items.map((item: any) => {
-        const user = item.usuarios as any;
-        return {
-          id: item.id,
-          atleta_id: item.atleta_id,
-          nome_atleta: user?.nome_completo || 'Desconhecido',
-          modalidade_id: item.modalidade_id,
-          modalidade_nome: item.modalidades?.nome || 'Desconhecida',
-          filial: user?.filiais?.nome || 'Desconhecida',
-          filial_id: user?.filial_id || '',
-          data_inscricao: item.data_inscricao || '',
-          evento_id: item.evento_id,
-          status_pagamento: paymentMap.get(item.atleta_id) || 'pendente',
-        };
-      });
+      return enrollments.map(({ usuarios: person, ...enrollment }) => ({
+        id: enrollment.id,
+        atleta_id: enrollment.atleta_id,
+        nome_atleta: person.nome_completo || 'Nome não informado',
+        modalidade_nome: enrollment.modalidades?.nome || 'Modalidade não informada',
+        filial: person.filiais?.nome || 'Sede não informada',
+        data_inscricao: enrollment.data_inscricao,
+        isPaid: paidIds.has(enrollment.atleta_id),
+      }));
     },
     enabled: !!eventId,
     staleTime: 0,

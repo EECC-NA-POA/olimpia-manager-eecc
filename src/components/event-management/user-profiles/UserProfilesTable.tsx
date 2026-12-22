@@ -1,3 +1,4 @@
+import { getWhatsAppUrl } from '@/lib/whatsapp';
 import React, { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,6 @@ export function UserProfilesTable({ userProfiles, eventId }: UserProfilesTablePr
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleEditUser = (user: UserProfileDataAlternative) => {
-    console.log('Editando usuário:', user);
     setEditingUser(user);
     setIsDialogOpen(true);
   };
@@ -57,7 +57,7 @@ export function UserProfilesTable({ userProfiles, eventId }: UserProfilesTablePr
                 <TableCell>
                   {user.telefone ? (
                     <a
-                      href={`https://wa.me/55${user.telefone.replace(/\D/g, '')}?text=${encodeURIComponent('Olá! Entrando em contato via sistema.')}`}
+                      href={getWhatsAppUrl(user.telefone, 'Olá! Entrando em contato via sistema.')}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm flex items-center gap-1 hover:text-green-600 cursor-pointer transition-colors"

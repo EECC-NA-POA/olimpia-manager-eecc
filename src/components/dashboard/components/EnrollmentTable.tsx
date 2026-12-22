@@ -6,7 +6,7 @@ const COLUMNS: ResponsiveColumn<EnrollmentTableProps["users"][number]>[] = [
   { header: "Documento", cell: user => `${user.tipo_documento}: ${user.numero_documento}` },
   { header: "Contato", cell: user => user.telefone },
   { header: "Email", cell: user => <span className="break-all">{user.email}</span> },
-  { header: "Filial", cell: user => user.filial },
+  { header: "Sede", cell: user => user.filial },
 ];
 
 export const EnrollmentTable = ({ users }: EnrollmentTableProps) => (

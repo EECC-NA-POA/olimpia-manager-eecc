@@ -13,13 +13,11 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { ModalitySectionProps } from "../types/enrollmentTypes";
-import { filterEnrollments } from "../utils/enrollmentUtils";
 import { FilialSection } from "./FilialSection";
 
 export const ModalitySection = ({
   modalidade,
   filiais,
-  searchTerm,
   isExpanded,
   expandedFilial,
   allSectionsExpanded,
@@ -51,21 +49,16 @@ export const ModalitySection = ({
         <CollapsibleContent className="print-show">
           <CardContent className="p-6">
             <div className="space-y-4">
-              {Object.entries(filiais).map(([filial, users]) => {
-                const filteredUsers = filterEnrollments(users, searchTerm);
-                if (filteredUsers.length === 0) return null;
-
-                return (
-                  <FilialSection
-                    key={filial}
-                    filial={filial}
-                    users={filteredUsers}
-                    modalidade={modalidade}
-                    isExpanded={expandedFilial === `${modalidade}-${filial}` || allSectionsExpanded}
-                    onToggle={() => onFilialToggle(`${modalidade}-${filial}`)}
-                  />
-                );
-              })}
+              {Object.entries(filiais).map(([filial, users]) => (
+                <FilialSection
+                  key={filial}
+                  filial={filial}
+                  users={users}
+                  modalidade={modalidade}
+                  isExpanded={expandedFilial === `${modalidade}-${filial}` || allSectionsExpanded}
+                  onToggle={() => onFilialToggle(`${modalidade}-${filial}`)}
+                />
+              ))}
             </div>
           </CardContent>
         </CollapsibleContent>

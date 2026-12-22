@@ -1,14 +1,12 @@
-
 import { useState } from "react";
-import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { SectionTabs, type Section } from "@/components/ui/section-tabs";
 import { Users, ListChecks, BarChart, Bell, UserCheck, Globe, ClipboardCheck, UserPlus, MessageCircle } from "lucide-react";
 import { EmptyState } from "./dashboard/components/EmptyState";
-import { LoadingState } from "./dashboard/components/LoadingState";
-import { ErrorState } from "./dashboard/components/ErrorState";
+import { QuerySection } from "./dashboard/components/QuerySection";
 import { DashboardHeader } from "./dashboard/components/DashboardHeader";
 import { RequireArea } from "./auth/RequireArea";
+import { NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
 import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
@@ -33,94 +31,52 @@ function OrganizerDashboardContent() {
   const { user, currentEventId } = useAuth();
   const [activeTab, setActiveTab] = useState("statistics");
 
-  // Filter states
-  const [nameFilter, setNameFilter] = useState("");
-  const [branchFilter, setBranchFilter] = useState("all");
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
+  const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
 
   // Clicar num card de status nas Estatísticas abre a aba Atletas já filtrada
   const handleStatusCardClick = (status: string) => {
-    setPaymentStatusFilter(status);
+    setAthleteFilters({ ...NO_ATHLETE_FILTERS, payment: status });
     setActiveTab("athletes");
   };
 
-  const {
-    isRefreshing,
-    branches,
-    athletes,
-    confirmedEnrollments,
-    branchAnalytics,
-    isLoading,
-    error,
-    handleRefresh
-  } = useDashboardData(currentEventId);
+  const { athletes, analytics, enrollments, isRefreshing, handleRefresh } = useDashboardData(currentEventId);
 
   const renderTabContent = (tabName: string) => {
     switch (tabName) {
       case "statistics":
-        if (isLoading.analytics) {
-          return <LoadingState />;
-        }
-        if (error.analytics) {
-          return <ErrorState onRetry={handleRefresh} />;
-        }
-        if (!branchAnalytics || branchAnalytics.length === 0) {
-          return <EmptyState
-            title="Não há dados estatísticos disponíveis"
-            description="Não encontramos dados de análise para exibir neste momento"
-          />;
-        }
-        return <StatisticsTab data={branchAnalytics} onStatusClick={handleStatusCardClick} />;
+        return (
+          <QuerySection query={analytics} errorMessage="Não foi possível carregar as estatísticas">
+            {data => data.length === 0
+              ? <EmptyState title="Ainda não há estatísticas" description="Elas aparecem quando o evento tiver inscrições." />
+              : <StatisticsTab data={data} onStatusClick={handleStatusCardClick} />}
+          </QuerySection>
+        );
 
       case "athletes":
-        if (isLoading.athletes || isLoading.branches) {
-          return <LoadingState />;
-        }
-        if (error.athletes || error.branches) {
-          return <ErrorState onRetry={handleRefresh} />;
-        }
-        if (!athletes || athletes.length === 0) {
-          return <EmptyState
-            title="Nenhum atleta encontrado"
-            description="Não há atletas cadastrados para este evento"
-          />;
-        }
         return (
-          <AthletesTab
-            athletes={athletes}
-            branches={branches || []}
-            currentUserId={user?.id}
-            currentEventId={currentEventId}
-            filters={{
-              nameFilter,
-              branchFilter,
-              paymentStatusFilter
-            }}
-            onFilterChange={{
-              setNameFilter,
-              setBranchFilter,
-              setPaymentStatusFilter
-            }}
-            enrollmentType="organizador"
-          />
+          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+            {data => data.length === 0
+              ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
+              : (
+                <AthletesTab
+                  athletes={data}
+                  eventId={currentEventId}
+                  filters={athleteFilters}
+                  onFiltersChange={setAthleteFilters}
+                  enrollmentType="organizador"
+                />
+              )}
+          </QuerySection>
         );
 
       case "enrollments":
-        if (isLoading.enrollments) {
-          return <LoadingState />;
-        }
-        if (error.enrollments) {
-          return <ErrorState onRetry={handleRefresh} />;
-        }
-        return <EnrollmentsTab enrollments={confirmedEnrollments} eventId={currentEventId} />;
+        return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} />;
 
       case "bulk-enroll":
         return (
-          <BulkEnrollTab
-            eventId={currentEventId}
-            athletes={athletes}
-            enrollmentType="organizador"
-          />
+          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+            {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="organizador" />}
+          </QuerySection>
         );
 
       case "whatsapp-groups":

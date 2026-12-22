@@ -28,8 +28,6 @@ export const fetchBranchAnalytics = async (eventId: string | null, filialIds?: s
   if (filialIds && filialIds.length === 0) return [];
 
   try {
-    console.log('fetchBranchAnalytics called with eventId:', eventId, 'filialIds:', filialIds);
-
     // Query the analytics view - make sure we always filter by event_id
     let query = supabase
       .from('vw_analytics_inscricoes')
@@ -40,7 +38,6 @@ export const fetchBranchAnalytics = async (eventId: string | null, filialIds?: s
 
     // Apply filial filter only if provided (for delegation view)
     if (filialIds && filialIds.length > 0) {
-      console.log('Applying filial filter with IDs:', filialIds);
       query = query.in('filial_id', filialIds);
     }
 
@@ -50,8 +47,6 @@ export const fetchBranchAnalytics = async (eventId: string | null, filialIds?: s
       console.error('Error fetching analytics:', error);
       throw error;
     }
-
-    console.log('Raw analytics data received:', data);
 
     if (!data || data.length === 0) {
       return [];
@@ -85,7 +80,6 @@ export const fetchBranchAnalytics = async (eventId: string | null, filialIds?: s
       };
     });
 
-    console.log('Processed analytics data:', processedData);
     return processedData;
   } catch (error) {
     console.error('Error in fetchBranchAnalytics:', error);

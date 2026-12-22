@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { SectionTabs, type Section } from "@/components/ui/section-tabs";
@@ -6,9 +5,11 @@ import { Users, ListChecks, BarChart, Bell, UserCheck, UserPlus, MessageCircle }
 import { EmptyState } from "./dashboard/components/EmptyState";
 import { LoadingState } from "./dashboard/components/LoadingState";
 import { ErrorState } from "./dashboard/components/ErrorState";
+import { QuerySection } from "./dashboard/components/QuerySection";
 import { DashboardHeader } from "./dashboard/components/DashboardHeader";
 import { RequireArea } from "./auth/RequireArea";
 import { hasRole } from "@/lib/access/roles";
+import { NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
 import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
@@ -57,121 +58,59 @@ function DelegationScope() {
 function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
   const { user, currentEventId } = useAuth();
 
-  // Filter states
-  const [nameFilter, setNameFilter] = useState("");
-  const [branchFilter, setBranchFilter] = useState("all");
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
+  const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
   const [activeTab, setActiveTab] = useState("statistics");
 
   // Clicar num card de status nas Estatísticas abre a aba Atletas já filtrada
   const handleStatusCardClick = (status: string) => {
-    setPaymentStatusFilter(status);
+    setAthleteFilters({ ...NO_ATHLETE_FILTERS, payment: status });
     setActiveTab("athletes");
   };
 
   // Check if the user is a delegation representative
   const isDelegationRep = hasRole(user, 'delegacao');
   const isOrganizer = hasRole(user, 'organizador', 'admin');
-  // Filial principal, usada pelos componentes que ainda trabalham com uma só
+  // Sede principal, usada pelos componentes que ainda trabalham com uma só
   const primaryFilialId = filialIds[0];
 
-  const {
-    isRefreshing,
-    branches,
-    athletes,
-    confirmedEnrollments,
-    branchAnalytics,
-    isLoading,
-    error,
-    handleRefresh
-  } = useDashboardData(currentEventId, filialIds);
-
-  // Always show loading state when any data is loading to prevent showing stale/wrong data
-  if (isLoading.any) {
-    return <LoadingState />;
-  }
-
-  // Only show global error if everything failed
-  if (error.any && (!athletes && !branchAnalytics && !confirmedEnrollments)) {
-    console.error('Error fetching dashboard data:', error);
-    return <ErrorState onRetry={handleRefresh} />;
-  }
+  const { athletes, analytics, enrollments, isRefreshing, handleRefresh } = useDashboardData(currentEventId, filialIds);
 
   const renderTabContent = (tabName: string) => {
     switch (tabName) {
       case "statistics":
-        if (isLoading.analytics) {
-          return <LoadingState />;
-        }
-        if (error.analytics) {
-          return <ErrorState onRetry={handleRefresh} />;
-        }
-        if (!branchAnalytics || branchAnalytics.length === 0) {
-          return <EmptyState
-            title="Não há dados estatísticos disponíveis"
-            description="Não encontramos dados de análise para exibir neste momento"
-          />;
-        }
         return (
-          <StatisticsTab
-            data={branchAnalytics}
-            currentBranchId={primaryFilialId}
-            onStatusClick={handleStatusCardClick}
-          />
+          <QuerySection query={analytics} errorMessage="Não foi possível carregar as estatísticas">
+            {data => data.length === 0
+              ? <EmptyState title="Ainda não há estatísticas" description="Elas aparecem quando o evento tiver inscrições." />
+              : <StatisticsTab data={data} currentBranchId={primaryFilialId} onStatusClick={handleStatusCardClick} />}
+          </QuerySection>
         );
 
       case "athletes":
-        if (isLoading.athletes || isLoading.branches) {
-          return <LoadingState />;
-        }
-        if (error.athletes || error.branches) {
-          return <ErrorState onRetry={handleRefresh} />;
-        }
-        if (!athletes || athletes.length === 0) {
-          return <EmptyState title="Nenhum atleta encontrado" description="Não há atletas cadastrados para este evento" />;
-        }
         return (
-          <AthletesTab
-            athletes={athletes}
-            branches={branches || []}
-            currentUserId={user?.id}
-            currentEventId={currentEventId}
-            filters={{
-              nameFilter,
-              branchFilter,
-              paymentStatusFilter
-            }}
-            onFilterChange={{
-              setNameFilter,
-              setBranchFilter,
-              setPaymentStatusFilter
-            }}
-            enrollmentType="delegacao"
-          />
+          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+            {data => data.length === 0
+              ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
+              : (
+                <AthletesTab
+                  athletes={data}
+                  eventId={currentEventId}
+                  filters={athleteFilters}
+                  onFiltersChange={setAthleteFilters}
+                  enrollmentType="delegacao"
+                />
+              )}
+          </QuerySection>
         );
 
       case "enrollments":
-        if (isLoading.enrollments) {
-          return <LoadingState />;
-        }
-        if (error.enrollments) {
-          return <ErrorState onRetry={handleRefresh} />;
-        }
-        return (
-          <EnrollmentsTab
-            enrollments={confirmedEnrollments}
-            eventId={currentEventId}
-            filialIds={filialIds}
-          />
-        );
+        return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
 
       case "bulk-enroll":
         return (
-          <BulkEnrollTab
-            eventId={currentEventId}
-            athletes={athletes}
-            enrollmentType="delegacao"
-          />
+          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+            {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="delegacao" />}
+          </QuerySection>
         );
 
       case "whatsapp-groups":
@@ -185,7 +124,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
       case "representatives":
         if (!primaryFilialId) {
-          return <EmptyState title="Filial não identificada" description="Não foi possível identificar sua filial" />;
+          return <EmptyState title="Sede não identificada" description="Não foi possível identificar a sua sede" />;
         }
         return (
           <RepresentativesTab
@@ -196,7 +135,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
       case "teams":
         if (!primaryFilialId) {
-          return <EmptyState title="Filial não identificada" description="Não foi possível identificar sua filial" />;
+          return <EmptyState title="Sede não identificada" description="Não foi possível identificar a sua sede" />;
         }
         return (
           <TeamsTab

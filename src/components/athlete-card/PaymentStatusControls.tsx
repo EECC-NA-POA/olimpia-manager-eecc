@@ -1,108 +1,88 @@
-
-import React, { useState } from 'react';
-import { Button } from "@/components/ui/button";
-import { PaymentAmountField } from './PaymentAmountField';
+import { useState } from 'react';
 import { Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
+import { cn } from '@/lib/utils';
+import { formatToCurrency } from '@/utils/formatters';
 
 interface PaymentStatusControlsProps {
-  onPaymentStatusChange: (status: string) => void;
+  athleteName: string;
+  status: string;
+  /** Valor que está gravado, ou o da taxa quando não há valor */
   amount?: number;
-  feeAmount?: number;
   disabled: boolean;
-  isSavingAmount: boolean;
-  onSaveAmount: (amount: number) => void;
-  readOnly?: boolean;
-  currentStatus?: string;
+  isSaving: boolean;
+  onChange: (status: string) => Promise<unknown>;
 }
 
-export const PaymentStatusControls: React.FC<PaymentStatusControlsProps> = ({
-  onPaymentStatusChange,
-  amount,
-  feeAmount,
-  disabled,
-  isSavingAmount,
-  onSaveAmount,
-  readOnly,
-  currentStatus
-}) => {
-  const [selectedStatus, setSelectedStatus] = useState<string>(currentStatus || '');
+const SELECTED_CLASSES: Record<string, string> = {
+  pendente: 'border-amber-700 bg-amber-700 text-white hover:bg-amber-700 hover:text-white',
+  confirmado: 'border-green-700 bg-green-700 text-white hover:bg-green-700 hover:text-white',
+  cancelado: 'border-red-700 bg-red-700 text-white hover:bg-red-700 hover:text-white',
+};
 
-  // Update selectedStatus when currentStatus changes
-  React.useEffect(() => {
-    if (currentStatus) {
-      setSelectedStatus(currentStatus);
-    }
-  }, [currentStatus]);
+const getQuestion = (status: string, name: string, amount?: number) => {
+  const amountText = amount === undefined ? '' : ` de ${formatToCurrency(amount)}`;
+  switch (status) {
+    case 'confirmado':
+      return {
+        title: 'Confirmar pagamento?',
+        description: `Você confirma que recebeu o pagamento${amountText} de ${name}.`,
+        confirmLabel: 'Confirmar pagamento',
+      };
+    case 'cancelado':
+      return {
+        title: 'Cancelar pagamento?',
+        description: `O pagamento${amountText} de ${name} fica como cancelado. As inscrições nas modalidades não mudam.`,
+        confirmLabel: 'Cancelar pagamento',
+      };
+    default:
+      return {
+        title: 'Marcar como não confirmado?',
+        description: `O pagamento${amountText} de ${name} volta a ficar como ainda não confirmado.`,
+        confirmLabel: 'Voltar para não confirmado',
+      };
+  }
+};
 
-  const handleStatusClick = (status: string) => {
-    if (disabled || readOnly) return;
-    setSelectedStatus(status);
-    onPaymentStatusChange(status);
+export function PaymentStatusControls({ athleteName, status, amount, disabled, isSaving, onChange }: PaymentStatusControlsProps) {
+  const [askedStatus, setAskedStatus] = useState<string | null>(null);
+
+  // Falhou: o aviso já apareceu e a situação continua a que está gravada
+  const handleConfirm = async () => {
+    await onChange(askedStatus!).catch(() => undefined);
+    setAskedStatus(null);
   };
 
-  const statusButtons = [
-    { 
-      value: 'pendente', 
-      label: 'Pendente', 
-      bgColor: 'bg-amber-700 hover:bg-amber-800',
-      bgColorSelected: 'bg-amber-700',
-      textColor: 'text-white',
-      ringColor: 'ring-amber-700'
-    },
-    { 
-      value: 'confirmado', 
-      label: 'Confirmado', 
-      bgColor: 'bg-green-700 hover:bg-green-800',
-      bgColorSelected: 'bg-green-700',
-      textColor: 'text-white',
-      ringColor: 'ring-green-700'
-    },
-    { 
-      value: 'cancelado', 
-      label: 'Cancelado', 
-      bgColor: 'bg-red-600 hover:bg-red-700',
-      bgColorSelected: 'bg-red-600',
-      textColor: 'text-white',
-      ringColor: 'ring-red-600'
-    }
-  ];
-
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <label className="text-sm text-muted-foreground">Status do pagamento:</label>
-        <div className="flex flex-col gap-3 sm:flex-row sm:gap-2">
-          {statusButtons.map((status) => {
-            const isSelected = selectedStatus === status.value;
-            return (
-              <Button
-                key={status.value}
-                onClick={() => handleStatusClick(status.value)}
-                disabled={disabled || !!readOnly}
-                className={`
-                  relative font-semibold sm:flex-1
-                  ${isSelected ? status.bgColorSelected : status.bgColor} 
-                  ${status.textColor}
-                  ${isSelected ? `ring-4 ${status.ringColor} ring-offset-2 shadow-lg sm:scale-105` : ''}
-                  ${disabled || readOnly ? 'opacity-50 cursor-not-allowed' : ''}
-                  transition-all duration-200
-                `}
-                variant="default"
-              >
-                {isSelected && <Check className="h-5 w-5 mr-1 font-bold" />}
-                {status.label}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-      <PaymentAmountField
-        amount={amount}
-        feeAmount={feeAmount}
-        disabled={disabled || !!readOnly}
-        isSaving={isSavingAmount}
-        onSave={onSaveAmount}
-      />
+    <div role="group" aria-label="Situação do pagamento" className="grid gap-2 sm:grid-cols-3">
+      {Object.entries(SELECTED_CLASSES).map(([value, selectedClass]) => {
+        const isSelected = status === value;
+        return (
+          <Button
+            key={value}
+            variant="outline"
+            aria-pressed={isSelected}
+            disabled={disabled}
+            onClick={() => { if (!isSelected) setAskedStatus(value); }}
+            className={cn('font-semibold', isSelected && selectedClass)}
+          >
+            {isSelected && <Check className="mr-1 h-5 w-5" />}
+            {getPaymentStatusDisplay(value).label}
+          </Button>
+        );
+      })}
+
+      {askedStatus && (
+        <ConfirmDialog
+          {...getQuestion(askedStatus, athleteName, amount)}
+          destructive={askedStatus === 'cancelado'}
+          isSaving={isSaving}
+          onConfirm={handleConfirm}
+          onClose={() => setAskedStatus(null)}
+        />
+      )}
     </div>
   );
-};
+}
