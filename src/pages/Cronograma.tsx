@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { MapPin, Clock, Calendar, Globe, Trophy } from 'lucide-react';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingImage } from '@/components/ui/loading-image';
 import { useCronogramaData } from '@/components/cronograma/useCronogramaData';
 import { getDayLabel } from '@/components/cronograma/utils';
@@ -113,13 +114,13 @@ function ActivityCard({
       {activity.local && (
         <div className="flex items-center gap-1 mt-1.5 pl-4">
           <MapPin className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-          <span className="text-[11px] text-muted-foreground leading-tight">{activity.local}</span>
+          <span className="text-xs text-muted-foreground leading-tight">{activity.local}</span>
         </div>
       )}
       {activity.horario_inicio && (
         <div className="flex items-center gap-1 mt-1 pl-4">
           <Clock className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {fmtTime(activity.horario_inicio)}
             {activity.horario_fim ? ` – ${fmtTime(activity.horario_fim)}` : ''}
           </span>
@@ -128,7 +129,7 @@ function ActivityCard({
       {activity.modalidade_nome && (
         <div className="mt-1.5 pl-4">
           <span className={cn(
-            'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium border',
+            'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium border',
             color.bg, color.border, color.text,
           )}>
             {activity.modalidade_nome}
@@ -137,7 +138,7 @@ function ActivityCard({
       )}
       {activity.global && (
         <div className="mt-1.5 pl-4">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-700">
             <Globe className="h-2.5 w-2.5" /> Todos
           </span>
         </div>
@@ -179,7 +180,7 @@ function WeekGrid({
                   )}
                 >
                   <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{short}</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{short}</span>
                     {num && (
                       <span className={cn(
                         'text-lg font-bold leading-none',
@@ -204,7 +205,7 @@ function WeekGrid({
                 <td className="sticky left-0 z-10 bg-inherit border-r border-b border-border px-3 py-3 align-top w-20">
                   <div className="flex flex-col items-end gap-0.5">
                     <span className="text-xs font-bold text-foreground tabular-nums">{fmtTime(start)}</span>
-                    {end && <span className="text-[10px] text-muted-foreground tabular-nums">{fmtTime(end)}</span>}
+                    {end && <span className="text-xs text-muted-foreground tabular-nums">{fmtTime(end)}</span>}
                   </div>
                 </td>
                 {dates.map(d => {
@@ -265,7 +266,7 @@ function MobileDaySection({
           : 'bg-muted/50 border border-border',
       )}>
         <Calendar className={cn('h-4 w-4 flex-shrink-0', today ? 'text-white' : 'text-muted-foreground')} />
-        <span className={cn('text-sm font-semibold capitalize', today ? 'text-white' : 'text-foreground')}>
+        <span className={cn('inline-block text-sm font-semibold first-letter:uppercase', today ? 'text-white' : 'text-foreground')}>
           {full}
         </span>
         {today && (
@@ -285,13 +286,13 @@ function MobileDaySection({
               {/* Time bubble */}
               <div className="flex-shrink-0 w-[52px] flex flex-col items-center relative z-10">
                 <div className={cn(
-                  'w-[42px] rounded-full border-2 py-1.5 flex flex-col items-center text-center',
+                  'w-[48px] rounded-2xl border-2 py-1.5 flex flex-col items-center text-center',
                   idx === 0
                     ? 'bg-olimpics-green-primary border-olimpics-green-primary text-white'
                     : 'bg-background border-border text-foreground',
                 )}>
-                  <span className="text-[10px] font-bold leading-none tabular-nums">{fmtTime(start)}</span>
-                  {end && <span className="text-[9px] leading-none mt-0.5 tabular-nums">{fmtTime(end)}</span>}
+                  <span className="text-xs font-bold leading-none tabular-nums">{fmtTime(start)}</span>
+                  {end && <span className="text-xs leading-none mt-0.5 tabular-nums">{fmtTime(end)}</span>}
                 </div>
               </div>
 
@@ -337,7 +338,7 @@ function Legend({ colorMap, hasGlobal }: { colorMap: Map<string, typeof PALETTE[
 /* ── Main page ───────────────────────────────────────────────── */
 
 export default function Cronograma() {
-  const { isLoading, activities, groupedActivities, dates, timeSlots } = useCronogramaData();
+  const { isLoading, isLoadingError, refetch, activities, groupedActivities, dates, timeSlots } = useCronogramaData();
 
   const colorMap = useMemo(() => buildColorMap(activities ?? []), [activities]);
   const hasGlobal = useMemo(() => (activities ?? []).some(a => a.global), [activities]);
@@ -348,6 +349,10 @@ export default function Cronograma() {
         <LoadingImage />
       </div>
     );
+  }
+
+  if (isLoadingError) {
+    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar o cronograma" />;
   }
 
   if (!dates.length) {
@@ -363,8 +368,8 @@ export default function Cronograma() {
   const totalActivities = (activities ?? []).length;
 
   return (
-    <div className="min-h-screen pb-24 md:pb-10">
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 space-y-6 pt-2 sm:pt-4">
+    <div className="md:pb-10">
+      <div className="mx-auto max-w-7xl space-y-6 md:px-4 md:pt-4 lg:px-6">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

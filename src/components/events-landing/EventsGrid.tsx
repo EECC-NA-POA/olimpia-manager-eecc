@@ -1,4 +1,5 @@
 
+import { parseDateOnly } from '@/lib/dates';
 import React from 'react';
 import { EventCard } from './EventCard';
 import { Event } from '@/lib/types/database';
@@ -44,7 +45,7 @@ export function EventsGrid({ events }: EventsGridProps) {
 
   // Group events by year and month
   const groupedEvents = events.reduce((acc, event) => {
-    const date = new Date(event.data_inicio_inscricao);
+    const date = parseDateOnly(event.data_inicio_inscricao) ?? new Date();
     const year = date.getFullYear();
     const month = date.toLocaleDateString('pt-BR', { month: 'long' });
     const key = `${year}-${month}`;

@@ -30,31 +30,28 @@ export function AthleteAttendanceCard({ athlete, status, onStatusChange }: Athle
             size="sm"
             variant={status === 'presente' ? 'default' : 'outline'}
             onClick={() => onStatusChange(athlete.id, 'presente')}
-            className={`flex-1 sm:flex-none ${status === 'presente' ? 'bg-green-600 hover:bg-green-700' : ''}`}
+            className={`flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm ${status === 'presente' ? 'bg-green-700 hover:bg-green-800' : ''}`}
           >
             <UserCheck className="h-4 w-4 mr-1" />
-            <span className="hidden sm:inline">Presente</span>
-            <span className="sm:hidden">P</span>
+            Presente
           </Button>
           <Button
             size="sm"
             variant={status === 'atrasado' ? 'default' : 'outline'}
             onClick={() => onStatusChange(athlete.id, 'atrasado')}
-            className={`flex-1 sm:flex-none ${status === 'atrasado' ? 'bg-yellow-600 hover:bg-yellow-700' : ''}`}
+            className={`flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm ${status === 'atrasado' ? 'bg-amber-700 hover:bg-amber-800' : ''}`}
           >
             <Clock className="h-4 w-4 mr-1" />
-            <span className="hidden sm:inline">Atrasado</span>
-            <span className="sm:hidden">A</span>
+            Atrasado
           </Button>
           <Button
             size="sm"
             variant={status === 'ausente' ? 'default' : 'outline'}
             onClick={() => onStatusChange(athlete.id, 'ausente')}
-            className={`flex-1 sm:flex-none ${status === 'ausente' ? 'bg-red-600 hover:bg-red-700' : ''}`}
+            className={`flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm ${status === 'ausente' ? 'bg-red-600 hover:bg-red-700' : ''}`}
           >
             <UserX className="h-4 w-4 mr-1" />
-            <span className="hidden sm:inline">Ausente</span>
-            <span className="sm:hidden">F</span>
+            Ausente
           </Button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { EVENT_SELECTION_ROUTE, isPublicPath } from '@/constants/routes';
+import { isPublicPath } from '@/constants/routes';
 import { useState, useEffect } from 'react';
 
 export function GlobalHeader() {
@@ -10,8 +10,8 @@ export function GlobalHeader() {
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
-  // Não mostrar header nas rotas protegidas (têm sidebar própria)
-  const isPublicRoute = isPublicPath(location.pathname) || location.pathname === EVENT_SELECTION_ROUTE;
+  // As telas logadas têm cabeçalho próprio
+  const isPublicRoute = isPublicPath(location.pathname);
 
   const handleClick = () => {
     navigate('/');

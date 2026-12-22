@@ -95,6 +95,11 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
 - **Avisos**: um único `<Toaster />`, em `src/App.tsx`. Usar `toast` do `sonner`.
 - **Diálogos**: `DialogContent` já limita a altura e rola. Não repetir `max-h`/`overflow` sem motivo.
+- **Seções de um painel**: `SectionTabs` (`src/components/ui/section-tabs.tsx`). Abas no computador, seletor de largura inteira no celular. Nome completo, sem abreviar.
+- **Tabelas**: `ResponsiveTable` (`src/components/ui/responsive-table.tsx`). As colunas são descritas uma vez; no celular vira um cartão por linha.
+- **Navegação no celular**: `MobileHeader` (evento, trocar, perfil) e a barra de baixo com 4 botões (Início, Cronograma, Notificações, Mais). O resto do menu vem de `useMenuItems` e aparece em "Mais".
+- **Carregando, erro e vazio**: usar os de `src/components/dashboard/components/`. Falha de consulta mostra `ErrorState` com "Tentar novamente", nunca "nenhum registro".
+- **Datas sem hora** (`date` no banco): `parseDateOnly` e `formatDateOnly` (`src/lib/dates.ts`). `new Date('2026-12-22')` mostra o dia anterior no Brasil.
 
 ## Papéis de usuário
 

@@ -75,7 +75,7 @@ export function PaymentUploadCard({ paymentStatus }: PaymentUploadCardProps) {
         </Alert>
 
         {/* Payment Info */}
-        <div className="flex items-center justify-between p-3 rounded-lg bg-background border border-border/50">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-background border border-border/50">
           <div>
             <p className="text-xs text-muted-foreground">Taxa de Inscrição</p>
             <p className="text-lg font-bold text-foreground">
@@ -120,7 +120,7 @@ export function PaymentUploadCard({ paymentStatus }: PaymentUploadCardProps) {
             className="w-full bg-olimpics-orange-primary hover:bg-olimpics-orange-secondary text-foreground"
           >
             <ExternalLink className="h-4 w-4 mr-2" />
-            Enviar Comprovante de Pagamento
+            Enviar comprovante
           </Button>
         ) : (
           <Alert className="bg-muted border-border">

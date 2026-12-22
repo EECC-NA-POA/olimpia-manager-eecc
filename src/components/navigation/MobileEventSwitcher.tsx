@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAvailableEvents } from '@/lib/api';
 import { Event } from '@/types/api';
+import { formatDateOnly } from '@/lib/dates';
 import { ChevronDown, Check, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -42,14 +43,6 @@ export function MobileEventSwitcher({ userId }: MobileEventSwitcherProps) {
       if (event) setSelectedEvent(event);
     }
     setIsOpen(false);
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
   };
 
   if (isLoading) {
@@ -117,7 +110,7 @@ export function MobileEventSwitcher({ userId }: MobileEventSwitcherProps) {
                     <div className="flex flex-wrap gap-1">
                       {event.data_inicio && (
                         <Badge variant="outline" className="text-xs">
-                          {formatDate(event.data_inicio)}
+                          {formatDateOnly(event.data_inicio)}
                         </Badge>
                       )}
                       {event.status && (

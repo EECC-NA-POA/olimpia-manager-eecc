@@ -1,7 +1,6 @@
 
 import React from 'react';
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { AthleteInfoGrid } from './AthleteInfoGrid';
 import { ModalitiesTable } from './ModalitiesTable';
 import { AthleteBadges } from './AthleteBadges';
@@ -77,8 +76,8 @@ export const AthleteDialogContent: React.FC<AthleteDialogContentProps> = ({
 
   return (
     <>
-      <DialogHeader>
-        <DialogTitle className="text-2xl flex items-center gap-2">
+      <DialogHeader className="text-left max-sm:px-0">
+        <DialogTitle className="flex flex-wrap items-center gap-2 pr-6 text-xl md:text-2xl">
           {nome}
           <AthleteBadges
             numeroIdentificador={numeroIdentificador}
@@ -87,7 +86,7 @@ export const AthleteDialogContent: React.FC<AthleteDialogContentProps> = ({
           />
         </DialogTitle>
         <DialogDescription className="space-y-4">
-          <div className="bg-muted/50 p-4 rounded-lg space-y-4">
+          <div className="space-y-4 rounded-lg bg-muted/50 p-3 text-left sm:p-4">
             <AthleteInfoGrid
               email={email}
               telefone={telefone}
@@ -133,9 +132,9 @@ export const AthleteDialogContent: React.FC<AthleteDialogContentProps> = ({
       </DialogHeader>
 
       {hasModalities && modalitiesProps && (
-        <ScrollArea className="h-[50vh] w-full rounded-md border p-4">
+        <div className="w-full md:h-[50vh] md:overflow-auto md:rounded-md md:border md:p-4">
           <ModalitiesTable {...modalitiesProps} readOnly={readOnly} />
-        </ScrollArea>
+        </div>
       )}
     </>
   );

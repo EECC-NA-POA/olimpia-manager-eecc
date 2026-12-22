@@ -70,14 +70,14 @@ export function QuickSummaryCard({ totalEnrolled, pendingPayment, paymentStatus 
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       {/* Modalidades Inscritas */}
       <Card className="border-border/50 shadow-sm">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="p-2 rounded-lg bg-primary/10 shrink-0">
               <Trophy className="h-5 w-5 text-primary" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-2xl font-bold text-foreground">{totalEnrolled}</p>
-              <p className="text-xs text-muted-foreground truncate">Modalidades</p>
+              <p className="text-xs text-muted-foreground">Modalidades</p>
             </div>
           </div>
         </CardContent>
@@ -85,14 +85,14 @@ export function QuickSummaryCard({ totalEnrolled, pendingPayment, paymentStatus 
 
       {/* Pendentes */}
       <Card className="border-border/50 shadow-sm">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="p-2 rounded-lg bg-yellow-500/10 shrink-0">
               <Clock className="h-5 w-5 text-amber-700" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-2xl font-bold text-foreground">{pendingPayment}</p>
-              <p className="text-xs text-muted-foreground truncate">Pendentes</p>
+              <p className="text-xs text-muted-foreground">Pendentes</p>
             </div>
           </div>
         </CardContent>
@@ -100,8 +100,8 @@ export function QuickSummaryCard({ totalEnrolled, pendingPayment, paymentStatus 
 
       {/* Status Pagamento */}
       <Card className="border-border/50 shadow-sm">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="p-2 rounded-lg bg-green-500/10 shrink-0">
               <CreditCard className="h-5 w-5 text-green-700" />
             </div>
@@ -109,7 +109,7 @@ export function QuickSummaryCard({ totalEnrolled, pendingPayment, paymentStatus 
               <Badge className={`text-xs font-medium ${paymentDisplay.className}`}>
                 {paymentDisplay.label}
               </Badge>
-              <p className="text-xs text-muted-foreground mt-1 truncate">Pagamento</p>
+              <p className="text-xs text-muted-foreground mt-1">Pagamento</p>
             </div>
           </div>
         </CardContent>
@@ -117,16 +117,16 @@ export function QuickSummaryCard({ totalEnrolled, pendingPayment, paymentStatus 
 
       {/* Taxa do Evento */}
       <Card className="border-border/50 shadow-sm">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="p-2 rounded-lg bg-blue-500/10 shrink-0">
               <CheckCircle2 className="h-5 w-5 text-blue-600" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold text-foreground truncate">
+              <p className="whitespace-nowrap text-base font-bold text-foreground sm:text-lg">
                 {isExempt ? 'Isento' : formatCurrency(paymentStatus?.valor_taxa)}
               </p>
-              <p className="text-xs text-muted-foreground truncate">Taxa do Evento</p>
+              <p className="text-xs text-muted-foreground">Taxa do Evento</p>
             </div>
           </div>
         </CardContent>

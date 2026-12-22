@@ -68,8 +68,8 @@ export default function AthleteRegistrations() {
   })) || [];
 
   return (
-    <div className="min-h-screen pb-20 md:pb-6">
-      <div className="container mx-auto py-4 sm:py-6 space-y-4 sm:space-y-6 px-3 sm:px-4 max-w-4xl">
+    <div className="md:pb-6">
+      <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6 md:px-4 md:py-6">
         {/* Header */}
         <div className="mb-2">
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">Representantes das Modalidades</h1>

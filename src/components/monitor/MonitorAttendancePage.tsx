@@ -53,14 +53,14 @@ function SessionRow({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors cursor-pointer hover:bg-muted/40 group",
+        "flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 transition-colors sm:flex-nowrap cursor-pointer hover:bg-muted/40 group",
         hasObs && "border-amber-200 bg-amber-50/40"
       )}
       onClick={() => onView(session.id)}
     >
       {/* Date pill */}
       <div className="flex-shrink-0 text-center w-14 rounded-lg bg-olimpics-green-primary/10 border border-olimpics-green-primary/20 py-1.5 px-1">
-        <p className="text-[10px] font-semibold text-olimpics-green-primary uppercase leading-none">
+        <p className="text-xs font-semibold text-olimpics-green-primary uppercase leading-none">
           {format(new Date(session.data_hora_inicio), "MMM", { locale: ptBR })}
         </p>
         <p className="text-lg font-bold text-olimpics-green-primary leading-none mt-0.5">
@@ -78,19 +78,19 @@ function SessionRow({
             <Clock className="h-3 w-3" />
             {timeStr}{endTime && ` – ${endTime}`}
           </span>
-          <span className="text-border">•</span>
-          <span className="truncate max-w-[140px]">
+          <span className="hidden text-border sm:inline">•</span>
+          <span className="sm:max-w-[140px] sm:truncate">
             {session.modalidade_representantes.modalidades.nome}
           </span>
         </div>
         {session.criador_nome && (
-          <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1">
+          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
             <User className="h-3 w-3 flex-shrink-0" />
             <span className="truncate">{session.criador_nome}</span>
           </p>
         )}
         {hasObs && (
-          <p className="text-[11px] text-amber-700 mt-0.5 flex items-center gap-1">
+          <p className="text-xs text-amber-700 mt-0.5 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 flex-shrink-0" />
             <span className="truncate">{session.observacoes}</span>
           </p>
@@ -98,11 +98,11 @@ function SessionRow({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1.5 flex-shrink-0" onClick={e => e.stopPropagation()}>
+      <div className="flex w-full flex-shrink-0 items-center justify-end gap-1.5 border-t pt-1 sm:w-auto sm:border-0 sm:pt-0" onClick={e => e.stopPropagation()}>
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-8 px-3 text-sm text-muted-foreground hover:text-foreground sm:px-2 sm:text-xs"
           onClick={() => onEdit(session)}
         >
           Editar
@@ -112,6 +112,7 @@ function SessionRow({
             variant="ghost"
             size="sm"
             className="h-8 w-8 min-w-[var(--tap-min)] p-0 text-muted-foreground hover:text-destructive"
+            aria-label="Excluir chamada"
             onClick={() => onDelete(session)}
           >
             <Trash2 className="h-4 w-4" />
@@ -207,7 +208,7 @@ export default function MonitorAttendancePage() {
         {/* Modality filter */}
         {validModalities.length > 1 && (
           <Select value={modFiltro} onValueChange={setModFiltro}>
-            <SelectTrigger className="w-56 text-sm">
+            <SelectTrigger className="w-full text-sm sm:w-56">
               <SelectValue placeholder="Todas as modalidades" />
             </SelectTrigger>
             <SelectContent>

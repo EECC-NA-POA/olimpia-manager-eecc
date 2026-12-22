@@ -6,12 +6,13 @@ import { EventSelectionContent } from './EventSelectionContent';
 import { toast } from "sonner";
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
-import { Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, Plus, Trophy } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 import { CreateEventDialog } from '@/components/events/CreateEventDialog';
 
 export function EventSelectionContainer() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, currentEventId } = useAuth();
   const [createEventOpen, setCreateEventOpen] = useState(false);
   const { canCreateEvents } = useCanCreateEvents();
 
@@ -30,7 +31,7 @@ export function EventSelectionContainer() {
     );
   }
 
-  const firstName = (user as any).nome_completo?.split(' ')[0] || user.email?.split('@')[0] || 'Atleta';
+  const firstName = user.nome_completo?.split(' ')[0] || user.email?.split('@')[0] || 'Atleta';
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
@@ -38,18 +39,26 @@ export function EventSelectionContainer() {
       <header className="sticky top-0 z-20 bg-emerald-950/80 backdrop-blur-md border-b border-white/10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2">
+            {currentEventId && (
+              <Button asChild variant="ghost" className="-ml-3 px-3 text-white hover:bg-white/10 hover:text-white">
+                <Link to="/dashboard">
+                  <ArrowLeft className="mr-1 h-5 w-5" />
+                  Voltar
+                </Link>
+              </Button>
+            )}
             <img
               src="/lovable-uploads/EECC_marca_portugues_cores_RGB.png"
               alt="EECC"
               className="h-7 w-auto object-contain"
             />
-            <span className="text-white font-semibold text-sm hidden sm:block">Olímpia Manager</span>
+            <span className="hidden text-sm font-semibold text-white sm:block">Olímpia Manager</span>
           </div>
           {canCreateEvents && (
             <Button
               size="sm"
               onClick={() => setCreateEventOpen(true)}
-              className="bg-white/10 hover:bg-white/20 text-white border border-white/20 gap-1.5 text-xs h-8"
+              className="bg-white/10 hover:bg-white/20 text-white border border-white/20 h-9 gap-1.5 text-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               Criar Evento

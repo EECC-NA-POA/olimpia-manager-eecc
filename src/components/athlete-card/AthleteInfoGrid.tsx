@@ -35,8 +35,8 @@ export const AthleteInfoGrid: React.FC<AthleteInfoGridProps> = ({
     <div className="grid grid-cols-1 gap-2">
       {email && (
         <div className="flex items-center gap-2">
-          <Mail className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-foreground">{email}</span>
+          <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="break-all text-left text-sm text-foreground">{email}</span>
         </div>
       )}
       
@@ -56,7 +56,7 @@ export const AthleteInfoGrid: React.FC<AthleteInfoGridProps> = ({
 
       {filialNome && (
         <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-muted-foreground" />
+          <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="text-sm text-foreground">{filialNome}</span>
         </div>
       )}
@@ -83,7 +83,7 @@ export const AthleteInfoGrid: React.FC<AthleteInfoGridProps> = ({
                 <span className="text-foreground">{registradorInfo.nome_completo}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-muted-foreground" />
+                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="text-foreground">{registradorInfo.email}</span>
               </div>
               <div className="flex items-center gap-2">

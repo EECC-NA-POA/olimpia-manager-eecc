@@ -1,4 +1,5 @@
 
+import { endOfDateOnly, parseDateOnly } from '@/lib/dates';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabasePublic } from '@/lib/supabase-public';
@@ -81,8 +82,8 @@ export function EventsLandingContainer() {
     if (filterStatus === 'all') return true;
     
     const now = new Date();
-    const startDate = new Date(event.data_inicio_inscricao);
-    const endDate = new Date(event.data_fim_inscricao);
+    const startDate = parseDateOnly(event.data_inicio_inscricao);
+    const endDate = endOfDateOnly(event.data_fim_inscricao);
     
     switch (filterStatus) {
       case 'open':

@@ -197,21 +197,21 @@ export function BulkEnrollTab({ eventId, athletes, enrollmentType }: BulkEnrollT
           </div>
         ) : (
           <Tabs defaultValue="inscrever">
-            <TabsList>
-              <TabsTrigger value="inscrever" className="flex items-center gap-2">
-                <UserPlus className="h-4 w-4" />
+            <TabsList className="grid grid-cols-2 sm:flex">
+              <TabsTrigger value="inscrever" className="flex flex-col items-center gap-1 px-1 sm:flex-row sm:gap-2 sm:px-3">
+                <UserPlus className="hidden h-4 w-4 sm:block" />
                 Inscrever
                 {availableAthletes.length > 0 && (
-                  <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                  <Badge variant="secondary" className="h-5 px-1.5 text-xs sm:ml-1">
                     {availableAthletes.length} disponíveis
                   </Badge>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="desinscrever" className="flex items-center gap-2">
-                <UserMinus className="h-4 w-4" />
+              <TabsTrigger value="desinscrever" className="flex flex-col items-center gap-1 px-1 sm:flex-row sm:gap-2 sm:px-3">
+                <UserMinus className="hidden h-4 w-4 sm:block" />
                 Desinscrever
                 {enrolledAthletes.length > 0 && (
-                  <Badge variant="outline" className="ml-1 h-5 px-1.5 text-xs">
+                  <Badge variant="outline" className="h-5 px-1.5 text-xs sm:ml-1">
                     {enrolledAthletes.length} inscritos
                   </Badge>
                 )}

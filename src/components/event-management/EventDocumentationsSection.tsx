@@ -94,12 +94,12 @@ export function EventDocumentationsSection() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium text-foreground">{doc.title}</span>
-                  <Badge variant="outline" className={cn('text-[10px] font-medium', CATEGORY_STYLE[doc.category])}>
+                  <Badge variant="outline" className={cn('text-xs font-medium', CATEGORY_STYLE[doc.category])}>
                     {doc.category}
                   </Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{doc.description}</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">Atualizado em {formatDate(doc.updatedAt)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Atualizado em {formatDate(doc.updatedAt)}</p>
               </button>
             ))
           )}
@@ -112,7 +112,7 @@ export function EventDocumentationsSection() {
           <CardContent className="pt-6">
             <div className="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">{selected.title}</h2>
-              <Badge variant="outline" className={cn('text-[10px] font-medium', CATEGORY_STYLE[selected.category])}>
+              <Badge variant="outline" className={cn('text-xs font-medium', CATEGORY_STYLE[selected.category])}>
                 {selected.category}
               </Badge>
               <span className="text-xs text-muted-foreground ml-auto">

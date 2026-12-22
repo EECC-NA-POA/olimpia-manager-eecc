@@ -157,33 +157,33 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
   return (
     <TooltipProvider>
       <div className="mt-4">
-        <h2 className="text-2xl font-bold mb-4 text-olimpics-text">Inscrições por Modalidade</h2>
+        <h2 className="mb-4 text-xl font-bold md:text-2xl text-olimpics-text">Inscrições por Modalidade</h2>
 
         <Tabs defaultValue="pendentes">
-          <TabsList className="mb-4">
-            <TabsTrigger value="pendentes" className="flex items-center gap-2">
-              <Clock className="h-4 w-4" />
+          <TabsList className="mb-4 grid grid-cols-3 sm:flex">
+            <TabsTrigger value="pendentes" className="flex flex-col items-center gap-1 px-1 sm:flex-row sm:gap-2 sm:px-3">
+              <Clock className="hidden h-4 w-4 sm:block" />
               Pendentes
               {pendingEnrollments.length > 0 && (
-                <Badge variant="destructive" className="ml-1 h-5 px-1.5 text-xs">
+                <Badge variant="destructive" className="h-5 px-1.5 text-xs sm:ml-1">
                   {pendingEnrollments.length}
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="confirmadas" className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4" />
+            <TabsTrigger value="confirmadas" className="flex flex-col items-center gap-1 px-1 sm:flex-row sm:gap-2 sm:px-3">
+              <CheckCircle className="hidden h-4 w-4 sm:block" />
               Confirmadas
               {enrollments.length > 0 && (
-                <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                <Badge variant="secondary" className="h-5 px-1.5 text-xs sm:ml-1">
                   {enrollments.length}
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="canceladas" className="flex items-center gap-2">
-              <XCircle className="h-4 w-4" />
+            <TabsTrigger value="canceladas" className="flex flex-col items-center gap-1 px-1 sm:flex-row sm:gap-2 sm:px-3">
+              <XCircle className="hidden h-4 w-4 sm:block" />
               Canceladas
               {cancelledEnrollments.length > 0 && (
-                <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                <Badge variant="secondary" className="h-5 px-1.5 text-xs sm:ml-1">
                   {cancelledEnrollments.length}
                 </Badge>
               )}
@@ -235,12 +235,12 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                     >
                       {/* Athlete header row */}
                       <div
-                        className={`flex items-center gap-3 px-4 py-3 cursor-pointer select-none ${
+                        className={`flex flex-col gap-3 px-4 py-3 cursor-pointer select-none sm:flex-row sm:items-center ${
                           unpaid ? 'bg-amber-50' : 'bg-muted/30'
                         }`}
                         onClick={() => toggleExpand(group.atleta_id)}
                       >
-                        <div className="flex-1 min-w-0">
+                        <div className="w-full min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-sm">{group.nome_atleta}</span>
                             <span className="text-xs text-muted-foreground">{group.filial}</span>
@@ -265,13 +265,13 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
 
                         {/* Actions on header */}
                         <div
-                          className="flex items-center gap-2 shrink-0"
+                          className="flex w-full shrink-0 items-center gap-2 sm:w-auto"
                           onClick={e => e.stopPropagation()}
                         >
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-green-700 border-green-600 hover:bg-green-50 hover:text-green-700 h-8"
+                            className="text-green-700 border-green-600 hover:bg-green-50 hover:text-green-700 h-8 flex-1 px-2 sm:flex-none sm:px-3"
                             disabled={loading}
                             onClick={() => requestAction(group, ids, 'confirmado')}
                           >
@@ -280,14 +280,14 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                             ) : (
                               <CheckCircle className="h-4 w-4" />
                             )}
-                            <span className="ml-1 hidden sm:inline text-xs">
-                              Aprovar todas ({group.modalities.length})
+                            <span className="ml-1 text-xs">
+                              Aprovar todas<span className="hidden sm:inline"> ({group.modalities.length})</span>
                             </span>
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-red-600 border-red-600 hover:bg-red-50 hover:text-red-700 h-8"
+                            className="text-red-600 border-red-600 hover:bg-red-50 hover:text-red-700 h-8 flex-1 px-2 sm:flex-none sm:px-3"
                             disabled={loading}
                             onClick={() => requestAction(group, ids, 'rejeitado')}
                           >
@@ -296,7 +296,7 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                             ) : (
                               <XCircle className="h-4 w-4" />
                             )}
-                            <span className="ml-1 hidden sm:inline text-xs">
+                            <span className="ml-1 text-xs">
                               Reprovar todas
                             </span>
                           </Button>
@@ -316,10 +316,10 @@ export function EnrollmentsTab({ enrollments, eventId, filialIds }: EnrollmentsT
                           {group.modalities.map(m => (
                             <div
                               key={m.id}
-                              className="flex items-center gap-3 px-6 py-2.5 bg-background"
+                              className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-background px-4 py-2.5 sm:px-6"
                             >
-                              <span className="flex-1 text-sm">{m.modalidade_nome}</span>
-                              <span className="text-xs text-muted-foreground hidden md:block">
+                              <span className="min-w-[8rem] flex-1 text-sm">{m.modalidade_nome}</span>
+                              <span className="text-xs text-muted-foreground">
                                 {m.data_inscricao
                                   ? new Date(m.data_inscricao).toLocaleDateString('pt-BR')
                                   : '-'}

@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { useNotifications } from '@/hooks/useNotifications';
 import { NotificationCard } from '@/components/athlete/notifications/NotificationCard';
 import { NotificationDetailDialog } from '@/components/athlete/notifications/NotificationDetailDialog';
@@ -23,7 +23,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState('unread');
 
-  const { data: notifications, isLoading } = useNotifications({ 
+  const { data: notifications, isLoading, isLoadingError, refetch } = useNotifications({ 
     eventId, 
     userId 
   });
@@ -72,8 +72,12 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
     );
   }
 
+  if (isLoadingError) {
+    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar as notificações" />;
+  }
+
   const NotificationsList = ({ notificationsList }: { notificationsList: Notification[] }) => (
-    <ScrollArea className="h-[calc(100vh-300px)] lg:h-[calc(100vh-350px)]">
+    <div className="md:h-[calc(100vh-300px)] md:overflow-y-auto lg:h-[calc(100vh-350px)]">
       <div className="space-y-3 p-1">
         {notificationsList.length === 0 ? (
           <div className="text-center py-12 text-olimpics-text-secondary">
@@ -100,11 +104,11 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
           ))
         )}
       </div>
-    </ScrollArea>
+    </div>
   );
 
   return (
-    <div className="container mx-auto p-4 lg:p-6 space-y-6">
+    <div className="space-y-4 md:space-y-6 md:p-4 lg:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -118,7 +122,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
             <p className="text-sm text-olimpics-text-secondary">
               {totalCount === 0 
                 ? 'Nenhuma notificação disponível'
-                : `${totalCount} notificação${totalCount > 1 ? 'ões' : ''} • ${unreadCount} não lida${unreadCount !== 1 ? 's' : ''}`
+                : `${totalCount} ${totalCount > 1 ? 'notificações' : 'notificação'} • ${unreadCount} não lida${unreadCount !== 1 ? 's' : ''}`
               }
             </p>
           </div>
@@ -138,11 +142,11 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
 
       {/* Notifications Content */}
       <Card>
-        <CardHeader className="pb-4">
+        <CardHeader className="p-3 md:p-6 md:pb-4">
           <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="unread" className="flex items-center gap-2">
-                <Filter className="h-4 w-4" />
+                <Filter className="hidden h-4 w-4 md:block" />
                 Não Lidas
                 {unreadCount > 0 && (
                   <Badge variant="destructive" className="text-xs">
@@ -151,7 +155,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
                 )}
               </TabsTrigger>
               <TabsTrigger value="all" className="flex items-center gap-2">
-                <CheckCheck className="h-4 w-4" />
+                <CheckCheck className="hidden h-4 w-4 md:block" />
                 Todas
                 <Badge variant="secondary" className="text-xs">
                   {totalCount}
@@ -164,13 +168,13 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
         <CardContent className="p-0">
           <Tabs value={selectedTab} onValueChange={setSelectedTab}>
             <TabsContent value="unread" className="m-0">
-              <div className="p-4 lg:p-6">
+              <div className="p-3 pt-0 md:p-4 lg:p-6">
                 <NotificationsList notificationsList={filteredNotifications.unread} />
               </div>
             </TabsContent>
             
             <TabsContent value="all" className="m-0">
-              <div className="p-4 lg:p-6">
+              <div className="p-3 pt-0 md:p-4 lg:p-6">
                 <NotificationsList notificationsList={filteredNotifications.all} />
               </div>
             </TabsContent>

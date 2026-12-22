@@ -9,7 +9,7 @@ import { EventValidationCard } from './EventValidationCard';
 import { EmptyAthletesCard } from './EmptyAthletesCard';
 import { DynamicScoringCard } from './DynamicScoringCard';
 import { RegularScoringCard } from './RegularScoringCard';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 
 interface AthletesListTabularContainerProps {
   athletes: Athlete[] | undefined;

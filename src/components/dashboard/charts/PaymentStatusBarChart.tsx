@@ -54,7 +54,7 @@ export function PaymentStatusBarChart({ data, onStatusClick }: PaymentStatusBarC
               <div className="min-w-0 text-left">
                 <p className={cn("text-xl font-bold leading-none", s.text)}>{d[s.key]}</p>
                 <p className={cn("text-xs mt-0.5 font-medium", s.text)}>{s.label}</p>
-                <p className="text-[11px] text-muted-foreground">{d[s.pctKey].toFixed(0)}%</p>
+                <p className="text-xs text-muted-foreground">{d[s.pctKey].toFixed(0)}%</p>
               </div>
             </>
           );
@@ -92,7 +92,7 @@ export function PaymentStatusBarChart({ data, onStatusClick }: PaymentStatusBarC
             />
           ))}
         </div>
-        <div className="flex justify-between mt-1.5 text-[11px] text-muted-foreground">
+        <div className="flex justify-between mt-1.5 text-xs text-muted-foreground">
           <span className="flex gap-2">
             {visible.map(s => (
               <span key={s.key} className="flex items-center gap-1">

@@ -1,4 +1,5 @@
 
+import { endOfDateOnly, formatDateOnly, parseDateOnly } from '@/lib/dates';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,8 +18,8 @@ export function EventCard({ event }: EventCardProps) {
 
   const getEventStatus = () => {
     const now = new Date();
-    const startDate = new Date(event.data_inicio_inscricao);
-    const endDate = new Date(event.data_fim_inscricao);
+    const startDate = parseDateOnly(event.data_inicio_inscricao);
+    const endDate = endOfDateOnly(event.data_fim_inscricao);
     
     if (event.status_evento === 'encerrado') {
       return { label: 'Encerrado', variant: 'secondary' as const };
@@ -92,7 +93,7 @@ export function EventCard({ event }: EventCardProps) {
         <div className="space-y-2 mb-4">
           <div className="flex items-center text-sm text-gray-500">
             <Calendar className="h-4 w-4 mr-2" />
-            Inscrições: {format(new Date(event.data_inicio_inscricao), 'dd/MM/yyyy')} - {format(new Date(event.data_fim_inscricao), 'dd/MM/yyyy')}
+            Inscrições: {formatDateOnly(event.data_inicio_inscricao)} - {formatDateOnly(event.data_fim_inscricao)}
           </div>
           
           {locationString && (

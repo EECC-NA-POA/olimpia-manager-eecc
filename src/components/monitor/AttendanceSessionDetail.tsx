@@ -60,7 +60,7 @@ function AuditEntry({ entry }: { entry: AuditLogEntry }) {
       <div className="flex-shrink-0 w-2 h-2 rounded-full mt-1.5 bg-muted-foreground/40" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant={operationBadgeVariant(entry.operation)} className="text-[10px] h-4 px-1.5">
+          <Badge variant={operationBadgeVariant(entry.operation)} className="text-xs h-4 px-1.5">
             {operationLabel(entry)}
           </Badge>
           {isPresenca && entry.operation === 'UPDATE' && oldStatus && newStatus && (
@@ -98,7 +98,7 @@ function AuditLogSection({ chamadaId }: { chamadaId: string }) {
           <History className="h-4 w-4 text-muted-foreground" />
           Histórico de alterações
           {!isLoading && entries && entries.length > 0 && (
-            <Badge variant="outline" className="text-[10px] h-4 px-1.5">{entries.length}</Badge>
+            <Badge variant="outline" className="text-xs h-4 px-1.5">{entries.length}</Badge>
           )}
         </span>
         {open ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}

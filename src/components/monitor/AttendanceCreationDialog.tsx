@@ -127,19 +127,19 @@ export default function AttendanceCreationDialog({
               <div className="grid grid-cols-4 gap-px bg-border mx-5 mt-4 rounded-xl overflow-hidden border">
                 <div className="bg-card text-center py-2.5 px-1">
                   <div className="text-xl font-bold text-foreground">{total}</div>
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Total</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wide">Total</div>
                 </div>
                 <div className="bg-card text-center py-2.5 px-1">
                   <div className="text-xl font-bold text-green-700">{presentes}</div>
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Presentes</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wide">Presentes</div>
                 </div>
                 <div className="bg-card text-center py-2.5 px-1">
                   <div className="text-xl font-bold text-amber-700">{atrasados}</div>
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Atrasados</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wide">Atrasados</div>
                 </div>
                 <div className="bg-card text-center py-2.5 px-1">
                   <div className="text-xl font-bold text-red-600">{ausentes}</div>
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Ausentes</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wide">Ausentes</div>
                 </div>
               </div>
             )}

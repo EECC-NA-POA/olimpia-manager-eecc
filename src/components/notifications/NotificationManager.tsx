@@ -39,8 +39,7 @@ export function NotificationManager({
             size="sm"
           >
             <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">Nova Notificação</span>
-            <span className="xs:hidden">Nova</span>
+            Nova Notificação
           </Button>
         </CardHeader>
         <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">

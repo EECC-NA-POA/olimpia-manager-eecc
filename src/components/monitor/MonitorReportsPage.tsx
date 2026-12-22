@@ -35,7 +35,7 @@ function KpiCard({ icon: Icon, label, value, sub, color }: {
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground font-medium">{label}</p>
         <p className="text-xl font-bold text-foreground leading-tight">{value}</p>
-        {sub && <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>}
+        {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
       </div>
     </div>
   );
@@ -146,8 +146,8 @@ export default function MonitorReportsPage() {
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={trendData} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
+              <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} unit="%" />
               <Tooltip content={<CustomLineTooltip />} />
               <Line
                 type="monotone" dataKey="taxa_acumulada" name="Taxa"
@@ -155,7 +155,7 @@ export default function MonitorReportsPage() {
               />
             </LineChart>
           </ResponsiveContainer>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Cada ponto é uma sessão. A linha mostra a taxa acumulada de presença (presente + atrasado) até aquela sessão.
           </p>
         </Section>
@@ -172,14 +172,14 @@ export default function MonitorReportsPage() {
               barCategoryGap="25%"
             >
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
-              <XAxis type="number" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-              <YAxis type="category" dataKey="date" tick={{ fontSize: 10 }} width={36} tickLine={false} axisLine={false} />
+              <XAxis type="number" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+              <YAxis type="category" dataKey="date" tick={{ fontSize: 12 }} width={42} tickLine={false} axisLine={false} />
               <Tooltip
                 formatter={(v, name) => [v, name]}
                 labelFormatter={l => `Sessão de ${l}`}
                 contentStyle={{ fontSize: 12, borderRadius: 8 }}
               />
-              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
               <Bar dataKey="presentes" name="Presentes" stackId="a" fill="#10b981" barSize={14} />
               <Bar dataKey="atrasados" name="Atrasados" stackId="a" fill="#f59e0b" barSize={14} />
               <Bar dataKey="ausentes"  name="Ausentes"  stackId="a" fill="#f87171" barSize={14} radius={[0, 4, 4, 0]} />
@@ -206,7 +206,7 @@ export default function MonitorReportsPage() {
                   <div className="h-full bg-amber-400"   style={{ width: `${ms.total_eligible > 0 ? (ms.atrasados  / ms.total_eligible) * 100 : 0}%` }} />
                   <div className="h-full bg-red-400"     style={{ width: `${ms.total_eligible > 0 ? (ms.ausentes   / ms.total_eligible) * 100 : 0}%` }} />
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {ms.presentes}P · {ms.atrasados}A · {ms.ausentes}F de {ms.total_eligible} registros
                 </p>
               </div>
@@ -224,18 +224,18 @@ export default function MonitorReportsPage() {
                 <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{a.nome}</p>
-                  <p className="text-[11px] text-muted-foreground">{a.presentes}P · {a.atrasados}A · {a.ausentes}F</p>
+                  <p className="text-xs text-muted-foreground">{a.presentes}P · {a.atrasados}A · {a.ausentes}F</p>
                 </div>
                 <span className={cn('text-sm font-bold flex-shrink-0', taxaColor(a.taxa))}>{a.taxa}%</span>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground">Atletas com menos de 60% de presença (presente + atrasado). Apenas sessões onde o atleta foi registrado são contadas.</p>
+          <p className="text-xs text-muted-foreground">Atletas com menos de 60% de presença (presente + atrasado). Apenas sessões onde o atleta foi registrado são contadas.</p>
         </Section>
       )}
 
       {/* Footer info */}
-      <p className="text-[11px] text-muted-foreground px-1 text-right">
+      <p className="text-xs text-muted-foreground px-1 text-right">
         Última sessão: {lastDate}
       </p>
     </div>

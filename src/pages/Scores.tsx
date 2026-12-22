@@ -15,7 +15,7 @@ export default function Scores() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-8">
+    <div className="space-y-4 md:space-y-8 md:px-8 md:py-6">
       <h1 className="text-2xl font-bold text-olimpics-green-primary">
         Minhas Pontuações
       </h1>

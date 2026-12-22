@@ -85,8 +85,7 @@ export function EventRegulationsSection({ eventId }: EventRegulationsSectionProp
               size="sm"
             >
               <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden xs:inline">Adicionar Regulamento</span>
-              <span className="xs:hidden">Adicionar</span>
+              Adicionar Regulamento
             </Button>
           )}
           {isEditing && (

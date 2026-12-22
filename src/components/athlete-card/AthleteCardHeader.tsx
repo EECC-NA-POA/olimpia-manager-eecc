@@ -25,7 +25,7 @@ export const AthleteCardHeader: React.FC<AthleteCardHeaderProps> = ({
 }) => {
   return (
     <div className="space-y-2">
-      <div className="flex justify-between items-start">
+      <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="text-lg font-semibold text-foreground">{nome}</h3>
           {isCurrentUser && (
@@ -40,7 +40,7 @@ export const AthleteCardHeader: React.FC<AthleteCardHeaderProps> = ({
             </Badge>
           )}
         </div>
-        <Badge className={cn("capitalize", getStatusBadgeStyle(statusPagamento))}>
+        <Badge className={cn("shrink-0 capitalize", getStatusBadgeStyle(statusPagamento))}>
           {statusPagamento}
         </Badge>
       </div>

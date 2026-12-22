@@ -6,7 +6,10 @@ export interface MenuItem {
   tooltip: string;
   isAction?: boolean;
   action?: () => void;
-  className?: string;
+  /** Ação que merece destaque em vermelho (Sair) */
+  danger?: boolean;
+  /** Quantidade em destaque ao lado do nome (ex.: não lidas) */
+  badge?: number;
 }
 
 export interface MenuItemsProps {

@@ -74,7 +74,7 @@ export const PaymentStatusControls: React.FC<PaymentStatusControlsProps> = ({
     <div className="space-y-4">
       <div className="space-y-2">
         <label className="text-sm text-muted-foreground">Status do pagamento:</label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:gap-2">
           {statusButtons.map((status) => {
             const isSelected = selectedStatus === status.value;
             return (
@@ -83,10 +83,10 @@ export const PaymentStatusControls: React.FC<PaymentStatusControlsProps> = ({
                 onClick={() => handleStatusClick(status.value)}
                 disabled={disabled || !!readOnly}
                 className={`
-                  flex-1 relative font-semibold
+                  relative font-semibold sm:flex-1
                   ${isSelected ? status.bgColorSelected : status.bgColor} 
                   ${status.textColor}
-                  ${isSelected ? `ring-4 ${status.ringColor} ring-offset-2 scale-105 shadow-lg` : ''}
+                  ${isSelected ? `ring-4 ${status.ringColor} ring-offset-2 shadow-lg sm:scale-105` : ''}
                   ${disabled || readOnly ? 'opacity-50 cursor-not-allowed' : ''}
                   transition-all duration-200
                 `}

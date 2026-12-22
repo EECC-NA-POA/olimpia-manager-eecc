@@ -67,7 +67,7 @@ export function NotificationCard({ notification, onClick }: NotificationCardProp
             </div>
 
             <div
-              className="text-muted-foreground text-sm leading-relaxed ql-editor line-clamp-2"
+              className="text-muted-foreground text-sm leading-relaxed ql-editor !min-h-0 !overflow-hidden !p-0 line-clamp-2"
               dangerouslySetInnerHTML={{
                 __html: sanitizeFirstLine(notification.mensagem)
               }}

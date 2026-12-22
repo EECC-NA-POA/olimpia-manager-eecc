@@ -80,7 +80,7 @@ export default function AthleteProfilePage() {
   console.log('==================================');
 
   return (
-    <main className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+    <main className="mx-auto w-full max-w-7xl space-y-6 md:px-6 lg:px-8">
       <section aria-labelledby="perfil-section">
         <h2 id="perfil-section" className="sr-only">Detalhes do Perfil</h2>
         <AthleteProfile 
