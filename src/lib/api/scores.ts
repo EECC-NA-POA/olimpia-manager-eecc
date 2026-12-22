@@ -2,8 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { type FieldValue, isHeatKey, parseHeat } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
-import { fetchAllPages, fetchByIds } from './fetchAllPages';
-import { type ConfirmedAthlete, fetchConfirmedAthletes } from './modalityEnrollments';
+import { fetchAllPages } from './fetchAllPages';
 
 export interface Score {
   id: number;
@@ -78,29 +77,6 @@ export async function fetchScoreCounts(eventId: string): Promise<Map<number, num
     scored.get(modalidade_id)!.add(equipe_id ? `equipe-${equipe_id}` : atleta_id);
   });
   return new Map([...scored].map(([modalityId, targets]) => [modalityId, targets.size]));
-}
-
-export interface ScoringAthlete extends ConfirmedAthlete {
-  number?: string;
-}
-
-export async function fetchScoringAthletes(eventId: string, modalityId: number): Promise<ScoringAthlete[]> {
-  const athletes = await fetchConfirmedAthletes(eventId, modalityId);
-  // O número só ajuda a achar a pessoa: sem ele a lista continua valendo
-  const payments = await fetchByIds<any>(athletes.map(({ id }) => id), (ids, from, to) =>
-    supabase
-      .from('pagamentos')
-      .select('id, atleta_id, numero_identificador')
-      .eq('evento_id', eventId)
-      .in('atleta_id', ids)
-      .order('id')
-      .range(from, to)
-  ).catch(error => {
-    console.error('Falha ao buscar o número dos atletas', error);
-    return [];
-  });
-  const numbers = new Map(payments.map(({ atleta_id, numero_identificador }) => [atleta_id, numero_identificador]));
-  return athletes.map(athlete => ({ ...athlete, number: numbers.get(athlete.id) || undefined }));
 }
 
 /** De quem é a nota: uma pessoa, em uma bateria ou não, ou uma equipe */

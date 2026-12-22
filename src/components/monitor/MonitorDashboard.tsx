@@ -1,61 +1,104 @@
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Bell, CalendarDays, ClipboardList, LayoutGrid, TrendingUp } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { AttendanceReport } from '@/components/attendance/AttendanceReport';
+import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
-import { SectionTabs, type Section } from "@/components/ui/section-tabs";
-import { ClipboardList, CalendarDays, Bell, TrendingUp, LayoutGrid } from "lucide-react";
-import MonitorModalitiesPage from './MonitorModalitiesPage';
-import MonitorAttendancePage from './MonitorAttendancePage';
-import MonitorReportsPage from './MonitorReportsPage';
-import MonitorNotificationsPage from './MonitorNotificationsPage';
-import { MonitorSchedulePage } from './MonitorSchedulePage';
-import { useMonitorModalities } from '@/hooks/useMonitorModalities';
-import { useAllMonitorSessions } from '@/hooks/useAllMonitorSessions';
+import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
+import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
+import { type Section, SectionTabs } from '@/components/ui/section-tabs';
+import { useAuth } from '@/contexts/AuthContext';
+import { useRollCalls } from '@/hooks/useAttendance';
+import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { MonitorModalities } from './MonitorModalities';
+import { MonitorNotifications } from './MonitorNotifications';
+import { RollCallList } from './RollCallList';
+import { RollCallScreen } from './RollCallScreen';
 
-const SECTIONS: Section[] = [
-  { value: "chamadas", label: "Chamadas", icon: ClipboardList, content: <MonitorAttendancePage /> },
-  { value: "modalidades", label: "Modalidades", icon: LayoutGrid, content: <MonitorModalitiesPage /> },
-  { value: "cronograma", label: "Cronograma", icon: CalendarDays, content: <MonitorSchedulePage /> },
-  { value: "notificacoes", label: "Notificações", icon: Bell, content: <MonitorNotificationsPage /> },
-  { value: "relatorios", label: "Relatórios", icon: TrendingUp, content: <MonitorReportsPage /> },
-];
+const ROLL_CALL_PARAM = 'chamada';
+const NEW_PARAM = 'nova';
 
 export default function MonitorDashboard() {
+  const { user, currentEventId } = useAuth();
   return (
     <RequireArea area="monitor">
-      <MonitorDashboardContent />
+      {user && currentEventId && <MonitorDashboardContent key={currentEventId} userId={user.id} eventId={currentEventId} />}
     </RequireArea>
   );
 }
 
-function MonitorDashboardContent() {
-  const [activeTab, setActiveTab] = useState("chamadas");
-  const { data: modalities } = useMonitorModalities();
-  const { data: sessions } = useAllMonitorSessions();
+function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId: string }) {
+  const [activeTab, setActiveTab] = useState('chamadas');
+  // Na URL, o botão voltar do celular volta para a lista de chamadas
+  const [params, setParams] = useSearchParams();
+  const rollCallId = params.get(ROLL_CALL_PARAM);
+  const newFor = params.get(NEW_PARAM);
+  const event = useReadOnlyEvent(userId, eventId);
+  const isOrganizer = event.data?.hasPrivilegedRole;
+  const rollCalls = useRollCalls(eventId, userId, isOrganizer);
+  const query = {
+    data: event.data && rollCalls.data && { ...rollCalls.data, isReadOnly: event.data.isReadOnly },
+    isError: event.isError || rollCalls.isError,
+    refetch: () => { event.refetch(); if (event.data) rollCalls.refetch(); },
+  };
 
-  const totalSessions   = sessions?.length ?? 0;
-  const totalModalities = modalities?.length ?? 0;
+  useEffect(() => { window.scrollTo(0, 0); }, [rollCallId, newFor]);
 
   return (
     <div className="w-full space-y-4 md:space-y-6 md:px-4 md:py-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground">Filósofo Monitor</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Gerencie modalidades e presenças</p>
-        </div>
-        <div className="flex gap-3">
-          <div className="flex-1 rounded-lg border bg-card px-3 py-2 text-center">
-            <p className="text-lg font-bold text-olimpics-green-primary">{totalModalities}</p>
-            <p className="text-xs text-muted-foreground">Modalidades</p>
-          </div>
-          <div className="flex-1 rounded-lg border bg-card px-3 py-2 text-center">
-            <p className="text-lg font-bold text-foreground">{totalSessions}</p>
-            <p className="text-xs text-muted-foreground">Chamadas</p>
-          </div>
-        </div>
-      </div>
+      <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
+        {({ mine, rollCalls: calls, isReadOnly }) => {
+          const rollCall = calls.find(({ id }) => id === rollCallId) ?? null;
+          const representation = rollCall?.representation ?? mine.find(({ id }) => id === newFor);
+          if (representation && (rollCall || !isReadOnly)) {
+            return (
+              <RollCallScreen
+                key={rollCall?.id ?? representation.id}
+                eventId={eventId}
+                userId={userId}
+                isOrganizer={!!isOrganizer}
+                representation={representation}
+                rollCall={rollCall}
+                canEdit={!isReadOnly}
+                onClose={() => setParams({}, { replace: true })}
+              />
+            );
+          }
 
-      <SectionTabs sections={SECTIONS} value={activeTab} onValueChange={setActiveTab} />
+          const myModalityIds = [...new Set(mine.map(({ modalityId }) => modalityId))];
+          const options = myModalityIds.map(id => ({ id, label: getRepresentationLabel(mine.find(({ modalityId }) => modalityId === id)!) }));
+          const sections: Section[] = [
+            {
+              value: 'chamadas',
+              label: 'Chamadas',
+              icon: ClipboardList,
+              content: (
+                <RollCallList
+                  userId={userId}
+                  mine={mine}
+                  rollCalls={calls}
+                  canEdit={!isReadOnly}
+                  onOpen={id => setParams({ [ROLL_CALL_PARAM]: id })}
+                  onCreate={id => setParams({ [NEW_PARAM]: id })}
+                />
+              ),
+            },
+            { value: 'modalidades', label: 'Modalidades', icon: LayoutGrid, content: <MonitorModalities eventId={eventId} mine={mine} /> },
+            { value: 'cronograma', label: 'Cronograma', icon: CalendarDays, content: <ScheduleSection eventId={eventId} canEdit={!isReadOnly} ownModalityIds={myModalityIds} /> },
+            { value: 'notificacoes', label: 'Avisos aos atletas', icon: Bell, content: isReadOnly ? null : <MonitorNotifications eventId={eventId} userId={userId} options={options} /> },
+            { value: 'relatorios', label: 'Frequência', icon: TrendingUp, content: <AttendanceReport eventId={eventId} rollCalls={calls} /> },
+          ].filter(({ content }) => content);
+
+          return (
+            <div className="space-y-4">
+              <h1 className="text-xl font-bold sm:text-2xl">Filósofo Monitor</h1>
+              {isReadOnly && <ReadOnlyNotice />}
+              <SectionTabs sections={sections} value={activeTab} onValueChange={setActiveTab} />
+            </div>
+          );
+        }}
+      </QuerySection>
     </div>
   );
 }

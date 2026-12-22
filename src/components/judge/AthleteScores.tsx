@@ -3,8 +3,8 @@ import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
-import { useScoringAthletes } from '@/hooks/useScoring';
-import type { ScoringAthlete } from '@/lib/api/scores';
+import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
+import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { isScoreOf } from '@/lib/api/scores';
 import { FINAL_HEAT, getHeatLabel, getHeatSettings, getPlacementRule, getPlacements } from '@/lib/scoring';
 import { matchesSearch } from '@/lib/text';
@@ -25,7 +25,7 @@ interface AthleteScoresProps {
 }
 
 export function AthleteScores(props: AthleteScoresProps) {
-  const athletes = useScoringAthletes(props.eventId, props.modalityId);
+  const athletes = useNumberedAthletes(props.eventId, props.modalityId);
 
   return (
     <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
@@ -42,7 +42,7 @@ export function AthleteScores(props: AthleteScoresProps) {
 
 function AthleteScoreList({
   eventId, judgeId, modalityId, modalityName, canEdit, athletes, modelId, modelFields, fields, scores,
-}: AthleteScoresProps & ScoringContext & { athletes: ScoringAthlete[] }) {
+}: AthleteScoresProps & ScoringContext & { athletes: NumberedAthlete[] }) {
   const [search, setSearch] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(STEP);

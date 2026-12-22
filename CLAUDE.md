@@ -142,6 +142,17 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Conversão de valores**: `src/lib/scoring.ts`. Tempo vai em milissegundos, distância em metros. Valor inválido é erro na tela, nunca 0. Os números antigos de tempo com menos de 3 casas estão errados no banco: comparar pelo texto (`getPlacements`).
 - **Colocação** é calculada na hora, só para mostrar. Não aparece quando dois juízes deram nota para a mesma pessoa ou quando a configuração não diz qual resultado é melhor.
 
+## Monitor: chamada, frequência e cronograma (2026-12)
+
+- **Chamada**: `RollCallScreen` e `RollCallForm` (`src/components/monitor/`) servem para criar e editar. Quem não tem registro aparece "sem marcar", nunca como presente ou ausente. Na chamada nova, quem ficou sem marcar é salvo como ausente, com aviso antes.
+- **Ler e gravar**: `src/lib/api/attendance.ts`. O id da chamada nasce no celular, então repetir o envio não duplica. Editar grava só as marcações que mudaram: a regra do banco pode recusar as feitas por outro monitor.
+- **Chamada não salva** fica guardada no aparelho (`src/lib/rollCallDraft.ts`) até salvar ou descartar.
+- **Campo `datetime-local`**: ler com `toDateTimeInput` e gravar com `fromDateTimeInput` (`src/lib/dates.ts`). Sem o fuso a hora pode andar 3 horas.
+- **Excluir chamada** tenta primeiro a chamada e só depois as presenças. O botão aparece para a organização e para quem criou.
+- **Frequência**: `AttendanceReport` (`src/components/attendance/`), a mesma para monitor e organização. Atrasado conta como quem veio. Quem não foi marcado em uma chamada não entra na conta dela.
+- **Atletas confirmados com número**: `useNumberedAthletes`, para juiz e monitor. O número é o de `pagamentos.numero_identificador`, nunca o documento.
+- **Cronograma**: `ScheduleSection` (`src/components/event-management/schedule/`), a mesma tela para a organização e para o monitor, que só muda o que é das modalidades dele. Gravação em `src/lib/api/schedule.ts`.
+
 ## Papéis de usuário
 
 Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).

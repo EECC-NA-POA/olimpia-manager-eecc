@@ -10,7 +10,7 @@ import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useEventData } from '@/hooks/useEventData';
 import { EventBasicInfo } from '@/components/event-management/EventBasicInfo';
 import { EventBranchesSection } from '@/components/event-management/EventBranchesSection';
-import { EventScheduleSection } from '@/components/event-management/EventScheduleSection';
+import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
 import { EventModalitiesSection } from '@/components/event-management/EventModalitiesSection';
 import { EventRegulationsSection } from '@/components/event-management/EventRegulationsSection';
 import { ModeloConfigurationSection } from '@/components/event-management/modelo-configuration/ModeloConfigurationSection';
@@ -59,7 +59,7 @@ function AdministrationContent() {
     { value: 'profiles', label: 'Perfis e Taxas', icon: UserCheck, content: <EventProfilesSection eventId={currentEventId} /> },
     { value: 'branches', label: 'Filiais Vinculadas', icon: Users, content: <EventBranchesSection eventId={currentEventId} /> },
     { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={currentEventId} /> },
-    { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <EventScheduleSection eventId={currentEventId} /> },
+    { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <ScheduleSection eventId={currentEventId} canEdit /> },
     { value: 'modalities', label: 'Regras de Modalidades', icon: Calendar, content: <EventModalitiesSection eventId={currentEventId} /> },
     { value: 'modelo-configuration', label: 'Configuração de Modelos', icon: Settings, content: <ModeloConfigurationSection eventId={currentEventId} /> },
     { value: 'documentations', label: 'Documentações', icon: Library, content: <EventDocumentationsSection /> },

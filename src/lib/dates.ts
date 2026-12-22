@@ -23,3 +23,9 @@ export function formatDateOnly(value: string | null | undefined, pattern = 'dd/M
   const date = parseDateOnly(value);
   return date ? format(date, pattern, { locale: ptBR }) : '';
 }
+
+/** Instante → valor de um campo `datetime-local`, na hora do aparelho */
+export const toDateTimeInput = (value: string | Date) => format(new Date(value), "yyyy-MM-dd'T'HH:mm");
+
+/** Valor de um campo `datetime-local` → texto com o fuso. Sem ele o banco pode entender a hora como UTC. */
+export const fromDateTimeInput = (value: string) => format(new Date(value), "yyyy-MM-dd'T'HH:mm:ssxxx");

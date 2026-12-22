@@ -149,3 +149,31 @@ export async function fetchConfirmedAthletes(eventId: string, modalityId: number
   }]));
   return [...athletes.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 }
+
+export interface NumberedAthlete extends ConfirmedAthlete {
+  number?: string;
+}
+
+/** Confirmados na modalidade, com o número de cada um no evento */
+export async function fetchNumberedAthletes(eventId: string, modalityId: number): Promise<NumberedAthlete[]> {
+  const athletes = await fetchConfirmedAthletes(eventId, modalityId);
+  const numbers = await fetchAthleteNumbers(eventId, athletes.map(({ id }) => id));
+  return athletes.map(athlete => ({ ...athlete, number: numbers.get(athlete.id) }));
+}
+
+/** O número só ajuda a achar a pessoa: se a consulta falhar, a lista continua valendo sem ele */
+export async function fetchAthleteNumbers(eventId: string, athleteIds: string[]): Promise<Map<string, string>> {
+  const payments = await fetchByIds<any>(athleteIds, (ids, from, to) =>
+    supabase
+      .from('pagamentos')
+      .select('id, atleta_id, numero_identificador')
+      .eq('evento_id', eventId)
+      .in('atleta_id', ids)
+      .order('id')
+      .range(from, to)
+  ).catch(error => {
+    console.error('Falha ao buscar o número dos atletas', error);
+    return [];
+  });
+  return new Map(payments.filter(payment => payment.numero_identificador).map(payment => [payment.atleta_id, payment.numero_identificador]));
+}
