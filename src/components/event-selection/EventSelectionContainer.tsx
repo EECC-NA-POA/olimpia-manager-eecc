@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
 import { EventSelection } from '@/components/auth/EventSelection';
 import { toast } from "sonner";
+import { hasPendingEventPage, takeReturnTo } from '@/lib/access/returnTo';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Plus, Trophy } from 'lucide-react';
@@ -20,12 +21,18 @@ export function EventSelectionContainer() {
 
   if (!user) return null;
 
+  // Recarrega tudo: o perfil guardado ainda está sem a sede
+  const finishBranchChoice = () => {
+    if (hasPendingEventPage()) window.location.assign(takeReturnTo()!);
+    else window.location.reload();
+  };
+
   if (needsBranchSelection) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 flex items-center justify-center p-4">
         <WelcomePolicyBranchModal
           onSignOut={signOut}
-          onComplete={() => window.location.reload()}
+          onComplete={finishBranchChoice}
         />
       </div>
     );

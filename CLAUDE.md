@@ -101,6 +101,17 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Carregando, erro e vazio**: usar os de `src/components/dashboard/components/`. Falha de consulta mostra `ErrorState` com "Tentar novamente", nunca "nenhum registro".
 - **Datas sem hora** (`date` no banco): `parseDateOnly` e `formatDateOnly` (`src/lib/dates.ts`). `new Date('2026-12-22')` mostra o dia anterior no Brasil.
 
+## Página principal e página de cada evento (2026-12)
+
+- **Página principal** (`/` e `/events`): `EventsHome` (`src/components/public-events/`). Eventos separados por sede, com a sede escolhida guardada no aparelho (`useChosenBranch`). Quem está logado e abre `/` vai para dentro do sistema.
+- **Todo evento tem página pública**, sem cadastrar nada: `/event/<nome>-<8 primeiros do id>` (`getEventPath`, `src/lib/publicEvents.ts`). Os endereços antigos (id, `slug_pagina`) continuam abrindo. Só aparece evento com `visibilidade_publica`. Não confundir com `/events/:id`, que entra no evento.
+- **Ler dados públicos**: `src/lib/api/publicEvents.ts`, por `publicFetch`. Regra do banco pode esconder os vínculos com sedes, as taxas ou as modalidades de quem não entrou, e a resposta é lista vazia, sem erro. Por isso, para visitante, a tela nunca diz "não há" nem "gratuito": diz que aparece depois de entrar.
+- **Situação do evento para o público**: `getPublicSituation`. **Botão certo para cada pessoa**: `getEventAction` (`src/lib/publicEventAction.ts`).
+- **Local, endereço, sede organizadora e contato** não têm coluna: ficam no fim de `eventos.descricao`, no bloco "Informações do evento" (`src/lib/eventInfo.ts`). Mostrar a descrição sempre com `parseEventDescription(...).about`.
+- **Inscrever-se pela página do evento**: `?inscrever=1` (`ENROLL_PARAM`) abre a escolha na volta do login. Entrar e inscrever: `useEventEntry`.
+- **Prévia do link no WhatsApp** vem de `index.html` e `public/compartilhar.jpg`, igual para todos os eventos: o site não gera página no servidor. Nome, data e cidade vão no texto da mensagem (`getShareMessage`).
+- **Imagens da marca**: `src/assets/brand/` (webp). Título grande: `font-display`. Verde escuro de fundo: `olimpics-green-deep`.
+
 ## Cadastro, login e inscrição (2026-12)
 
 - **Erros de login, cadastro e senha**: `getAuthErrorKind` e `getAuthErrorMessage` (`src/lib/auth/authErrors.ts`). Os hooks (`useSignIn`, `useSignUp`) devolvem o erro **original**; só a tela traduz. Erro de envio fica fixo na tela (`FormAlert`), não só em aviso que some.

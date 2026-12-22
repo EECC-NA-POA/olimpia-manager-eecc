@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Trophy, CalendarDays, CheckCircle2, Lock } from "lucide-react";
 import { formatDateOnly } from "@/lib/dates";
 import { Event } from "@/lib/types/database";
+import { parseEventDescription } from "@/lib/eventInfo";
 import { getEnrollmentStatus } from "@/lib/eventEnrollment";
 import { cn } from "@/lib/utils";
 import type { EnrollmentOption } from "./useEventQuery";
@@ -37,6 +38,7 @@ export const EventCard = ({
   onRegister,
   isCurrent = false,
 }: EventCardProps) => {
+  const { about } = parseEventDescription(event.descricao);
   const status = STATUS_CONFIG[event.status_evento] ?? STATUS_CONFIG.ativo;
 
   /** Por que não dá para se inscrever. Nulo quando dá. */
@@ -109,14 +111,12 @@ export const EventCard = ({
       {/* Body */}
       <div className="p-4 space-y-3">
         <div>
-          <h3 className="font-bold text-sm leading-snug text-gray-900 line-clamp-2">{event.nome}</h3>
-          {event.descricao && (
-            <p className="text-xs text-gray-500 mt-1 line-clamp-2">{event.descricao}</p>
-          )}
+          <h3 className="break-words text-base font-bold leading-snug text-gray-900">{event.nome}</h3>
+          {about && <p className="mt-1 line-clamp-2 text-sm text-gray-600">{about}</p>}
         </div>
 
         {/* Dates */}
-        <div className="flex items-center gap-1.5 text-xs text-gray-500">
+        <div className="flex items-center gap-1.5 text-sm text-gray-600">
           <CalendarDays className="w-3.5 h-3.5 flex-shrink-0" />
           <span>
             Inscrições:{" "}
@@ -143,14 +143,14 @@ export const EventCard = ({
 
         {/* Branch not authorized */}
         {!event.canAccess && event.hasBranchPermission === false && (
-          <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 rounded-lg px-2.5 py-2">
+          <div className="flex items-center gap-1.5 text-sm text-amber-800 bg-amber-50 rounded-lg px-2.5 py-2">
             <Lock className="w-3.5 h-3.5 flex-shrink-0" />
             A sua sede não participa deste evento. Dúvidas? Fale com a organização.
           </div>
         )}
 
         {!event.canAccess && blockedLabel === 'Inscrições indisponíveis' && (
-          <p className="text-xs text-gray-600">A organização ainda não liberou as inscrições deste evento.</p>
+          <p className="text-sm text-gray-600">A organização ainda não liberou as inscrições deste evento.</p>
         )}
 
         {/* Action button */}

@@ -1,25 +1,15 @@
 /**
  * Hook para seleção de localização (País → Estado → Filial) na tela de cadastro.
- * Usa publicFetch (sem Authorization header) pois a anon key do servidor
- * não é um JWT padrão e o cliente Supabase JS seria rejeitado pelo PostgREST.
  */
 
 import { useState, useMemo, useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { publicFetch } from '@/lib/api/publicFetch';
-
-interface Branch {
-    id: string;
-    nome: string;
-    cidade: string;
-    estado: string;
-    pais: string;
-}
+import type { PublicBranch } from '@/lib/publicEvents';
+import { usePublicBranches } from './usePublicBranches';
 
 interface UseLocationSelectionReturn {
     countries: string[];
     states: string[];
-    branches: Branch[];
+    branches: PublicBranch[];
     selectedCountry: string;
     selectedState: string;
     setSelectedCountry: (country: string) => void;
@@ -29,29 +19,11 @@ interface UseLocationSelectionReturn {
     refetch: () => void;
 }
 
-const fetchBranches = (): Promise<Branch[]> =>
-    publicFetch<Branch>('filiais', {
-        select: 'id,nome,cidade,estado,pais',
-        order: 'nome.asc',
-    });
-
 export const useLocationSelection = (defaultCountry: string = 'Brasil'): UseLocationSelectionReturn => {
     const [selectedCountry, setSelectedCountryState] = useState<string>(defaultCountry);
     const [selectedState, setSelectedStateState] = useState<string>('');
 
-    const { data: allBranches = [], isPending, isError, refetch } = useQuery({
-        queryKey: ['all-branches-for-location'],
-        queryFn: fetchBranches,
-        staleTime: 5 * 60_000,
-        // Sem internet, falha logo e mostra o aviso, em vez de esperar calado a rede voltar
-        networkMode: 'always',
-        retry: 2,
-        retryDelay: 1_500,
-        refetchOnReconnect: true,
-        // Servidor fora do ar: tenta de novo sozinho, sem a pessoa precisar recarregar
-        refetchInterval: (query) => (query.state.status === 'error' ? 30_000 : false),
-        refetchIntervalInBackground: false,
-    });
+    const { data: allBranches = [], isPending, isError, refetch } = usePublicBranches();
 
     const countries = useMemo(() => {
         const unique = [...new Set(allBranches.map(b => b.pais || 'Brasil'))].sort();

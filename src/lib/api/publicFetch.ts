@@ -19,10 +19,12 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | und
 /**
  * Busca dados de uma tabela/view pública do Supabase via REST.
  * Não envia Authorization header — só apikey quando disponível.
+ * Com `accessToken` (de quem está logado) lê o que a pessoa pode ver.
  */
 export async function publicFetch<T>(
   path: string,
-  params?: Record<string, string>
+  params?: Record<string, string>,
+  accessToken?: string
 ): Promise<T[]> {
   if (!SUPABASE_URL) {
     throw new Error('VITE_SUPABASE_URL não está configurada no ambiente de build.');
@@ -38,6 +40,9 @@ export async function publicFetch<T>(
 
   if (SUPABASE_ANON_KEY) {
     headers['apikey'] = SUPABASE_ANON_KEY;
+  }
+  if (accessToken) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
   }
 
   // Rede que não responde nem falha deixaria a tela carregando para sempre
