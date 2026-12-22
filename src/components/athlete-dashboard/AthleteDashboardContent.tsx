@@ -164,11 +164,11 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
           <AlertDescription className="space-y-3">
             <p>
               Não é preciso se inscrever em modalidades. Se uma criança de até 12 anos vai competir, faça a inscrição dela
-              no seu perfil.
+              aqui.
             </p>
             {!isReadOnly && (
               <Button asChild variant="outline" className="w-full sm:w-auto">
-                <Link to="/athlete-profile">Inscrever uma criança</Link>
+                <Link to="/cadastrar-dependente">Inscrever uma criança</Link>
               </Button>
             )}
           </AlertDescription>

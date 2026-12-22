@@ -1,15 +1,14 @@
 import { ReactNode, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Edit, Lock, UserPlus } from 'lucide-react';
-import { DependentRegistrationForm } from '@/components/auth/DependentRegistrationForm';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
+import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { formatDateOnly } from '@/lib/dates';
 import { formatDocument, formatPhone } from '@/lib/masks';
@@ -37,8 +36,8 @@ export default function AthleteProfilePage() {
   const navigate = useNavigate();
   const { user, currentEventId } = useAuth();
   const { data: profile, isLoading, isLoadingError, refetch } = useAthleteProfile(user?.id, currentEventId);
-  const [openDialog, setOpenDialog] = useState<'edit' | 'dependent' | null>(null);
-  const closeDialog = () => setOpenDialog(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, currentEventId);
 
   if (isLoading) return <LoadingState />;
   if (isLoadingError || !profile || !user) {
@@ -63,7 +62,7 @@ export default function AthleteProfilePage() {
             <Field label="Telefone">{formatPhone(profile.telefone)}</Field>
             <Field label="E-mail">{profile.email}</Field>
           </dl>
-          <Button variant="outline" className="w-full" onClick={() => setOpenDialog('edit')}>
+          <Button variant="outline" className="w-full" onClick={() => setIsEditing(true)}>
             <Edit />
             Editar meus dados
           </Button>
@@ -108,22 +107,14 @@ export default function AthleteProfilePage() {
           Inscreva aqui as crianças de até 12 anos que vão competir. A partir dos 13, cada pessoa faz o próprio cadastro.
         </p>
         {currentEventId && <DependentsTable userId={user.id} eventId={currentEventId} />}
-        <Button variant="outline" className="w-full" onClick={() => setOpenDialog('dependent')}>
-          <UserPlus />
-          Cadastrar dependente
-        </Button>
+        {!readOnlyEvent?.isReadOnly && (
+          <Button asChild variant="outline" className="w-full">
+            <Link to="/cadastrar-dependente"><UserPlus />Cadastrar dependente</Link>
+          </Button>
+        )}
       </Section>
 
-      {openDialog === 'edit' && <EditProfileDialog userId={user.id} profile={profile} onClose={closeDialog} />}
-
-      <Dialog open={openDialog === 'dependent'} onOpenChange={open => { if (!open) closeDialog(); }}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Cadastrar dependente</DialogTitle>
-          </DialogHeader>
-          <DependentRegistrationForm onSuccess={closeDialog} onCancel={closeDialog} />
-        </DialogContent>
-      </Dialog>
+      {isEditing && <EditProfileDialog userId={user.id} profile={profile} onClose={() => setIsEditing(false)} />}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { getSignUpStep } from './hooks/useSignUpSteps';
+import { getFormStep } from './hooks/useFormSteps';
 import { saveReturnTo, takePostLoginPath } from '@/lib/access/returnTo';
 
 /** Quem já está logado não precisa ver a página inicial nem a de entrar. */
@@ -14,7 +14,7 @@ export function RedirectIfLoggedIn({ children }: { children: ReactNode }) {
   // O destino guardado só pode ser consumido uma vez
   const redirectedRef = useRef(false);
   const rewoundFromRef = useRef<string>();
-  const signUpStep = getSignUpStep(location.state);
+  const signUpStep = getFormStep(location.state);
 
   useEffect(() => {
     if (from) saveReturnTo(from);

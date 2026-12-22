@@ -107,7 +107,8 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Campos com formato** (data, CPF, telefone): `MaskedInput` (`src/components/ui/masked-input.tsx`) com as funções de `src/lib/masks.ts`. Não usar `react-input-mask`. No banco vão só os números do CPF e do telefone.
 - **Prazo de inscrição**: `getEnrollmentStatus` (`src/lib/eventEnrollment.ts`), em toda tela. Evento `em_teste` ignora o prazo.
 - **Inscrição no evento**: só aparecem os perfis ATL e PGR que têm linha em `taxas_inscricao`. Evento sem taxa configurada mostra "Inscrições indisponíveis". Evento gratuito precisa da taxa cadastrada como isenta ou com valor zero.
-- **Cadastro em passos** (`SignUpForm`): uma pergunta por tela, 7 passos. Cada passo é uma entrada no histórico (`useSignUpSteps`), então o "voltar" do celular volta uma pergunta. Todos os passos ficam montados. Campo novo entra na lista `steps`, com o nome em `fields` para ser conferido ao continuar.
+- **Cadastro em passos**: uma pergunta por tela, com `StepForm` e `useFormSteps` (`src/components/auth/`). Usado no cadastro da pessoa (`SignUpForm`, 7 passos) e no da criança (`/cadastrar-dependente`, `DependentForm`, 5 passos com revisão no fim). Cada passo é uma entrada no histórico, então o "voltar" do celular volta uma pergunta. Todos os passos ficam montados. Campo novo entra na lista `steps`, com o nome em `fields` para ser conferido ao continuar.
+- **Modalidade de criança**: só as com `faixa_etaria` infantil, abertas e que servem para o gênero dela (`useChildrenModalities`).
 - **Formulário longo**: `noValidate`, `shouldFocusError: false` e `scrollToFirstError` no erro.
 
 ## Painel do atleta (2026-12)

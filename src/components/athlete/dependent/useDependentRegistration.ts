@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
-import { toast } from "sonner";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { onlyDigits } from '@/lib/masks';
-import { DEPENDENTS_QUERY_KEY } from '../../athlete/DependentsTable';
-import { DependentRegisterFormData } from '../types/form-types';
-import { formatBirthDate } from '../utils/registrationUtils';
+import { DEPENDENTS_QUERY_KEY } from '../DependentsTable';
+import type { DependentRegisterFormData } from '@/components/auth/types/form-types';
+import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
 
 const EVENT_NOT_READY =
   'Este evento ainda não está pronto para receber dependentes. Avise a organização do evento.';
@@ -14,7 +13,6 @@ const EVENT_NOT_READY =
 /** Mensagem para quem está na tela. O erro original fica no console. */
 const getErrorMessage = (error: any): string => {
   const message: string = error?.message ?? '';
-  if (error?.code === '23505') return 'Já existe um cadastro com este documento. Confira o número.';
   // Textos que a função do banco devolve quando faltam perfis ou taxas no evento
   if (/profiles? not found|registration fee not found/i.test(message)) return EVENT_NOT_READY;
   return getAuthErrorMessage(error, 'Não foi possível cadastrar o dependente. Tente de novo em alguns minutos.');
@@ -67,44 +65,41 @@ async function enrollDependent(dependentId: string, eventId: string, birthDate: 
   if (modalitiesError) throw modalitiesError;
 }
 
-export const useDependentRegistration = (guardianId: string | undefined, eventId: string | null, onSuccess?: () => void) => {
+type Result = { status: 'registered' } | { status: 'document_taken' } | { status: 'failed'; message: string };
+
+export const useDependentRegistration = (guardianId: string, eventId: string) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // O estado só chega no próximo desenho da tela; dois toques rápidos passariam por ele
   const submittingRef = useRef(false);
   const queryClient = useQueryClient();
 
-  const handleSubmit = async (values: DependentRegisterFormData) => {
-    if (submittingRef.current) return;
-    if (!guardianId || !eventId) {
-      setError('Não encontramos o evento atual. Volte, escolha o evento e tente de novo.');
-      return;
-    }
-
+  /** Nulo quando já há um envio em andamento */
+  const register = async (values: DependentRegisterFormData): Promise<Result | null> => {
+    if (submittingRef.current) return null;
     submittingRef.current = true;
     setIsSubmitting(true);
-    setError(null);
     let dependentId: string | null = null;
     try {
       const birthDate = formatBirthDate(values.data_nascimento)!;
       dependentId = await createDependent(values, guardianId, birthDate);
       await enrollDependent(dependentId, eventId, birthDate, values.modalidades);
-
-      toast.success('Dependente cadastrado!');
       queryClient.invalidateQueries({ queryKey: DEPENDENTS_QUERY_KEY(guardianId, eventId) });
-      onSuccess?.();
+      return { status: 'registered' };
     } catch (error) {
       console.error('Erro ao cadastrar dependente:', error);
       // Desfaz a criança criada pela metade, para a nova tentativa não duplicar
       if (dependentId) {
         const { error: cleanupError } = await supabase.from('usuarios').delete().eq('id', dependentId);
         if (cleanupError) console.error('Não foi possível desfazer o cadastro incompleto:', cleanupError);
+      } else if ((error as { code?: string }).code === '23505') {
+        return { status: 'document_taken' };
       }
-      setError(getErrorMessage(error));
+      return { status: 'failed', message: getErrorMessage(error) };
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
-  return { isSubmitting, error, handleSubmit };
+  return { isSubmitting, register };
 };

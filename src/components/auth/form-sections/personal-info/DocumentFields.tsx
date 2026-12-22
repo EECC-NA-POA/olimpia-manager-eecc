@@ -13,7 +13,7 @@ interface DocumentFieldsProps {
   form: UseFormReturn<any>;
   /** Criança pode ainda não ter documento */
   optional?: boolean;
-  /** Pede só o CPF, com um botão para quem não tem */
+  /** Pede só o CPF, com um botão para usar outro documento */
   cpfFirst?: boolean;
 }
 
@@ -101,7 +101,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
                 className="h-auto self-start px-0"
                 onClick={() => handleDocTypeChange('PASSAPORTE')}
               >
-                Não tenho CPF
+                {optional ? 'Usar outro documento' : 'Não tenho CPF'}
               </Button>
             )}
           </FormItem>

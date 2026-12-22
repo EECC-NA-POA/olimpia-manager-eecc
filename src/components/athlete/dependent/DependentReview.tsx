@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { format } from 'date-fns';
+import { Button } from '@/components/ui/button';
+
+export interface ReviewItem {
+  label: string;
+  value: ReactNode;
+  /** Passo em que o dado é preenchido */
+  step: number;
+}
+
+interface DependentReviewProps {
+  items: ReviewItem[];
+  disabled: boolean;
+  onCorrect: (step: number) => void;
+}
+
+export const formatReviewDate = (date: Date | undefined) =>
+  date && !isNaN(date.getTime()) ? format(date, 'dd/MM/yyyy') : '';
+
+/** Tudo o que foi respondido, com um atalho para corrigir cada resposta */
+export const DependentReview = ({ items, disabled, onCorrect }: DependentReviewProps) => (
+  <dl className="divide-y rounded-lg border">
+    {items.map(({ label, value, step }) => (
+      <div key={label} className="flex items-center justify-between gap-3 py-1.5 pl-3 pr-1">
+        <div className="min-w-0">
+          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dd className="break-words font-medium text-foreground">{value || 'Não informado'}</dd>
+        </div>
+        <dd className="shrink-0">
+          <Button
+            type="button"
+            variant="ghost"
+            className="px-3 text-primary underline"
+            disabled={disabled}
+            aria-label={`Corrigir ${label.toLowerCase()}`}
+            onClick={() => onCorrect(step)}
+          >
+            Corrigir
+          </Button>
+        </dd>
+      </div>
+    ))}
+  </dl>
+);
