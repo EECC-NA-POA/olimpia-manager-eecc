@@ -216,7 +216,7 @@
         "time": "Time",
         "location": "Location",
         "modality": "Modality",
-        "selectEventFirst": "Select an event on the Dashboard to view the schedule",
+        "selectEventFirst": "Choose an event to view the schedule",
         "days": {
             "segunda": "Monday",
             "terca": "Tuesday",

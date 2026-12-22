@@ -51,17 +51,7 @@ export function NotificationDetailDialog({
 
   // Marcar como lida quando o dialog abrir
   useEffect(() => {
-    console.log('=== DIALOG EFFECT TRIGGERED ===');
-    console.log('isOpen:', isOpen);
-    console.log('notification?.id:', notification?.id);
-    console.log('userId:', userId);
-    console.log('notification?.lida:', notification?.lida);
-    console.log('hasMarkedAsRead has this ID:', hasMarkedAsRead.current.has(notification?.id || ''));
-    
     if (isOpen && notification && userId && !notification.lida && !hasMarkedAsRead.current.has(notification.id)) {
-      console.log('=== MARKING NOTIFICATION AS READ ===');
-      console.log('Marking notification as read:', notification.id, 'for user:', userId);
-      
       // Marcar que já tentamos para esta notificação
       hasMarkedAsRead.current.add(notification.id);
       
@@ -69,27 +59,17 @@ export function NotificationDetailDialog({
         notificationId: notification.id,
         userId: userId
       });
-    } else {
-      console.log('Skipping mark as read:', {
-        isOpen,
-        hasNotification: !!notification,
-        hasUserId: !!userId,
-        isAlreadyRead: notification?.lida,
-        alreadyMarked: hasMarkedAsRead.current.has(notification?.id || '')
-      });
     }
   }, [isOpen, notification?.id, userId, notification?.lida, markAsReadMutation]);
 
   // Reset quando o dialog fechar
   useEffect(() => {
     if (!isOpen) {
-      console.log('=== DIALOG CLOSED - CLEARING MARKS ===');
       hasMarkedAsRead.current.clear();
     }
   }, [isOpen]);
 
   const handleOpenChange = (open: boolean) => {
-    console.log('=== DIALOG OPEN CHANGE ===', open);
     if (!open) {
       onClose();
     }
@@ -118,8 +98,7 @@ export function NotificationDetailDialog({
               </div>
               
               <div 
-                className="ql-editor text-left"
-                style={{ padding: 0 }}
+                className="ql-editor !h-auto !overflow-visible !p-0 text-left text-base text-foreground"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(notification.mensagem) }}
               />
             </div>

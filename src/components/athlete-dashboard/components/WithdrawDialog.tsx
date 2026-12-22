@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Textarea } from '@/components/ui/textarea';
+
+const REASONS = [
+  'Não vou poder participar',
+  'Escolhi a modalidade errada',
+  'O horário não dá para mim',
+];
+const OTHER_REASON = 'Outro motivo';
+const MIN_REASON_LENGTH = 3;
+
+interface WithdrawDialogProps {
+  modalityName: string;
+  isSaving: boolean;
+  onConfirm: (reason: string) => void;
+  onClose: () => void;
+}
+
+export function WithdrawDialog({ modalityName, isSaving, onConfirm, onClose }: WithdrawDialogProps) {
+  const [option, setOption] = useState('');
+  const [otherReason, setOtherReason] = useState('');
+
+  const reason = option === OTHER_REASON ? otherReason.trim() : option;
+
+  return (
+    <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose(); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Desistir de {modalityName}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Conte o motivo. Só a organização e a sua delegação vão ler.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <RadioGroup value={option} onValueChange={setOption} aria-label="Motivo da desistência">
+          {[...REASONS, OTHER_REASON].map(text => (
+            <Label
+              key={text}
+              className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 rounded-lg border px-3 text-base font-normal md:text-sm"
+            >
+              <RadioGroupItem value={text} />
+              {text}
+            </Label>
+          ))}
+        </RadioGroup>
+
+        {option === OTHER_REASON && (
+          <Textarea
+            aria-label="Escreva o motivo"
+            placeholder="Escreva o motivo em poucas palavras"
+            value={otherReason}
+            onChange={event => setOtherReason(event.target.value)}
+            rows={3}
+          />
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isSaving}>Não, continuar inscrito</AlertDialogCancel>
+          <Button
+            variant="destructive"
+            disabled={reason.length < MIN_REASON_LENGTH || isSaving}
+            onClick={() => onConfirm(reason)}
+          >
+            {isSaving ? 'Enviando...' : 'Sim, desistir'}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

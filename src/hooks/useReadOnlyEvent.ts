@@ -30,7 +30,7 @@ export function useReadOnlyEvent(userId?: string, eventId?: string | null) {
       if (eventRes.error) throw eventRes.error;
 
       const status = (eventRes.data as any)?.status_evento as string;
-      const isLockedStatus = status === 'encerrado' || status === 'suspenso';
+      const isLockedStatus = ['encerrado', 'encerrado_oculto', 'suspenso'].includes(status);
       const hasPrivilegedRole = codesInclude(roleCodes, 'admin', 'organizador');
 
       return {

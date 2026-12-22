@@ -155,3 +155,12 @@
 .regulation-content s {
   text-decoration: line-through;
 }
+
+.regulation-content ul,
+.regulation-content li[data-list="bullet"] {
+  list-style-type: disc;
+}
+
+.regulation-content ol {
+  list-style-type: decimal;
+}

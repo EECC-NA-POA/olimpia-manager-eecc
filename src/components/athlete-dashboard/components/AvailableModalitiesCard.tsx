@@ -1,269 +1,149 @@
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Search, Trophy } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Trophy, Search, AlertCircle, Loader2, Clock, MapPin, CalendarDays, User, Phone, MessageCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import { AvailableModality } from '../hooks/useAvailableModalitiesForAthlete';
 import { useModalityMutations } from '@/hooks/useModalityMutations';
-import { ModalityScheduleItem, getSchedulesForModality, formatScheduleTime } from '../hooks/useModalitySchedules';
+import { hasVacancy } from '@/lib/modalityEligibility';
+import { AvailableModality } from '../hooks/useAvailableModalities';
+import { ModalityScheduleItem, getSchedulesForModality } from '../hooks/useModalitySchedules';
+import { ModalityCard, ModalitySchedules, Representative } from './ModalityDetails';
 
-interface Representative {
-  nome_completo: string;
-  telefone?: string;
-}
+/** Com poucas modalidades, a busca só ocupa espaço no celular */
+const SEARCH_THRESHOLD = 6;
 
 interface AvailableModalitiesCardProps {
+  id: string;
   modalities: AvailableModality[];
+  /** Há modalidades de outro gênero ou idade fora da lista */
+  hasHiddenModalities: boolean;
   userId: string;
   eventId: string;
-  registeredModalityIds: number[];
-  modalitySchedules?: ModalityScheduleItem[];
-  modalitiesWithRepresentatives?: Array<{ id: number; representatives: Representative[] }>;
+  getRepresentatives: (modalityId: number) => Representative[];
+  modalitySchedules: ModalityScheduleItem[];
 }
 
-const formatPhoneForWhatsApp = (phone: string) => {
-  const clean = phone.replace(/\D/g, '');
-  return clean.startsWith('55') ? clean : `55${clean}`;
-};
+// Ignora acento e maiúscula: "volei" encontra "Vôlei"
+const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function AvailableModalitiesCard({
+  id,
   modalities,
+  hasHiddenModalities,
   userId,
   eventId,
-  registeredModalityIds,
-  modalitySchedules = [],
-  modalitiesWithRepresentatives = []
+  getRepresentatives,
+  modalitySchedules,
 }: AvailableModalitiesCardProps) {
-  const [searchTerm, setSearchTerm] = useState('');
   const { registerMutation } = useModalityMutations(userId, eventId);
-  const [registeringId, setRegisteringId] = useState<number | null>(null);
-  const [expandedReps, setExpandedReps] = useState<Set<number>>(new Set());
+  const [search, setSearch] = useState('');
+  const [choosing, setChoosing] = useState<AvailableModality | null>(null);
+  // Trava na hora: o botão só desliga no próximo desenho da tela, e dois toques rápidos passam
+  const isSubmittingRef = useRef(false);
 
-  const toggleReps = (id: number) => {
-    setExpandedReps(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
+  const confirmEnrollment = () => {
+    if (!choosing || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    registerMutation.mutate(choosing.id, {
+      onSuccess: () => setChoosing(null),
+      onSettled: () => { isSubmittingRef.current = false; },
     });
   };
 
-  const getRepresentatives = (id: number): Representative[] =>
-    modalitiesWithRepresentatives.find(m => m.id === id)?.representatives || [];
-  
-  const getSchedulesForMod = (modalityId: number): ModalityScheduleItem[] => {
-    return getSchedulesForModality(modalityId, modalitySchedules);
-  };
-
-  // Day of week order for sorting (Monday = 0, Sunday = 6)
-  const dayOrder: Record<string, number> = {
-    'Segunda-feira': 0,
-    'Terça-feira': 1,
-    'Quarta-feira': 2,
-    'Quinta-feira': 3,
-    'Sexta-feira': 4,
-    'Sábado': 5,
-    'Domingo': 6
-  };
-
-  // Filter modalities by search term
-  const filteredModalities = modalities.filter(m => 
-    m.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (m.categoria && m.categoria.toLowerCase().includes(searchTerm.toLowerCase()))
+  const found = modalities.filter(({ nome, categoria }) =>
+    normalize(`${nome} ${categoria ?? ''}`).includes(normalize(search.trim()))
   );
-
-  // Sort modalities alphabetically by name
-  const sortedModalities = [...filteredModalities].sort((a, b) => 
-    a.nome.localeCompare(b.nome, 'pt-BR')
-  );
-
-  // Get sorted schedules for a modality (by day order, then by time)
-  const getSortedSchedules = (modalityId: number): ModalityScheduleItem[] => {
-    const schedules = getSchedulesForMod(modalityId);
-    return schedules.sort((a, b) => {
-      const dayA = dayOrder[a.dia_semana] ?? 99;
-      const dayB = dayOrder[b.dia_semana] ?? 99;
-      if (dayA !== dayB) return dayA - dayB;
-      const timeA = a.horario_inicio || '99:99';
-      const timeB = b.horario_inicio || '99:99';
-      return timeA.localeCompare(timeB);
-    });
-  };
-
-  const handleRegister = async (modalityId: number) => {
-    setRegisteringId(modalityId);
-    try {
-      await registerMutation.mutateAsync(modalityId);
-    } finally {
-      setRegisteringId(null);
-    }
-  };
-
-  const isVacancyAvailable = (modality: AvailableModality) => {
-    if (!modality.limite_vagas) return true;
-    return modality.vagas_ocupadas < modality.limite_vagas;
-  };
 
   return (
-    <Card className="border-border/50 shadow-sm">
-      <CardHeader className="pb-2 px-3 sm:px-6">
-        <div className="flex flex-col gap-3">
-          <CardTitle className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-primary shrink-0" />
-            <span className="truncate">Modalidades Disponíveis</span>
-            {modalities.length > 0 && (
-              <Badge variant="secondary" className="ml-auto shrink-0">{modalities.length}</Badge>
-            )}
-          </CardTitle>
-          
-          {modalities.length > 0 && (
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar modalidade..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-sm"
-              />
-            </div>
-          )}
-        </div>
+    <Card id={id} className="scroll-mt-20 border-border/50 shadow-sm">
+      <CardHeader className="space-y-3 px-4 pb-3 sm:px-6">
+        <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+          <Trophy className="h-5 w-5 shrink-0 text-primary" />
+          Modalidades disponíveis
+        </CardTitle>
+        {modalities.length > SEARCH_THRESHOLD && (
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Buscar modalidade"
+              placeholder="Buscar modalidade"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              className="pl-9"
+            />
+          </div>
+        )}
       </CardHeader>
-      <CardContent className="px-3 sm:px-6 pb-4">
-        {modalities.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <AlertCircle className="h-8 w-8 text-muted-foreground mb-2" />
-            <p className="text-sm text-muted-foreground">Não há modalidades disponíveis.</p>
-            <p className="text-xs text-muted-foreground mt-1">Você já está inscrito em todas ou não há modalidades cadastradas.</p>
-          </div>
-        ) : filteredModalities.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <Search className="h-8 w-8 text-muted-foreground mb-2" />
-            <p className="text-sm text-muted-foreground">Nenhuma encontrada para "{searchTerm}".</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {sortedModalities.map((modality) => {
-              const schedules = getSortedSchedules(modality.id);
-              const vacancyAvailable = isVacancyAvailable(modality);
-              const isRegistering = registeringId === modality.id;
+      <CardContent className="space-y-4 px-4 sm:px-6">
+        {modalities.length === 0 && (
+          <p className="text-sm text-muted-foreground">Não há outras modalidades abertas para você neste momento.</p>
+        )}
+        {modalities.length > 0 && found.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nenhuma modalidade encontrada com "{search}".</p>
+        )}
 
-              const representatives = getRepresentatives(modality.id);
-              const hasReps = representatives.length > 0;
-              const repsExpanded = expandedReps.has(modality.id);
-
+        {found.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {found.map(modality => {
+              const isAvailable = hasVacancy(modality);
               return (
-                <Collapsible
+                <ModalityCard
                   key={modality.id}
-                  open={repsExpanded}
-                  onOpenChange={() => toggleReps(modality.id)}
+                  nome={modality.nome}
+                  tipo={modality.tipo_modalidade}
+                  categoria={modality.categoria}
+                  schedules={getSchedulesForModality(modality.id, modalitySchedules)}
+                  representatives={getRepresentatives(modality.id)}
                 >
-                  <div className="flex flex-col rounded-lg bg-muted/30 border border-border/50 overflow-hidden">
-                    {/* Card body */}
-                    <div className="p-3 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="font-medium text-foreground text-sm">{modality.nome}</h4>
-                        <Badge variant="outline" className="shrink-0 text-xs">
-                          {modality.tipo_modalidade}
-                        </Badge>
-                      </div>
-
-                      {modality.categoria && (
-                        <p className="text-xs text-muted-foreground mt-1">{modality.categoria}</p>
-                      )}
-
-                      {schedules.length > 0 && (
-                        <div className="mt-3 pt-2 border-t border-border/30">
-                          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1.5">
-                            <CalendarDays className="h-3.5 w-3.5" />
-                            <span>Horários:</span>
-                          </div>
-                          <div className="space-y-1.5">
-                            {schedules.map((schedule, idx) => (
-                              <div key={idx} className="text-xs text-muted-foreground pl-1">
-                                <div className="flex items-center gap-1.5">
-                                  <Clock className="h-3 w-3 shrink-0" />
-                                  <span className="font-medium">{schedule.dia_semana}:</span>
-                                  <span>
-                                    {schedule.horario_inicio && formatScheduleTime(schedule.horario_inicio, schedule.horario_fim)}
-                                  </span>
-                                </div>
-                                {schedule.local && (
-                                  <div className="flex items-center gap-1.5 mt-0.5 ml-4">
-                                    <MapPin className="h-3 w-3 shrink-0" />
-                                    <span>{schedule.local}</span>
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Buttons row */}
-                      <div className="flex items-center gap-2 mt-3">
-                        {hasReps && (
-                          <CollapsibleTrigger asChild>
-                            <Button variant="outline" size="sm" className="text-xs h-8 gap-1.5 shrink-0">
-                              <MessageCircle className="h-3.5 w-3.5" />
-                              Representantes
-                              {repsExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                            </Button>
-                          </CollapsibleTrigger>
-                        )}
-                        <Button
-                          size="sm"
-                          className="flex-1 h-8 text-xs"
-                          onClick={() => handleRegister(modality.id)}
-                          disabled={!vacancyAvailable || isRegistering || registerMutation.isPending}
-                        >
-                          {isRegistering ? (
-                            <><Loader2 className="h-3 w-3 mr-1 animate-spin" />Inscrevendo...</>
-                          ) : !vacancyAvailable ? 'Sem Vagas' : 'Inscrever-se'}
-                        </Button>
-                      </div>
-                    </div>
-
-                    {/* Representatives (collapsible, inside card) */}
-                    <CollapsibleContent>
-                      <div className="px-3 pb-3 pt-2 border-t border-border/30 bg-muted/20">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-2">
-                          <User className="h-3.5 w-3.5" />
-                          <span>Representantes da Modalidade</span>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          {representatives.map((rep, idx) => (
-                            <div key={idx} className="flex items-start gap-2.5 p-2.5 rounded-md bg-background border border-border/50">
-                              <div className="p-1.5 rounded-full bg-green-500/10 shrink-0 mt-0.5">
-                                <User className="h-3.5 w-3.5 text-green-700" />
-                              </div>
-                              <div className="flex-1">
-                                <p className="font-medium text-foreground text-xs leading-snug">{rep.nome_completo}</p>
-                                {rep.telefone && (
-                                  <a
-                                    href={`https://wa.me/${formatPhoneForWhatsApp(rep.telefone)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="tap-area inline-flex items-center gap-1 text-green-700 hover:text-green-800 text-xs mt-0.5 transition-colors"
-                                  >
-                                    <Phone className="h-3 w-3 shrink-0" />
-                                    <span>{rep.telefone}</span>
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </CollapsibleContent>
-                  </div>
-                </Collapsible>
+                  <Button className="w-full" disabled={!isAvailable} onClick={() => setChoosing(modality)}>
+                    {isAvailable ? 'Inscrever-se' : 'Sem vagas'}
+                  </Button>
+                </ModalityCard>
               );
             })}
           </div>
         )}
+
+        {hasHiddenModalities && (
+          <p className="text-sm text-muted-foreground">
+            Só aparecem as modalidades para o seu gênero e a sua idade. Se algum desses dados estiver errado,{' '}
+            <Link to="/athlete-profile" className="tap-area font-medium text-primary underline">corrija no seu perfil</Link>.
+          </p>
+        )}
       </CardContent>
+
+      <AlertDialog
+        open={!!choosing}
+        onOpenChange={open => { if (!open && !registerMutation.isPending) setChoosing(null); }}
+      >
+        {choosing && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Inscrever-se em {choosing.nome}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Depois da inscrição, a organização ou a sua delegação confirma a sua participação.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <ModalitySchedules schedules={getSchedulesForModality(choosing.id, modalitySchedules)} />
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={registerMutation.isPending}>Voltar</AlertDialogCancel>
+              <Button disabled={registerMutation.isPending} onClick={confirmEnrollment}>
+                {registerMutation.isPending ? 'Inscrevendo...' : 'Confirmar inscrição'}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
     </Card>
   );
 }
