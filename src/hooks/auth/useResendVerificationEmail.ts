@@ -1,34 +1,20 @@
-
 import { useState, useCallback } from 'react';
-import { supabase, handleSupabaseError } from '@/lib/supabase';
 import { toast } from "sonner";
+import { supabase } from '@/lib/supabase';
+import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 
 export const useResendVerificationEmail = () => {
   const [loading, setLoading] = useState(false);
 
   const resendVerificationEmail = useCallback(async (email: string): Promise<void> => {
+    setLoading(true);
     try {
-      setLoading(true);
-      console.log('📧 Resending verification email');
-
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: email
-      });
-
-      if (error) {
-        console.error('❌ Resend verification error:', error);
-        throw error;
-      }
-
-      console.log('✅ Verification email sent successfully');
-      toast.success('Email de verificação reenviado com sucesso!');
-      
-    } catch (error: any) {
-      console.error('Resend verification error occurred');
-      const errorMessage = handleSupabaseError(error);
-      toast.error(errorMessage);
-      throw new Error(errorMessage);
+      const { error } = await supabase.auth.resend({ type: 'signup', email });
+      if (error) throw error;
+      toast.success('E-mail enviado de novo. Olhe também na caixa de spam.');
+    } catch (error) {
+      console.error('Erro ao reenviar e-mail de confirmação:', error);
+      toast.error(getAuthErrorMessage(error, 'Não foi possível reenviar o e-mail. Tente de novo em alguns minutos.'));
     } finally {
       setLoading(false);
     }

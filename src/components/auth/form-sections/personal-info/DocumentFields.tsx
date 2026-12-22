@@ -3,20 +3,24 @@ import React from 'react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import InputMask from 'react-input-mask';
+import { MaskedInput } from "@/components/ui/masked-input";
+import { maskCpf } from '@/lib/masks';
 import { UseFormReturn } from 'react-hook-form';
 import { formRow, formColumn } from '@/lib/utils/form-layout';
 
 interface DocumentFieldsProps {
   form: UseFormReturn<any>;
+  /** Criança pode ainda não ter documento */
+  optional?: boolean;
 }
 
-export const DocumentFields = ({ form }: DocumentFieldsProps) => {
+export const DocumentFields = ({ form, optional = false }: DocumentFieldsProps) => {
   const tipoDocumento = form.watch('tipo_documento');
 
   const handleDocTypeChange = (value: string) => {
     form.setValue('tipo_documento', value);
-    form.setValue('numero_documento', ''); // Clear document number when type changes
+    form.setValue('numero_documento', '');
+    form.clearErrors('numero_documento');
   };
 
   return (
@@ -54,24 +58,17 @@ export const DocumentFields = ({ form }: DocumentFieldsProps) => {
           <FormItem className={formColumn}>
             <FormLabel className="text-gray-700">
               {tipoDocumento === 'PASSAPORTE' ? 'Número do Passaporte' : 'Número do Documento'}
+              {optional && ' (se tiver)'}
             </FormLabel>
             <FormControl>
               {tipoDocumento === 'CPF' ? (
-                <InputMask
-                  mask="999.999.999-99"
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                >
-                  {(inputProps: any) => (
-                    <Input
-                      {...inputProps}
-                      inputMode="numeric"
-                      placeholder="000.000.000-00"
-                      className="bg-white text-gray-900"
-                    />
-                  )}
-                </InputMask>
+                <MaskedInput
+                  {...field}
+                  mask={maskCpf}
+                  onValueChange={field.onChange}
+                  placeholder="000.000.000-00"
+                  className="bg-white text-gray-900"
+                />
               ) : tipoDocumento === 'PASSAPORTE' ? (
                 <Input
                   {...field}

@@ -4,8 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import InputMask from 'react-input-mask';
+import { MaskedInput } from "@/components/ui/masked-input";
+import { maskBrazilianPhone, onlyDigits } from '@/lib/masks';
 import { editPersonalInfoSchema, type EditPersonalInfoFormData } from './schemas/editPersonalInfoSchema';
 import { useUpdatePersonalInfo } from '@/hooks/useUpdatePersonalInfo';
 
@@ -35,7 +35,7 @@ export const EditPersonalInfoDialog = ({
     try {
       await updateMutation.mutateAsync({
         userId,
-        telefone: data.telefone,
+        telefone: onlyDigits(data.telefone),
       });
       onOpenChange(false);
     } catch (error) {
@@ -59,22 +59,15 @@ export const EditPersonalInfoDialog = ({
                 <FormItem>
                   <FormLabel className="text-gray-700">Telefone</FormLabel>
                   <FormControl>
-                    <InputMask
-                      mask="(99) 99999-9999"
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                    >
-                      {(inputProps: any) => (
-                        <Input
-                          {...inputProps}
-                          type="tel"
-                          autoComplete="tel-national"
-                          placeholder="(XX) XXXXX-XXXX"
-                          className="bg-white text-gray-900"
-                        />
-                      )}
-                    </InputMask>
+                    <MaskedInput
+                      {...field}
+                      mask={maskBrazilianPhone}
+                      onValueChange={field.onChange}
+                      type="tel"
+                      autoComplete="tel-national"
+                      placeholder="(51) 99999-9999"
+                      className="bg-white text-gray-900"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

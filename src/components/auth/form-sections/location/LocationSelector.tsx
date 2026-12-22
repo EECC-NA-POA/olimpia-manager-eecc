@@ -1,6 +1,8 @@
 
 import React, { useCallback, useEffect } from 'react';
 import { UseFormReturn } from 'react-hook-form';
+import { WifiOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { formRow } from '@/lib/utils/form-layout';
 import { CountrySelector } from './CountrySelector';
 import { StateSelector } from './StateSelector';
@@ -10,10 +12,9 @@ import { useLocationSelection } from '@/hooks/useLocationSelection';
 interface LocationSelectorProps {
   form: UseFormReturn<any>;
   disabled?: boolean;
-  context?: string;
 }
 
-export const LocationSelector = ({ form, disabled = false, context = 'default' }: LocationSelectorProps) => {
+export const LocationSelector = ({ form, disabled = false }: LocationSelectorProps) => {
   const {
     countries,
     states,
@@ -23,13 +24,9 @@ export const LocationSelector = ({ form, disabled = false, context = 'default' }
     setSelectedCountry,
     setSelectedState,
     isLoading,
-    isFetching,
-    error,
+    hasError,
+    refetch,
   } = useLocationSelection('Brasil');
-
-  // Mantém skeleton enquanto carregando, retentando, OU em erro (servidor fora do ar).
-  // Campos em branco sem opções confundem o usuário — skeleton + toast é mais claro.
-  const loading = isLoading || isFetching || !!error;
 
   useEffect(() => {
     if (selectedCountry) {
@@ -54,12 +51,34 @@ export const LocationSelector = ({ form, disabled = false, context = 'default' }
     form.setValue('branchId', '');
   }, [form, setSelectedState]);
 
-  const branchesForSelector = branches.map(b => ({
-    id: b.id,
-    nome: b.nome,
-    cidade: b.cidade,
-    estado: b.estado,
-  }));
+  // Uma opção só: já vem escolhida
+  useEffect(() => {
+    if (states.length === 1 && !selectedState) {
+      handleStateChange(states[0]);
+      form.clearErrors('state');
+    }
+  }, [states, selectedState, handleStateChange, form]);
+
+  useEffect(() => {
+    if (branches.length === 1) {
+      form.setValue('branchId', branches[0].id);
+      form.clearErrors('branchId');
+    }
+  }, [branches, form]);
+
+  if (hasError) {
+    return (
+      <div role="alert" data-form-error className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
+        <p className="flex items-start gap-2 text-sm font-medium text-amber-900">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+          Não foi possível carregar as sedes. Verifique sua internet e tente de novo.
+        </p>
+        <Button type="button" variant="outline" className="w-full" onClick={() => refetch()}>
+          Tentar novamente
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -67,8 +86,7 @@ export const LocationSelector = ({ form, disabled = false, context = 'default' }
         <CountrySelector
           form={form}
           countriesList={countries}
-          isLoading={loading}
-          hasError={false}
+          isLoading={isLoading}
           onCountryChange={handleCountryChange}
           disabled={disabled}
         />
@@ -78,23 +96,19 @@ export const LocationSelector = ({ form, disabled = false, context = 'default' }
         <StateSelector
           form={form}
           statesList={states}
-          isLoading={loading}
-          hasError={false}
+          isLoading={isLoading}
           onStateChange={handleStateChange}
           disabled={disabled || !selectedCountry}
         />
 
         <BranchSelector
           form={form}
-          branches={branchesForSelector}
-          isLoading={loading}
-          hasError={false}
+          branches={branches}
+          isLoading={isLoading}
           selectedState={selectedState}
           disabled={disabled || !selectedState}
         />
       </div>
-      {/* BranchSelectionError removido — erros de rede são tratados via toast
-          e retry automático; o formulário nunca bloqueia o usuário */}
     </>
   );
 };

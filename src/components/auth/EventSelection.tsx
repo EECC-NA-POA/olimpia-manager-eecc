@@ -1,67 +1,45 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { LogOut, History, ChevronDown, ChevronUp, Zap, Info } from "lucide-react";
+import { LogOut, History, ChevronDown, ChevronUp, Zap } from "lucide-react";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { PerfilTipo } from "@/lib/types/database";
 import { EventCard } from "./event-selection/EventCard";
-import { useEventQuery } from "./event-selection/useEventQuery";
+import { EnrollmentDialog } from "./event-selection/EnrollmentDialog";
+import { useEventQuery, type EnrollmentOption } from "./event-selection/useEventQuery";
+import { getEnrollmentStatus } from "@/lib/eventEnrollment";
 import { useEventRegistration } from "./event-selection/useEventRegistration";
 import { ErrorState } from "@/components/dashboard/components/ErrorState";
 import { takeReturnTo } from "@/lib/access/returnTo";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
-interface EventSelectionProps {
-  selectedEvents: string[];
-  onEventSelect: (eventId: string) => void;
-  mode: 'registration' | 'login';
-  isUnderAge?: boolean;
-  onEventsRefresh?: (refetchFn: () => void) => void;
-}
-
-export const EventSelection = ({
-  selectedEvents,
-  onEventSelect,
-  mode,
-  isUnderAge = false,
-  onEventsRefresh,
-}: EventSelectionProps) => {
+export const EventSelection = () => {
   const navigate = useNavigate();
   const { user, signOut, currentEventId, setCurrentEventId, reloadProfile } = useAuth();
-  const [selectedRoleByEvent, setSelectedRoleByEvent] = useState<Record<string, PerfilTipo>>({});
+  const [enrollingEventId, setEnrollingEventId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
 
   const { data: events = [], isLoading, isLoadingError, refetch } = useEventQuery(user?.id, true);
   const registerEventMutation = useEventRegistration(user?.id);
 
-  React.useEffect(() => {
-    if (onEventsRefresh) onEventsRefresh(refetch);
-  }, [refetch, onEventsRefresh]);
-
   // Separate active vs historical
-  const activeEvents = events.filter(e => e.status_evento !== 'encerrado');
-  const historicalEvents = events.filter(
-    (e) => e.status_evento === 'encerrado' && e.canAccess
-  );
+  const isFinished = (event: { status_evento: string }) => getEnrollmentStatus(event) === 'event_closed';
+  const activeEvents = events.filter(event => !isFinished(event));
+  const historicalEvents = events.filter(event => isFinished(event) && event.canAccess);
+
+  const enrollingEvent = events.find(event => event.id === enrollingEventId);
 
   const openEvent = (eventId: string) => {
     setCurrentEventId(eventId);
     navigate(takeReturnTo() ?? '/dashboard');
   };
 
-  const handleEventRegistration = async (eventId: string) => {
-    try {
-      const role = selectedRoleByEvent[eventId] ?? 'ATL';
-      const result = await registerEventMutation.mutateAsync({ eventId, selectedRole: role });
-      toast(result.isExisting ? 'Bem-vindo de volta ao evento!' : 'Inscrição realizada com sucesso!');
-      reloadProfile(); // a inscrição deu um papel novo, talvez no evento já aberto
-      openEvent(eventId);
-    } catch {
-      toast.error('Erro ao processar inscrição. Tente novamente.');
-    }
+  const handleEnroll = async (eventId: string, option: EnrollmentOption) => {
+    await registerEventMutation.mutateAsync({ eventId, option });
+    toast.success('Inscrição feita! Bem-vindo ao evento.');
+    reloadProfile(); // a inscrição deu um papel novo, talvez no evento já aberto
+    openEvent(eventId);
   };
 
   const handleExit = async () => {
@@ -107,29 +85,14 @@ export const EventSelection = ({
           </div>
         ) : (
           <>
-            {/* Role tip — only shown when there are unregistered active events */}
-            {activeEvents.some((e: any) => !e.canAccess) && (
-              <div className="flex items-start gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 mb-4">
-                <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                <span>
-                  Selecione <strong>Atleta</strong> para participar de modalidades, ou{' '}
-                  <strong>Público Geral</strong> apenas para assistir.
-                </span>
-              </div>
-            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {activeEvents.map((event: any) => (
                 <EventCard
                   key={event.id}
                   event={event}
                   isCurrent={event.id === currentEventId}
-                  selectedRole={selectedRoleByEvent[event.id] ?? 'ATL'}
-                  onRoleChange={(value) =>
-                    setSelectedRoleByEvent((prev) => ({ ...prev, [event.id]: value }))
-                  }
                   onAccess={() => openEvent(event.id)}
-                  onRegister={() => handleEventRegistration(event.id)}
-                  isUnderAge={isUnderAge}
+                  onRegister={() => setEnrollingEventId(event.id)}
                 />
               ))}
             </div>
@@ -165,13 +128,8 @@ export const EventSelection = ({
                   key={event.id}
                   event={event}
                   isCurrent={event.id === currentEventId}
-                  selectedRole={selectedRoleByEvent[event.id] ?? 'ATL'}
-                  onRoleChange={(value) =>
-                    setSelectedRoleByEvent((prev) => ({ ...prev, [event.id]: value }))
-                  }
                   onAccess={() => openEvent(event.id)}
-                  onRegister={() => handleEventRegistration(event.id)}
-                  isUnderAge={isUnderAge}
+                  onRegister={() => setEnrollingEventId(event.id)}
                 />
               ))}
             </div>
@@ -184,6 +142,15 @@ export const EventSelection = ({
         <div className="flex flex-col items-center justify-center py-12 text-center text-gray-500">
           <p className="text-sm">Nenhum evento disponível no momento.</p>
         </div>
+      )}
+
+      {enrollingEvent && (
+        <EnrollmentDialog
+          eventName={enrollingEvent.nome}
+          options={enrollingEvent.enrollmentOptions}
+          onConfirm={option => handleEnroll(enrollingEvent.id, option)}
+          onClose={() => setEnrollingEventId(null)}
+        />
       )}
 
       {/* ── LOGOUT ── */}

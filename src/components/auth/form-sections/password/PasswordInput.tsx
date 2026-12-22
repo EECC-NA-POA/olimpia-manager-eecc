@@ -3,7 +3,6 @@ import React from 'react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { PasswordInput as PasswordInputWithToggle } from "@/components/ui/password-input";
 import { UseFormReturn } from 'react-hook-form';
-import { z } from 'zod';
 
 interface PasswordInputProps {
   form: UseFormReturn<any>;
@@ -22,7 +21,7 @@ export const PasswordInput = ({ form, name, label }: PasswordInputProps) => {
           <FormControl>
             <PasswordInputWithToggle
               autoComplete="new-password"
-              placeholder="••••••"
+              placeholder={name === 'password' ? 'Crie uma senha' : 'Repita a senha'}
               className="bg-white text-gray-900"
               {...field}
             />

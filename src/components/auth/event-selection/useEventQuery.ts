@@ -1,8 +1,34 @@
 import { useQuery } from '@tanstack/react-query';
+import { differenceInYears } from 'date-fns';
+import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
+import { parseDateOnly } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
+import { getEnrollmentStatus } from '@/lib/eventEnrollment';
 import { useEffect } from 'react';
+import type { PerfilTipo } from '@/lib/types/database';
 
 type EventRole = { nome: string; codigo: string };
+
+/** Uma forma de se inscrever no evento, já com o perfil e a taxa que serão gravados */
+export interface EnrollmentOption {
+  codigo: PerfilTipo;
+  perfilId: number;
+  taxaId: number;
+  /** Zero quando é gratuito */
+  valor: number;
+}
+
+const ENROLLMENT_CODES: PerfilTipo[] = ['ATL', 'PGR'];
+
+/** Só entra perfil com taxa configurada: sem ela, o banco não aceita a inscrição */
+const buildEnrollmentOptions = (eventId: string, codes: PerfilTipo[], profiles: any[], fees: any[]): EnrollmentOption[] =>
+  codes.flatMap(codigo => {
+    const profile = profiles.find(row => row.evento_id === eventId && row.perfis_tipo?.codigo === codigo);
+    const fee = profile && fees.find(row => row.perfil_id === profile.id);
+    return fee
+      ? [{ codigo, perfilId: profile.id, taxaId: fee.id, valor: fee.isento ? 0 : Number(fee.valor) || 0 }]
+      : [];
+  });
 
 const groupByEvent = <T extends { evento_id: string }>(rows: T[], toRole: (row: T) => EventRole) =>
   rows.reduce<Record<string, EventRole[]>>((byEvent, row) => {
@@ -25,7 +51,7 @@ const fetchEventsForUser = async (userId: string) => {
 
   const eventIds = events.map(event => event.id);
 
-  const [userRoles, availableRoles, registrations, userBranch] = await Promise.all([
+  const [userRoles, profiles, fees, registrations, person] = await Promise.all([
     supabase
       .from('papeis_usuarios')
       .select('evento_id, perfis!inner(nome, perfis_tipo!inner(codigo))')
@@ -33,23 +59,34 @@ const fetchEventsForUser = async (userId: string) => {
       .in('evento_id', eventIds),
     supabase
       .from('perfis')
-      .select('id, evento_id, nome, perfis_tipo(codigo)')
+      .select('id, evento_id, nome, perfis_tipo!inner(codigo)')
+      .in('perfis_tipo.codigo', ENROLLMENT_CODES)
       .in('evento_id', eventIds),
+    supabase
+      .from('taxas_inscricao')
+      .select('id, perfil_id, valor, isento')
+      .in('evento_id', eventIds)
+      .order('id', { ascending: false }),
     supabase
       .from('inscricoes_eventos')
       .select('evento_id')
       .eq('usuario_id', userId),
     supabase
       .from('usuarios')
-      .select('filial_id')
+      .select('filial_id, data_nascimento')
       .eq('id', userId)
       .maybeSingle(),
   ]);
 
-  const failed = [userRoles, availableRoles, registrations, userBranch].find(result => result.error);
+  const failed = [userRoles, profiles, fees, registrations, person].find(result => result.error);
   if (failed) throw failed.error;
 
-  const branchId = userBranch.data?.filial_id;
+  const birthDate = parseDateOnly(person.data?.data_nascimento);
+  const isChild = !!birthDate && differenceInYears(new Date(), birthDate) <= MAX_DEPENDENT_AGE;
+  // Criança não se inscreve como Público Geral
+  const allowedCodes = isChild ? ENROLLMENT_CODES.filter(codigo => codigo !== 'PGR') : ENROLLMENT_CODES;
+
+  const branchId = person.data?.filial_id;
   let allowedEventIds: string[] | null = null;
   if (branchId) {
     const { data: permissions, error: permissionsError } = await supabase
@@ -65,10 +102,6 @@ const fetchEventsForUser = async (userId: string) => {
     nome: row.perfis?.nome || '',
     codigo: row.perfis?.perfis_tipo?.codigo || '',
   }));
-  const availableByEvent = groupByEvent((availableRoles.data || []) as any[], row => ({
-    nome: row.nome,
-    codigo: row.perfis_tipo?.codigo || '',
-  }));
 
   return events
     .map(event => {
@@ -81,10 +114,10 @@ const fetchEventsForUser = async (userId: string) => {
         canAccess: isRegistered || roles.length > 0,
         hasBranchPermission: allowedEventIds === null || allowedEventIds.includes(event.id),
         roles,
-        availableRoles: availableByEvent[event.id] || [],
+        enrollmentOptions: buildEnrollmentOptions(event.id, allowedCodes, profiles.data || [], fees.data || []),
       };
     })
-    .filter(event => event.status_evento !== 'encerrado' || event.canAccess);
+    .filter(event => event.canAccess || getEnrollmentStatus(event) !== 'event_closed');
 };
 
 export const useEventQuery = (userId: string | undefined, enabled: boolean = true) => {
@@ -92,7 +125,6 @@ export const useEventQuery = (userId: string | undefined, enabled: boolean = tru
     queryKey: ['events', userId],
     queryFn: () => fetchEventsForUser(userId!),
     enabled: !!userId && enabled,
-    retry: 1,
     refetchOnWindowFocus: true,
     refetchOnMount: 'always',
     staleTime: 0,

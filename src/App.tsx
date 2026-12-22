@@ -42,6 +42,8 @@ import AthleteRegistrations from "@/components/AthleteRegistrations";
 // Import Filosofo Monitor component
 import MonitorDashboard from "@/components/monitor/MonitorDashboard";
 
+import { getAuthErrorKind } from '@/lib/auth/authErrors';
+
 // Global error handler for queries and mutations
 const handleQueryError = (error: any) => {
   console.error('🚨 Global query error:', error);
@@ -79,6 +81,8 @@ const queryClient = new QueryClient({
           console.error('🚫 Query failed due to authentication error - will not retry:', error);
           return false;
         }
+        // Sem internet, o cliente do Supabase já tentou 4 vezes: repetir aqui só atrasa o aviso
+        if (getAuthErrorKind(error) === 'offline') return false;
         return failureCount < 2; // Reduzido para 2 tentativas
       },
       staleTime: 0, // sempre considera dados desatualizados — garante que refetch() e invalidateQueries funcionem

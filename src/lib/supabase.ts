@@ -50,38 +50,6 @@ const debugSession = async () => {
   }
 };
 
-// Enhanced error handling
-export const handleSupabaseError = (error: any) => {
-  console.error('🚨 Supabase error:', error);
-
-  // Check for session-related errors
-  const isSessionError = error.message?.includes('JWT') ||
-    error.message?.includes('refresh_token_not_found') ||
-    error.message?.includes('token') ||
-    error.message?.includes('CompactDecodeError') ||
-    error.message?.includes('invalid session') ||
-    error.message?.includes('invalid_grant');
-
-  if (isSessionError) {
-    console.log('⚠️ Session error detected, but NOT clearing session automatically');
-    return 'Erro de sessão detectado. Tente fazer login novamente.';
-  }
-
-  if (error.message?.includes('Invalid login credentials')) {
-    return 'Email ou senha incorretos.';
-  }
-
-  if (error.message?.includes('Email not confirmed')) {
-    return 'Por favor, confirme seu email antes de fazer login.';
-  }
-
-  if (error.message?.includes('network')) {
-    return 'Erro de conexão. Verifique sua internet.';
-  }
-
-  return error.message || 'Ocorreu um erro inesperado.';
-};
-
 // Session recovery with retry logic
 export const recoverSession = async (maxRetries = 3) => {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {

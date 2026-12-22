@@ -13,6 +13,7 @@
  */
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+const REQUEST_TIMEOUT_MS = 10_000;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 /**
@@ -39,7 +40,10 @@ export async function publicFetch<T>(
     headers['apikey'] = SUPABASE_ANON_KEY;
   }
 
-  const response = await fetch(url, { headers });
+  // Rede que não responde nem falha deixaria a tela carregando para sempre
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const response = await fetch(url, { headers, signal: controller.signal }).finally(() => clearTimeout(timer));
 
   if (!response.ok) {
     const body = await response.text().catch(() => '');

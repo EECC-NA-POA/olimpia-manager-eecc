@@ -1,199 +1,110 @@
-
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from "sonner";
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
+import { getAuthErrorMessage } from '@/lib/auth/authErrors';
+import { onlyDigits } from '@/lib/masks';
+import { DEPENDENTS_QUERY_KEY } from '../../athlete/DependentsTable';
 import { DependentRegisterFormData } from '../types/form-types';
 import { formatBirthDate } from '../utils/registrationUtils';
-import { supabase } from '@/lib/supabase';
-import { differenceInYears } from 'date-fns';
-import { useQueryClient } from '@tanstack/react-query';
-import { DEPENDENTS_QUERY_KEY } from '../../athlete/DependentsTable';
 
-export const useDependentRegistration = (onSuccess?: () => void) => {
+const EVENT_NOT_READY =
+  'Este evento ainda não está pronto para receber dependentes. Avise a organização do evento.';
+
+/** Mensagem para quem está na tela. O erro original fica no console. */
+const getErrorMessage = (error: any): string => {
+  const message: string = error?.message ?? '';
+  if (error?.code === '23505') return 'Já existe um cadastro com este documento. Confira o número.';
+  // Textos que a função do banco devolve quando faltam perfis ou taxas no evento
+  if (/profiles? not found|registration fee not found/i.test(message)) return EVENT_NOT_READY;
+  return getAuthErrorMessage(error, 'Não foi possível cadastrar o dependente. Tente de novo em alguns minutos.');
+};
+
+async function createDependent(values: DependentRegisterFormData, guardianId: string, birthDate: string) {
+  const { data: guardian, error: guardianError } = await supabase
+    .from('usuarios')
+    .select('telefone, filial_id')
+    .eq('id', guardianId)
+    .single();
+  if (guardianError) throw guardianError;
+
+  const { data: dependent, error } = await supabase
+    .from('usuarios')
+    .insert({
+      nome_completo: values.nome.trim().replace(/\s+/g, ' '),
+      telefone: guardian.telefone,
+      filial_id: guardian.filial_id,
+      tipo_documento: values.tipo_documento,
+      numero_documento: values.tipo_documento === 'CPF' ? onlyDigits(values.numero_documento) : values.numero_documento,
+      genero: values.genero,
+      data_nascimento: birthDate,
+      usuario_registrador_id: guardianId,
+      confirmado: true,
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return dependent.id as string;
+}
+
+async function enrollDependent(dependentId: string, eventId: string, birthDate: string, modalityIds: string[]) {
+  const { error: registrationError } = await supabase.rpc('process_dependent_registration', {
+    p_dependent_id: dependentId,
+    p_event_id: eventId,
+    p_birth_date: birthDate,
+  });
+  if (registrationError) throw registrationError;
+
+  const { error: modalitiesError } = await supabase.from('inscricoes_modalidades').insert(
+    modalityIds.map(modalityId => ({
+      atleta_id: dependentId,
+      modalidade_id: modalityId,
+      evento_id: eventId,
+      status: 'pendente',
+      data_inscricao: new Date().toISOString(),
+    }))
+  );
+  if (modalitiesError) throw modalitiesError;
+}
+
+export const useDependentRegistration = (guardianId: string | undefined, eventId: string | null, onSuccess?: () => void) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   const queryClient = useQueryClient();
 
   const handleSubmit = async (values: DependentRegisterFormData) => {
-    let toastId: string | number | undefined;
-    let createdDependentId: string | null = null;
-    
+    if (submittingRef.current) return;
+    if (!guardianId || !eventId) {
+      setError('Não encontramos o evento atual. Volte, escolha o evento e tente de novo.');
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setError(null);
+    let dependentId: string | null = null;
     try {
-      console.log('[Dependent Registration] Starting process with values:', values);
-      setIsSubmitting(true);
-      toastId = toast.loading('Cadastrando dependente...');
+      const birthDate = formatBirthDate(values.data_nascimento)!;
+      dependentId = await createDependent(values, guardianId, birthDate);
+      await enrollDependent(dependentId, eventId, birthDate, values.modalidades);
 
-      if (!values.data_nascimento) {
-        throw new Error('Data de nascimento é obrigatória');
-      }
-
-      const formattedBirthDate = formatBirthDate(values.data_nascimento);
-      if (!formattedBirthDate) {
-        throw new Error('Data de nascimento inválida');
-      }
-
-      const age = differenceInYears(new Date(), values.data_nascimento);
-      console.log('[Dependent Registration] Calculated age:', age);
-      
-      if (age >= 13) {
-        throw new Error(
-          'Apenas menores de 13 anos podem ser cadastrados como dependentes. ' +
-          'Para maiores de 13 anos, utilize o cadastro padrão na página inicial.'
-        );
-      }
-
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!user?.id) {
-        throw new Error('Usuário não autenticado');
-      }
-
-      console.log('[Dependent Registration] Current user ID:', user.id);
-
-      const { data: parentUser, error: parentError } = await supabase
-        .from('usuarios')
-        .select('telefone, filial_id')
-        .eq('id', user.id)
-        .single();
-
-      if (parentError) throw parentError;
-      if (!parentUser) {
-        throw new Error('Dados do usuário principal não encontrados');
-      }
-
-      console.log('[Dependent Registration] Parent user data:', parentUser);
-
-      const eventId = localStorage.getItem('currentEventId');
-      if (!eventId) {
-        throw new Error('ID do evento não encontrado');
-      }
-
-      console.log('[Dependent Registration] Creating dependent user...');
-
-      // First, create the dependent user
-      const { data: dependent, error: userCreationError } = await supabase
-        .from('usuarios')
-        .insert({
-          nome_completo: values.nome,
-          telefone: parentUser.telefone,
-          filial_id: parentUser.filial_id,
-          tipo_documento: values.tipo_documento,
-          numero_documento: values.numero_documento.replace(/\D/g, ''),
-          genero: values.genero,
-          data_nascimento: formattedBirthDate,
-          usuario_registrador_id: user.id,
-          confirmado: true
-        })
-        .select()
-        .single();
-
-      if (userCreationError) {
-        console.error('[Dependent Registration] Error creating user:', userCreationError);
-        throw userCreationError;
-      }
-
-      if (!dependent) {
-        throw new Error('Erro ao criar usuário dependente');
-      }
-
-      createdDependentId = dependent.id;
-      console.log('[Dependent Registration] Dependent user created:', dependent);
-
-      // Process registration using the database function
-      const { error: registrationError } = await supabase.rpc('process_dependent_registration', {
-        p_dependent_id: dependent.id,
-        p_event_id: eventId,
-        p_birth_date: formattedBirthDate
-      });
-
-      if (registrationError) {
-        console.error('[Dependent Registration] Process registration error:', registrationError);
-        throw registrationError;
-      }
-
-      // Verify that the registration was successful by checking the profile assignments
-      const { data: assignedProfiles, error: profileCheckError } = await supabase
-        .from('papeis_usuarios')
-        .select('perfil_id')
-        .eq('usuario_id', dependent.id)
-        .eq('evento_id', eventId);
-
-      if (profileCheckError) {
-        console.error('[Dependent Registration] Error checking profiles:', profileCheckError);
-        throw new Error('Failed to verify profile assignments');
-      }
-
-      if (!assignedProfiles || assignedProfiles.length === 0) {
-        throw new Error('No profiles were assigned to the dependent');
-      }
-
-      console.log('[Dependent Registration] Assigned profiles:', assignedProfiles);
-
-      // Verify the event registration
-      const { data: eventRegistration, error: registrationCheckError } = await supabase
-        .from('inscricoes_eventos')
-        .select('selected_role')
-        .eq('usuario_id', dependent.id)
-        .eq('evento_id', eventId)
-        .single();
-
-      if (registrationCheckError || !eventRegistration) {
-        console.error('[Dependent Registration] Error checking event registration:', registrationCheckError);
-        throw new Error('Failed to verify event registration');
-      }
-
-      console.log('[Dependent Registration] Event registration:', eventRegistration);
-
-      // Handle modality registrations if any are selected
-      if (values.modalidades.length > 0) {
-        console.log('[Dependent Registration] Registering modalities:', values.modalidades);
-        
-        const modalityRegistrations = values.modalidades.map(modalityId => ({
-          atleta_id: dependent.id,
-          modalidade_id: modalityId,
-          evento_id: eventId,
-          status: 'pendente',
-          data_inscricao: new Date().toISOString()
-        }));
-
-        const { error: modalitiesError } = await supabase
-          .from('inscricoes_modalidades')
-          .insert(modalityRegistrations);
-
-        if (modalitiesError) {
-          console.error('[Dependent Registration] Modalities registration error:', modalitiesError);
-          throw modalitiesError;
-        }
-      }
-
-      console.log('[Dependent Registration] Process completed successfully');
-      toast.dismiss(toastId);
-      toast.success('Dependente cadastrado com sucesso!');
+      toast.success('Dependente cadastrado!');
+      queryClient.invalidateQueries({ queryKey: DEPENDENTS_QUERY_KEY(guardianId, eventId) });
       onSuccess?.();
-
-      // Invalidate the dependents query to trigger a refresh
-      await queryClient.invalidateQueries({
-        queryKey: DEPENDENTS_QUERY_KEY(user.id, eventId)
-      });
-
-    } catch (error: any) {
-      console.error('[Dependent Registration] Error:', error);
-      // If we created a dependent user but registration failed, clean up
-      if (createdDependentId) {
-        try {
-          await supabase.from('usuarios').delete().eq('id', createdDependentId);
-        } catch (cleanupError) {
-          console.error('[Dependent Registration] Cleanup error:', cleanupError);
-        }
+    } catch (error) {
+      console.error('Erro ao cadastrar dependente:', error);
+      // Desfaz a criança criada pela metade, para a nova tentativa não duplicar
+      if (dependentId) {
+        const { error: cleanupError } = await supabase.from('usuarios').delete().eq('id', dependentId);
+        if (cleanupError) console.error('Não foi possível desfazer o cadastro incompleto:', cleanupError);
       }
-      toast.dismiss(toastId);
-      toast.error(error.message || 'Erro ao cadastrar dependente');
+      setError(getErrorMessage(error));
     } finally {
-      console.log('[Dependent Registration] Finalizing process');
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
-  return {
-    isSubmitting,
-    handleSubmit
-  };
+  return { isSubmitting, error, handleSubmit };
 };

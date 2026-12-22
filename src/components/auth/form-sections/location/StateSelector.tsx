@@ -9,7 +9,6 @@ interface StateSelectorProps {
   form: UseFormReturn<any>;
   statesList: string[];
   isLoading: boolean;
-  hasError: boolean;
   onStateChange: (state: string) => void;
   disabled?: boolean;
 }
@@ -18,7 +17,6 @@ export const StateSelector = ({
   form, 
   statesList,
   isLoading,
-  hasError,
   onStateChange,
   disabled = false
 }: StateSelectorProps) => {
@@ -30,27 +28,7 @@ export const StateSelector = ({
         <FormItem className="flex flex-col flex-1 min-w-[200px]">
           <FormLabel className="text-gray-700">Estado</FormLabel>
           {isLoading ? (
-            <Skeleton className="h-10 w-full rounded-md" />
-          ) : hasError ? (
-            <Select
-              onValueChange={(value) => {
-                onStateChange(value);
-                field.onChange(value);
-              }}
-              value={field.value || ''}
-              disabled={true}
-            >
-              <FormControl>
-                <SelectTrigger className="bg-white text-gray-900">
-                  <SelectValue placeholder="Erro ao carregar estados" />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent className="bg-white max-h-[300px]">
-                <SelectItem value="error" disabled>
-                  Erro ao carregar estados
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <Skeleton className="h-10 min-h-[var(--tap-field)] w-full rounded-md" />
           ) : (
             <Select
               onValueChange={(value) => {

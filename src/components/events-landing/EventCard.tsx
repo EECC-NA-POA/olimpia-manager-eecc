@@ -1,12 +1,12 @@
 
-import { endOfDateOnly, formatDateOnly, parseDateOnly } from '@/lib/dates';
+import { ENROLLMENT_BADGE, getEnrollmentStatus } from '@/lib/eventEnrollment';
+import { formatDateOnly } from '@/lib/dates';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Calendar, MapPin, Users, Trophy } from 'lucide-react';
-import { format } from 'date-fns';
 import { Event } from '@/lib/types/database';
 
 interface EventCardProps {
@@ -15,30 +15,6 @@ interface EventCardProps {
 
 export function EventCard({ event }: EventCardProps) {
   const navigate = useNavigate();
-
-  const getEventStatus = () => {
-    const now = new Date();
-    const startDate = parseDateOnly(event.data_inicio_inscricao);
-    const endDate = endOfDateOnly(event.data_fim_inscricao);
-    
-    if (event.status_evento === 'encerrado') {
-      return { label: 'Encerrado', variant: 'secondary' as const };
-    }
-    
-    if (event.status_evento === 'suspenso') {
-      return { label: 'Suspenso', variant: 'destructive' as const };
-    }
-    
-    if (now < startDate) {
-      return { label: 'Em Breve', variant: 'outline' as const };
-    }
-    
-    if (now >= startDate && now <= endDate) {
-      return { label: 'Inscrições Abertas', variant: 'default' as const };
-    }
-    
-    return { label: 'Inscrições Encerradas', variant: 'secondary' as const };
-  };
 
   const handleEventClick = () => {
     // Se o evento tem slug, usar a página pública
@@ -55,7 +31,7 @@ export function EventCard({ event }: EventCardProps) {
     return locationParts.length > 0 ? locationParts.join(', ') : null;
   };
 
-  const status = getEventStatus();
+  const status = ENROLLMENT_BADGE[getEnrollmentStatus(event)];
   const locationString = getLocationString();
 
   return (

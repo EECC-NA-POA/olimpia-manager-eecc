@@ -1,158 +1,161 @@
-
-import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Form } from "@/components/ui/form";
+import { useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Loader2, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from '@/components/ui/button';
+import { Checkbox } from "@/components/ui/checkbox";
+import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase';
+import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
+import { FormAlert } from './FormAlert';
 import { PersonalInfoSection } from './form-sections/PersonalInfoSection';
 import { useDependentRegistration } from './hooks/useDependentRegistration';
 import { dependentRegisterSchema, DependentRegisterFormData } from './types/form-types';
-import { Modality } from '@/types/modality';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 interface DependentRegistrationFormProps {
   onSuccess?: () => void;
   onCancel?: () => void;
 }
 
-export const DependentRegistrationForm = ({
-  onSuccess,
-  onCancel
-}: DependentRegistrationFormProps) => {
-  // Fetch children's modalities
-  const {
-    data: modalities
-  } = useQuery({
-    queryKey: ['infantile-modalities'],
+const useChildrenModalities = (eventId: string | null) =>
+  useQuery({
+    queryKey: ['infantile-modalities', eventId],
     queryFn: async () => {
-      // Get current event ID from localStorage
-      const eventId = localStorage.getItem('currentEventId');
-      if (!eventId) throw new Error('No event selected');
-      const {
-        data,
-        error
-      } = await supabase.from('modalidades').select('*').eq('faixa_etaria', 'infantil').eq('evento_id', eventId);
+      const { data, error } = await supabase
+        .from('modalidades')
+        .select('id, nome, tipo_modalidade, categoria')
+        .eq('faixa_etaria', 'infantil')
+        .eq('evento_id', eventId!)
+        .order('nome');
       if (error) throw error;
-      return data as Modality[];
-    }
+      return data;
+    },
+    enabled: !!eventId,
   });
+
+export const DependentRegistrationForm = ({ onSuccess, onCancel }: DependentRegistrationFormProps) => {
+  const { user, currentEventId } = useAuth();
+  const formRef = useRef<HTMLFormElement>(null);
+  const { data: modalities, isPending, isError, refetch } = useChildrenModalities(currentEventId);
+  const { isSubmitting, error, handleSubmit } = useDependentRegistration(user?.id, currentEventId, onSuccess);
 
   const form = useForm<DependentRegisterFormData>({
     resolver: zodResolver(dependentRegisterSchema),
+    shouldFocusError: false,
     defaultValues: {
       nome: '',
       tipo_documento: 'CPF',
       numero_documento: '',
-      genero: 'Masculino',
+      genero: '',
       data_nascimento: undefined,
-      modalidades: []
-    }
+      modalidades: [],
+    },
   });
 
-  const {
-    isSubmitting,
-    handleSubmit: onSubmit
-  } = useDependentRegistration(onSuccess);
-
-  const selectedModalities = form.watch('modalidades') || [];
+  const hasNoModalities = modalities?.length === 0;
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={form.handleSubmit(handleSubmit, () => scrollToFirstError(formRef.current))}
+        className="space-y-6"
+      >
         <Alert className="border-success/30 bg-success-background text-success-foreground">
           <Info className="h-4 w-4" />
           <AlertDescription>
-            Este formulário é exclusivo para cadastro de dependentes até 12 anos de idade.
-            Para maiores de 13 anos, utilize o cadastro padrão na página inicial.
+            Para crianças de até 12 anos. A partir de 13 anos, a pessoa faz o próprio cadastro.
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-6">
-          <PersonalInfoSection form={form} hideContactInfo />
+        <PersonalInfoSection form={form} isDependent />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Modalidades Infantis</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Alert>
-                <Info className="h-4 w-4" />
-                <AlertDescription>
-                  Selecione pelo menos uma modalidade infantil para o dependente.
-                </AlertDescription>
-              </Alert>
+        <FormField
+          control={form.control}
+          name="modalidades"
+          render={({ field }) => (
+            <FormItem role="group" aria-labelledby="modalidades-infantis" className="space-y-3">
+              <h3 id="modalidades-infantis" className="text-lg font-semibold">Modalidades infantis</h3>
 
-              <FormField
-                control={form.control}
-                name="modalidades"
-                rules={{
-                  required: 'Selecione pelo menos uma modalidade',
-                  validate: value => (value?.length ?? 0) > 0 || 'Selecione pelo menos uma modalidade'
-                }}
-                render={() => (
-                  <FormItem>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {modalities?.map(modality => (
-                        <FormField
-                          key={modality.id}
-                          control={form.control}
-                          name="modalidades"
-                          render={({ field }) => {
-                            return (
-                              <FormItem key={modality.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                <FormControl>
-                                  <Checkbox
-                                    checked={field.value?.includes(modality.id.toString())}
-                                    onCheckedChange={checked => {
-                                      const updatedValue = checked
-                                        ? [...(field.value || []), modality.id.toString()]
-                                        : field.value?.filter(id => id !== modality.id.toString()) || [];
-                                      field.onChange(updatedValue);
-                                    }}
-                                  />
-                                </FormControl>
-                                <FormLabel className="text-sm font-normal">
-                                  {modality.nome}
-                                  <p className="text-xs text-muted-foreground">
-                                    {modality.tipo_modalidade} • {modality.categoria}
-                                  </p>
-                                </FormLabel>
-                              </FormItem>
-                            );
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </CardContent>
-          </Card>
-        </div>
+              {isPending && (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Carregando modalidades...
+                </p>
+              )}
 
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onCancel}>
+              {isError && (
+                <FormAlert message="Não foi possível carregar as modalidades. Verifique sua internet.">
+                  <Button type="button" variant="outline" className="w-full" onClick={() => refetch()}>
+                    Tentar novamente
+                  </Button>
+                </FormAlert>
+              )}
+
+              {hasNoModalities && (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                  Este evento não tem modalidades infantis, então ainda não dá para cadastrar dependentes. Fale com a
+                  organização do evento.
+                </p>
+              )}
+
+              {!!modalities?.length && (
+                <>
+                  <p className="text-sm text-muted-foreground">Escolha uma ou mais.</p>
+                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                    {modalities.map(modality => {
+                      const id = modality.id.toString();
+                      const inputId = `modalidade-infantil-${id}`;
+                      return (
+                        <Label
+                          key={id}
+                          htmlFor={inputId}
+                          className="flex min-h-[var(--tap-min)] cursor-pointer items-center gap-3 rounded-lg border border-input p-3 font-normal leading-normal"
+                        >
+                          <Checkbox
+                            id={inputId}
+                            checked={field.value.includes(id)}
+                            onCheckedChange={checked => {
+                              field.onChange(checked ? [...field.value, id] : field.value.filter(value => value !== id));
+                              form.clearErrors('modalidades');
+                            }}
+                          />
+                          <span className="min-w-0">
+                            <span className="block font-medium">{modality.nome}</span>
+                            <span className="block text-xs capitalize text-muted-foreground">
+                              {[modality.tipo_modalidade, modality.categoria].filter(Boolean).join(' • ')}
+                            </span>
+                          </span>
+                        </Label>
+                      );
+                    })}
+                  </div>
+                  <FormMessage />
+                </>
+              )}
+            </FormItem>
+          )}
+        />
+
+        {error && <FormAlert message={error} />}
+
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
             Cancelar
           </Button>
-          <Button
-            type="submit"
-            className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary text-white"
-            disabled={isSubmitting || selectedModalities.length === 0}
-          >
+          <Button type="submit" disabled={isSubmitting || hasNoModalities}>
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Cadastrando...
               </>
             ) : (
-              'Cadastrar Dependente'
+              'Cadastrar dependente'
             )}
           </Button>
         </div>

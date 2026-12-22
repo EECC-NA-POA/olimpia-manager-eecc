@@ -1,50 +1,28 @@
-
-import React, { useState } from 'react';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
-import { CalendarIcon } from "lucide-react";
-import { format, parse, isValid } from "date-fns";
-import InputMask from 'react-input-mask';
+import { useState } from 'react';
+import { format, isValid, parse } from 'date-fns';
 import { UseFormReturn } from 'react-hook-form';
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { MaskedInput } from "@/components/ui/masked-input";
+import { maskDate } from '@/lib/masks';
 
 interface BirthDateFieldProps {
   form: UseFormReturn<any>;
 }
 
+/** O calendário saiu daqui: chegar ao ano de nascimento exigia centenas de toques. */
 export const BirthDateField = ({ form }: BirthDateFieldProps) => {
-  const [dateInputValue, setDateInputValue] = useState("");
-  const [dateError, setDateError] = useState<string | null>(null);
+  const [text, setText] = useState(() => {
+    const date = form.getValues('data_nascimento');
+    return date && isValid(date) ? format(date, 'dd/MM/yyyy') : '';
+  });
 
-  const handleDateInput = (event: React.ChangeEvent<HTMLInputElement>, field: any) => {
-    const value = event.target.value;
-    setDateInputValue(value);
-    
-    if (value.length === 10) { // Complete date entered (DD/MM/YYYY)
-      const parsedDate = parse(value, 'dd/MM/yyyy', new Date());
-      
-      if (!isValid(parsedDate)) {
-        setDateError("Data inválida");
-        return;
-      }
-
-      // Check if date is in the future
-      if (parsedDate > new Date()) {
-        setDateError("A data não pode ser no futuro");
-        return;
-      }
-
-      // Check if date is before 1900
-      if (parsedDate < new Date('1900-01-01')) {
-        setDateError("A data não pode ser anterior a 01/01/1900");
-        return;
-      }
-
-      setDateError(null);
-      field.onChange(parsedDate);
-    }
+  const handleChange = (value: string) => {
+    setText(value);
+    // Data pela metade não vale: sem isto, a data anterior continuava guardada
+    const isComplete = value.length === 10;
+    form.setValue('data_nascimento', isComplete ? parse(value, 'dd/MM/yyyy', new Date()) : undefined, { shouldDirty: true });
+    if (isComplete) form.trigger('data_nascimento');
+    else form.clearErrors('data_nascimento');
   };
 
   return (
@@ -52,66 +30,24 @@ export const BirthDateField = ({ form }: BirthDateFieldProps) => {
       control={form.control}
       name="data_nascimento"
       render={({ field }) => (
-        <FormItem className="flex flex-col">
+        <FormItem>
           <FormLabel className="text-gray-700">Data de Nascimento</FormLabel>
-          <div className="flex gap-2">
-            <FormControl>
-              <InputMask
-                mask="99/99/9999"
-                value={dateInputValue}
-                onChange={(e) => handleDateInput(e, field)}
-                onFocus={() => {
-                  if (field.value) {
-                    setDateInputValue(format(field.value, 'dd/MM/yyyy'));
-                  }
-                }}
-              >
-                {(inputProps: any) => (
-                  <Input
-                    {...inputProps}
-                    inputMode="numeric"
-                    placeholder="DD/MM/AAAA"
-                    className="bg-white text-gray-900"
-                  />
-                )}
-              </InputMask>
-            </FormControl>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className={`px-2`}
-                  onClick={() => {
-                    if (field.value) {
-                      setDateInputValue(format(field.value, 'dd/MM/yyyy'));
-                    }
-                  }}
-                >
-                  <CalendarIcon className="h-4 w-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
-                <Calendar
-                  mode="single"
-                  selected={field.value}
-                  onSelect={(date) => {
-                    field.onChange(date);
-                    if (date) {
-                      setDateInputValue(format(date, 'dd/MM/yyyy'));
-                      setDateError(null);
-                    }
-                  }}
-                  disabled={(date) =>
-                    date > new Date() || date < new Date("1900-01-01")
-                  }
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-          {dateError && (
-            <p className="text-sm font-medium text-destructive">{dateError}</p>
-          )}
+          <FormControl>
+            <MaskedInput
+              ref={field.ref}
+              name={field.name}
+              mask={maskDate}
+              value={text}
+              onValueChange={handleChange}
+              onBlur={() => {
+                field.onBlur();
+                if (text) form.trigger('data_nascimento');
+              }}
+              autoComplete="bday"
+              placeholder="DD/MM/AAAA"
+              className="bg-white text-gray-900"
+            />
+          </FormControl>
           <FormMessage />
         </FormItem>
       )}

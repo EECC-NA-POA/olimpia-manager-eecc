@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Trophy, CalendarDays, CheckCircle2, Lock } from "lucide-react";
 import { formatDateOnly } from "@/lib/dates";
 import { Event } from "@/lib/types/database";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
+import { getEnrollmentStatus } from "@/lib/eventEnrollment";
 import { cn } from "@/lib/utils";
+import type { EnrollmentOption } from "./useEventQuery";
 
 interface EventCardProps {
   event: Event & {
@@ -15,15 +15,10 @@ interface EventCardProps {
     canAccess: boolean;
     hasBranchPermission?: boolean;
     roles?: Array<{ nome: string; codigo: string }>;
-    availableRoles?: Array<{ nome: string; codigo: string }>;
-    isOpen?: boolean;
-    isAdmin?: boolean;
+    enrollmentOptions: EnrollmentOption[];
   };
-  selectedRole: 'ATL' | 'PGR';
-  onRoleChange: (value: 'ATL' | 'PGR') => void;
   onAccess: () => void;
   onRegister: () => void;
-  isUnderAge?: boolean;
   /** Evento em que a pessoa está agora */
   isCurrent?: boolean;
 }
@@ -32,65 +27,39 @@ const STATUS_CONFIG: Record<string, { label: string; dot: string }> = {
   ativo:     { label: 'Ativo',     dot: 'bg-emerald-500 animate-pulse' },
   em_teste:  { label: 'Em teste',  dot: 'bg-blue-500' },
   encerrado: { label: 'Encerrado', dot: 'bg-gray-400' },
+  encerrado_oculto: { label: 'Encerrado', dot: 'bg-gray-400' },
   suspenso:  { label: 'Suspenso',  dot: 'bg-amber-500' },
 };
 
 export const EventCard = ({
   event,
-  selectedRole,
-  onRoleChange,
   onAccess,
   onRegister,
-  isUnderAge = false,
   isCurrent = false,
 }: EventCardProps) => {
   const status = STATUS_CONFIG[event.status_evento] ?? STATUS_CONFIG.ativo;
 
-  const cannotRegister =
-    !event.isRegistered &&
-    !event.isAdmin &&
-    (event.status_evento === 'encerrado' ||
-      event.status_evento === 'suspenso' ||
-      event.hasBranchPermission === false);
+  /** Por que não dá para se inscrever. Nulo quando dá. */
+  const getBlockedLabel = () => {
+    if (event.hasBranchPermission === false) return 'Sede não autorizada';
+    switch (getEnrollmentStatus(event)) {
+      case 'event_closed': return 'Evento encerrado';
+      case 'suspended': return 'Evento suspenso';
+      case 'upcoming': return `Inscrições abrem em ${formatDateOnly(event.data_inicio_inscricao, 'dd/MM')}`;
+      case 'closed': return 'Inscrições encerradas';
+    }
+    return event.enrollmentOptions.length === 0 ? 'Inscrições indisponíveis' : null;
+  };
 
-  const isDisabled = !event.canAccess && cannotRegister;
+  const blockedLabel = getBlockedLabel();
+  const isDisabled = !event.canAccess && !!blockedLabel;
   // Quem trabalha no evento também pode querer competir ou assistir
-  const canAlsoRegister = event.canAccess && !event.isRegistered && !cannotRegister;
+  const canAlsoRegister = event.canAccess && !event.isRegistered && !blockedLabel;
 
   const getButtonLabel = () => {
     if (event.canAccess) return isCurrent ? 'Continuar neste evento' : 'Acessar evento';
-    if (event.hasBranchPermission === false) return 'Filial não autorizada';
-    if (event.status_evento === 'encerrado') return 'Inscrições encerradas';
-    if (event.status_evento === 'suspenso') return 'Evento suspenso';
-    return 'Inscrever-se';
+    return blockedLabel ?? 'Inscrever-se';
   };
-
-  const showRoleSelector =
-    !event.isRegistered &&
-    !cannotRegister &&
-    (event.availableRoles?.some(r => r.codigo === 'ATL') ||
-      (!isUnderAge && event.availableRoles?.some(r => r.codigo === 'PGR')));
-
-  const roleSelector = showRoleSelector && (
-    <RadioGroup
-      value={selectedRole}
-      onValueChange={(v) => onRoleChange(v as 'ATL' | 'PGR')}
-      className="flex gap-4"
-    >
-      {event.availableRoles?.some(r => r.codigo === 'ATL') && (
-        <div className="flex items-center gap-1.5">
-          <RadioGroupItem value="ATL" id={`atl-${event.id}`} />
-          <Label htmlFor={`atl-${event.id}`} className="text-xs cursor-pointer">Atleta</Label>
-        </div>
-      )}
-      {!isUnderAge && event.availableRoles?.some(r => r.codigo === 'PGR') && (
-        <div className="flex items-center gap-1.5">
-          <RadioGroupItem value="PGR" id={`pgr-${event.id}`} />
-          <Label htmlFor={`pgr-${event.id}`} className="text-xs cursor-pointer">Público Geral</Label>
-        </div>
-      )}
-    </RadioGroup>
-  );
 
   return (
     <div
@@ -176,11 +145,13 @@ export const EventCard = ({
         {!event.canAccess && event.hasBranchPermission === false && (
           <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 rounded-lg px-2.5 py-2">
             <Lock className="w-3.5 h-3.5 flex-shrink-0" />
-            Sua filial não está autorizada neste evento
+            A sua sede não participa deste evento. Dúvidas? Fale com a organização.
           </div>
         )}
 
-        {!event.canAccess && roleSelector}
+        {!event.canAccess && blockedLabel === 'Inscrições indisponíveis' && (
+          <p className="text-xs text-gray-600">A organização ainda não liberou as inscrições deste evento.</p>
+        )}
 
         {/* Action button */}
         <Button
@@ -190,7 +161,7 @@ export const EventCard = ({
             event.canAccess
               ? "bg-emerald-700 hover:bg-emerald-800 text-white"
               : isDisabled
-              ? "bg-gray-100 text-gray-500 cursor-not-allowed hover:bg-gray-100"
+              ? "bg-gray-100 text-gray-700 cursor-not-allowed hover:bg-gray-100 disabled:opacity-100"
               : "bg-olimpics-green-primary hover:bg-olimpics-green-primary/90 text-white"
           )}
           disabled={isDisabled}
@@ -202,7 +173,6 @@ export const EventCard = ({
         {canAlsoRegister && (
           <div className="space-y-2 border-t border-gray-100 pt-3">
             <p className="text-sm text-gray-600">Quer se inscrever também?</p>
-            {roleSelector}
             <Button
               variant="outline"
               className="w-full rounded-xl"

@@ -101,6 +101,14 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Carregando, erro e vazio**: usar os de `src/components/dashboard/components/`. Falha de consulta mostra `ErrorState` com "Tentar novamente", nunca "nenhum registro".
 - **Datas sem hora** (`date` no banco): `parseDateOnly` e `formatDateOnly` (`src/lib/dates.ts`). `new Date('2026-12-22')` mostra o dia anterior no Brasil.
 
+## Cadastro, login e inscrição (2026-12)
+
+- **Erros de login, cadastro e senha**: `getAuthErrorKind` e `getAuthErrorMessage` (`src/lib/auth/authErrors.ts`). Os hooks (`useSignIn`, `useSignUp`) devolvem o erro **original**; só a tela traduz. Erro de envio fica fixo na tela (`FormAlert`), não só em aviso que some.
+- **Campos com formato** (data, CPF, telefone): `MaskedInput` (`src/components/ui/masked-input.tsx`) com as funções de `src/lib/masks.ts`. Não usar `react-input-mask`. No banco vão só os números do CPF e do telefone.
+- **Prazo de inscrição**: `getEnrollmentStatus` (`src/lib/eventEnrollment.ts`), em toda tela. Evento `em_teste` ignora o prazo.
+- **Inscrição no evento**: só aparecem os perfis ATL e PGR que têm linha em `taxas_inscricao`. Evento sem taxa configurada mostra "Inscrições indisponíveis". Evento gratuito precisa da taxa cadastrada como isenta ou com valor zero.
+- **Formulário longo**: `noValidate`, `shouldFocusError: false` e `scrollToFirstError` no erro.
+
 ## Papéis de usuário
 
 Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).

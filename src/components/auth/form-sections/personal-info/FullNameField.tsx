@@ -6,9 +6,10 @@ import { UseFormReturn } from 'react-hook-form';
 
 interface FullNameFieldProps {
   form: UseFormReturn<any>;
+  placeholder?: string;
 }
 
-export const FullNameField = ({ form }: FullNameFieldProps) => {
+export const FullNameField = ({ form, placeholder = "Seu nome completo" }: FullNameFieldProps) => {
   return (
     <FormField
       control={form.control}
@@ -20,7 +21,7 @@ export const FullNameField = ({ form }: FullNameFieldProps) => {
             <Input
               autoComplete="name"
               autoCapitalize="words"
-              placeholder="Seu nome completo"
+              placeholder={placeholder}
               className="bg-white text-gray-900"
               {...field}
             />

@@ -1,22 +1,10 @@
-
-import React, { useEffect } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LoginForm } from '@/components/auth/LoginForm';
-import { SignUpForm } from '@/components/auth/SignUpForm';
+import { AuthTabs } from '@/components/auth/AuthTabs';
 import { PhilosopherQuotes } from '@/components/auth/PhilosopherQuotes';
-import { useSearchParams } from 'react-router-dom';
+
+const TRIGGER_CLASS =
+  "text-olimpics-green-primary hover:bg-olimpics-green-primary/10 data-[state=active]:bg-olimpics-green-primary data-[state=active]:text-white";
 
 export default function Login() {
-  const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'register' ? 'register' : 'login';
-  const [activeTab, setActiveTab] = React.useState<string>(initialTab);
-
-  useEffect(() => {
-    const t = searchParams.get('tab');
-    if (t === 'register' || t === 'login') setActiveTab(t);
-  }, [searchParams]);
-
   return (
     <div 
       className="min-h-screen relative light"
@@ -30,7 +18,7 @@ export default function Login() {
       {/* Overlay para melhor legibilidade */}
       <div className="absolute inset-0 bg-black/30"></div>
       
-      <div className="container relative mx-auto p-6 pt-24 z-10">
+      <div className="container relative z-10 mx-auto px-4 pb-6 pt-24 md:px-6">
         {/* Header with logos */}
         <div className="text-center mb-8">
           {/* Login page specific logos - only 2 logos */}
@@ -57,39 +45,12 @@ export default function Login() {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-2xl mx-auto">
-          <TabsList className="grid w-full grid-cols-2 bg-white/90 backdrop-blur-sm border border-white/20">
-            <TabsTrigger 
-              value="login"
-              className="data-[state=active]:bg-olimpics-green-primary data-[state=active]:text-white text-olimpics-green-primary hover:bg-olimpics-green-primary/10"
-            >
-              Login
-            </TabsTrigger>
-            <TabsTrigger 
-              value="register"
-              className="data-[state=active]:bg-olimpics-green-primary data-[state=active]:text-white text-olimpics-green-primary hover:bg-olimpics-green-primary/10"
-            >
-              Cadastre-se
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="login" className="space-y-4">
-            <Card className="bg-white/95 backdrop-blur-sm border border-white/20 shadow-lg">
-              <CardContent className="pt-6">
-                <LoginForm />
-              </CardContent>
-            </Card>
-            <PhilosopherQuotes />
-          </TabsContent>
-
-          <TabsContent value="register" className="space-y-4">
-            <Card className="bg-white/95 backdrop-blur-sm border border-white/20 shadow-lg">
-              <CardContent className="pt-6">
-                <SignUpForm />
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        <AuthTabs
+          className="mx-auto max-w-2xl"
+          loginTriggerClassName={TRIGGER_CLASS}
+          registerTriggerClassName={TRIGGER_CLASS}
+          belowLogin={<PhilosopherQuotes />}
+        />
       </div>
     </div>
   );

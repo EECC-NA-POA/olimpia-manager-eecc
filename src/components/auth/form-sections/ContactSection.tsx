@@ -7,38 +7,35 @@ import { PhoneInput } from './phone/PhoneInput';
 
 interface ContactSectionProps {
   form: UseFormReturn<any>;
-  hideEmail?: boolean;
+  /** Aparece logo abaixo do e-mail (ex.: atalhos quando ele já tem cadastro) */
+  emailHint?: React.ReactNode;
 }
 
-export const ContactSection = ({ 
-  form, 
-  hideEmail
-}: ContactSectionProps) => {
+export const ContactSection = ({ form, emailHint }: ContactSectionProps) => {
   return (
     <div className="space-y-4">
-      {!hideEmail && (
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-left w-full text-gray-700">Email</FormLabel>
-              <FormControl>
-                <Input
-                  type="email"
-                  inputMode="email"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  placeholder="seu@email.com"
-                  className="bg-white text-gray-900"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      )}
+      <FormField
+        control={form.control}
+        name="email"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="text-left w-full text-gray-700">Email</FormLabel>
+            <FormControl>
+              <Input
+                type="email"
+                inputMode="email"
+                autoCapitalize="none"
+                autoComplete="email"
+                placeholder="seu@email.com"
+                className="bg-white text-gray-900"
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+            {emailHint}
+          </FormItem>
+        )}
+      />
 
       <PhoneInput form={form} />
     </div>
