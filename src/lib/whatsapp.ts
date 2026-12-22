@@ -10,6 +10,9 @@ export function getWhatsAppUrl(phone: string, message?: string): string {
   return `https://wa.me/${fullNumber}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
 }
 
+/** Abre o WhatsApp para a pessoa escolher com quem ou em que grupo compartilhar */
+export const getWhatsAppShareUrl = (message: string) => `https://wa.me/?text=${encodeURIComponent(message)}`;
+
 /**
  * Acha o link do grupo no que a pessoa colou: serve o link sem "https://" e também
  * o convite inteiro ("Entre no meu grupo: https://chat.whatsapp.com/...").

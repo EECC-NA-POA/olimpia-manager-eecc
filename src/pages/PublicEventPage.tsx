@@ -1,242 +1,269 @@
-
-import { ENROLLMENT_BADGE, getEnrollmentStatus } from '@/lib/eventEnrollment';
-import React from 'react';
-import { useParams } from 'react-router-dom';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { publicFetch } from '@/lib/api/publicFetch';
-import { parseDateOnly } from '@/lib/dates';
-import { useAuth } from '@/contexts/AuthContext';
+import { ArrowLeft, MessageCircle } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import torchWide from '@/assets/brand/torch-wide.webp';
+import { EnrollmentDialog } from '@/components/auth/event-selection/EnrollmentDialog';
+import { useEventEntry } from '@/components/auth/event-selection/useEventEntry';
+import { useEventQuery } from '@/components/auth/event-selection/useEventQuery';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
-import { Event } from '@/lib/types/database';
-import { EventsHeader } from '@/components/events-landing/EventsHeader';
-import { LoadingImage } from '@/components/ui/loading-image';
-import { Calendar, MapPin, Clock, Users, Trophy, Globe } from 'lucide-react';
+import { EventActionButton } from '@/components/public-events/EventActionButton';
+import { AboutEvent, EventLocation, EventModalities, EventRegulationSection, PageSection } from '@/components/public-events/EventSections';
+import { ShareEvent } from '@/components/public-events/ShareEvent';
+import { SignInChoice } from '@/components/public-events/SignInChoice';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
-import { useNavigate } from 'react-router-dom';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ENROLL_PARAM, EVENT_SELECTION_ROUTE } from '@/constants/routes';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNeedsBranch } from '@/hooks/useNeedsBranch';
+import { usePublicBranches } from '@/hooks/usePublicBranches';
+import { usePublicEventBranches, usePublicEvents } from '@/hooks/usePublicEvents';
+import { saveReturnTo } from '@/lib/access/returnTo';
+import { fetchEventFees } from '@/lib/api/publicEvents';
+import { formatDateOnly } from '@/lib/dates';
+import { parseEventDescription } from '@/lib/eventInfo';
+import { getEventAction } from '@/lib/publicEventAction';
+import { describeBranches, findEventByAddress, formatEventDates, getBranchNames, getEventCity, getEventPath, getPublicSituation } from '@/lib/publicEvents';
+import type { Event } from '@/lib/types/database';
+import { cn } from '@/lib/utils';
+import { getWhatsAppUrl } from '@/lib/whatsapp';
+import { formatToCurrency } from '@/utils/formatters';
 
-const formatDay = (value: string | null) => {
-  const date = parseDateOnly(value);
-  return date ? format(date, 'dd/MM/yyyy') : 'A definir';
+const SITE_TITLE = 'Olímpia Manager';
+const FEE_LABEL = { ATL: 'Competir', PGR: 'Assistir' } as const;
+
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="border-b border-border py-3">
+    <dt className="text-base text-foreground/75">{label}</dt>
+    <dd className="break-words text-lg font-semibold first-letter:uppercase">{children}</dd>
+  </div>
+);
+
+const EventCover = ({ event }: { event: Event }) => {
+  const [hasPhoto, setHasPhoto] = useState(!!event.foto_evento);
+  // Cartaz em pé aparece inteiro: cortar comeria a informação dele
+  return hasPhoto ? (
+    <div className="bg-olimpics-green-deep">
+      <img src={event.foto_evento!} alt="" onError={() => setHasPhoto(false)} className="mx-auto max-h-[45vh] min-h-32 w-full max-w-5xl object-contain" />
+    </div>
+  ) : (
+    <img src={torchWide} alt="" width={900} height={668} className="h-40 w-full bg-olimpics-green-deep object-cover object-[50%_65%] md:h-64 md:object-[50%_55%]" />
+  );
 };
 
+const EventPageSkeleton = () => (
+  <div className="pt-14" role="status" aria-label="Carregando o evento">
+    <Skeleton className="h-40 rounded-none md:h-64" />
+    <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
+      <Skeleton className="h-6 w-1/2" />
+      <Skeleton className="h-12 w-5/6" />
+      <Skeleton className="h-40" />
+    </div>
+  </div>
+);
+
+/** Página de divulgação de um evento: abre sem login e é o link que se manda aos atletas. */
 const PublicEventPage = () => {
-  const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
+  const { slug = '' } = useParams<{ slug: string }>();
   const { user } = useAuth();
+  const publicQuery = usePublicEvents();
+  const userQuery = useEventQuery(user?.id);
 
-  const { data: event, isLoading, isError, refetch } = useQuery({
-    queryKey: ['public-event', slug],
-    queryFn: async () => {
-      const [found] = await publicFetch<Event>('eventos', {
-        select: '*',
-        slug_pagina: `eq.${slug}`,
-        visibilidade_publica: 'eq.true',
-        limit: '1',
-      });
-      return found ?? null;
-    },
-    enabled: !!slug,
-  });
+  const userEvent = findEventByAddress(userQuery.data ?? [], slug);
+  const event = findEventByAddress(publicQuery.data ?? [], slug) ?? userEvent;
+  // Para quem entrou, o botão certo depende da situação da pessoa no evento
+  const isLoading = event ? !!user && userQuery.isLoading : publicQuery.isLoading || (!!user && userQuery.isLoading);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen">
-        <EventsHeader />
-        <div className="container mx-auto px-4 py-8">
-          <div className="flex items-center justify-center h-64">
-            <LoadingImage text="Carregando evento..." />
-          </div>
-        </div>
-      </div>
-    );
+  if (isLoading) return <EventPageSkeleton />;
+  if (!event && publicQuery.isLoadingError) {
+    return <div className="pt-14"><ErrorState onRetry={() => { publicQuery.refetch(); if (user) userQuery.refetch(); }} message="Não conseguimos carregar o evento" /></div>;
   }
-
-  // Sem o cabeçalho grande: no celular ele empurrava o aviso para fora da tela
-  if (isError) {
-    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar o evento" />;
-  }
-
   if (!event) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh] gap-4 px-4 text-center">
-        <Calendar className="h-12 w-12 text-muted-foreground" />
-        <h1 className="text-xl font-semibold">Evento não encontrado</h1>
-        <p className="text-base text-muted-foreground max-w-md">
-          O endereço pode estar errado ou o evento saiu do ar.
-        </p>
-        <Button size="lg" onClick={() => navigate('/events')}>Ver eventos abertos</Button>
+      <div className="mx-auto max-w-lg space-y-5 px-4 pb-16 pt-28">
+        <h1 className="font-display text-5xl font-bold leading-none text-olimpics-green-deep">Não encontramos este evento</h1>
+        <p className="text-lg">O link pode estar incompleto, ou o evento saiu do ar.</p>
+        <Button asChild size="lg" className="h-14 w-full text-lg"><Link to="/events">Ver eventos abertos</Link></Button>
       </div>
     );
   }
+  return <EventPage key={event.id} event={event} userEvent={userEvent} userFailed={userQuery.isLoadingError} onRetryUser={() => userQuery.refetch()} />;
+};
 
-  // Sem login, a rota manda para a tela de entrar e volta para cá depois
-  const enterEvent = () => navigate(`/events/${event.id}`);
+interface EventPageProps {
+  event: Event;
+  /** O mesmo evento, com a situação de quem está logado */
+  userEvent?: NonNullable<ReturnType<typeof useEventQuery>['data']>[number];
+  userFailed: boolean;
+  onRetryUser: () => void;
+}
 
-  const getLocationString = () => {
-    const locationParts = [event.cidade, event.estado, event.pais].filter(Boolean);
-    return locationParts.length > 0 ? locationParts.join(', ') : null;
-  };
+const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [dialog, setDialog] = useState<'sign-in' | 'enroll' | null>(null);
+  const [showBar, setShowBar] = useState(false);
+  const mainActionRef = useRef<HTMLDivElement>(null);
+  const { openEvent, enroll } = useEventEntry();
 
-  const status = ENROLLMENT_BADGE[getEnrollmentStatus(event)];
-  const locationString = getLocationString();
+  const { data: needsBranch = false, isLoading: isCheckingBranch } = useNeedsBranch(user?.id);
+  const { data: branches = [] } = usePublicBranches();
+  const { data: links = null } = usePublicEventBranches([event.id]);
+  const { data: feeData } = useQuery({
+    queryKey: ['public-event-fees', event.id, !!user],
+    queryFn: () => fetchEventFees(event.id),
+    retry: 1,
+  });
+
+  const { about, info } = parseEventDescription(event.descricao);
+  const situation = getPublicSituation(event);
+  const branchNames = getBranchNames(event.id, branches, links);
+  const dates = formatEventDates(event);
+  const city = getEventCity(event);
+  const fees = feeData?.fees ?? [];
+  const contact = user ? feeData?.contact : null;
+  const enrollmentPath = `${getEventPath(event)}?${ENROLL_PARAM}=1`;
+
+  const action = getEventAction(situation, {
+    isLoggedIn: !!user,
+    needsBranch,
+    isRegistered: !!userEvent?.isRegistered,
+    canAccess: !!userEvent?.canAccess,
+    hasBranchPermission: userEvent?.hasBranchPermission,
+    hasOptions: !!userEvent?.enrollmentOptions.length,
+  });
+
+  useEffect(() => {
+    document.title = event.nome;
+    return () => { document.title = SITE_TITLE; };
+  }, [event.nome]);
+
+  // Voltou do login para terminar a inscrição
+  const wantsToEnroll = params.has(ENROLL_PARAM);
+  useEffect(() => {
+    if (!wantsToEnroll || !user || isCheckingBranch) return;
+    if (action.action === 'enroll') setDialog('enroll');
+    setParams(current => { current.delete(ENROLL_PARAM); return current; }, { replace: true });
+  }, [wantsToEnroll, user, isCheckingBranch, action.action, setParams]);
+
+  // O botão fixo só aparece quando o do topo sai da tela, para não haver dois iguais
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting));
+    if (mainActionRef.current) observer.observe(mainActionRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const renderAction = () => (
+    <EventActionButton
+      event={event}
+      action={action}
+      onOpen={() => openEvent(event.id)}
+      onEnroll={() => setDialog('enroll')}
+      onSignIn={() => setDialog('sign-in')}
+      onChooseBranch={() => { saveReturnTo(enrollmentPath); navigate(EVENT_SELECTION_ROUTE); }}
+    />
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-olimpics-green-primary to-olimpics-green-secondary">
-      <EventsHeader onEnter={enterEvent} />
-      
-      <div className="container mx-auto px-4 py-16">
-        <div className="max-w-4xl mx-auto">
-          {/* Event Header */}
-          <div className="text-center mb-12">
-            <Badge variant={status.variant} className="mb-4 text-lg px-4 py-2">
-              {status.label}
-            </Badge>
-            <h1 className="text-4xl md:text-6xl font-bold text-white mb-4">
-              {event.nome}
-            </h1>
-            {event.descricao && (
-              <p className="text-xl text-white/90 max-w-2xl mx-auto leading-relaxed">
-                {event.descricao}
-              </p>
-            )}
-          </div>
+    <div className="bg-white pb-28 pt-14 md:pb-10">
+      <EventCover event={event} />
 
-          {/* Event Image */}
-          {event.foto_evento && (
-            <div className="mb-12">
-              <img
-                src={event.foto_evento}
-                alt={event.nome}
-                className="w-full h-64 md:h-96 object-cover rounded-xl shadow-2xl"
-              />
-            </div>
+      <div className="mx-auto max-w-5xl px-4 md:grid md:grid-cols-[minmax(0,1fr)_22rem] md:gap-12">
+        <header className="pt-4 md:col-start-1 md:pt-8">
+          <Button asChild variant="link" className="-ml-1 px-1 text-base">
+            <Link to="/events"><ArrowLeft />Todos os eventos</Link>
+          </Button>
+          <p className={cn('mt-2 text-base font-semibold', situation.canEnroll ? 'text-primary' : 'text-olimpics-orange-strong')}>{situation.text}</p>
+          <h1 className="mt-1 break-words font-display text-5xl font-bold leading-[0.95] text-olimpics-green-deep md:text-6xl">{event.nome}</h1>
+          {(info.hostBranch || branchNames.length > 0) && (
+            <p className="mt-3 break-words text-lg">
+              {info.hostBranch
+                ? <>Organizado pela sede <strong>{info.hostBranch}</strong></>
+                : <>{branchNames.length > 1 ? 'Participam as sedes' : 'Sede'} <strong>{describeBranches(branchNames)}</strong></>}
+            </p>
+          )}
+        </header>
+
+        <aside className="mt-5 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-8 md:self-start md:rounded-md md:border md:p-6 md:sticky md:top-20">
+          <dl className="border-t border-border md:border-t-0">
+            <Fact label="Quando">{dates || 'Data a confirmar'}</Fact>
+            {(info.place || city) && <Fact label="Onde">{[info.place, city].filter(Boolean).join(', ')}</Fact>}
+            {event.data_fim_inscricao && (
+              <Fact label="Inscrições">
+                {formatDateOnly(event.data_inicio_inscricao, "d 'de' MMMM")} a {formatDateOnly(event.data_fim_inscricao, "d 'de' MMMM")}
+              </Fact>
+            )}
+            <Fact label="Valor">
+              {fees.length > 0
+                ? fees.map(({ code, amount }) => (
+                  <span key={code} className="flex justify-between gap-4">
+                    <span>{FEE_LABEL[code]}</span>
+                    <span>{amount > 0 ? formatToCurrency(amount) : 'Gratuito'}</span>
+                  </span>
+                ))
+                : 'Aparece antes de você confirmar a inscrição'}
+            </Fact>
+          </dl>
+          {fees.some(({ code, amount }) => code === 'ATL' && amount > 0) && (
+            <p className="mt-3 text-base text-foreground/80">O valor é por pessoa, não por modalidade.</p>
           )}
 
-          {/* Event Details Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-            <Card className="bg-white/95 backdrop-blur-sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-olimpics-green-primary">
-                  <Calendar className="h-5 w-5" />
-                  Período de Inscrições
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-600">Início:</span>
-                    <span className="font-semibold">
-                      {formatDay(event.data_inicio_inscricao)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-600">Fim:</span>
-                    <span className="font-semibold">
-                      {formatDay(event.data_fim_inscricao)}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {(event.data_inicio_evento || event.data_fim_evento) && (
-              <Card className="bg-white/95 backdrop-blur-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-olimpics-green-primary">
-                    <Clock className="h-5 w-5" />
-                    Período do Evento
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {event.data_inicio_evento && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-600">Início:</span>
-                        <span className="font-semibold">
-                          {formatDay(event.data_inicio_evento)}
-                        </span>
-                      </div>
-                    )}
-                    {event.data_fim_evento && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-600">Fim:</span>
-                        <span className="font-semibold">
-                          {formatDay(event.data_fim_evento)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+          <div ref={mainActionRef} className="mt-6 space-y-3">
+            {userFailed ? (
+              <ErrorState compact onRetry={onRetryUser} message="Não conseguimos conferir a sua inscrição" />
+            ) : (
+              <>
+                {action.note !== situation.text && <p className="text-base font-semibold">{action.note}</p>}
+                {renderAction()}
+                {situation.canEnroll && !user && <p className="text-base text-foreground/80">Cada pessoa se inscreve pela própria sede.</p>}
+              </>
             )}
-
-            {locationString && (
-              <Card className="bg-white/95 backdrop-blur-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-olimpics-green-primary">
-                    <MapPin className="h-5 w-5" />
-                    Local
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-700">{locationString}</p>
-                </CardContent>
-              </Card>
-            )}
-
-            <Card className="bg-white/95 backdrop-blur-sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-olimpics-green-primary">
-                  <Globe className="h-5 w-5" />
-                  Tipo de Evento
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700 capitalize">{event.tipo}</p>
-              </CardContent>
-            </Card>
           </div>
+        </aside>
 
-          {/* Call to Action */}
-          <div className="text-center">
-            <Card className="bg-white/95 backdrop-blur-sm p-8 inline-block">
-              <div className="space-y-6">
-                <div>
-                  <Trophy className="h-16 w-16 text-olimpics-orange-primary mx-auto mb-4" />
-                  <h3 className="text-2xl font-bold text-olimpics-green-primary mb-2">
-                    Participe do Evento
-                  </h3>
-                  <p className="text-gray-600 mb-6">
-                    {user
-                      ? 'Abra o evento para ver a sua inscrição'
-                      : 'Faça login ou cadastre-se para se inscrever neste evento'}
-                  </p>
-                </div>
-                <div className="space-y-3">
-                  <Button 
-                    onClick={enterEvent}
-                    className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-primary/90 text-white py-3"
-                    size="lg"
-                  >
-                    <Users className="h-5 w-5 mr-2" />
-                    {user ? 'Abrir evento' : 'Entrar / Cadastrar-se'}
-                  </Button>
-                  <Button 
-                    onClick={() => navigate('/')}
-                    variant="outline"
-                    className="w-full"
-                  >
-                    Voltar ao Início
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          </div>
+        <div className="mt-8 min-w-0 md:col-start-1">
+          {about && <AboutEvent text={about} />}
+          <EventModalities eventId={event.id} isLoggedIn={!!user} onSignIn={() => setDialog('sign-in')} />
+          <EventLocation event={event} info={info} />
+          <EventRegulationSection eventId={event.id} isLoggedIn={!!user} />
+          {(info.contact || contact) && (
+            <PageSection title="Fale com a organização">
+              {info.contact && <p className="break-words text-lg">{info.contact}</p>}
+              {contact && (
+                <Button asChild size="lg" variant="outline" className="mt-3 w-full text-base sm:w-auto">
+                  <a href={getWhatsAppUrl(contact.phone, `Olá! Tenho uma dúvida sobre o evento ${event.nome}.`)} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle />
+                    {contact.name ? `Falar com ${contact.name}` : 'Falar com a organização'}
+                  </a>
+                </Button>
+              )}
+            </PageSection>
+          )}
+          <PageSection title="Convide mais gente">
+            <ShareEvent event={event} />
+          </PageSection>
         </div>
       </div>
+
+      {showBar && action.action && !userFailed && (
+        <div className="safe-area-inset-bottom fixed inset-x-0 bottom-0 z-40 border-t bg-white shadow-[0_-2px_8px_rgba(0,0,0,0.08)] md:hidden">
+          <div className="space-y-2 px-4 py-3">
+            <p className="text-sm font-semibold">{action.note}</p>
+            {renderAction()}
+          </div>
+        </div>
+      )}
+
+      {dialog === 'sign-in' && <SignInChoice returnTo={enrollmentPath} eventName={event.nome} onClose={() => setDialog(null)} />}
+      {dialog === 'enroll' && userEvent && (
+        <EnrollmentDialog
+          eventName={event.nome}
+          options={userEvent.enrollmentOptions}
+          onConfirm={option => enroll(event.id, option)}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </div>
   );
 };

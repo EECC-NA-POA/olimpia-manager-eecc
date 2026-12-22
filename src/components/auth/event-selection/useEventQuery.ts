@@ -73,7 +73,7 @@ const fetchEventsForUser = async (userId: string) => {
       .eq('usuario_id', userId),
     supabase
       .from('usuarios')
-      .select('filial_id, data_nascimento')
+      .select('filial_id, data_nascimento, master')
       .eq('id', userId)
       .maybeSingle(),
   ]);
@@ -86,6 +86,7 @@ const fetchEventsForUser = async (userId: string) => {
   // Criança não se inscreve como Público Geral
   const allowedCodes = isChild ? ENROLLMENT_CODES.filter(codigo => codigo !== 'PGR') : ENROLLMENT_CODES;
 
+  const isMaster = !!person.data?.master;
   const branchId = person.data?.filial_id;
   let allowedEventIds: string[] | null = null;
   if (branchId) {
@@ -111,13 +112,15 @@ const fetchEventsForUser = async (userId: string) => {
         ...event,
         isRegistered,
         // Quem trabalha no evento entra nele mesmo sem ter se inscrito
-        canAccess: isRegistered || roles.length > 0,
+        isParticipant: isRegistered || roles.length > 0,
+        canAccess: isRegistered || roles.length > 0 || isMaster,
+        userBranchId: branchId as string | null | undefined,
         hasBranchPermission: allowedEventIds === null || allowedEventIds.includes(event.id),
         roles,
         enrollmentOptions: buildEnrollmentOptions(event.id, allowedCodes, profiles.data || [], fees.data || []),
       };
     })
-    .filter(event => event.canAccess || getEnrollmentStatus(event) !== 'event_closed');
+    .filter(event => event.isParticipant || getEnrollmentStatus(event) !== 'event_closed');
 };
 
 export const useEventQuery = (userId: string | undefined, enabled: boolean = true) => {

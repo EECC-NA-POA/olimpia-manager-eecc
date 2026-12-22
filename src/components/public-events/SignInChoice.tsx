@@ -1,0 +1,29 @@
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+interface SignInChoiceProps {
+  eventName: string;
+  /** Para onde voltar depois de entrar */
+  returnTo: string;
+  onClose: () => void;
+}
+
+/** Antes de se inscrever: entrar ou criar a conta. Depois a pessoa volta para o mesmo evento. */
+export function SignInChoice({ eventName, returnTo, onClose }: SignInChoiceProps) {
+  const navigate = useNavigate();
+  const goTo = (tab: 'login' | 'register') => navigate(`/login?tab=${tab}`, { state: { from: returnTo, eventName } });
+
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="text-left max-sm:pl-0">
+          <DialogTitle className="text-xl">Você já tem conta?</DialogTitle>
+          <DialogDescription className="text-base">Depois de entrar, você volta para este evento e confirma a inscrição.</DialogDescription>
+        </DialogHeader>
+        <Button size="lg" className="h-14 text-base" onClick={() => goTo('login')}>Já tenho conta</Button>
+        <Button size="lg" variant="outline" className="h-14 text-base" onClick={() => goTo('register')}>É a minha primeira vez</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -18,6 +18,8 @@ export default {
       },
     },
     extend: {
+      // Títulos e datas das páginas públicas
+      fontFamily: { display: ["'Barlow Condensed'", "Inter", "sans-serif"] },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -28,6 +30,7 @@ export default {
           green: {
             primary: "hsl(var(--primary))",
             secondary: "#006B28",
+            deep: "#12402A",
           },
           orange: {
             primary: "#EE7E01",

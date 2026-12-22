@@ -1,6 +1,7 @@
 
 import { publicFetch } from './publicFetch';
 import { supabase } from '../supabase';
+import type { PublicBranch } from '../publicEvents';
 import type { Branch, BranchAnalytics } from '../../types/api';
 
 // Para usuários autenticados — usa o cliente Supabase com sessão ativa
@@ -34,6 +35,6 @@ export const fetchBranchesByState = async (): Promise<{ estado: string; branches
   }));
 };
 
-// Para contextos públicos (cadastro, landing page) — sem sessão, sem JWT
-export const fetchBranchesPublic = (): Promise<Branch[]> =>
-  publicFetch<Branch>('filiais', { select: '*', order: 'nome.asc' });
+// Para contextos públicos (cadastro, páginas de evento) — sem sessão, sem JWT
+export const fetchBranchesPublic = (): Promise<PublicBranch[]> =>
+  publicFetch<PublicBranch>('filiais', { select: 'id,nome,cidade,estado,pais', order: 'nome.asc' });

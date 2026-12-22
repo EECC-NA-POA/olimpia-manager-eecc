@@ -23,13 +23,21 @@ export const takeReturnTo = (): string | null => {
   }
 };
 
+/** Página de divulgação de um evento, /event/... Diferente de /events/:id, que entra nele. */
+export const isEventPagePath = (path: string) => path.startsWith('/event/');
+
+/** Veio da página de um evento e ainda não voltou para ela */
+export const hasPendingEventPage = () => {
+  try { return isEventPagePath(sessionStorage.getItem(KEY) ?? ''); } catch { return false; }
+};
+
 /** Destino logo após o login. Sem evento escolhido, o destino guardado espera a escolha. */
 export const takePostLoginPath = (currentEventId: string | null): string => {
   let pending: string | null = null;
   try { pending = sessionStorage.getItem(KEY); } catch { /* navegação privada */ }
 
-  // /events/:id já diz qual é o evento; o resto precisa de um evento escolhido
-  if (currentEventId || pending?.startsWith('/events/')) {
+  // /events/:id e /event/... já dizem qual é o evento; o resto precisa de um evento escolhido
+  if (currentEventId || pending?.startsWith('/events/') || (pending && isEventPagePath(pending))) {
     return takeReturnTo() ?? '/dashboard';
   }
   return '/event-selection';

@@ -1,7 +1,8 @@
-
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import eeccLogo from '@/assets/brand/eecc.webp';
 import { Button } from '@/components/ui/button';
-import { isPublicPath } from '@/constants/routes';
+import { EVENT_SELECTION_ROUTE, isEventsPath, isPublicPath } from '@/constants/routes';
+import { useAuth } from '@/contexts/AuthContext';
 import { useState, useEffect } from 'react';
 
 export function GlobalHeader() {
@@ -13,8 +14,12 @@ export function GlobalHeader() {
   // As telas logadas têm cabeçalho próprio
   const isPublicRoute = isPublicPath(location.pathname);
 
+  const { user } = useAuth();
+  const showsAccess = isEventsPath(location.pathname);
+
   const handleClick = () => {
-    navigate('/');
+    // A página inicial manda quem já entrou para os eventos da pessoa
+    navigate(user ? '/events' : '/');
   };
 
   useEffect(() => {
@@ -51,13 +56,14 @@ export function GlobalHeader() {
           onClick={handleClick}
           className="text-sm font-semibold text-[hsl(142,72%,22%)] hover:text-primary hover:bg-accent gap-2 px-3"
         >
-          <img
-            src="/lovable-uploads/EECC_marca_portugues_cores_RGB.png"
-            alt="Logo"
-            className="h-6 w-6 object-contain"
-          />
+          <img src={eeccLogo} alt="" className="h-9 w-9 object-contain" />
           Olímpia Manager
         </Button>
+        {showsAccess && (
+          <Button asChild className="px-5 text-base">
+            {user ? <Link to={EVENT_SELECTION_ROUTE}>Meus eventos</Link> : <Link to="/login">Entrar</Link>}
+          </Button>
+        )}
       </div>
     </header>
   );

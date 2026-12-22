@@ -10,6 +10,8 @@ import { MainNavigation } from "@/components/MainNavigation";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
+import { EventsHome } from "@/components/public-events/EventsHome";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import { toast } from "sonner";
 
 import Index from "./pages/Index";
@@ -21,7 +23,6 @@ import AthleteDashboard from "./pages/AthleteDashboard";
 import EventSelectionPage from "./pages/EventSelectionPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
 import PublicEventPage from "./pages/PublicEventPage";
-import EventsLandingPage from "./pages/EventsLandingPage";
 import JudgeDashboard from "./pages/JudgeDashboard";
 import Administration from "./pages/Administration";
 import Master from "./pages/Master";
@@ -102,6 +103,7 @@ function AppContent() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <ScrollToTop />
       <GlobalHeader />
       <main className="flex-1">
         <ErrorBoundary resetKey={pathname}>
@@ -111,7 +113,7 @@ function AppContent() {
             <Route path="/olimpiadas-nacionais" element={<OlimpiadasNacionais />} />
             <Route path="/torneio-concordia" element={<TorneioConcordia />} />
             <Route path="/login" element={<RedirectIfLoggedIn><Login /></RedirectIfLoggedIn>} />
-            <Route path="/events" element={<EventsLandingPage />} />
+            <Route path="/events" element={<EventsHome />} />
             <Route path="/event/:slug" element={<PublicEventPage />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/esqueci-senha" element={<ForgotPassword />} />

@@ -5,20 +5,20 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
+import { ENROLL_PARAM, EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { fetchRoleCodes } from '@/lib/access/eventRoles';
 import { supabase } from '@/lib/supabase';
+import { fetchUserProfile } from '@/services/authService';
 
 type EventAccess = 'ok' | 'not-found' | 'not-registered';
 
 const INVALID_UUID = '22P02';
 
-const checkEventAccess = async (eventId: string, userId: string, isMaster: boolean): Promise<EventAccess> => {
+const checkEventAccess = async (eventId: string, userId: string): Promise<EventAccess> => {
   const event = await supabase.from('eventos').select('id').eq('id', eventId).maybeSingle();
   if (event.error?.code === INVALID_UUID) return 'not-found';
   if (event.error) throw event.error;
   if (!event.data) return 'not-found';
-  if (isMaster) return 'ok';
 
   const [registration, roles] = await Promise.all([
     supabase.from('inscricoes_eventos').select('evento_id').eq('evento_id', eventId).eq('usuario_id', userId).limit(1),
@@ -26,7 +26,9 @@ const checkEventAccess = async (eventId: string, userId: string, isMaster: boole
   ]);
   if (registration.error) throw registration.error;
 
-  return registration.data.length > 0 || roles.length > 0 ? 'ok' : 'not-registered';
+  if (registration.data.length > 0 || roles.length > 0) return 'ok';
+  // Lido aqui: ao abrir o link, o perfil da pessoa ainda pode estar carregando
+  return (await fetchUserProfile(userId, null)).is_master ? 'ok' : 'not-registered';
 };
 
 /** Link direto para um evento: confere se ele existe e se a pessoa participa antes de abrir. */
@@ -37,7 +39,7 @@ const EventDetailsPage = () => {
 
   const { data: access, isError, refetch } = useQuery({
     queryKey: ['event-access', eventId, user?.id],
-    queryFn: () => checkEventAccess(eventId, user!.id, !!user!.is_master),
+    queryFn: () => checkEventAccess(eventId, user!.id),
     enabled: !!user?.id,
   });
 
@@ -48,9 +50,11 @@ const EventDetailsPage = () => {
       navigate('/dashboard', { replace: true });
       return;
     }
-    toast.warning(access === 'not-found'
-      ? 'Este evento não está mais disponível. Escolha outro.'
-      : 'Você ainda não está inscrito neste evento. Inscreva-se para entrar.');
+    if (access === 'not-registered') {
+      navigate(`/event/${eventId}?${ENROLL_PARAM}=1`, { replace: true });
+      return;
+    }
+    toast.warning('Este evento não está mais disponível. Escolha outro.');
     navigate(EVENT_SELECTION_ROUTE, { replace: true });
   }, [access, eventId, navigate, setCurrentEventId]);
 

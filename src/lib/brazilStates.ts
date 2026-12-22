@@ -1,0 +1,15 @@
+import { normalizeText } from './text';
+
+const STATES: Record<string, string> = {
+  AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal',
+  ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais',
+  PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte',
+  RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins',
+};
+
+/** O estado é digitado à mão no evento e na sede: "RS", "rs" e "Rio Grande do Sul" são o mesmo */
+export function getStateName(text: string | null | undefined): string {
+  const typed = normalizeText(text);
+  const known = Object.entries(STATES).find(([code, name]) => typed === code.toLowerCase() || typed === normalizeText(name));
+  return known?.[1] ?? text?.trim() ?? '';
+}
