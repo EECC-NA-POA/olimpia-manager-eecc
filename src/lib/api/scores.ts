@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { type FieldValue, isHeatKey, parseHeat } from '@/lib/scoring';
+import { CONFIRMED, CONFIRMED_KEY, type FieldValue, isConfirmed, isHeatKey, NOT_CONFIRMED, parseHeat } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
 import { fetchAllPages } from './fetchAllPages';
@@ -79,7 +79,7 @@ export async function fetchScoreCounts(eventId: string): Promise<Map<number, num
   return new Map([...scored].map(([modalityId, targets]) => [modalityId, targets.size]));
 }
 
-/** De quem é a nota: uma pessoa, em uma bateria ou não, ou uma equipe */
+/** De quem é a nota: uma pessoa ou uma equipe, em uma bateria ou não */
 export interface ScoreTarget {
   athleteIds: string[];
   teamId: number | null;
@@ -87,9 +87,8 @@ export interface ScoreTarget {
 }
 
 export const isScoreOf = (score: Score, target: ScoreTarget) =>
-  target.teamId !== null
-    ? score.teamId === target.teamId
-    : score.teamId === null && score.heat === target.heat && target.athleteIds.includes(score.athleteId);
+  score.teamId === target.teamId && score.heat === target.heat
+  && (target.teamId !== null || target.athleteIds.includes(score.athleteId));
 
 export interface SaveScoreParams {
   eventId: string;
@@ -149,18 +148,22 @@ async function createScore(params: SaveScoreParams, athleteId: string, attempts:
   }
 }
 
+const updateAttempt = async (scoreId: number, key: string, { value, text }: FieldValue) =>
+  assertChanged(await supabase
+    .from('tentativas_pontuacao')
+    .update({ valor: value, valor_formatado: text })
+    .eq('pontuacao_id', scoreId)
+    .eq('chave_campo', key)
+    .select('id'));
+
 async function updateScore(params: SaveScoreParams, current: Score, attempts: [string, FieldValue][]) {
+  // Antes de tudo: o atleta não pode ver como oficial um valor que ninguém conferiu
+  if (isConfirmed(current.values)) await updateAttempt(current.id, CONFIRMED_KEY, NOT_CONFIRMED);
+
   const changed = attempts.filter(([key, { value, text }]) =>
     current.values[key] && (current.values[key].value !== value || current.values[key].text !== text)
   );
-  await Promise.all(changed.map(async ([key, { value, text }]) =>
-    assertChanged(await supabase
-      .from('tentativas_pontuacao')
-      .update({ valor: value, valor_formatado: text })
-      .eq('pontuacao_id', current.id)
-      .eq('chave_campo', key)
-      .select('id'))
-  ));
+  await Promise.all(changed.map(([key, value]) => updateAttempt(current.id, key, value)));
   await insertAttempts(current.id, attempts.filter(([key]) => !current.values[key]));
 
   const cleared = Object.keys(params.values).filter(key => params.values[key] === null && current.values[key]);
@@ -206,6 +209,36 @@ export async function saveScore(params: SaveScoreParams) {
     throw new ActionError(`A nota foi gravada para ${results.length - failures.length} de ${results.length} atletas da equipe. Toque em salvar de novo.`);
   }
   throw failures[0].reason;
+}
+
+/** O que o atleta vê, para saber se a nota mudou depois que o juiz abriu a conferência */
+const getContent = ({ values }: Score) =>
+  JSON.stringify(Object.entries(values).filter(([key]) => key !== CONFIRMED_KEY).map(([key, { text }]) => [key, text]).sort());
+
+/** Marca como conferidas as notas deste juiz. Para o atleta, elas deixam de ser provisórias. */
+export async function confirmScores({ eventId, modalityId, judgeId, scores }: Pick<SaveScoreParams, 'eventId' | 'modalityId' | 'judgeId'> & { scores: Score[] }) {
+  const current = new Map((await fetchScores(eventId, modalityId, judgeId)).map(score => [score.id, score]));
+  if (scores.some(score => !current.has(score.id) || getContent(current.get(score.id)!) !== getContent(score))) {
+    throw new ActionError('Alguma nota mudou enquanto você conferia. Olhe a lista de novo e confirme.');
+  }
+
+  const pending = [...current.values()].filter(score => scores.some(({ id }) => id === score.id) && !isConfirmed(score.values));
+  const created = pending.filter(({ values }) => !values[CONFIRMED_KEY]).map(({ id }) => id);
+  const reopened = pending.filter(({ values }) => values[CONFIRMED_KEY]).map(({ id }) => id);
+  if (created.length > 0) {
+    const { error } = await supabase.from('tentativas_pontuacao').insert(
+      created.map(id => ({ pontuacao_id: id, chave_campo: CONFIRMED_KEY, valor: CONFIRMED.value, valor_formatado: CONFIRMED.text }))
+    );
+    if (error) throw error;
+  }
+  if (reopened.length > 0) {
+    assertChanged(await supabase
+      .from('tentativas_pontuacao')
+      .update({ valor: CONFIRMED.value, valor_formatado: CONFIRMED.text })
+      .eq('chave_campo', CONFIRMED_KEY)
+      .in('pontuacao_id', reopened)
+      .select('id'));
+  }
 }
 
 /** Apaga só as notas deste juiz, desta bateria ou equipe */

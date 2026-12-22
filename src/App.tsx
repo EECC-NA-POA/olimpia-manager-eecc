@@ -69,6 +69,10 @@ const queryClient = new QueryClient({
     onError: handleQueryError,
   }),
   defaultOptions: {
+    mutations: {
+      // O padrão espera a internet voltar, com a tela travada e sem aviso
+      networkMode: 'always',
+    },
     queries: {
       retry: (failureCount, error: any) => {
         // Não tentar novamente em erros de autenticação

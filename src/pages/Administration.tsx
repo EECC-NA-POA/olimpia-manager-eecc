@@ -13,7 +13,7 @@ import { EventBranchesSection } from '@/components/event-management/EventBranche
 import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
 import { EventModalitiesSection } from '@/components/event-management/EventModalitiesSection';
 import { EventRegulationsSection } from '@/components/event-management/EventRegulationsSection';
-import { ModeloConfigurationSection } from '@/components/event-management/modelo-configuration/ModeloConfigurationSection';
+import { ScoringRulesSection } from '@/components/event-management/scoring-rules/ScoringRulesSection';
 import { EventProfilesSection } from '@/components/event-management/EventProfilesSection';
 import { EventAdministrationSection } from '@/components/event-management/EventAdministrationSection';
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
@@ -61,7 +61,7 @@ function AdministrationContent() {
     { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={currentEventId} /> },
     { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <ScheduleSection eventId={currentEventId} canEdit /> },
     { value: 'modalities', label: 'Regras de Modalidades', icon: Calendar, content: <EventModalitiesSection eventId={currentEventId} /> },
-    { value: 'modelo-configuration', label: 'Configuração de Modelos', icon: Settings, content: <ModeloConfigurationSection eventId={currentEventId} /> },
+    { value: 'modelo-configuration', label: 'Regras de Pontuação', icon: Settings, content: <ScoringRulesSection eventId={currentEventId} /> },
     { value: 'documentations', label: 'Documentações', icon: Library, content: <EventDocumentationsSection /> },
   ];
 

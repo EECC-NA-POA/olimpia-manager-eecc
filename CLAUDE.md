@@ -138,8 +138,12 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Telas** em `src/components/judge/`: `AthleteScores` (individual) e `TeamScores` (equipe, também usada pela organização em Equipes). A nota é dada em `ScoreDialog`, uma pessoa ou equipe por vez.
 - **Ler e gravar**: só por `src/lib/api/scores.ts`. O banco guarda em `pontuacoes` quem recebeu a nota e quem deu, e em `tentativas_pontuacao` cada campo do modelo. `pontuacoes` **não tem** `valor_pontuacao`, `unidade`, `numero_bateria`, `raia` nem `posicao_final`, mesmo que os tipos digam que sim.
 - **A bateria é um campo da nota** (`bateria` ou `numero_bateria` em `tentativas_pontuacao`). Final é 999. Registros antigos têm "Final" ou 0: ler com `parseHeat`.
-- **Cada juiz tem a sua nota** por pessoa e bateria. Editar e apagar mexem só na dele. Nota de equipe é gravada em cada atleta da equipe.
-- **Conversão de valores**: `src/lib/scoring.ts`. Tempo vai em milissegundos, distância em metros. Valor inválido é erro na tela, nunca 0. Os números antigos de tempo com menos de 3 casas estão errados no banco: comparar pelo texto (`getPlacements`).
+- **Cada juiz tem a sua nota** por pessoa e bateria. Editar e apagar mexem só na dele. Nota de equipe é gravada em cada atleta da equipe, e a equipe também tem baterias (`useHeat`).
+- **Provisório e oficial**: o atleta vê o resultado na hora, com aviso de que falta conferir. O juiz confere em `ConfirmScores`, que grava `conferida` = 1 em `tentativas_pontuacao`. Salvar a nota de novo volta para 0, antes de mudar o valor.
+- **Sem resultado** (não compareceu, desclassificado) é o campo `sem_resultado`, no lugar do resultado. Tempo e distância zero são recusados.
+- **O atleta nunca vê colocação** (`isHiddenFromAthlete`). A tela dele se atualiza a cada 30 segundos e mostra também as crianças que cadastrou (`useDependents`).
+- **Regras de cada modalidade**: `src/components/event-management/scoring-rules/`, com a lógica em `src/lib/scoringModelForm.ts` e a gravação em `src/lib/api/scoringModels.ts`. Vale um modelo por modalidade, o mais antigo. Grava os campos novos antes de apagar os que saíram, e não apaga campo com nota lançada. Campo de tipo `config` que não é `baterias` nem `pontuacao` fica intacto.
+- **Conversão de valores**: `src/lib/scoring.ts`. Tempo vai em milissegundos, distância em metros. Valor inválido é erro na tela, nunca 0. Distância sem vírgula pergunta antes de gravar e, sem limite configurado, vai até 100 m. Os números antigos de tempo com menos de 3 casas estão errados no banco: comparar pelo texto (`getPlacements`).
 - **Colocação** é calculada na hora, só para mostrar. Não aparece quando dois juízes deram nota para a mesma pessoa ou quando a configuração não diz qual resultado é melhor.
 
 ## Monitor: chamada, frequência e cronograma (2026-12)

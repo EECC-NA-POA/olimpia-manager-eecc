@@ -1,18 +1,9 @@
-export interface ModeloModalidade {
-  id: number;
-  modalidade_id: number;
-  codigo_modelo: string;
-  descricao: string | null;
-  criado_em: string;
-  atualizado_em: string | null;
-}
-
 export interface CampoModelo {
   id: number;
   modelo_id: number;
   chave_campo: string;
   rotulo_campo: string;
-  tipo_input: 'number' | 'integer' | 'text' | 'select' | 'calculated' | 'checkbox' | 'configuration';
+  tipo_input: 'number' | 'integer' | 'text' | 'select' | 'calculated' | 'checkbox' | 'config' | 'configuration';
   obrigatorio: boolean;
   ordem_exibicao: number;
   metadados: {
@@ -22,6 +13,7 @@ export interface CampoModelo {
     opcoes?: string[];
     placeholder?: string;
     // Metadados para campos calculados
+    regra_tipo?: string;
     tipo_calculo?: 'colocacao_bateria' | 'colocacao_final' | 'custom';
     campo_referencia?: string;
     contexto?: 'bateria' | 'modalidade' | 'evento';
