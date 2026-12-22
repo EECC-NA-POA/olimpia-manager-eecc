@@ -1,5 +1,3 @@
-
-import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Sidebar,
@@ -10,12 +8,9 @@ import {
 import { MenuItems } from './MenuItems';
 import { EventSwitcher } from './EventSwitcher';
 import { toast } from 'sonner';
+import { getDisplayName, getInitials } from '@/lib/userDisplay';
 
-interface AppSidebarProps {
-  isHeaderVisible: boolean;
-}
-
-export function AppSidebar({ isHeaderVisible }: AppSidebarProps) {
+export function AppSidebar() {
   const { user, signOut } = useAuth();
 
   const handleLogout = async () => {
@@ -26,15 +21,6 @@ export function AppSidebar({ isHeaderVisible }: AppSidebarProps) {
   if (!user) {
     return null;
   }
-
-  // Initials for avatar
-  const displayName = (user as any).user_metadata?.nome_completo || user.email || '';
-  const initials = displayName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n: string) => n[0].toUpperCase())
-    .join('');
 
   return (
     <Sidebar
@@ -72,10 +58,10 @@ export function AppSidebar({ isHeaderVisible }: AppSidebarProps) {
         {/* User avatar row */}
         <div className="flex items-center gap-3 px-1">
           <div className="h-8 w-8 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold">
-            {initials || '?'}
+            {getInitials(user)}
           </div>
           <div className="group-data-[collapsible=icon]:hidden min-w-0 flex-1">
-            <p className="text-white/90 text-xs font-medium truncate">{displayName}</p>
+            <p className="text-white/90 text-xs font-medium truncate">{getDisplayName(user)}</p>
             <p className="text-white/45 text-xs truncate">{user.email}</p>
           </div>
         </div>

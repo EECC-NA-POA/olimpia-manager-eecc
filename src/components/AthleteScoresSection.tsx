@@ -2,14 +2,8 @@
 import React from 'react';
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ResponsiveTable, type ResponsiveColumn } from "@/components/ui/responsive-table";
+import { ErrorState } from "@/components/dashboard/components/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, AlertCircle } from "lucide-react";
 import { LoadingImage } from "@/components/ui/loading-image";
@@ -22,13 +16,23 @@ interface AthleteScore {
   media_pontuacao: number;
 }
 
+const COLUMNS: ResponsiveColumn<AthleteScore>[] = [
+  { header: 'Modalidade', isTitle: true, className: 'font-medium', cell: score => score.modalidade_nome },
+  { header: 'Pontuação Total', className: 'text-right', cell: score => score.pontuacao_total },
+  {
+    header: 'Média',
+    className: 'text-right',
+    cell: score => typeof score.media_pontuacao === 'number' ? score.media_pontuacao.toFixed(2) : '-',
+  },
+];
+
 interface AthleteScoresSectionProps {
   athleteId: string;
   eventId: string | null;
 }
 
 export default function AthleteScoresSection({ athleteId, eventId }: AthleteScoresSectionProps) {
-  const { data: scores, isLoading } = useQuery({
+  const { data: scores, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['athlete-scores', athleteId, eventId],
     queryFn: async () => {
       if (!eventId) {
@@ -74,6 +78,10 @@ export default function AthleteScoresSection({ athleteId, eventId }: AthleteScor
     );
   }
 
+  if (isLoadingError) {
+    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar as suas pontuações" />;
+  }
+
   if (!scores?.length) {
     return (
       <Alert variant="default" className="bg-yellow-50 border-yellow-200">
@@ -94,28 +102,11 @@ export default function AthleteScoresSection({ athleteId, eventId }: AthleteScor
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Modalidade</TableHead>
-              <TableHead className="text-right">Pontuação Total</TableHead>
-              <TableHead className="text-right">Média</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {scores.map((score, index) => (
-              <TableRow key={`${score.modalidade_nome}-${index}`}>
-                <TableCell className="font-medium">{score.modalidade_nome}</TableCell>
-                <TableCell className="text-right">{score.pontuacao_total}</TableCell>
-                <TableCell className="text-right">
-                  {typeof score.media_pontuacao === 'number' 
-                    ? score.media_pontuacao.toFixed(2) 
-                    : 'N/A'}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ResponsiveTable
+          columns={COLUMNS}
+          rows={scores}
+          rowKey={(score, index) => `${score.modalidade_nome}-${index}`}
+        />
       </CardContent>
     </Card>
   );

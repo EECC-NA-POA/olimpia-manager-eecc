@@ -1,98 +1,100 @@
-
-import { ArrowLeftRight, MoreHorizontal } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { Home, MoreHorizontal } from 'lucide-react';
+import { ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/dropdown-menu';
+import { useMenuItems } from '@/components/navigation/hooks/useMenuItems';
 import { EVENT_SELECTION_ROUTE, isPublicPath } from '@/constants/routes';
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { useMenuItems } from "@/components/navigation/hooks/useMenuItems";
-import { MenuItem } from "@/components/navigation/types";
+import { useAuth } from '@/contexts/AuthContext';
+import { getHomePath } from '@/lib/access/roles';
+import { cn } from '@/lib/utils';
 
-interface MobileNavigationProps {
-  menuItems: MenuItem[];
-  currentPath: string;
-}
+const BAR_PATHS = ['/cronograma', '/notifications'];
 
-const MobileNavigation = ({ menuItems, currentPath }: MobileNavigationProps) => {
+const slotClass = (active: boolean) =>
+  cn(
+    'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs transition-colors',
+    active ? 'bg-accent font-semibold text-primary' : 'text-muted-foreground'
+  );
+
+/** Barra de baixo do celular. Não aparece nas páginas públicas nem na escolha de evento. */
+export const MobileNavigationLink = () => {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+
+  if (!user || isPublicPath(pathname) || pathname === EVENT_SELECTION_ROUTE) return null;
+  return <MobileNavigation currentPath={pathname} />;
+};
+
+function MobileNavigation({ currentPath }: { currentPath: string }) {
   const navigate = useNavigate();
+  const { user, signOut } = useAuth();
 
-  // Separate regular items from action items
-  const regularItems = menuItems.filter(item => !item.isAction);
+  const menuItems = useMenuItems(async () => {
+    await signOut();
+    toast.success('Você saiu da sua conta.');
+  });
+
+  // "Início" é a tela principal de cada papel: painel do organizador, do juiz, do atleta...
+  const homePath = getHomePath(user);
+  const links = menuItems.filter(item => !item.isAction);
+  const barItems = BAR_PATHS.flatMap(path => links.filter(item => item.path === path));
+  const moreItems = links.filter(item => item.path !== homePath && !BAR_PATHS.includes(item.path));
   const actionItems = menuItems.filter(item => item.isAction);
 
-  // Prioritize items for mobile: first 4 slots go to most used items
-  const prioritizedItems = [
-    ...regularItems.filter(item => 
-      item.path === "/athlete-profile" || 
-      item.path === "/cronograma" || 
-      item.path === "/notifications" || 
-      item.path === "/minhas-inscricoes"
-    ),
-    ...regularItems.filter(item => 
-      item.path !== "/athlete-profile" && 
-      item.path !== "/cronograma" && 
-      item.path !== "/notifications" && 
-      item.path !== "/minhas-inscricoes"
-    )
-  ];
-
-  const fixedItems = prioritizedItems.slice(0, 4);
-  const dropdownItems = prioritizedItems.slice(4);
-
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-border shadow-[0_-2px_16px_rgba(0,0,0,0.06)] md:hidden safe-area-inset-bottom">
-      <div className="grid grid-cols-5 gap-0.5 px-1 py-1.5">
-        {fixedItems.map((item) => (
-          <button
+    <nav
+      aria-label="Menu principal"
+      className="safe-area-inset-bottom fixed inset-x-0 bottom-0 z-50 border-t bg-white shadow-[0_-2px_16px_rgba(0,0,0,0.06)] md:hidden"
+    >
+      <div className="grid grid-cols-4 gap-1 px-1 py-1">
+        <BarLink to={homePath} active={currentPath === homePath} icon={<Home className="h-5 w-5" />} label="Início" />
+        {barItems.map(item => (
+          <BarLink
             key={item.path}
-            onClick={() => item.isAction ? item.action?.() : navigate(item.path)}
-            className={cn(
-              "flex flex-col items-center justify-center py-2 px-1 text-[10px] rounded-xl transition-all duration-150 min-h-[56px] gap-1",
-              currentPath === item.path
-                ? "text-primary bg-accent font-medium"
-                : "text-muted-foreground hover:text-primary hover:bg-[hsl(142,40%,96%)]"
-            )}
-          >
-            {item.icon}
-            <span className="text-center leading-tight">{item.label}</span>
-          </button>
+            to={item.path}
+            active={currentPath === item.path}
+            icon={item.icon}
+            label={item.label}
+            badge={item.badge}
+          />
         ))}
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="flex flex-col items-center justify-center py-2 px-1 text-[10px] text-muted-foreground rounded-xl hover:text-primary hover:bg-[hsl(142,40%,96%)] min-h-[56px] gap-1 transition-all duration-150">
-              <MoreHorizontal className="w-5 h-5" />
-              <span className="text-center leading-tight">Mais</span>
-            </button>
+          <DropdownMenuTrigger className={slotClass(moreItems.some(item => item.path === currentPath))}>
+            <MoreHorizontal className="h-5 w-5" />
+            Mais
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 mb-2 shadow-lg rounded-xl border" sideOffset={40}>
-            {/* Extra regular menu items that didn't fit */}
-            {dropdownItems.map((item) => (
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-64 overflow-y-auto rounded-xl"
+          >
+            {moreItems.map(item => (
               <DropdownMenuItem
                 key={item.path}
-                onClick={() => item.isAction ? item.action?.() : navigate(item.path)}
-                className={cn("cursor-pointer", item.className)}
+                onSelect={() => navigate(item.path)}
+                className={cn('gap-3 text-base', item.path === currentPath && 'font-semibold text-primary')}
               >
                 {item.icon}
-                <span className="ml-2">{item.label}</span>
+                {item.label}
               </DropdownMenuItem>
             ))}
-            
-            {/* Action items (Trocar Evento, Sair) */}
-            {actionItems.map((item) => (
+            <DropdownMenuSeparator />
+            {actionItems.map(item => (
               <DropdownMenuItem
-                key={item.path}
-                onClick={item.action}
-                className={cn("cursor-pointer", item.className)}
+                key={item.label}
+                onSelect={item.action}
+                className={cn('gap-3 text-base', item.danger && 'text-destructive focus:text-destructive')}
               >
                 {item.icon}
-                <span className="ml-2">{item.label}</span>
+                {item.label}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -100,34 +102,27 @@ const MobileNavigation = ({ menuItems, currentPath }: MobileNavigationProps) => 
       </div>
     </nav>
   );
-};
+}
 
-// Export MobileNavigationLink for compatibility with existing code
-export const MobileNavigationLink = () => {
-  const { user } = useAuth();
-  const location = useLocation();
-  
-  // Don't show mobile navigation on public pages or when no user
-  if (!user || isPublicPath(location.pathname) || location.pathname === EVENT_SELECTION_ROUTE) {
-    return null;
-  }
-  
-  return <AuthenticatedMobileNavigation currentPath={location.pathname} />;
-};
+interface BarLinkProps {
+  to: string;
+  active: boolean;
+  icon: ReactNode;
+  label: string;
+  badge?: number;
+}
 
-// Componente separado para que os hooks do menu nunca rodem depois de um return condicional
-const AuthenticatedMobileNavigation = ({ currentPath }: { currentPath: string }) => {
-  const { signOut } = useAuth();
-
-  const handleLogout = async () => {
-    await signOut();
-    toast.success('Você saiu da sua conta.');
-  };
-
-  // Use the same menu items logic as desktop
-  const menuItems = useMenuItems(handleLogout);
-  
-  return <MobileNavigation menuItems={menuItems} currentPath={currentPath} />;
-};
-
-export default MobileNavigation;
+const BarLink = ({ to, active, icon, label, badge = 0 }: BarLinkProps) => (
+  <Link to={to} aria-current={active ? 'page' : undefined} className={slotClass(active)}>
+    <span className="relative">
+      {icon}
+      {badge > 0 && (
+        <span className="absolute -right-3 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-semibold text-white">
+          {badge > 99 ? '99+' : badge}
+          <span className="sr-only"> não lidas</span>
+        </span>
+      )}
+    </span>
+    {label}
+  </Link>
+);

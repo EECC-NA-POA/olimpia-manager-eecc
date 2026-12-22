@@ -218,7 +218,7 @@ export function MyEnrollmentsCard({
                       )}
 
                       {/* Action Row */}
-                      <div className="flex items-center gap-2 mt-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         {hasRepresentatives && (
                           <CollapsibleTrigger asChild>
                             <Button
@@ -227,8 +227,7 @@ export function MyEnrollmentsCard({
                               className="text-xs h-8 gap-1.5"
                             >
                               <MessageCircle className="h-3.5 w-3.5" />
-                              <span className="hidden sm:inline">Representantes</span>
-                              <span className="sm:hidden">Contato</span>
+                              Representantes
                               {isExpanded ? (
                                 <ChevronUp className="h-3 w-3" />
                               ) : (

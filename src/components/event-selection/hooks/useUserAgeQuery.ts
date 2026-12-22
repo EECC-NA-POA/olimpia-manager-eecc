@@ -1,4 +1,5 @@
 
+import { parseDateOnly } from '@/lib/dates';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,7 +36,7 @@ export function useUserAgeQuery() {
         return null;
       }
 
-      const age = differenceInYears(new Date(), new Date(userData.data_nascimento));
+      const age = differenceInYears(new Date(), parseDateOnly(userData.data_nascimento) ?? new Date());
       console.log('Calculated user age:', age);
       return age;
     },

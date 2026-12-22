@@ -2,9 +2,8 @@
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { RequireArea } from '@/components/auth/RequireArea';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { SectionTabs, type Section } from '@/components/ui/section-tabs';
 import { Button } from '@/components/ui/button';
 import { Calendar, FileText, Users, BookOpen, Settings, UserCheck, CalendarIcon, Library } from 'lucide-react';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
@@ -31,7 +30,6 @@ function AdministrationContent() {
   const { currentEventId } = useAuth();
   const [activeTab, setActiveTab] = useState('basic-info');
   const { data: eventData, isLoading: isLoadingEvent, refetch } = useEventData(currentEventId);
-  const isMobile = useIsMobile();
   
   // Loading state
   if (isLoadingEvent) {
@@ -56,9 +54,20 @@ function AdministrationContent() {
     );
   }
 
+  const sections: Section[] = [
+    { value: 'basic-info', label: 'Informações Básicas', icon: FileText, content: <EventBasicInfo eventId={currentEventId} eventData={eventData} onUpdate={refetch} /> },
+    { value: 'profiles', label: 'Perfis e Taxas', icon: UserCheck, content: <EventProfilesSection eventId={currentEventId} /> },
+    { value: 'branches', label: 'Filiais Vinculadas', icon: Users, content: <EventBranchesSection eventId={currentEventId} /> },
+    { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={currentEventId} /> },
+    { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <EventScheduleSection eventId={currentEventId} /> },
+    { value: 'modalities', label: 'Regras de Modalidades', icon: Calendar, content: <EventModalitiesSection eventId={currentEventId} /> },
+    { value: 'modelo-configuration', label: 'Configuração de Modelos', icon: Settings, content: <ModeloConfigurationSection eventId={currentEventId} /> },
+    { value: 'documentations', label: 'Documentações', icon: Library, content: <EventDocumentationsSection /> },
+  ];
+
   return (
-    <div className="min-h-screen pb-20 md:pb-6">
-      <div className="space-y-4 sm:space-y-6 px-2 sm:px-4 max-w-full overflow-x-hidden">
+    <div className="md:pb-6">
+      <div className="max-w-full space-y-4 sm:space-y-6 md:px-4">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
           <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-olimpics-text">
             Administração
@@ -73,102 +82,13 @@ function AdministrationContent() {
           </CardHeader>
 
           <CardContent className="pt-4 sm:pt-6 px-3 sm:px-6">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <div className="w-full -mx-3 px-3 sm:mx-0 sm:px-0">
-                <TabsList className="w-full border-b mb-4 sm:mb-8 bg-background grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 p-0.5 sm:p-1 h-auto gap-0.5 sm:gap-1">
-                  <TabsTrigger 
-                    value="basic-info"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <FileText className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Info" : "Informações Básicas"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="profiles"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <UserCheck className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Perfis" : "Perfis e Taxas"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="branches"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <Users className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Filiais" : "Filiais Vinculadas"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="regulations"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <BookOpen className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Regulamento" : "Regulamento"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="schedule"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <CalendarIcon className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Cronograma" : "Cronograma"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="modalities"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <Calendar className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Modalidades" : "Regras de Modalidades"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="modelo-configuration"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <Settings className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Config" : "Configuração de Modelos"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="documentations"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-                  >
-                    <Library className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Docs" : "Documentações"}</span>
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <div className="space-y-4 sm:space-y-6">
-                <TabsContent value="basic-info" className="mt-2 sm:mt-6">
-                  <EventBasicInfo eventId={currentEventId} eventData={eventData} onUpdate={refetch} />
-                </TabsContent>
-
-                <TabsContent value="profiles" className="mt-2 sm:mt-6">
-                  <EventProfilesSection eventId={currentEventId} />
-                </TabsContent>
-
-                <TabsContent value="branches" className="mt-2 sm:mt-6">
-                  <EventBranchesSection eventId={currentEventId} />
-                </TabsContent>
-
-                <TabsContent value="regulations" className="mt-2 sm:mt-6">
-                  <EventRegulationsSection eventId={currentEventId} />
-                </TabsContent>
-
-                <TabsContent value="schedule" className="mt-2 sm:mt-6">
-                  <EventScheduleSection eventId={currentEventId} />
-                </TabsContent>
-
-                <TabsContent value="modalities" className="mt-2 sm:mt-6">
-                  <EventModalitiesSection eventId={currentEventId} />
-                </TabsContent>
-
-                <TabsContent value="modelo-configuration" className="mt-2 sm:mt-6">
-                  <ModeloConfigurationSection eventId={currentEventId} />
-                </TabsContent>
-
-                <TabsContent value="documentations" className="mt-2 sm:mt-6">
-                  <EventDocumentationsSection />
-                </TabsContent>
-              </div>
-            </Tabs>
+            <SectionTabs
+              sections={sections}
+              value={activeTab}
+              onValueChange={setActiveTab}
+              listClassName="mb-2 grid w-full grid-cols-4"
+              triggerClassName="gap-1"
+            />
           </CardContent>
         </Card>
       </div>

@@ -54,15 +54,15 @@ export function ModalityCard({
         {representatives.length > 0 ? (
           <div className="space-y-3">
             {representatives.map((representative, index) => (
-              <div key={`${representative.atleta_id}-${index}`} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="space-y-1">
+              <div key={`${representative.atleta_id}-${index}`} className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 p-3">
+                <div className="min-w-0 space-y-1">
                   <h4 className="font-medium text-foreground">
                     {representative.nome_completo}
                   </h4>
                   <div className="flex flex-col gap-1 text-sm text-gray-600">
                     <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4" />
-                      {representative.email}
+                      <Mail className="h-4 w-4 shrink-0" />
+                      <span className="min-w-0 break-words">{representative.email}</span>
                     </div>
                     {representative.telefone && (
                       <div className="flex items-center gap-2">
@@ -76,7 +76,8 @@ export function ModalityCard({
                   variant="outline"
                   size="sm"
                   onClick={() => onRemoveRepresentative(modality.id, representative.atleta_id)}
-                  className="text-red-600 hover:text-red-700"
+                  aria-label={`Remover ${representative.nome_completo}`}
+                  className="shrink-0 text-red-600 hover:text-red-700"
                 >
                   <UserX className="h-4 w-4" />
                 </Button>

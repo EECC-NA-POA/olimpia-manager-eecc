@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
+import { ResponsiveTable, type ResponsiveColumn } from '@/components/ui/responsive-table';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { AthleteManagement } from '@/lib/api';
@@ -38,74 +36,76 @@ export function AthleteTable({
     );
   }
 
+  const columns: ResponsiveColumn<AthleteManagement>[] = [
+    {
+      header: 'Nome',
+      isTitle: true,
+      cell: athlete => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium md:text-sm">{athlete.nome_atleta}</span>
+          {athlete.id === currentUserId && (
+            <Badge className="border-olimpics-green-primary/20 bg-olimpics-green-primary/10 px-1.5 py-0 text-xs text-olimpics-green-primary">
+              Eu
+            </Badge>
+          )}
+          {athlete.numero_identificador && (
+            <span className="text-xs text-muted-foreground">#{athlete.numero_identificador}</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: 'Pagamento',
+      cell: athlete => (
+        <Badge className={cn('text-xs capitalize', getStatusBadgeStyle(athlete.status_pagamento))}>
+          {athlete.status_pagamento}
+        </Badge>
+      ),
+    },
+    {
+      header: 'Modalidades',
+      stacked: true,
+      cell: athlete => (
+        <div className="flex flex-wrap gap-1">
+          {athlete.modalidades.length === 0 && <span className="text-muted-foreground">Nenhuma</span>}
+          {athlete.modalidades.slice(0, 3).map(mod => (
+            <Badge
+              key={mod.id}
+              variant="outline"
+              className={cn('px-1.5 py-0 text-xs', getStatusBadgeStyle(mod.status))}
+            >
+              {mod.modalidade}
+            </Badge>
+          ))}
+          {athlete.modalidades.length > 3 && (
+            <Badge variant="outline" className="px-1.5 py-0 text-xs">
+              +{athlete.modalidades.length - 3}
+            </Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: 'Filial',
+      className: 'text-sm text-muted-foreground',
+      cell: athlete => athlete.filial_nome,
+    },
+  ];
+
   return (
     <>
-      <div className="rounded-xl border overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/40">
-              <TableHead className="font-semibold">Nome</TableHead>
-              <TableHead className="font-semibold">Pagamento</TableHead>
-              <TableHead className="font-semibold">Modalidades</TableHead>
-              <TableHead className="font-semibold">Filial</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {athletes.map((athlete) => {
-              const isCurrentUser = athlete.id === currentUserId;
-              return (
-                <TableRow
-                  key={athlete.id}
-                  className={cn(
-                    'cursor-pointer transition-colors hover:bg-muted/40',
-                    isCurrentUser && 'bg-olimpics-green-primary/5',
-                  )}
-                  onClick={() => setSelectedAthleteId(athlete.id)}
-                >
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm">{athlete.nome_atleta}</span>
-                      {isCurrentUser && (
-                        <Badge className="text-[10px] px-1.5 py-0 bg-olimpics-green-primary/10 text-olimpics-green-primary border-olimpics-green-primary/20">
-                          Eu
-                        </Badge>
-                      )}
-                      {athlete.numero_identificador && (
-                        <span className="text-xs text-muted-foreground">#{athlete.numero_identificador}</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={cn('capitalize text-xs', getStatusBadgeStyle(athlete.status_pagamento))}>
-                      {athlete.status_pagamento}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {athlete.modalidades.slice(0, 3).map((mod) => (
-                        <Badge
-                          key={mod.id}
-                          variant="outline"
-                          className={cn('text-[10px] px-1.5 py-0', getStatusBadgeStyle(mod.status))}
-                        >
-                          {mod.modalidade}
-                        </Badge>
-                      ))}
-                      {athlete.modalidades.length > 3 && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                          +{athlete.modalidades.length - 3}
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {athlete.filial_nome}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+      <div className="md:overflow-hidden md:rounded-xl md:border">
+        <ResponsiveTable
+          columns={columns}
+          rows={athletes}
+          rowKey={athlete => athlete.id}
+          onRowClick={athlete => setSelectedAthleteId(athlete.id)}
+          rowClassName={athlete => cn(
+            'transition-colors md:hover:bg-muted/40',
+            athlete.id === currentUserId && 'bg-olimpics-green-primary/5',
+          )}
+          headerClassName="bg-muted/40"
+        />
       </div>
 
       {/* Dialog de detalhe — reutiliza AthleteRegistrationCard com controle externo */}

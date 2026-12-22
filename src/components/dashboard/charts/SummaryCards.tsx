@@ -27,11 +27,11 @@ function KpiCard({ icon: Icon, label, value, sub, accent }: KpiCardProps) {
         <div className="rounded-lg bg-background/70 p-1.5 flex-shrink-0">
           <Icon className="h-3.5 w-3.5 text-foreground/70" />
         </div>
-        <p className="text-[11px] sm:text-xs text-muted-foreground font-medium leading-tight">{label}</p>
+        <p className="text-xs text-muted-foreground font-medium leading-tight">{label}</p>
       </div>
       <div>
         <p className="text-base sm:text-xl font-bold text-foreground leading-tight break-all">{value}</p>
-        {sub && <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">{sub}</p>}
+        {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
       </div>
     </div>
   );

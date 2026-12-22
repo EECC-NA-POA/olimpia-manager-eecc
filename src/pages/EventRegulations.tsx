@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { Button } from '@/components/ui/button';
 import { ExternalLink } from 'lucide-react';
@@ -17,7 +18,7 @@ const EventRegulations = () => {
   const { currentEventId } = useAuth();
   const { data: event } = useEventData(currentEventId);
 
-  const { data: regulation, isLoading } = useQuery({
+  const { data: regulation, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['active-regulation', currentEventId],
     queryFn: async () => {
       if (!currentEventId) return null;
@@ -29,12 +30,9 @@ const EventRegulations = () => {
         .eq('is_ativo', true)
         .order('criado_em', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching regulation:', error);
-        return null;
-      }
+      if (error) throw error;
 
       return data as EventRegulation | null;
     },
@@ -86,18 +84,18 @@ const EventRegulations = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="container mx-auto py-6 px-4 md:px-6">
-        <LoadingState />
-      </div>
-    );
+    return <LoadingState />;
+  }
+
+  if (isLoadingError) {
+    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar o regulamento" />;
   }
 
   return (
-    <div className="container mx-auto py-6 px-4 md:px-6">
+    <div className="md:px-6 md:py-6">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-bold">Regulamento</h1>
+          <h1 className="text-2xl font-bold md:text-3xl">Regulamento</h1>
           <p className="text-muted-foreground">
             Regulamento oficial do evento {event?.nome || 'atual'}
           </p>
@@ -105,10 +103,10 @@ const EventRegulations = () => {
 
         {regulation ? (
           <Card className="overflow-hidden">
-            <CardContent className="p-6">
+            <CardContent className="p-4 md:p-6">
               <div className="flex flex-col gap-4">
-                <div className="flex justify-between items-center">
-                  <h2 className="text-2xl font-semibold">{regulation.titulo}</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xl font-semibold md:text-2xl">{regulation.titulo}</h2>
                   <div className="text-sm text-muted-foreground">Versão: {regulation.versao}</div>
                 </div>
 

@@ -10,7 +10,6 @@ import { MainNavigation } from "@/components/MainNavigation";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
-import { FloatingNotificationIcon } from "@/components/notifications/FloatingNotificationIcon";
 import { toast } from "sonner";
 
 import Index from "./pages/Index";
@@ -145,7 +144,6 @@ function AppContent() {
       <Footer />
 
       {/* Floating notification icon - only shows when there are unread notifications */}
-      <FloatingNotificationIcon />
     </div>
   );
 }

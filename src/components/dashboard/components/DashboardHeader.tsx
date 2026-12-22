@@ -8,16 +8,16 @@ interface DashboardHeaderProps {
   title?: string;
 }
 
-export function DashboardHeader({ onRefresh, isRefreshing, title = "Dashboard do Organizador" }: DashboardHeaderProps) {
+export function DashboardHeader({ onRefresh, isRefreshing, title = "Painel do Organizador" }: DashboardHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
-      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-olimpics-text text-center sm:text-left">
+    <div className="flex items-center justify-between gap-3 md:mb-8">
+      <h1 className="text-xl font-bold leading-tight tracking-tight text-olimpics-text md:text-3xl">
         {title}
       </h1>
       <Button 
         onClick={onRefresh} 
         disabled={isRefreshing}
-        className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary text-white w-full sm:w-auto flex items-center justify-center gap-2 text-sm px-3 py-2"
+        className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary text-white flex shrink-0 items-center justify-center gap-2 text-sm px-3 py-2"
         size="sm"
       >
         {isRefreshing ? (
@@ -28,7 +28,7 @@ export function DashboardHeader({ onRefresh, isRefreshing, title = "Dashboard do
         ) : (
           <>
             <RefreshCw className="h-4 w-4" />
-            <span className="whitespace-nowrap">Atualizar Dados</span>
+            <span>Atualizar<span className="hidden md:inline"> Dados</span></span>
           </>
         )}
       </Button>

@@ -118,7 +118,7 @@ export function PaginatedAthleteList({
         <p className="text-sm text-muted-foreground">
           {filteredAthletes.length} atleta{filteredAthletes.length !== 1 ? 's' : ''} encontrado{filteredAthletes.length !== 1 ? 's' : ''}
         </p>
-        <div className="flex items-center gap-1 rounded-lg border p-1 bg-muted/30">
+        <div className="hidden items-center gap-1 rounded-lg border bg-muted/30 p-1 md:flex">
           <Button
             variant={viewMode === 'cards' ? 'default' : 'ghost'}
             size="sm"
@@ -170,13 +170,17 @@ export function PaginatedAthleteList({
                     />
                   </PaginationItem>
 
+                  <PaginationItem className="px-2 text-sm text-muted-foreground sm:hidden">
+                    Página {currentPage} de {totalPages}
+                  </PaginationItem>
+
                   {getPageNumbers().map((pageNum, idx) => (
                     pageNum === -1 ? (
-                      <PaginationItem key={`ellipsis-${idx}`}>
+                      <PaginationItem key={`ellipsis-${idx}`} className="hidden sm:list-item">
                         <PaginationEllipsis />
                       </PaginationItem>
                     ) : (
-                      <PaginationItem key={pageNum}>
+                      <PaginationItem key={pageNum} className="hidden sm:list-item">
                         <PaginationLink
                           onClick={() => handlePageChange(pageNum)}
                           isActive={pageNum === currentPage}

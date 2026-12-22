@@ -1,43 +1,23 @@
-
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ResponsiveTable, type ResponsiveColumn } from "@/components/ui/responsive-table";
 import { EnrollmentTableProps } from "../types/enrollmentTypes";
 
-export const EnrollmentTable = ({ users }: EnrollmentTableProps) => {
-  return (
-    <div className="mt-4 rounded-lg border overflow-hidden">
-      <Table className="print-table">
-        <TableHeader>
-          <TableRow className="bg-olimpics-green-primary/5">
-            <TableHead className="font-semibold">Nome</TableHead>
-            <TableHead className="font-semibold">Documento</TableHead>
-            <TableHead className="font-semibold">Contato</TableHead>
-            <TableHead className="font-semibold">Email</TableHead>
-            <TableHead className="font-semibold">Filial</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {users.map((user, index) => (
-            <TableRow key={`${user.numero_documento}-${index}`}>
-              <TableCell className="font-medium">
-                {user.nome_atleta}
-              </TableCell>
-              <TableCell>
-                {user.tipo_documento}: {user.numero_documento}
-              </TableCell>
-              <TableCell>{user.telefone}</TableCell>
-              <TableCell>{user.email}</TableCell>
-              <TableCell>{user.filial}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-};
+const COLUMNS: ResponsiveColumn<EnrollmentTableProps["users"][number]>[] = [
+  { header: "Nome", cell: user => user.nome_atleta, className: "font-medium", isTitle: true },
+  { header: "Documento", cell: user => `${user.tipo_documento}: ${user.numero_documento}` },
+  { header: "Contato", cell: user => user.telefone },
+  { header: "Email", cell: user => <span className="break-all">{user.email}</span> },
+  { header: "Filial", cell: user => user.filial },
+];
+
+export const EnrollmentTable = ({ users }: EnrollmentTableProps) => (
+  <div className="mt-4 md:overflow-hidden md:rounded-lg md:border">
+    <ResponsiveTable
+      columns={COLUMNS}
+      rows={users}
+      rowKey={(user, index) => `${user.numero_documento}-${index}`}
+      tableClassName="print-table"
+      headerClassName="bg-olimpics-green-primary/5"
+      printAsTable
+    />
+  </div>
+);

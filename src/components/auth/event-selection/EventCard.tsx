@@ -2,8 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, CalendarDays, CheckCircle2, Lock } from "lucide-react";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { formatDateOnly } from "@/lib/dates";
 import { Event } from "@/lib/types/database";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
@@ -25,6 +24,8 @@ interface EventCardProps {
   onAccess: () => void;
   onRegister: () => void;
   isUnderAge?: boolean;
+  /** Evento em que a pessoa está agora */
+  isCurrent?: boolean;
 }
 
 const STATUS_CONFIG: Record<string, { label: string; dot: string }> = {
@@ -41,6 +42,7 @@ export const EventCard = ({
   onAccess,
   onRegister,
   isUnderAge = false,
+  isCurrent = false,
 }: EventCardProps) => {
   const status = STATUS_CONFIG[event.status_evento] ?? STATUS_CONFIG.ativo;
 
@@ -56,7 +58,7 @@ export const EventCard = ({
   const canAlsoRegister = event.canAccess && !event.isRegistered && !cannotRegister;
 
   const getButtonLabel = () => {
-    if (event.canAccess) return 'Acessar evento';
+    if (event.canAccess) return isCurrent ? 'Continuar neste evento' : 'Acessar evento';
     if (event.hasBranchPermission === false) return 'Filial não autorizada';
     if (event.status_evento === 'encerrado') return 'Inscrições encerradas';
     if (event.status_evento === 'suspenso') return 'Evento suspenso';
@@ -117,14 +119,20 @@ export const EventCard = ({
         {/* Status pill */}
         <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-white/90 backdrop-blur-sm rounded-full px-2.5 py-1 shadow-sm">
           <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", status.dot)} />
-          <span className="text-[11px] font-semibold text-gray-700">{status.label}</span>
+          <span className="text-xs font-semibold text-gray-700">{status.label}</span>
         </div>
+
+        {isCurrent && (
+          <div className="absolute bottom-3 left-3 rounded-full bg-emerald-950 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+            Você está neste evento
+          </div>
+        )}
 
         {/* Registered badge */}
         {event.isRegistered && (
           <div className="absolute top-3 right-3 flex items-center gap-1 bg-emerald-700 rounded-full px-2.5 py-1 shadow-sm">
             <CheckCircle2 className="w-3 h-3 text-white flex-shrink-0" />
-            <span className="text-[11px] font-semibold text-white">Inscrito</span>
+            <span className="text-xs font-semibold text-white">Inscrito</span>
           </div>
         )}
       </div>
@@ -142,9 +150,10 @@ export const EventCard = ({
         <div className="flex items-center gap-1.5 text-xs text-gray-500">
           <CalendarDays className="w-3.5 h-3.5 flex-shrink-0" />
           <span>
-            {format(new Date(event.data_inicio_inscricao), "dd MMM yyyy", { locale: ptBR })}
+            Inscrições:{" "}
+            {formatDateOnly(event.data_inicio_inscricao, "dd MMM yyyy")}
             {" – "}
-            {format(new Date(event.data_fim_inscricao), "dd MMM yyyy", { locale: ptBR })}
+            {formatDateOnly(event.data_fim_inscricao, "dd MMM yyyy")}
           </span>
         </div>
 
@@ -155,7 +164,7 @@ export const EventCard = ({
               <Badge
                 key={i}
                 variant="secondary"
-                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 px-2 py-0"
+                className="text-xs bg-emerald-50 text-emerald-700 border-emerald-200 px-2 py-0"
               >
                 {role.nome}
               </Badge>
@@ -177,7 +186,7 @@ export const EventCard = ({
         <Button
           size="sm"
           className={cn(
-            "w-full text-xs h-9 font-semibold rounded-xl",
+            "w-full text-sm h-9 font-semibold rounded-xl",
             event.canAccess
               ? "bg-emerald-700 hover:bg-emerald-800 text-white"
               : isDisabled

@@ -68,8 +68,7 @@ export function EventModalitiesSection({ eventId }: { eventId: string | null }) 
                 size="sm"
               >
                 <Plus className="h-3 w-3 sm:h-4 sm:w-4 mr-2" /> 
-                <span className="hidden xs:inline">Adicionar Modalidade</span>
-                <span className="xs:hidden">Adicionar</span>
+                Adicionar Modalidade
               </Button>
             </div>
             

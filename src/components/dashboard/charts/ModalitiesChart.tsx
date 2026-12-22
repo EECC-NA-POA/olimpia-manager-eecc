@@ -107,7 +107,7 @@ export function ModalitiesChart({ data }: Props) {
       </ResponsiveContainer>
 
       {/* Legenda */}
-      <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground pl-1">
+      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground pl-1">
         {visibleSegments.map(s => (
           <span key={s.key} className="flex items-center gap-1">
             <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />

@@ -80,7 +80,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   const initials = getInitials();
 
   return (
-    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6 max-w-5xl">
+    <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6 md:px-4 md:py-6">
       {/* Page Header */}
       <div className="rounded-xl border bg-card p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
         {/* Avatar with initials */}
@@ -104,23 +104,23 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         </div>
 
         {/* Info + Quick Links */}
-        <div className="flex-1 text-center sm:text-left min-w-0">
+        <div className="w-full min-w-0 flex-1 text-center sm:text-left">
           {(athleteProfile as any)?.nome_completo && (
-            <h1 className="text-lg sm:text-xl font-bold text-foreground leading-tight truncate">
+            <h1 className="text-lg sm:text-xl font-bold text-foreground leading-tight">
               {(athleteProfile as any).nome_completo}
             </h1>
           )}
           {eventData && (
-            <p className="text-sm text-muted-foreground mt-0.5 truncate">{eventData.nome}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{eventData.nome}</p>
           )}
           <div className="flex flex-wrap gap-2 justify-center sm:justify-start mt-3">
-            <Button asChild size="sm" variant="outline" className="gap-1.5 h-8 text-xs">
+            <Button asChild size="sm" variant="outline" className="hidden md:inline-flex gap-1.5 h-8 text-xs">
               <Link to="/cronograma">
                 <Calendar className="h-3.5 w-3.5" />
                 Cronograma
               </Link>
             </Button>
-            <Button asChild size="sm" variant="outline" className="gap-1.5 h-8 text-xs">
+            <Button asChild size="sm" variant="outline" className="hidden md:inline-flex gap-1.5 h-8 text-xs">
               <Link to="/notifications">
                 <Bell className="h-3.5 w-3.5" />
                 Notificações

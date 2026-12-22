@@ -1,9 +1,10 @@
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNavigation } from '@/hooks/useNavigation';
-import { AREAS, hasRole, showsInMenu } from '@/lib/access/roles';
-import { useAuth } from '@/contexts/AuthContext';
+import { AREAS, getHomePath, hasRole, showsInMenu } from '@/lib/access/roles';
+import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
+import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
 import { useActiveEvent } from '@/hooks/useActiveEvent';
 import { User, Users, Calendar, Gavel, Settings2, ClipboardList, Calendar as CalendarIcon, BookOpen, LogOut, UserCheck, Bell, Crown, LayoutDashboard } from 'lucide-react';
 import { MenuItem } from '../types';
@@ -11,16 +12,14 @@ import { MenuItem } from '../types';
 export const useMenuItems = (onLogout: () => void) => {
   const navigate = useNavigate();
   const { user } = useNavigation();
-  const { setCurrentEventId } = useAuth();
+  const unreadCount = useUnreadNotificationsCount();
   const { activeEvent } = useActiveEvent();
 
   // Atleta, responsável (PGR) e quem ainda não tem papel usam o mesmo painel
   const hasPersonalDashboard = hasRole(user, 'atleta', 'publico') || user?.papeis?.length === 0;
 
-  const handleEventSwitch = () => {
-    setCurrentEventId(null);
-    navigate('/event-selection', { replace: true });
-  };
+  // Com outro papel mais abrangente, a tela inicial é a dele e esta precisa de nome próprio
+  const personalLabel = getHomePath(user) === '/athlete-dashboard' ? 'Início' : 'Painel do Atleta';
 
   // Memoize menu items to prevent recalculation on every render
   const menuItems: MenuItem[] = useMemo(() => {
@@ -32,9 +31,9 @@ export const useMenuItems = (onLogout: () => void) => {
     if (hasPersonalDashboard) {
       items.push({
         path: "/athlete-dashboard",
-        label: "Dashboard",
+        label: personalLabel,
         icon: <LayoutDashboard className="h-5 w-5" />,
-        tooltip: "Dashboard"
+        tooltip: personalLabel
       });
     }
 
@@ -59,7 +58,8 @@ export const useMenuItems = (onLogout: () => void) => {
       path: "/notifications",
       label: "Notificações",
       icon: <Bell className="h-5 w-5" />,
-      tooltip: "Notificações"
+      tooltip: "Notificações",
+      badge: unreadCount
     });
 
     // 5. Organizador (Organizer)
@@ -137,7 +137,7 @@ export const useMenuItems = (onLogout: () => void) => {
       icon: <CalendarIcon className="h-5 w-5" />,
       tooltip: "Trocar Evento",
       isAction: true,
-      action: handleEventSwitch
+      action: () => navigate(EVENT_SELECTION_ROUTE)
     });
 
     // 13. Sair (Logout)
@@ -148,11 +148,11 @@ export const useMenuItems = (onLogout: () => void) => {
       tooltip: "Sair",
       isAction: true,
       action: onLogout,
-      className: "text-red-300 hover:text-red-100 hover:bg-red-500/20"
+      danger: true
     });
 
     return items;
-  }, [hasPersonalDashboard, user, onLogout, activeEvent]);
+  }, [hasPersonalDashboard, personalLabel, unreadCount, user, navigate, onLogout, activeEvent]);
 
   return menuItems;
 };

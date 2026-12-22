@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SectionTabs, type Section } from "@/components/ui/section-tabs";
 import { Users, ListChecks, BarChart, Bell, UserCheck, UserPlus, MessageCircle } from "lucide-react";
 import { EmptyState } from "./dashboard/components/EmptyState";
 import { LoadingState } from "./dashboard/components/LoadingState";
@@ -221,119 +221,28 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
     }
   };
 
+  const sections: Section[] = [
+    { value: "statistics", label: "Estatísticas", icon: BarChart, content: renderTabContent("statistics") },
+    { value: "athletes", label: "Atletas", icon: Users, content: renderTabContent("athletes") },
+    { value: "enrollments", label: "Inscrições", icon: ListChecks, content: renderTabContent("enrollments") },
+    { value: "bulk-enroll", label: "Inscrição em Lote", icon: UserPlus, content: renderTabContent("bulk-enroll") },
+    { value: "whatsapp-groups", label: "Grupos WhatsApp", icon: MessageCircle, content: renderTabContent("whatsapp-groups") },
+    { value: "teams", label: "Equipes", icon: Users, content: renderTabContent("teams") },
+    ...(isDelegationRep || isOrganizer
+      ? [{ value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") }]
+      : []),
+    { value: "notifications", label: "Notificações", icon: Bell, content: renderTabContent("notifications") },
+  ];
+
   return (
-    <div className="w-full py-2 sm:py-6 space-y-2 sm:space-y-6 px-2 sm:px-4 overflow-x-hidden">
+    <div className="w-full space-y-4 md:space-y-6 md:px-4 md:py-6">
       <DashboardHeader
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
-        title="Dashboard da Delegação"
+        title="Painel da Delegação"
       />
 
-      <Tabs defaultValue="statistics" className="w-full max-w-full" onValueChange={setActiveTab} value={activeTab}>
-        <div className="w-full overflow-x-auto">
-          <TabsList className="inline-flex w-auto min-w-full bg-background p-0.5 sm:p-1 h-auto gap-0.5 sm:gap-1 border-b mb-3 sm:mb-8">
-            <TabsTrigger
-              value="statistics"
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-            >
-              <BarChart className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Estatísticas</span>
-              <span className="sm:hidden">Stats</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="athletes"
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-            >
-              <Users className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Atletas</span>
-              <span className="sm:hidden">Atl</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="enrollments"
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-            >
-              <ListChecks className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Inscrições</span>
-              <span className="sm:hidden">Insc</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="bulk-enroll"
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-            >
-              <UserPlus className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Inscrição em Lote</span>
-              <span className="sm:hidden">Lote</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="whatsapp-groups"
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-            >
-              <MessageCircle className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Grupos WhatsApp</span>
-              <span className="sm:hidden">WA</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="teams"
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-            >
-              <Users className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-              <span>Equipes</span>
-            </TabsTrigger>
-            {(isDelegationRep || isOrganizer) && (
-              <TabsTrigger
-                value="representatives"
-                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-              >
-                <UserCheck className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                <span className="hidden sm:inline">Representantes</span>
-                <span className="sm:hidden">Repr</span>
-              </TabsTrigger>
-            )}
-            <TabsTrigger
-              value="notifications"
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary rounded-none whitespace-nowrap"
-            >
-              <Bell className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Notificações</span>
-              <span className="sm:hidden">Notif</span>
-            </TabsTrigger>
-          </TabsList>
-        </div>
-
-        <TabsContent value="statistics" className="mt-4 sm:mt-6">
-          {renderTabContent("statistics")}
-        </TabsContent>
-
-        <TabsContent value="athletes" className="mt-4 sm:mt-6">
-          {renderTabContent("athletes")}
-        </TabsContent>
-
-        <TabsContent value="enrollments" className="mt-4 sm:mt-6">
-          {renderTabContent("enrollments")}
-        </TabsContent>
-
-        <TabsContent value="bulk-enroll" className="mt-4 sm:mt-6">
-          {renderTabContent("bulk-enroll")}
-        </TabsContent>
-
-        <TabsContent value="whatsapp-groups" className="mt-4 sm:mt-6">
-          {renderTabContent("whatsapp-groups")}
-        </TabsContent>
-
-        <TabsContent value="teams" className="mt-4 sm:mt-6">
-          {renderTabContent("teams")}
-        </TabsContent>
-
-        {(isDelegationRep || isOrganizer) && (
-          <TabsContent value="representatives" className="mt-4 sm:mt-6">
-            {renderTabContent("representatives")}
-          </TabsContent>
-        )}
-
-        <TabsContent value="notifications" className="mt-4 sm:mt-6">
-          {renderTabContent("notifications")}
-        </TabsContent>
-      </Tabs>
+      <SectionTabs sections={sections} value={activeTab} onValueChange={setActiveTab} />
     </div>
   );
 }

@@ -3,32 +3,56 @@ import { formatToCurrency } from "@/utils/formatters";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { differenceInYears } from "date-fns";
 import { supabase } from "@/lib/supabase";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ResponsiveTable, type ResponsiveColumn } from "@/components/ui/responsive-table";
+import { parseDateOnly } from "@/lib/dates";
 
 interface Dependent {
   id: string;
   nome_completo: string;
   data_nascimento: string;
-  modalidades: Array<{
-    nome: string;
-    valor: number;
-    isento: boolean;
-    status_pagamento: string;
-  }>;
+  modalidades: string[];
+  /** A taxa é uma por dependente no evento, não por modalidade */
+  valor: number;
+  isento: boolean;
+  status_pagamento: string;
 }
 
 interface DependentsTableProps {
   userId: string;
   eventId: string;
 }
+
+const calculateAge = (birthDate: string): string => {
+  const date = parseDateOnly(birthDate);
+  return date ? `${differenceInYears(new Date(), date)} anos` : '-';
+};
+
+const COLUMNS: ResponsiveColumn<Dependent>[] = [
+  { header: 'Nome', isTitle: true, cell: dependent => dependent.nome_completo },
+  { header: 'Idade', cell: dependent => calculateAge(dependent.data_nascimento) },
+  {
+    header: 'Modalidades',
+    stacked: true,
+    cell: dependent => (
+      <ul className="list-inside list-disc">
+        {dependent.modalidades.map((nome, index) => <li key={index}>{nome}</li>)}
+      </ul>
+    ),
+  },
+  {
+    header: 'Status do Pagamento',
+    cell: dependent => dependent.status_pagamento === 'confirmado'
+      ? <span className="text-green-700">Confirmado</span>
+      : <span className="text-red-600">Pendente</span>,
+  },
+  {
+    header: 'Taxa de Inscrição',
+    className: 'text-right',
+    cell: dependent => dependent.isento
+      ? <span className="text-gray-600">Isento</span>
+      : formatToCurrency(dependent.valor),
+  },
+];
 
 export function DependentsTable({ userId, eventId }: DependentsTableProps) {
   const queryKey = ['dependents', userId, eventId];
@@ -70,16 +94,14 @@ export function DependentsTable({ userId, eventId }: DependentsTableProps) {
       }
 
       // Transform the data to match our needs
-      return (data || []).map((dependent: any) => ({
+      return (data || []).map((dependent: any): Dependent => ({
         id: dependent.id,
         nome_completo: dependent.nome_completo,
         data_nascimento: dependent.data_nascimento,
-        modalidades: dependent.inscricoes_modalidades.map((inscricao: any) => ({
-          nome: inscricao.modalidade.nome,
-          valor: dependent.pagamentos[0]?.taxa_inscricao?.valor || 0,
-          isento: dependent.pagamentos[0]?.taxa_inscricao?.isento || false,
-          status_pagamento: dependent.pagamentos[0]?.status || 'pendente'
-        }))
+        modalidades: dependent.inscricoes_modalidades.map((inscricao: any) => inscricao.modalidade.nome),
+        valor: dependent.pagamentos[0]?.taxa_inscricao?.valor || 0,
+        isento: dependent.pagamentos[0]?.taxa_inscricao?.isento || false,
+        status_pagamento: dependent.pagamentos[0]?.status || 'pendente'
       }));
     },
     enabled: !!userId && !!eventId
@@ -89,74 +111,18 @@ export function DependentsTable({ userId, eventId }: DependentsTableProps) {
     return null;
   }
 
-  const calculateTotal = (dependent: Dependent) => {
-    return dependent.modalidades.reduce((total, mod) => {
-      if (!mod.isento) {
-        return total + mod.valor;
-      }
-      return total;
-    }, 0);
-  };
-
-  const calculateTotalAmount = () => {
-    return dependents.reduce((total, dependent) => {
-      return total + calculateTotal(dependent);
-    }, 0);
-  };
-
-  const calculateAge = (birthDate: string) => {
-    return differenceInYears(new Date(), new Date(birthDate));
-  };
+  const amountDue = dependents
+    .filter(dependent => !dependent.isento && dependent.status_pagamento !== 'confirmado')
+    .reduce((total, dependent) => total + dependent.valor, 0);
 
   return (
     <div className="mt-6">
       <h3 className="text-lg font-semibold mb-4">Dependentes Registrados</h3>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Nome</TableHead>
-            <TableHead>Idade</TableHead>
-            <TableHead>Modalidades</TableHead>
-            <TableHead>Status do Pagamento</TableHead>
-            <TableHead className="text-right">Taxa de Inscrição</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {dependents.map((dependent) => (
-            <TableRow key={dependent.id}>
-              <TableCell>{dependent.nome_completo}</TableCell>
-              <TableCell>{calculateAge(dependent.data_nascimento)} anos</TableCell>
-              <TableCell>
-                <ul className="list-disc list-inside">
-                  {dependent.modalidades.map((mod, index) => (
-                    <li key={index}>{mod.nome}</li>
-                  ))}
-                </ul>
-              </TableCell>
-              <TableCell>
-                {dependent.modalidades[0]?.status_pagamento === 'confirmado' ? (
-                  <span className="text-green-700">Confirmado</span>
-                ) : (
-                  <span className="text-red-600">Pendente</span>
-                )}
-              </TableCell>
-              <TableCell className="text-right">
-                {dependent.modalidades[0]?.isento ? (
-                  <span className="text-gray-600">Isento</span>
-                ) : (
-                  formatToCurrency(calculateTotal(dependent))
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-        <TableCaption>
-          <div className="flex justify-end mt-4">
-            <span className="font-semibold mr-4">Total a pagar:</span>
-            <span>{formatToCurrency(calculateTotalAmount())}</span>
-          </div>
-        </TableCaption>
-      </Table>
+      <ResponsiveTable columns={COLUMNS} rows={dependents} rowKey={dependent => dependent.id} />
+      <p className="mt-4 flex justify-between gap-4 text-sm md:justify-end">
+        <span className="font-semibold">Total a pagar:</span>
+        <span>{formatToCurrency(amountDue)}</span>
+      </p>
     </div>
   );
 }

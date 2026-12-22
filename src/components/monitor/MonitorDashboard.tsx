@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { RequireArea } from '@/components/auth/RequireArea';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SectionTabs, type Section } from "@/components/ui/section-tabs";
 import { ClipboardList, CalendarDays, Bell, TrendingUp, LayoutGrid } from "lucide-react";
 import MonitorModalitiesPage from './MonitorModalitiesPage';
 import MonitorAttendancePage from './MonitorAttendancePage';
@@ -11,12 +11,12 @@ import { MonitorSchedulePage } from './MonitorSchedulePage';
 import { useMonitorModalities } from '@/hooks/useMonitorModalities';
 import { useAllMonitorSessions } from '@/hooks/useAllMonitorSessions';
 
-const TABS = [
-  { id: "chamadas",    label: "Chamadas",      Icon: ClipboardList },
-  { id: "modalidades", label: "Modalidades",   Icon: LayoutGrid    },
-  { id: "cronograma",  label: "Cronograma",    Icon: CalendarDays  },
-  { id: "notificacoes",label: "Notificações",  Icon: Bell          },
-  { id: "relatorios",  label: "Relatórios",    Icon: TrendingUp    },
+const SECTIONS: Section[] = [
+  { value: "chamadas", label: "Chamadas", icon: ClipboardList, content: <MonitorAttendancePage /> },
+  { value: "modalidades", label: "Modalidades", icon: LayoutGrid, content: <MonitorModalitiesPage /> },
+  { value: "cronograma", label: "Cronograma", icon: CalendarDays, content: <MonitorSchedulePage /> },
+  { value: "notificacoes", label: "Notificações", icon: Bell, content: <MonitorNotificationsPage /> },
+  { value: "relatorios", label: "Relatórios", icon: TrendingUp, content: <MonitorReportsPage /> },
 ];
 
 export default function MonitorDashboard() {
@@ -36,59 +36,26 @@ function MonitorDashboardContent() {
   const totalModalities = modalities?.length ?? 0;
 
   return (
-    <div className="w-full py-2 sm:py-6 space-y-4 sm:space-y-6 px-2 sm:px-4 overflow-x-hidden">
+    <div className="w-full space-y-4 md:space-y-6 md:px-4 md:py-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">Filósofo Monitor</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Gerencie modalidades e presenças</p>
         </div>
         <div className="flex gap-3">
-          <div className="text-center px-3 py-2 rounded-lg border bg-card">
+          <div className="flex-1 rounded-lg border bg-card px-3 py-2 text-center">
             <p className="text-lg font-bold text-olimpics-green-primary">{totalModalities}</p>
-            <p className="text-[11px] text-muted-foreground">Modalidades</p>
+            <p className="text-xs text-muted-foreground">Modalidades</p>
           </div>
-          <div className="text-center px-3 py-2 rounded-lg border bg-card">
+          <div className="flex-1 rounded-lg border bg-card px-3 py-2 text-center">
             <p className="text-lg font-bold text-foreground">{totalSessions}</p>
-            <p className="text-[11px] text-muted-foreground">Chamadas</p>
+            <p className="text-xs text-muted-foreground">Chamadas</p>
           </div>
         </div>
       </div>
 
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="w-full overflow-x-auto">
-          <TabsList className="inline-flex w-auto min-w-full bg-background p-0.5 sm:p-1 h-auto gap-0.5 sm:gap-1 border-b mb-4 rounded-none">
-            {TABS.map(({ id, label, Icon }) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-olimpics-green-primary data-[state=active]:text-olimpics-green-primary rounded-none whitespace-nowrap"
-              >
-                <Icon className="h-3.5 w-3.5 flex-shrink-0" />
-                <span className="hidden sm:inline">{label}</span>
-                <span className="sm:hidden">{label.slice(0, 4)}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-
-        <TabsContent value="chamadas">
-          <MonitorAttendancePage />
-        </TabsContent>
-        <TabsContent value="modalidades">
-          <MonitorModalitiesPage />
-        </TabsContent>
-        <TabsContent value="cronograma">
-          <MonitorSchedulePage />
-        </TabsContent>
-        <TabsContent value="notificacoes">
-          <MonitorNotificationsPage />
-        </TabsContent>
-        <TabsContent value="relatorios">
-          <MonitorReportsPage />
-        </TabsContent>
-      </Tabs>
+      <SectionTabs sections={SECTIONS} value={activeTab} onValueChange={setActiveTab} />
     </div>
   );
 }

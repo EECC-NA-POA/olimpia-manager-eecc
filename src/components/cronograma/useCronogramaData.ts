@@ -8,7 +8,7 @@ import { parseISO, isValid, startOfDay, isBefore, addDays } from 'date-fns';
 export function useCronogramaData() {
   const currentEventId = localStorage.getItem('currentEventId');
 
-  const { data: activities, isLoading } = useQuery({
+  const { data: activities, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['cronograma-activities', currentEventId],
     queryFn: async () => {
       console.log('Fetching cronograma activities for event:', currentEventId);
@@ -171,6 +171,8 @@ const timeSlots = [...new Set(
   return {
     activities,
     isLoading,
+    isLoadingError,
+    refetch,
     groupedActivities: groupedActivities || {},
     dates,
     timeSlots

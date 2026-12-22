@@ -53,7 +53,7 @@ export function BranchRegistrationsChart({ data }: Props) {
         barCategoryGap="30%"
       >
         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
-        <XAxis type="number" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+        <XAxis type="number" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
         <YAxis
           type="category"
           dataKey="name"

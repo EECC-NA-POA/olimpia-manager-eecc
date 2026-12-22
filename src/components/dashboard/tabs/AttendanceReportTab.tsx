@@ -55,8 +55,8 @@ function TrendChart({ stat }: { stat: AthleteModalityStat }) {
       <ResponsiveContainer width="100%" height={120}>
         <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-          <XAxis dataKey="label" tick={{ fontSize: 10 }} />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
+          <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+          <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} unit="%" />
           <Tooltip
             formatter={(v: number) => [`${v}%`, 'Taxa']}
             labelFormatter={l => `Sessão ${l}`}
@@ -101,7 +101,7 @@ function AthleteRow({ atleta, modFiltro }: { atleta: AthleteAttendanceRow; modFi
         )}>
           {/* Nome + ID */}
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm text-foreground truncate">{atleta.nome}</p>
+            <p className="font-medium text-sm text-foreground sm:truncate">{atleta.nome}</p>
             {atleta.numero_identificador && (
               <p className="text-xs text-muted-foreground font-mono"># {atleta.numero_identificador}</p>
             )}
@@ -148,7 +148,7 @@ function AthleteRow({ atleta, modFiltro }: { atleta: AthleteAttendanceRow; modFi
                 {mod.historico.map((h, i) => (
                   <div key={h.chamada_id} className="flex flex-col items-center gap-0.5">
                     <StatusDot status={h.status} />
-                    <span className="text-[9px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {format(new Date(h.data), 'dd/MM', { locale: ptBR })}
                     </span>
                   </div>

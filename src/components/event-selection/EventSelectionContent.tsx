@@ -4,7 +4,7 @@ import { EventSelection } from '@/components/auth/EventSelection';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
 import { useUserAgeQuery } from './hooks/useUserAgeQuery';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingImage } from '@/components/ui/loading-image';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -40,7 +40,6 @@ export function EventSelectionContent() {
       <ErrorState
         onRetry={() => window.location.reload()}
         message="Erro ao carregar dados do usuário"
-        error={ageError}
       />
     );
   }

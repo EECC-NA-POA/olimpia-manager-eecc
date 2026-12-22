@@ -23,7 +23,7 @@ function JudgeDashboardContent() {
   if (!user) return null;
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 md:space-y-6 md:p-6">
       <h1 className="text-xl sm:text-2xl font-bold">Painel do Juiz</h1>
       
       <Tabs value={activeTab} onValueChange={setActiveTab}>

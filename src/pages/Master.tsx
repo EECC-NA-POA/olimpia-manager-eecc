@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { SectionTabs, type Section } from '@/components/ui/section-tabs';
 import { Shield, UserPlus, Crown } from 'lucide-react';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useAuth } from '@/contexts/AuthContext';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { useEventData } from '@/hooks/useEventData';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { UserProfilesManagementSection } from '@/components/event-management/user-profiles/UserProfilesManagementSection';
 import { UserManagementSection } from '@/components/administration/user-management/UserManagementSection';
 import { Button } from '@/components/ui/button';
@@ -23,7 +22,6 @@ function MasterContent() {
   const { currentEventId } = useAuth();
   const [activeTab, setActiveTab] = useState('user-profiles');
   const { data: eventData, isLoading: isLoadingEvent, refetch } = useEventData(currentEventId);
-  const isMobile = useIsMobile();
 
   // Loading state
   if (isLoadingEvent) {
@@ -48,9 +46,14 @@ function MasterContent() {
     );
   }
 
+  const sections: Section[] = [
+    { value: 'user-profiles', label: 'Gerenciar Perfis de Usuários', icon: Shield, content: <UserProfilesManagementSection eventId={currentEventId || ''} /> },
+    { value: 'user-management', label: 'Gestão de Usuários', icon: UserPlus, content: <UserManagementSection eventId={currentEventId || ''} /> },
+  ];
+
   return (
-    <div className="min-h-screen pb-20 md:pb-6">
-      <div className="space-y-4 sm:space-y-6 px-2 sm:px-4 max-w-full overflow-x-hidden">
+    <div className="md:pb-6">
+      <div className="max-w-full space-y-4 sm:space-y-6 md:px-4">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
           <div className="flex items-center gap-3">
             <Crown className="h-8 w-8 text-yellow-500" />
@@ -68,36 +71,13 @@ function MasterContent() {
           </CardHeader>
 
           <CardContent className="pt-4 sm:pt-6 px-3 sm:px-6">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <div className="w-full -mx-3 px-3 sm:mx-0 sm:px-0">
-                <TabsList className="w-full border-b mb-4 sm:mb-8 bg-background grid grid-cols-2 p-0.5 sm:p-1 h-auto gap-0.5 sm:gap-1">
-                  <TabsTrigger 
-                    value="user-profiles"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-yellow-500 rounded-none whitespace-nowrap"
-                  >
-                    <Shield className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Perfis" : "Gerenciar Perfis de Usuários"}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="user-management"
-                    className="flex items-center gap-1 px-3 py-2 text-sm font-medium data-[state=active]:border-b-2 data-[state=active]:border-yellow-500 rounded-none whitespace-nowrap"
-                  >
-                    <UserPlus className="h-4 w-4 flex-shrink-0" />
-                    <span>{isMobile ? "Usuários" : "Gestão de Usuários"}</span>
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <div className="space-y-4 sm:space-y-6">
-                <TabsContent value="user-profiles" className="mt-2 sm:mt-6">
-                  <UserProfilesManagementSection eventId={currentEventId || ''} />
-                </TabsContent>
-
-                <TabsContent value="user-management" className="mt-2 sm:mt-6">
-                  <UserManagementSection eventId={currentEventId || ''} />
-                </TabsContent>
-              </div>
-            </Tabs>
+            <SectionTabs
+              sections={sections}
+              value={activeTab}
+              onValueChange={setActiveTab}
+              listClassName="mb-2 grid w-full grid-cols-2"
+              triggerClassName="gap-1 data-[state=active]:border-yellow-500"
+            />
           </CardContent>
         </Card>
       </div>

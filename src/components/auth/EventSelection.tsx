@@ -30,7 +30,7 @@ export const EventSelection = ({
   onEventsRefresh,
 }: EventSelectionProps) => {
   const navigate = useNavigate();
-  const { user, signOut, setCurrentEventId, reloadProfile } = useAuth();
+  const { user, signOut, currentEventId, setCurrentEventId, reloadProfile } = useAuth();
   const [selectedRoleByEvent, setSelectedRoleByEvent] = useState<Record<string, PerfilTipo>>({});
   const [showHistory, setShowHistory] = useState(false);
 
@@ -122,6 +122,7 @@ export const EventSelection = ({
                 <EventCard
                   key={event.id}
                   event={event}
+                  isCurrent={event.id === currentEventId}
                   selectedRole={selectedRoleByEvent[event.id] ?? 'ATL'}
                   onRoleChange={(value) =>
                     setSelectedRoleByEvent((prev) => ({ ...prev, [event.id]: value }))
@@ -163,6 +164,7 @@ export const EventSelection = ({
                 <EventCard
                   key={event.id}
                   event={event}
+                  isCurrent={event.id === currentEventId}
                   selectedRole={selectedRoleByEvent[event.id] ?? 'ATL'}
                   onRoleChange={(value) =>
                     setSelectedRoleByEvent((prev) => ({ ...prev, [event.id]: value }))

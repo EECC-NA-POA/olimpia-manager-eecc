@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ResponsiveTable, type ResponsiveColumn } from "@/components/ui/responsive-table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -41,73 +41,75 @@ export const ModalitiesTable: React.FC<ModalitiesTableProps> = ({
   onStatusChange,
   readOnly
 }) => {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Modalidade</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Inscrito por</TableHead>
-          <TableHead>Justificativa</TableHead>
-          <TableHead>Ações</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {modalidades.map((modalidade) => (
-          <TableRow key={modalidade.id}>
-            <TableCell>{modalidade.modalidade}</TableCell>
-            <TableCell>
-              <Badge className={cn("capitalize", getStatusBadgeStyle(modalityStatuses[modalidade.id] || modalidade.status))}>
-                {modalityStatuses[modalidade.id] || modalidade.status}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              {modalidade.tipo_inscricao ? (
-                <div className="flex items-center gap-1.5">
-                  <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-sm">
-                    {modalidade.inscrito_por_nome || 'Usuário'} 
-                    <Badge variant="outline" className="ml-1.5 text-xs">
-                      {getTipoInscricaoLabel(modalidade.tipo_inscricao)}
-                    </Badge>
-                  </span>
-                </div>
-              ) : (
-                <span className="text-muted-foreground text-sm">Próprio atleta</span>
-              )}
-            </TableCell>
-            <TableCell>
-            <Input
-              placeholder="Justificativa para alteração"
-              value={justifications[modalidade.id] || ''}
-              onChange={(e) => onJustificationChange(modalidade.id, e.target.value)}
-              disabled={!!readOnly}
-            />
-            </TableCell>
-            <TableCell>
-              <Select
-                value={modalityStatuses[modalidade.id] || modalidade.status}
-                onValueChange={(value) => onStatusChange(modalidade.id, value)}
-                disabled={!!readOnly || isUpdating[modalidade.id]}
-              >
-                <SelectTrigger className={cn(
-                  "w-[180px]",
-                  (!!readOnly || isUpdating[modalidade.id]) && "opacity-50 cursor-not-allowed"
-                )}>
-                  <SelectValue placeholder="Selecione o status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pendente">Pendente</SelectItem>
-                  <SelectItem value="confirmado">Confirmado</SelectItem>
-                  <SelectItem value="rejeitado">Rejeitado</SelectItem>
-                  <SelectItem value="cancelado">Cancelado</SelectItem>
-                </SelectContent>
-              </Select>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
-};
+  const statusOf = (modalidade: AthleteModality) => modalityStatuses[modalidade.id] || modalidade.status;
 
+  const columns: ResponsiveColumn<AthleteModality>[] = [
+    { header: 'Modalidade', isTitle: true, cell: modalidade => modalidade.modalidade },
+    {
+      header: 'Status',
+      cell: modalidade => (
+        <Badge className={cn("capitalize", getStatusBadgeStyle(statusOf(modalidade)))}>
+          {statusOf(modalidade)}
+        </Badge>
+      ),
+    },
+    {
+      header: 'Inscrito por',
+      cell: modalidade => modalidade.tipo_inscricao ? (
+        <div className="flex items-center gap-1.5">
+          <UserCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="text-sm">
+            {modalidade.inscrito_por_nome || 'Usuário'}
+            <Badge variant="outline" className="ml-1.5 text-xs">
+              {getTipoInscricaoLabel(modalidade.tipo_inscricao)}
+            </Badge>
+          </span>
+        </div>
+      ) : (
+        <span className="text-sm text-muted-foreground">Próprio atleta</span>
+      ),
+    },
+    {
+      header: 'Justificativa',
+      stacked: true,
+      cell: modalidade => (
+        <Input
+          placeholder="Justificativa para alteração"
+          aria-label={`Justificativa para ${modalidade.modalidade}`}
+          value={justifications[modalidade.id] || ''}
+          onChange={(e) => onJustificationChange(modalidade.id, e.target.value)}
+          disabled={!!readOnly}
+        />
+      ),
+    },
+    {
+      header: 'Ações',
+      stacked: true,
+      cell: modalidade => (
+        <Select
+          value={statusOf(modalidade)}
+          onValueChange={(value) => onStatusChange(modalidade.id, value)}
+          disabled={!!readOnly || isUpdating[modalidade.id]}
+        >
+          <SelectTrigger
+            aria-label={`Status de ${modalidade.modalidade}`}
+            className={cn(
+              "w-full md:w-[180px]",
+              (!!readOnly || isUpdating[modalidade.id]) && "cursor-not-allowed opacity-50"
+            )}
+          >
+            <SelectValue placeholder="Selecione o status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="pendente">Pendente</SelectItem>
+            <SelectItem value="confirmado">Confirmado</SelectItem>
+            <SelectItem value="rejeitado">Rejeitado</SelectItem>
+            <SelectItem value="cancelado">Cancelado</SelectItem>
+          </SelectContent>
+        </Select>
+      ),
+    },
+  ];
+
+  return <ResponsiveTable columns={columns} rows={modalidades} rowKey={modalidade => modalidade.id} />;
+};

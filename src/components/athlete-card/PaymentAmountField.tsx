@@ -31,15 +31,15 @@ export const PaymentAmountField = React.memo(({
   };
 
   return (
-    <div className="mt-4 flex items-center gap-2">
-      <label className="text-sm text-muted-foreground">Valor do pagamento:</label>
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <label className="w-full text-left text-sm text-muted-foreground sm:w-auto">Valor do pagamento:</label>
       <Input
         type="text"
         inputMode="decimal"
         value={value}
         onChange={handleChange}
         onBlur={onBlur}
-        className="w-[180px]"
+        className="min-w-0 flex-1 sm:w-[180px] sm:flex-none"
         disabled={disabled || isUpdating}
         ref={inputRef}
       />
