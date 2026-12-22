@@ -2,21 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { DependentForm } from '@/components/athlete/dependent/DependentForm';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
-import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { useEventData } from '@/hooks/useEventData';
+import { getEnrollmentClosedMessage } from '@/lib/eventEnrollment';
 
 export default function DependentRegistration() {
   const { user, currentEventId } = useAuth();
   const { key } = useLocation();
   const navigate = useNavigate();
-  const { data: readOnlyEvent, isLoading } = useReadOnlyEvent(user?.id, currentEventId);
+  const { data: event, isLoading, refetch } = useEventData(currentEventId);
   const [registeredName, setRegisteredName] = useState<string | null>(null);
 
   if (!user || !currentEventId || isLoading) return <LoadingState />;
+  if (!event) return <ErrorState message="Não foi possível abrir o cadastro" onRetry={() => refetch()} />;
+
+  const closedMessage = getEnrollmentClosedMessage(event);
 
   // Quem abriu direto por este endereço não tem para onde voltar
   const leave = () => key === 'default' ? navigate('/athlete-profile', { replace: true }) : navigate(-1);
@@ -32,10 +36,13 @@ export default function DependentRegistration() {
       <h1 className="sr-only">Cadastrar dependente</h1>
       <Card className="border-border/50 shadow-sm">
         <CardContent className="px-4 pt-3 sm:px-6">
-          {readOnlyEvent?.isReadOnly ? (
-            <div className="space-y-3">{exitButton}<ReadOnlyNotice /></div>
-          ) : registeredName ? (
+          {registeredName ? (
             <Registered name={registeredName} onAnother={() => setRegisteredName(null)} />
+          ) : closedMessage ? (
+            <div className="space-y-3">
+              {exitButton}
+              <p className="rounded-lg bg-muted p-3 text-sm">{closedMessage}</p>
+            </div>
           ) : (
             <DependentForm
               guardianId={user.id}

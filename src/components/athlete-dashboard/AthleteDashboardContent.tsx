@@ -13,6 +13,7 @@ import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
 import { hasRole } from '@/lib/access/roles';
 import { isActiveEnrollment, isCancelledEnrollment } from '@/lib/athleteStatus';
+import { getEnrollmentClosedMessage, getEnrollmentStatus } from '@/lib/eventEnrollment';
 import { isListedModality, matchesAthlete } from '@/lib/modalityEligibility';
 import { AvailableModalitiesCard } from './components/AvailableModalitiesCard';
 import { EventInfoCard } from './components/EventInfoCard';
@@ -71,6 +72,9 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   }
 
   const isReadOnly = !!readOnly?.isReadOnly;
+  const enrollmentClosedMessage = event.data ? getEnrollmentClosedMessage(event.data) : null;
+  // Quem já está no evento ainda escolhe modalidades depois do prazo, até o evento terminar
+  const canChooseModalities = !isReadOnly && !!event.data && getEnrollmentStatus(event.data) !== 'event_closed';
   const myEnrollments = enrollments.data ?? [];
   const isEnrolledInAny = myEnrollments.some(enrollment => isActiveEnrollment(enrollment.status));
 
@@ -132,7 +136,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         </Alert>
       )}
 
-      {!isAudience && !isReadOnly && !isEnrolledInAny && openModalities.length > 0 && (
+      {!isAudience && canChooseModalities && !isEnrolledInAny && openModalities.length > 0 && (
         <Alert className="border-olimpics-orange-primary bg-olimpics-orange-primary/10">
           <AlertTitle className="font-semibold leading-snug">
             Falta escolher as suas modalidades
@@ -163,10 +167,10 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
           <AlertTitle className="font-semibold leading-snug">Você vai assistir ao evento</AlertTitle>
           <AlertDescription className="space-y-3">
             <p>
-              Não é preciso se inscrever em modalidades. Se uma criança de até 12 anos vai competir, faça a inscrição dela
-              aqui.
+              Não é preciso se inscrever em modalidades.
+              {!enrollmentClosedMessage && ' Se uma criança de até 12 anos vai competir, faça a inscrição dela aqui.'}
             </p>
-            {!isReadOnly && (
+            {!enrollmentClosedMessage && (
               <Button asChild variant="outline" className="w-full sm:w-auto">
                 <Link to="/cadastrar-dependente">Inscrever uma criança</Link>
               </Button>
@@ -186,7 +190,10 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
               modalityGroups={modalityGroups}
             />
           )}
-          {!isReadOnly && (available.isLoadingError ? (
+          {!isReadOnly && !canChooseModalities && enrollmentClosedMessage && (
+            <p className="rounded-lg bg-muted p-3 text-sm">{enrollmentClosedMessage}</p>
+          )}
+          {canChooseModalities && (available.isLoadingError ? (
             <ErrorState compact message="Não foi possível carregar as modalidades" onRetry={() => available.refetch()} />
           ) : (
             <AvailableModalitiesCard

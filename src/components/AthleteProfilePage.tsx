@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
-import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { useEventData } from '@/hooks/useEventData';
 import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { formatDateOnly } from '@/lib/dates';
+import { getEnrollmentClosedMessage } from '@/lib/eventEnrollment';
 import { formatDocument, formatPhone } from '@/lib/masks';
 import { formatToCurrency } from '@/utils/formatters';
 import { DependentsTable } from './athlete/DependentsTable';
@@ -37,7 +38,8 @@ export default function AthleteProfilePage() {
   const { user, currentEventId } = useAuth();
   const { data: profile, isLoading, isLoadingError, refetch } = useAthleteProfile(user?.id, currentEventId);
   const [isEditing, setIsEditing] = useState(false);
-  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, currentEventId);
+  const { data: event, isLoading: isLoadingEvent } = useEventData(currentEventId);
+  const closedMessage = event && getEnrollmentClosedMessage(event);
 
   if (isLoading) return <LoadingState />;
   if (isLoadingError || !profile || !user) {
@@ -107,7 +109,9 @@ export default function AthleteProfilePage() {
           Inscreva aqui as crianças de até 12 anos que vão competir. A partir dos 13, cada pessoa faz o próprio cadastro.
         </p>
         {currentEventId && <DependentsTable userId={user.id} eventId={currentEventId} />}
-        {!readOnlyEvent?.isReadOnly && (
+        {closedMessage ? (
+          <p className="rounded-lg bg-muted p-3 text-sm">{closedMessage}</p>
+        ) : !isLoadingEvent && (
           <Button asChild variant="outline" className="w-full">
             <Link to="/cadastrar-dependente"><UserPlus />Cadastrar dependente</Link>
           </Button>

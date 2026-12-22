@@ -1,4 +1,4 @@
-import { endOfDateOnly, parseDateOnly } from '@/lib/dates';
+import { endOfDateOnly, formatDateOnly, parseDateOnly } from '@/lib/dates';
 
 export type EnrollmentStatus = 'open' | 'upcoming' | 'closed' | 'suspended' | 'event_closed';
 
@@ -6,6 +6,7 @@ interface EnrollmentDates {
   status_evento?: string | null;
   data_inicio_inscricao?: string | null;
   data_fim_inscricao?: string | null;
+  data_fim_evento?: string | null;
 }
 
 /** Situação das inscrições. Evento "Em teste" ignora o prazo, para a equipe conseguir testar. */
@@ -14,11 +15,26 @@ export function getEnrollmentStatus(event: EnrollmentDates, now = new Date()): E
   if (event.status_evento === 'suspenso') return 'suspended';
   if (event.status_evento === 'em_teste') return 'open';
 
+  // A organização pode esquecer de encerrar um evento que já aconteceu
+  const eventEnd = endOfDateOnly(event.data_fim_evento);
+  if (eventEnd && now > eventEnd) return 'event_closed';
+
   const start = parseDateOnly(event.data_inicio_inscricao);
   const end = endOfDateOnly(event.data_fim_inscricao);
   if (start && now < start) return 'upcoming';
   if (end && now > end) return 'closed';
   return 'open';
+}
+
+/** Por que não dá para se inscrever nem cadastrar ninguém. Nulo quando dá. */
+export function getEnrollmentClosedMessage(event: EnrollmentDates): string | null {
+  switch (getEnrollmentStatus(event)) {
+    case 'open': return null;
+    case 'upcoming': return `As inscrições abrem em ${formatDateOnly(event.data_inicio_inscricao)}.`;
+    case 'closed': return `As inscrições terminaram em ${formatDateOnly(event.data_fim_inscricao)}.`;
+    case 'suspended': return 'Este evento está suspenso. As inscrições estão fechadas.';
+    case 'event_closed': return 'Este evento já terminou. As inscrições estão fechadas.';
+  }
 }
 
 /** Etiqueta das páginas públicas de evento */
