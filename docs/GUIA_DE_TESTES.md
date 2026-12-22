@@ -29,15 +29,15 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 Checklist do organizador antes de todos começarem:
 
 - [ ] **Reabrir o evento para teste.** *Administração → Informações Básicas*:
-  - **Status do Evento** = **Em Teste** (o evento está "Encerrado" hoje).
+  - **Situação** = **Em teste** (o evento está "Encerrado" hoje).
   - **Datas de inscrição** abertas (início no passado, fim no futuro).
-  - **Visibilidade pública** ligada (para aparecer na seleção de eventos).
-  - Toggles **Pontuação** e **Chamadas** **ligados** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
+  - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar).
+  - Botões **Pontuação** e **Chamada** **ligados** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
 - [ ] **Conferir Perfis e Taxas.** *Administração → Perfis e Taxas*: existem perfis com taxa (ex.: **Atleta**, **Público Geral**) e o perfil **Juiz** cadastrado.
 - [ ] **Conferir as regras de pontuação.** *Administração → Regras de Pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Sem regras, o juiz não consegue dar nota.
 - [ ] **Atribuir papéis aos voluntários.** *Administração → Perfis de usuários*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
 - [ ] **(Se for testar Delegação/Monitor)**:
-  - *Administração → Delegações*: crie uma delegação, vincule **filiais** e adicione o **Rep. de Delegação**.
+  - *Administração → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.
   - *Delegação → Representantes*: cadastre o **Filósofo Monitor** como **representante de uma modalidade** (o atleta precisa estar **confirmado** naquela modalidade).
 
 > Sugestão: escolha **2–3 modalidades** para focar o teste — uma individual com modelo (ex.: **Corrida 100m** ou **Natação - Crawl 50m**), uma subjetiva (ex.: **Poesia Declamada**) e uma coletiva (ex.: **Vôlei**, testa a aba Equipes).

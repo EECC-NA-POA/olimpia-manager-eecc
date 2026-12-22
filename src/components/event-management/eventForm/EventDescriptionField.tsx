@@ -13,15 +13,16 @@ interface EventDescriptionFieldProps {
 export function EventDescriptionField({ register, errors }: EventDescriptionFieldProps) {
   return (
     <div className="space-y-2">
-      <Label htmlFor="descricao">Descrição</Label>
+      <Label htmlFor="descricao">Como é o evento</Label>
       <Textarea 
         id="descricao" 
         {...register('descricao')} 
-        placeholder="Descrição do evento"
+        placeholder="O que vai acontecer, o que levar, quem pode participar"
+        aria-invalid={!!errors.descricao}
         rows={5} 
         className={errors.descricao ? 'border-red-500' : ''}
       />
-      {errors.descricao && <p className="text-sm text-red-600">{errors.descricao.message}</p>}
+      {errors.descricao && <p className="text-sm text-red-700">{errors.descricao.message}</p>}
     </div>
   );
 }

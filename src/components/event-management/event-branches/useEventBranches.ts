@@ -72,7 +72,7 @@ export function useEventBranches(eventId: string | null) {
         setBranches(branchesWithLinkStatus);
       } catch (error) {
         console.error('Error fetching branches:', error);
-        toast.error('Erro ao carregar filiais');
+        toast.error('Erro ao carregar as sedes');
       } finally {
         setIsLoading(false);
       }
@@ -129,16 +129,16 @@ export function useEventBranches(eventId: string | null) {
       if (error) throw error;
 
       setBranches(prev => [...prev, { ...newBranch, is_linked: false }]);
-      toast.success('Filial criada com sucesso!');
+      toast.success('Sede criada');
       return newBranch;
     } catch (error: any) {
       console.error('Error creating branch:', error?.message, '| code:', error?.code, '| details:', error?.details);
       if (error.code === '23505') {
-        toast.error('Já existe uma filial com este nome');
+        toast.error('Já existe uma sede com este nome');
       } else if (error.code === '42501' || error?.message?.includes('row-level security')) {
-        toast.error('Sem permissão para criar filial. Contate o administrador do sistema.');
+        toast.error('Sem permissão para criar sede. Contate o administrador do sistema.');
       } else {
-        toast.error(`Erro ao criar filial: ${error?.message || 'erro desconhecido'}`);
+        toast.error(`Erro ao criar sede: ${error?.message || 'erro desconhecido'}`);
       }
       throw error;
     } finally {
@@ -209,10 +209,10 @@ export function useEventBranches(eventId: string | null) {
         is_linked: !!selectedBranches[branch.id]
       })));
       
-      toast.success('Filiais vinculadas ao evento atualizadas com sucesso!');
+      toast.success('Sedes do evento salvas');
     } catch (error) {
       console.error('Error updating branch links:', error);
-      toast.error('Erro ao atualizar filiais do evento');
+      toast.error('Erro ao salvar as sedes do evento');
     } finally {
       setIsSaving(false);
     }

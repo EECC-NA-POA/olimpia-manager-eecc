@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
 import { EventSelection } from '@/components/auth/EventSelection';
-import { toast } from "sonner";
 import { hasPendingEventPage, takeReturnTo } from '@/lib/access/returnTo';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
@@ -94,13 +93,7 @@ export function EventSelectionContainer() {
         </div>
       </div>
 
-      {createEventOpen && (
-        <CreateEventDialog
-          open={createEventOpen}
-          onOpenChange={setCreateEventOpen}
-          onEventCreated={() => toast.success("Evento criado com sucesso!")}
-        />
-      )}
+      {createEventOpen && <CreateEventDialog onClose={() => setCreateEventOpen(false)} />}
     </div>
   );
 }

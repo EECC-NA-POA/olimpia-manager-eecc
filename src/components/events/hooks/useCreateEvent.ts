@@ -1,81 +1,70 @@
-
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { useAuth } from '@/contexts/AuthContext';
-import { eventSchema, EventFormValues } from '../EventFormSchema';
-import { createEventWithProfiles } from '../services/eventCreationService';
+import { getActionErrorDescription } from '@/lib/api/actionErrors';
+import { EMPTY_EVENT_INFO } from '@/lib/eventInfo';
+import type { Branch } from '@/types/api';
+import { EMPTY_FEE, type EventFormValues, eventSchema } from '../EventFormSchema';
+import { type CreatedEvent, createEventWithProfiles } from '../services/eventCreationService';
 
 interface UseCreateEventProps {
-  onEventCreated?: () => void;
-  onClose: () => void;
+  /** Sede de quem está criando: já vem marcada, com a cidade dela */
+  ownBranch?: Branch;
+  onSavingChange: (isSaving: boolean) => void;
+  onCreated: (created: CreatedEvent) => void;
 }
 
-export function useCreateEvent({ onEventCreated, onClose }: UseCreateEventProps) {
-  const [isLoading, setIsLoading] = useState(false);
+export function useCreateEvent({ ownBranch, onSavingChange, onCreated }: UseCreateEventProps) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState('');
 
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
+    // Quem leva ao primeiro erro é o scrollToFirstError
+    shouldFocusError: false,
     defaultValues: {
       nome: '',
       descricao: '',
-      tipo: undefined, // Inicia vazio para seleção
+      tipo: undefined,
+      data_inicio_inscricao: '',
+      data_fim_inscricao: '',
+      data_inicio_evento: '',
+      data_fim_evento: '',
+      pais: 'Brasil',
+      estado: ownBranch?.estado ?? '',
+      cidade: ownBranch?.cidade ?? '',
+      info: { ...EMPTY_EVENT_INFO, hostBranch: ownBranch?.nome ?? '' },
       status_evento: 'ativo',
-      visibilidade_publica: false, // Inicia desmarcado
-      selectedBranches: [],
-      taxa_atleta: 0,
-      taxa_publico_geral: 0,
-      isento_atleta: false,
-      mostra_card_atleta: false,
-      isento_publico_geral: false,
-      mostra_card_publico_geral: false,
+      visibilidade_publica: true,
+      foto_evento: '',
+      selectedBranches: ownBranch ? [ownBranch.id] : [],
+      has_scores: true,
+      has_attendance: true,
+      fees: { athlete: EMPTY_FEE, audience: EMPTY_FEE },
     },
   });
 
   const onSubmit = async (data: EventFormValues) => {
-    if (!user?.id) {
-      toast.error('Usuário não autenticado');
-      return;
-    }
-
-    setIsLoading(true);
+    if (!user?.id) return;
+    setError('');
+    onSavingChange(true);
     try {
-      await createEventWithProfiles(data, user.id);
-      toast.success(`Evento "${data.nome}" cadastrado com sucesso!`);
-      form.reset();
-      onClose();
-      
-      // Trigger event list refresh after successful creation
-      if (onEventCreated) onEventCreated();
-      
-      // Also invalidate React Query cache for events
+      const created = await createEventWithProfiles(data, user.id);
       window.dispatchEvent(new CustomEvent('eventCreated'));
-      
-    } catch (error: any) {
-      console.error('❌ Error creating event:', error);
-      
-      if (error.code === '23505') {
-        if (error.message?.includes('eventos_nome_key') || error.constraint?.includes('nome')) {
-          toast.error('Erro: Já existe um evento com este nome. Escolha um nome diferente.');
-        } else {
-          toast.error('Erro: Já existe um registro com essas informações. Verifique os dados e tente novamente.');
-        }
-      } else if (error.message?.includes('duplicate key value') || 
-                 error.message?.includes('unique constraint')) {
-        toast.error('Erro: Já existe um evento com essas informações. Verifique o nome e tente novamente.');
-      } else {
-        toast.error(`Erro ao cadastrar evento: ${error.message || 'Tente novamente mais tarde'}`);
-      }
+      queryClient.invalidateQueries({ queryKey: ['public-events'] });
+      onCreated(created);
+    } catch (submitError: any) {
+      console.error('Evento não criado:', submitError);
+      setError(submitError?.code === '23505'
+        ? 'Já existe um evento com este nome. Mude o nome e tente de novo.'
+        : `O evento não foi criado. ${getActionErrorDescription(submitError)}`);
     } finally {
-      setIsLoading(false);
+      onSavingChange(false);
     }
   };
 
-  return {
-    form,
-    isLoading,
-    onSubmit,
-  };
+  return { form, error, onSubmit };
 }

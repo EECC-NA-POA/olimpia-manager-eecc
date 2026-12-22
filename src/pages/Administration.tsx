@@ -55,9 +55,9 @@ function AdministrationContent() {
   }
 
   const sections: Section[] = [
-    { value: 'basic-info', label: 'Informações Básicas', icon: FileText, content: <EventBasicInfo eventId={currentEventId} eventData={eventData} onUpdate={refetch} /> },
+    { value: 'basic-info', label: 'Informações Básicas', icon: FileText, content: <EventBasicInfo eventData={eventData} /> },
     { value: 'profiles', label: 'Perfis e Taxas', icon: UserCheck, content: <EventProfilesSection eventId={currentEventId} /> },
-    { value: 'branches', label: 'Filiais Vinculadas', icon: Users, content: <EventBranchesSection eventId={currentEventId} /> },
+    { value: 'branches', label: 'Sedes que participam', icon: Users, content: <EventBranchesSection eventId={currentEventId} /> },
     { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={currentEventId} /> },
     { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <ScheduleSection eventId={currentEventId} canEdit /> },
     { value: 'modalities', label: 'Regras de Modalidades', icon: Calendar, content: <EventModalitiesSection eventId={currentEventId} /> },
