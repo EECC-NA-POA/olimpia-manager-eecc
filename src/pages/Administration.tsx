@@ -1,10 +1,8 @@
 
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
+import { RequireArea } from '@/components/auth/RequireArea';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -22,32 +20,21 @@ import { EventAdministrationSection } from '@/components/event-management/EventA
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
 
 export default function Administration() {
-  const navigate = useNavigate();
-  const { user, currentEventId } = useAuth();
-  const { canCreateEvents, isLoading: isLoadingPermission } = useCanCreateEvents();
+  return (
+    <RequireArea area="administracao">
+      <AdministrationContent />
+    </RequireArea>
+  );
+}
+
+function AdministrationContent() {
+  const { currentEventId } = useAuth();
   const [activeTab, setActiveTab] = useState('basic-info');
   const { data: eventData, isLoading: isLoadingEvent, refetch } = useEventData(currentEventId);
   const isMobile = useIsMobile();
   
-  // Check if user has admin profile
-  const hasAdminProfile = user?.papeis?.some(role => role.codigo === 'ADM');
-  const rolesLoaded = Array.isArray(user?.papeis);
-  
-  // Redirect if necessary permissions are not present (only after roles are loaded)
-  useEffect(() => {
-    if (!isLoadingPermission && rolesLoaded && !hasAdminProfile) {
-      toast.error('Você não tem permissão para acessar a administração');
-      navigate('/');
-    }
-
-    if (rolesLoaded && !currentEventId) {
-      toast.error('Nenhum evento selecionado');
-      navigate('/event-selection');
-    }
-  }, [rolesLoaded, hasAdminProfile, isLoadingPermission, currentEventId, navigate]);
-
   // Loading state
-  if (isLoadingPermission || isLoadingEvent) {
+  if (isLoadingEvent) {
     return <LoadingState />;
   }
 

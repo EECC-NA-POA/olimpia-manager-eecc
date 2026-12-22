@@ -1,24 +1,17 @@
 
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { useAuth } from "@/contexts/AuthContext";
+import { EVENT_SELECTION_ROUTE, isPublicPath } from '@/constants/routes';
 import { useState, useEffect } from 'react';
-
-const PUBLIC_ROUTES = ['/', '/login', '/olimpiadas-nacionais', '/torneio-concordia',
-  '/events', '/forgot-password', '/esqueci-senha', '/reset-password', '/redefinir-senha',
-  '/verify-email', '/verificar-email', '/acesso-negado', '/event-selection'];
 
 export function GlobalHeader() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const location = useLocation();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
   // Não mostrar header nas rotas protegidas (têm sidebar própria)
-  const isPublicRoute = PUBLIC_ROUTES.includes(location.pathname)
-    || location.pathname.startsWith('/events/')
-    || location.pathname.startsWith('/event/');
+  const isPublicRoute = isPublicPath(location.pathname) || location.pathname === EVENT_SELECTION_ROUTE;
 
   const handleClick = () => {
     navigate('/');

@@ -1,144 +1,78 @@
-
 import { useEffect, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
+import { hasManagementRole } from '@/lib/access/roles';
 
-interface UseSessionTimeoutProps {
-  timeoutMinutes?: number;
-  checkIntervalMinutes?: number;
-  enabled?: boolean;
-}
+const TIMEOUT_MS = 30 * 60_000;
+const WARNING_MS = 2 * 60_000;
+const CHECK_INTERVAL_MS = 15_000;
+const WARNING_TOAST_ID = 'session-timeout-warning';
 
-export const useSessionTimeout = ({
-  timeoutMinutes = 30,
-  checkIntervalMinutes = 1,
-  enabled = true
-}: UseSessionTimeoutProps = {}) => {
+const ACTIVITY_EVENTS = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click', 'input'] as const;
+
+/**
+ * Sai da conta após 30 min sem uso, mas só para quem administra o evento
+ * (ADM, ORG, Master). Atleta, juiz, monitor e delegação ficam logados enquanto
+ * o login valer: no celular, deixar o app de lado é o uso normal.
+ */
+export const useSessionTimeout = () => {
   const { user, signOut } = useAuth();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const lastActivityRef = useRef(Date.now());
-  const intervalRef = useRef<NodeJS.Timeout>();
-  const lastCheckRef = useRef(Date.now());
-
-  // Atualiza última atividade
-  const updateActivity = () => {
-    lastActivityRef.current = Date.now();
-  };
-
-  // Verifica se a sessão está válida
-  const checkSessionValidity = async () => {
-    if (!user) return true;
-
-    try {
-      const { data: { session }, error } = await supabase.auth.getSession();
-
-      if (error || !session) {
-        console.log('⚠️ Sessão inválida detectada:', error?.message || 'no session');
-        return false;
-      }
-
-      // Log periódico da sessão (sem forçar logout prematuro)
-      const expiresAt = session.expires_at;
-      if (expiresAt && Date.now() - lastCheckRef.current > 5 * 60 * 1000) {
-        const now = Math.floor(Date.now() / 1000);
-        const timeUntilExpiry = expiresAt - now;
-        console.log('✅ Sessão válida - expira em:', Math.floor(timeUntilExpiry / 60), 'minutos');
-        lastCheckRef.current = Date.now();
-      }
-
-      return true;
-    } catch (error) {
-      console.error('❌ Erro ao verificar validade da sessão:', error);
-      return false;
-    }
-  };
-
-  // Manipula expiração da sessão
-  const handleSessionExpiry = async () => {
-    console.log('🔒 Sessão expirada, fazendo logout...');
-    try {
-      console.log('🗑️ Limpando cache de queries');
-      queryClient.clear();
-
-      await signOut();
-      toast.error(
-        'Sua sessão expirou. Por favor, faça login novamente.',
-        { duration: 5000 }
-      );
-      // AuthProvider vai gerenciar a navegação após o logout
-    } catch (error) {
-      console.error('❌ Erro crítico ao fazer logout:', error);
-      localStorage.removeItem('olimpics_auth_token');
-      localStorage.removeItem('currentEventId');
-      queryClient.clear();
-      // Força reload apenas em caso de erro crítico
-      setTimeout(() => window.location.reload(), 100);
-    }
-  };
+  const enabled = hasManagementRole(user);
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
 
   useEffect(() => {
-    if (!enabled) {
-      console.log('⏭️ useSessionTimeout: disabled (native mobile)');
-      return;
-    }
-    if (!user) {
-      console.log('⏭️ useSessionTimeout: sem usuário, pulando configuração');
-      return;
-    }
+    if (!enabled) return;
 
-    console.log('🔒 useSessionTimeout: configurando monitoramento para usuário:', user.id);
+    let lastActivity = Date.now();
+    let warned = false;
+    let ended = false;
 
-    // Eventos que indicam atividade do usuário (incluindo eventos de formulário)
-    const activityEvents = [
-      'mousedown', 'mousemove', 'keypress', 'keydown',
-      'scroll', 'touchstart', 'click', 'focus',
-      'input', 'change'
-    ];
+    const check = async () => {
+      if (ended) return;
+      const idle = Date.now() - lastActivity;
 
-    activityEvents.forEach(event => {
-      document.addEventListener(event, updateActivity, { capture: true });
-    });
-
-    // Verifica periodicamente se a sessão ainda é válida
-    intervalRef.current = setInterval(async () => {
-      const now = Date.now();
-      const timeSinceLastActivity = now - lastActivityRef.current;
-      const timeoutMs = timeoutMinutes * 60 * 1000;
-
-      // Se passou muito tempo sem atividade OU a sessão está inválida
-      const isInactive = timeSinceLastActivity > timeoutMs;
-      const isSessionValid = await checkSessionValidity();
-
-      // Log detalhado para diagnóstico
-      console.log('⏰ Verificação de sessão:', {
-        minutosInativos: Math.floor(timeSinceLastActivity / 60000),
-        limiteMinutos: timeoutMinutes,
-        sessaoValida: isSessionValid
-      });
-
-      if (isInactive) {
-        console.log('⚠️ Sessão expirada por inatividade:', Math.floor(timeSinceLastActivity / 60000), 'minutos');
-        handleSessionExpiry();
-      } else if (!isSessionValid) {
-        console.log('⚠️ Sessão inválida detectada');
-        handleSessionExpiry();
-      }
-    }, checkIntervalMinutes * 60 * 1000);
-
-    return () => {
-      activityEvents.forEach(event => {
-        document.removeEventListener(event, updateActivity, true);
-      });
-
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
+      if (idle >= TIMEOUT_MS) {
+        ended = true;
+        toast.dismiss(WARNING_TOAST_ID);
+        await signOutRef.current();
+        toast.info('Você saiu da conta por ficar 30 minutos sem usar. Entre de novo para continuar.', { duration: 10_000 });
+      } else if (idle >= TIMEOUT_MS - WARNING_MS && !warned) {
+        warned = true;
+        toast.warning('Você vai sair da conta em 2 minutos por falta de uso. Toque na tela para continuar.', {
+          id: WARNING_TOAST_ID,
+          duration: Infinity,
+        });
       }
     };
-  }, [user, timeoutMinutes, checkIntervalMinutes, enabled]);
 
-  return { updateActivity };
+    const registerActivity = () => {
+      if (ended) return;
+      // Voltou depois do prazo (celular dormindo): o toque não pode "salvar" a sessão
+      if (Date.now() - lastActivity >= TIMEOUT_MS) {
+        void check();
+        return;
+      }
+      lastActivity = Date.now();
+      if (warned) {
+        warned = false;
+        toast.dismiss(WARNING_TOAST_ID);
+      }
+    };
+
+    const interval = setInterval(check, CHECK_INTERVAL_MS);
+    document.addEventListener('visibilitychange', check);
+    ACTIVITY_EVENTS.forEach(name =>
+      document.addEventListener(name, registerActivity, { capture: true, passive: true })
+    );
+
+    return () => {
+      clearInterval(interval);
+      toast.dismiss(WARNING_TOAST_ID);
+      document.removeEventListener('visibilitychange', check);
+      ACTIVITY_EVENTS.forEach(name =>
+        document.removeEventListener(name, registerActivity, { capture: true })
+      );
+    };
+  }, [enabled]);
 };

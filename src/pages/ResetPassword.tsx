@@ -1,5 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -11,7 +13,9 @@ import { toast } from "sonner";
 import { supabase } from '@/lib/supabase';
 import { AlertCircle, ArrowLeft, Lock } from 'lucide-react';
 import { LoadingImage } from '@/components/ui/loading-image';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { useAuth } from '@/contexts/AuthContext';
+import { parseRecoveryLink, RecoveryLink } from '@/lib/access/recoveryLink';
 
 const resetPasswordSchema = z.object({
   password: z.string()
@@ -23,15 +27,47 @@ const resetPasswordSchema = z.object({
   path: ["confirmPassword"],
 });
 
+/** Troca o link do e-mail por uma sessão. O link só vale uma vez. */
+const openRecoveryLink = async (link: RecoveryLink) => {
+  if (!link) return 'no-link' as const;
+  if (link.kind === 'error') return 'invalid' as const;
+
+  const { error } = link.kind === 'token_hash'
+    ? await supabase.auth.verifyOtp({ token_hash: link.value, type: 'recovery' })
+    : await supabase.auth.exchangeCodeForSession(link.value);
+
+  // Falha de internet não gasta o link: deixa tentar de novo
+  if (error && isAuthRetryableFetchError(error)) throw error;
+  if (error) console.error('Link de recuperação recusado:', error);
+  return error ? 'invalid' as const : 'ok' as const;
+};
+
+const getUpdateErrorMessage = (error: any): string => {
+  if (error?.code === 'same_password') return 'A senha nova precisa ser diferente da antiga.';
+  if (error?.code === 'weak_password') return 'Esta senha é muito fácil de adivinhar. Escolha outra, misturando letras e números.';
+  if (isAuthRetryableFetchError(error)) return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
+  return 'Não foi possível salvar a senha nova. Tente de novo ou peça um novo link.';
+};
+
 export default function ResetPassword() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, signOut } = useAuth();
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [isProcessingToken, setIsProcessingToken] = React.useState(false);
 
   const fromProfile = location.state?.fromProfile;
+  const link = React.useMemo(
+    () => parseRecoveryLink(location.search, location.hash),
+    [location.search, location.hash]
+  );
+
+  const { data: linkStatus, isError: isLinkOffline, isFetching: isOpeningLink, refetch: reopenLink } = useQuery({
+    queryKey: ['recovery-link', link],
+    queryFn: () => openRecoveryLink(link),
+    retry: false,
+    staleTime: Infinity,
+  });
 
   const form = useForm<z.infer<typeof resetPasswordSchema>>({
     resolver: zodResolver(resetPasswordSchema),
@@ -41,220 +77,55 @@ export default function ResetPassword() {
     },
   });
 
+  // Link usado sai do endereço: recarregar a página não pode dizer que ele expirou
   React.useEffect(() => {
-    let mounted = true;
-    let authSubscription: any = null;
-
-    const checkSession = async () => {
-      try {
-        // Check if there are recovery parameters in the URL
-        const params = new URLSearchParams(location.search);
-        const recoveryType = params.get('type');
-        const hasToken = params.has('token');
-        const hasCode = params.has('code');
-        const code = params.get('code');
-
-        console.log('🔐 ResetPassword: Checking session...', { 
-          recoveryType, 
-          hasToken, 
-          hasCode,
-          fromProfile 
-        });
-
-        // Se houver CODE (PKCE flow), processar de forma diferente
-        if (hasCode && code) {
-          console.log('🔐 PKCE code detected, exchanging for session...');
-          setIsProcessingToken(true);
-
-          try {
-            // Trocar o code por uma sessão
-            const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-            
-            if (error) {
-              console.error('❌ Erro ao trocar code por sessão:', error);
-              if (mounted) {
-                setError('Link de recuperação inválido ou expirado. Por favor, solicite um novo link.');
-                setIsProcessingToken(false);
-              }
-              return;
-            }
-            
-            if (data.session) {
-              console.log('✅ Sessão estabelecida com sucesso via PKCE');
-              if (mounted) {
-                setIsProcessingToken(false);
-              }
-            }
-          } catch (err) {
-            console.error('❌ Erro ao processar code:', err);
-            if (mounted) {
-              setError('Erro ao processar link de recuperação. Por favor, tente novamente.');
-              setIsProcessingToken(false);
-            }
-          }
-          return; // Não continuar com a verificação normal
-        }
-
-        // If this is a recovery link with TOKEN (legacy), wait for Supabase to process the token
-        if (recoveryType === 'recovery' && hasToken && !hasCode) {
-          console.log('🔗 Recovery token detected, waiting for Supabase to process...');
-          setIsProcessingToken(true);
-
-          // Set up auth state listener to detect when session is established
-          authSubscription = supabase.auth.onAuthStateChange((event, session) => {
-            console.log('🔐 Auth state changed:', event, 'Session:', !!session);
-            
-            if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
-              console.log('✅ Recovery session established');
-              if (mounted) {
-                setIsProcessingToken(false);
-              }
-            } else if (event === 'TOKEN_REFRESHED') {
-              console.log('🔄 Token refreshed');
-            }
-          });
-
-          // Also check current session after a short delay to allow Supabase to process
-          setTimeout(async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            console.log('⏰ Delayed session check:', !!session);
-            if (mounted && session) {
-              setIsProcessingToken(false);
-            }
-          }, 1000);
-
-          return; // Don't check session yet, let Supabase process the token
-        }
-
-        // Normal session check (not a recovery link)
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-          console.error('❌ Session check error:', sessionError);
-          if (mounted) {
-            setError('Erro ao verificar sessão');
-            navigate('/');
-          }
-          return;
-        }
-
-        // Only redirect if: no session, not from profile, and not a recovery link
-        if (!session && !fromProfile && recoveryType !== 'recovery') {
-          console.log('⚠️ No session found and not a recovery link, redirecting to index');
-          if (mounted) {
-            navigate('/');
-          }
-        } else {
-          console.log('✅ Valid session or recovery link, staying on page');
-        }
-      } catch (err) {
-        console.error('❌ Session check failed:', err);
-        if (mounted && !location.search.includes('type=recovery')) {
-          navigate('/');
-        }
-      }
-    };
-
-    checkSession();
-    
-    return () => {
-      mounted = false;
-      if (authSubscription?.subscription) {
-        authSubscription.subscription.unsubscribe();
-      }
-    };
-  }, [navigate, fromProfile, location.search]);
-
-  const handleBack = () => {
-    if (fromProfile) {
-      navigate('/athlete-profile');
-    } else {
-      navigate('/');
-    }
-  };
+    if (link && linkStatus === 'ok') navigate('/reset-password', { replace: true });
+  }, [link, linkStatus, navigate]);
 
   const onSubmit = async (values: z.infer<typeof resetPasswordSchema>) => {
-    if (isSubmitting) return;
-    
     setIsSubmitting(true);
     setError(null);
 
     try {
-      console.log('Starting password update process...');
-      
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      
-      if (sessionError) {
-        console.error('Session error:', sessionError);
-        throw new Error('Erro ao verificar sessão. Por favor, faça login novamente.');
-      }
+      const { error: updateError } = await supabase.auth.updateUser({ password: values.password });
+      if (updateError) throw updateError;
 
-      if (!session?.access_token) {
-        console.error('No valid session found');
-        throw new Error('Sessão expirada. Por favor, faça login novamente.');
-      }
-
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: values.password
-      });
-
-      if (updateError) {
-        console.error('Password update error:', updateError);
-        // Check for the specific error code
-        if (updateError.message && typeof updateError.message === 'string') {
-          try {
-            const errorBody = JSON.parse(updateError.message);
-            if (errorBody.code === 'same_password') {
-              throw new Error('Nova senha deve ser diferente da antiga.');
-            }
-          } catch {
-            // If we can't parse the error message, check if it includes the error text
-            if (updateError.message.includes('same_password')) {
-              throw new Error('Nova senha deve ser diferente da antiga.');
-            }
-          }
-        }
-        throw new Error(updateError.message || 'Erro ao atualizar senha');
-      }
-
-      console.log('Password updated successfully');
-
-      toast.success('Senha alterada com sucesso! Faça login novamente.', {
-        duration: 3000,
-      });
-
-      // Fazer logout e redirecionar para login
+      // Senha trocada derruba quem estiver logado com a antiga em outros aparelhos
+      await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined);
       await signOut();
-
-      // Pequeno delay para garantir que o logout complete
-      setTimeout(() => {
-        navigate('/login', { replace: true });
-      }, 500);
-      
-    } catch (error: any) {
-      console.error('Password update failed:', error);
-      setError(error?.message || 'Erro ao atualizar senha. Por favor, tente novamente.');
-    } finally {
+      navigate('/login', { replace: true });
+      toast.success('Senha alterada! Entre com a senha nova.', { duration: 6000 });
+    } catch (updateError) {
+      console.error('Erro ao trocar a senha:', updateError);
+      setError(getUpdateErrorMessage(updateError));
       setIsSubmitting(false);
     }
   };
 
-  // Show loading state while processing recovery token
-  if (isProcessingToken) {
+  if (isLinkOffline && !isOpeningLink) {
+    return <ErrorState onRetry={() => reopenLink()} message="Não foi possível abrir o link" />;
+  }
+
+  if (isOpeningLink) {
     return (
-      <div className="container mx-auto flex flex-col items-center justify-center min-h-screen p-4">
-        <div className="w-full max-w-md space-y-8 text-center">
-          <div className="flex flex-col items-center space-y-4">
-            <LoadingImage text="Processando link de recuperação..." size="lg" />
-            <h1 className="text-2xl font-bold">Aguarde</h1>
-            <p className="text-sm text-muted-foreground">
-              Aguarde enquanto validamos seu link de recuperação de senha...
-            </p>
-            <p className="text-xs text-muted-foreground/70 mt-2">
-              Processando código de segurança
-            </p>
-          </div>
-        </div>
+      <div className="flex items-center justify-center min-h-screen p-4">
+        <LoadingImage text="Abrindo o seu link..." size="lg" />
+      </div>
+    );
+  }
+
+  if (linkStatus === 'invalid' || !user) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[80vh] gap-4 px-4 text-center">
+        <AlertCircle className="h-12 w-12 text-amber-500" />
+        <h1 className="text-xl font-semibold">Este link não vale mais</h1>
+        <p className="text-base text-muted-foreground max-w-md">
+          O link para criar a senha só funciona uma vez e por pouco tempo. Peça um novo e use o
+          e-mail mais recente que chegar.
+        </p>
+        <Button size="lg" onClick={() => navigate('/forgot-password', { replace: true })}>
+          Pedir um novo link
+        </Button>
       </div>
     );
   }
@@ -278,15 +149,6 @@ export default function ResetPassword() {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
-            {error.includes('inválido ou expirado') && (
-              <Button
-                variant="outline"
-                onClick={() => navigate('/forgot-password')}
-                className="w-full"
-              >
-                Solicitar novo link de recuperação
-              </Button>
-            )}
           </div>
         )}
 
@@ -334,12 +196,12 @@ export default function ResetPassword() {
                 className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? 'Senha Atualizada!...' : 'Atualizar Senha'}
+                {isSubmitting ? 'Salvando...' : 'Salvar nova senha'}
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleBack}
+                onClick={() => navigate(fromProfile ? '/athlete-profile' : '/')}
                 className="w-full"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />

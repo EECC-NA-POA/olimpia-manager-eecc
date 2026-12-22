@@ -1,4 +1,5 @@
 import { supabase } from '../../supabase';
+import { codesInclude, fetchRoleCodes } from '@/lib/access/eventRoles';
 
 export interface UserProfileDataAlternative {
   id: string;
@@ -30,22 +31,7 @@ export const fetchUserProfilesAlternative = async (eventId: string | null): Prom
     }
 
     console.log('Verificando permissões administrativas...');
-    const { data: adminCheck, error: adminError } = await supabase
-      .from('papeis_usuarios')
-      .select(`
-        perfis!inner(nome)
-      `)
-      .eq('usuario_id', user.id)
-      .eq('evento_id', eventId)
-      .eq('perfis.nome', 'Administração')
-      .maybeSingle();
-
-    if (adminError) {
-      console.error('❌ Erro ao verificar permissões:', adminError);
-      throw new Error('Erro ao verificar permissões administrativas');
-    }
-
-    if (!adminCheck) {
+    if (!codesInclude(await fetchRoleCodes(user.id, eventId), 'admin')) {
       console.error('❌ Usuário não tem permissão administrativa para este evento');
       throw new Error('Acesso negado: permissão administrativa necessária');
     }

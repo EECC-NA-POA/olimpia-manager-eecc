@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Shield, UserPlus, Crown } from 'lucide-react';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useAuth } from '@/contexts/AuthContext';
-import { useMasterAccess } from '@/hooks/useMasterAccess';
+import { RequireArea } from '@/components/auth/RequireArea';
 import { useEventData } from '@/hooks/useEventData';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UserProfilesManagementSection } from '@/components/event-management/user-profiles/UserProfilesManagementSection';
@@ -13,21 +12,21 @@ import { UserManagementSection } from '@/components/administration/user-manageme
 import { Button } from '@/components/ui/button';
 
 export default function Master() {
-  const navigate = useNavigate();
+  return (
+    <RequireArea area="master">
+      <MasterContent />
+    </RequireArea>
+  );
+}
+
+function MasterContent() {
   const { currentEventId } = useAuth();
-  const { isMaster, isLoading: isLoadingPermission } = useMasterAccess();
   const [activeTab, setActiveTab] = useState('user-profiles');
   const { data: eventData, isLoading: isLoadingEvent, refetch } = useEventData(currentEventId);
   const isMobile = useIsMobile();
 
-  // Redirect if no event is selected
-  if (!currentEventId && !isLoadingPermission) {
-    navigate('/event-selection');
-    return null;
-  }
-
   // Loading state
-  if (isLoadingPermission || isLoadingEvent) {
+  if (isLoadingEvent) {
     return <LoadingState />;
   }
 

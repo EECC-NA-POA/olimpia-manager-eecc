@@ -1,282 +1,161 @@
-
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { supabase, handleSupabaseError, recoverSession } from '@/lib/supabase';
+import type { User } from '@supabase/supabase-js';
+import { supabase, AUTH_STORAGE_KEY } from '@/lib/supabase';
 import i18n from '@/i18n';
 import { updateLastActivity, setFirstLoginIfNeeded, clearSessionTimestamps, isSessionExpiredByInactivity } from '@/lib/storageAdapter';
-import { AuthContextType, AuthUser } from '@/types/auth';
-import { PUBLIC_ROUTES, PublicRoute } from '@/constants/routes';
-import { fetchUserProfile, handleAuthRedirect, clearUserProfileCache } from '@/services/authService';
+import { AuthUser } from '@/types/auth';
+import { fetchUserProfile, UserProfile } from '@/services/authService';
 import { AuthContext } from '@/contexts/AuthContext';
 import { useAuthOperations } from '@/hooks/useAuthOperations';
+import { clearReturnTo } from '@/lib/access/returnTo';
 import { LoadingImage } from '@/components/ui/loading-image';
+
+const EVENT_STORAGE_KEY = 'currentEventId';
+const UUID_PATTERN = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const SESSION_TIMEOUT_MS = 5_000;
+const PROFILE_TIMEOUT_MS = 10_000;
+const PROFILE_RETRY_DELAYS_MS = [2_000, 5_000];
+/** Depois disso a tela já oferece "Tentar novamente", sem parar as tentativas */
+const PROFILE_PATIENCE_MS = 8_000;
+const PROFILE_REFRESH_AFTER_MS = 5 * 60_000;
+
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> =>
+  Promise.race([
+    promise,
+    wait(ms).then((): never => { throw new Error('Tempo esgotado'); }),
+  ]);
+
+const readStoredEventId = (): string | null => {
+  const stored = localStorage.getItem(EVENT_STORAGE_KEY);
+  return stored && UUID_PATTERN.test(stored) ? stored : null;
+};
+
+/**
+ * Usuário da sessão gravada no aparelho. O Supabase apaga essa sessão quando ela
+ * deixa de valer e a MANTÉM quando só não conseguiu falar com o servidor. Então,
+ * se ela ainda está aqui, a pessoa continua logada, só está sem sinal.
+ */
+const readStoredUser = (): User | null => {
+  try {
+    const user = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null')?.user;
+    return user?.id ? user : null;
+  } catch {
+    return null;
+  }
+};
+
+const profileKeyOf = (userId: string, eventId: string | null) => `${userId}:${eventId ?? ''}`;
+
+const mergeProfile = (user: AuthUser, profile: UserProfile): AuthUser => {
+  const changed = (Object.keys(profile) as (keyof UserProfile)[])
+    .some(key => JSON.stringify(user[key]) !== JSON.stringify(profile[key]));
+  // Mesmo objeto quando nada mudou: não redesenha as telas à toa
+  return changed ? { ...user, ...profile } : user;
+};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [profileEventId, setProfileEventId] = useState<string | null>(null);
-  const [sessionExpired, setSessionExpired] = useState(false);
-  const [currentEventId, setCurrentEventId] = useState<string | null>(() => {
-    return localStorage.getItem('currentEventId');
-  });
+  const [currentEventId, setEventIdState] = useState<string | null>(readStoredEventId);
+  // Para qual usuário + evento os papéis em `user` valem
+  const [loadedProfileKey, setLoadedProfileKey] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
   const navigate = useNavigate();
-  const location = useLocation();
-  const { signIn, signOut, signUp, resendVerificationEmail } = useAuthOperations();
+  const { signIn, signOut: endSession, signUp, resendVerificationEmail } = useAuthOperations();
 
-  // Update localStorage and reload user profile when currentEventId changes
-  useEffect(() => {
-    if (currentEventId) {
-      localStorage.setItem('currentEventId', currentEventId);
-    } else {
-      localStorage.removeItem('currentEventId');
+  const userId = user?.id ?? null;
+  const loadedProfileKeyRef = useRef<string | null>(null);
+  const lastProfileLoadRef = useRef(0);
+  const isSigningOutRef = useRef(false);
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+
+  const setCurrentEventId = useCallback((eventId: string | null) => {
+    if (eventId) localStorage.setItem(EVENT_STORAGE_KEY, eventId);
+    else localStorage.removeItem(EVENT_STORAGE_KEY);
+    setEventIdState(eventId);
+  }, []);
+
+  const reloadProfile = useCallback(() => {
+    setProfileError(false);
+    setReloadToken(token => token + 1);
+  }, []);
+
+  const clearAuthState = useCallback(() => {
+    setUser(null);
+    setCurrentEventId(null);
+    setProfileError(false);
+    setLoadedProfileKey(null);
+    loadedProfileKeyRef.current = null;
+    void clearSessionTimestamps();
+  }, [setCurrentEventId]);
+
+  const signOut = useCallback(async () => {
+    isSigningOutRef.current = true;
+    try {
+      await endSession();
+    } finally {
+      clearReturnTo();
+      clearAuthState();
+      navigate('/', { replace: true });
+      isSigningOutRef.current = false;
     }
-    clearUserProfileCache();
+  }, [endSession, clearAuthState, navigate]);
 
-    // Reload user profile with new event roles when event changes
-    // Only reload if we have both user.id and currentEventId
-    const userId = user?.id;
-    if (userId && currentEventId) {
-      console.log('🔄 Event changed, reloading user profile with new roles...');
-      fetchUserProfile(userId)
-        .then((profile) => {
-          console.log('✅ Profile reloaded with roles:', profile.papeis);
-          setUser((prevUser) => prevUser ? { ...prevUser, ...profile } : prevUser);
-          setProfileEventId(currentEventId);
-        })
-        .catch((err) => {
-          console.error('❌ Error reloading profile after event change:', err);
-          toast.error(i18n.t('errors.eventProfileError'));
-          setProfileEventId(currentEventId); // unblock even on error
-        });
-    }
-  }, [currentEventId, user?.id]);
-
-  // Watch for changes to currentEventId in localStorage
+  // Sessão
   useEffect(() => {
-    const handleStorageChange = () => {
-      const storedEventId = localStorage.getItem('currentEventId');
-      if (storedEventId !== currentEventId) {
-        console.log('📦 Event ID changed in localStorage:', storedEventId);
-        setCurrentEventId(storedEventId);
-      }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-
-    const intervalId = setInterval(() => {
-      const storedEventId = localStorage.getItem('currentEventId');
-      if (storedEventId !== currentEventId) {
-        setCurrentEventId(storedEventId);
-      }
-    }, 5000);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      clearInterval(intervalId);
-    };
-  }, [currentEventId]);
-
-  // Improved session error handling - don't logout immediately
-  const handleSessionError = async (error: any) => {
-    console.error('🚨 Session error detected:', error);
-
-    const isSessionError = error.message?.includes('JWT') ||
-      error.message?.includes('refresh_token_not_found') ||
-      error.message?.includes('token') ||
-      error.message?.includes('CompactDecodeError') ||
-      error.message?.includes('invalid session') ||
-      error.message?.includes('invalid_grant');
-
-    if (isSessionError && !sessionExpired) {
-      console.log('🔄 Attempting session recovery before logout...');
-
-      // Try to recover session first
-      const recoveredSession = await recoverSession();
-
-      if (recoveredSession) {
-        console.log('✅ Session recovered, continuing...');
-        return false; // Don't logout
-      }
-
-      // Only logout if recovery failed
-      console.log('❌ Session recovery failed, logging out...');
-      setSessionExpired(true);
-      setUser(null);
-      localStorage.removeItem('currentEventId');
-      setCurrentEventId(null);
-      clearUserProfileCache();
-
-      toast.error(
-        i18n.t('errors.sessionExpired'),
-        { duration: 5000 }
-      );
-
-      navigate('/login', { replace: true });
-      return true; // Logout occurred
-    }
-
-    return false; // No logout needed
-  };
-
-  // Captura o pathname no momento da montagem — não deve ficar nas dependências
-  // para evitar que o efeito de auth reinicialize a cada navegação.
-  const initialPathnameRef = useRef(location.pathname);
-
-  useEffect(() => {
-    // Pathname capturado uma vez na montagem (não re-executa a cada rota)
-    const initialPathname = initialPathnameRef.current;
-    console.log('🚀 Initializing auth state listener...');
-    console.log('📍 Current location:', initialPathname);
     let mounted = true;
 
-    // 1) Set up auth listener FIRST (sync-only to avoid deadlocks)
+    // Callback síncrono de propósito: chamar o Supabase aqui dentro trava a biblioteca.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('🔄 Auth state changed:', event);
       if (!mounted) return;
 
       if (event === 'SIGNED_OUT') {
-        console.log('👋 User signed out, clearing state');
-        setUser(null);
-        setSessionExpired(false);
-        localStorage.removeItem('currentEventId');
-        setCurrentEventId(null);
-        clearUserProfileCache();
-        clearSessionTimestamps();
-        navigate('/', { replace: true });
+        // Saída pedida pela pessoa: quem limpa e navega é o signOut acima
+        if (isSigningOutRef.current) return;
+        const wasLoggedIn = !!userIdRef.current;
+        clearAuthState();
+        if (wasLoggedIn) toast.error(i18n.t('errors.sessionExpired'), { duration: 5000 });
         return;
       }
 
-      const baseUser = session?.user ?? null;
-      setUser(baseUser as any);
+      const sessionUser = session?.user;
+      if (!sessionUser) return;
 
-      if (baseUser) {
-        // Defer profile fetch to avoid blocking the auth callback
-        setTimeout(async () => {
-          const eventId = localStorage.getItem('currentEventId');
-          try {
-            const userProfile = await fetchUserProfile(baseUser.id);
-            if (mounted) {
-              setUser({ ...(baseUser as any), ...userProfile });
-              setSessionExpired(false);
-              setProfileEventId(eventId);
-              updateLastActivity();
-              setFirstLoginIfNeeded();
-            }
-          } catch (err) {
-            console.error('❌ Error loading profile after auth change:', err);
-            const error = err as any;
-            const isRealSessionError = error.message?.includes('JWT') ||
-              error.message?.includes('refresh_token_not_found') ||
-              error.message?.includes('invalid session');
-            if (isRealSessionError) {
-              await handleSessionError(err);
-            } else {
-              console.log('Profile loading error, but keeping user logged in');
-              toast.error(i18n.t('errors.profileLoadError'));
-            }
-            if (mounted) setProfileEventId(eventId);
-          }
-        }, 0);
-      }
+      // SIGNED_IN e TOKEN_REFRESHED disparam a cada volta para a aba. Trocar o
+      // usuário por uma versão sem papéis aqui desmontava a tela em uso.
+      setUser(current => {
+        if (current?.id !== sessionUser.id) return sessionUser as AuthUser;
+        return event === 'USER_UPDATED' ? { ...current, ...sessionUser } : current;
+      });
     });
 
-    // 2) THEN check for existing session
     (async () => {
       try {
-        console.log('🔍 Getting current session...');
+        const session = await Promise.race([
+          supabase.auth.getSession().then(({ data }) => data.session),
+          wait(SESSION_TIMEOUT_MS).then(() => null),
+        ]);
+        const sessionUser = session?.user ?? readStoredUser();
 
-        // Timeout de 8s: se o servidor não responder, não travamos a tela de loading.
-        // Isso protege contra servidor inacessível (timeout TCP pode levar 30-90s sem isso).
-        const getSessionSafe = (): Promise<{ data: { session: any }; error: any }> =>
-          Promise.race([
-            supabase.auth.getSession(),
-            new Promise<{ data: { session: null }; error: Error }>((resolve) =>
-              setTimeout(() => {
-                console.warn('⚠️ getSession() timeout — servidor não respondeu em 8s, prosseguindo sem sessão');
-                resolve({ data: { session: null }, error: null });
-              }, 8_000)
-            ),
-          ]);
-
-        const { data: { session }, error } = await getSessionSafe();
-
-        if (error) {
-          console.error('❌ Error getting session:', error);
-          const logoutOccurred = await handleSessionError(error);
-          if (logoutOccurred) return;
-        }
-
-        console.log('📊 Session status:', { hasSession: !!session });
-
-        if (!session?.user) {
-          if (!PUBLIC_ROUTES.includes(initialPathname as PublicRoute) && initialPathname !== '/reset-password') {
-            console.log('❌ No session and not on public route, redirecting to /');
-            navigate('/', { replace: true });
-          }
-        } else {
-          // Check for session inactivity/age expiration
-          const expired = await isSessionExpiredByInactivity();
-          if (expired) {
-            console.log('⏰ Session expired by inactivity/age, logging out...');
-            setUser(null);
-            setSessionExpired(true);
-            localStorage.removeItem('currentEventId');
-            setCurrentEventId(null);
-            clearUserProfileCache();
-            await clearSessionTimestamps();
-            await supabase.auth.signOut();
-            toast.error(i18n.t('errors.sessionExpired'), { duration: 5000 });
-            navigate('/', { replace: true });
-            return;
-          }
-
-          const storedEventId = localStorage.getItem('currentEventId');
-          if (storedEventId) {
-            setCurrentEventId(storedEventId);
-          }
-
-          // Set base user immediately so protected routes don't kick to /login
-          if (mounted) {
-            setUser(session.user as any);
-          }
-
-          // Defer profile fetch on init as well
-          setTimeout(async () => {
-            const eventId = localStorage.getItem('currentEventId');
-            try {
-              const userProfile = await fetchUserProfile(session.user.id);
-              if (mounted) {
-                setUser({ ...session.user, ...userProfile });
-                setSessionExpired(false);
-                setProfileEventId(eventId);
-                updateLastActivity();
-                setFirstLoginIfNeeded();
-              }
-            } catch (profileError) {
-              console.error('❌ Error fetching user profile:', profileError);
-              const error = profileError as any;
-              const isRealSessionError = error.message?.includes('JWT') ||
-                error.message?.includes('refresh_token_not_found') ||
-                error.message?.includes('invalid session');
-              if (isRealSessionError) {
-                await handleSessionError(profileError);
-              } else {
-                console.log('Profile loading error on init, but keeping user logged in');
-                if (mounted) setUser(session.user as any);
-              }
-              if (mounted) setProfileEventId(eventId);
-            }
-          }, 0);
+        if (sessionUser && await isSessionExpiredByInactivity()) {
+          if (!mounted) return;
+          await signOut();
+          toast.error(i18n.t('errors.sessionExpired'), { duration: 5000 });
+        } else if (sessionUser && mounted) {
+          setUser(current => current?.id === sessionUser.id ? current : sessionUser as AuthUser);
         }
       } catch (error) {
-        console.error('❌ Error in auth setup:', error);
-        await handleSessionError(error);
+        console.error('Erro ao recuperar a sessão:', error);
+        const storedUser = readStoredUser();
+        if (storedUser && mounted) setUser(current => current ?? storedUser as AuthUser);
       } finally {
-        if (mounted) {
-          console.log('✅ Auth setup complete');
-          setLoading(false);
-        }
+        if (mounted) setLoading(false);
       }
     })();
 
@@ -284,11 +163,98 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  // Dependências: apenas navigate (estável). Remover location.pathname e currentEventId
-  // previne que o efeito de auth re-inicialize a cada navegação — o que causava
-  // mounted=false antes de setLoading(false), deixando o app travado na tela de loading.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
+    // Só na montagem: reiniciar a cada navegação travava o app no carregamento
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Perfil e papéis do evento atual
+  useEffect(() => {
+    if (!userId) return;
+
+    const key = profileKeyOf(userId, currentEventId);
+    const isRefresh = loadedProfileKeyRef.current === key;
+    let cancelled = false;
+
+    if (!isRefresh) {
+      // Papéis valem por evento: os do evento anterior não podem sobrar
+      setProfileError(false);
+      setUser(current => current?.papeis ? { ...current, papeis: undefined } : current);
+    }
+
+    const startedAt = Date.now();
+    (async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const profile = await withTimeout(fetchUserProfile(userId, currentEventId), PROFILE_TIMEOUT_MS);
+          if (cancelled) return;
+
+          if (currentEventId && profile.papeis.length === 0 && await isEventGone(currentEventId)) {
+            if (!cancelled) {
+              setCurrentEventId(null);
+              toast.warning('O evento que estava aberto não está mais disponível. Escolha outro.');
+            }
+            return;
+          }
+          if (cancelled) return;
+
+          setUser(current => current?.id === userId ? mergeProfile(current, profile) : current);
+          loadedProfileKeyRef.current = key;
+          setLoadedProfileKey(key);
+          setProfileError(false);
+          lastProfileLoadRef.current = Date.now();
+          void updateLastActivity();
+          void setFirstLoginIfNeeded();
+          return;
+        } catch (error) {
+          console.error('Erro ao carregar o perfil:', error);
+          if (cancelled) return;
+          // Atualização em segundo plano: a pessoa segue com os papéis que já tinha
+          if (isRefresh) return;
+          const isLastAttempt = attempt >= PROFILE_RETRY_DELAYS_MS.length;
+          if (isLastAttempt || !navigator.onLine || Date.now() - startedAt > PROFILE_PATIENCE_MS) {
+            setProfileError(true);
+          }
+          if (isLastAttempt) return;
+          // Relógio do celular atrasado: o app acha que o token vale, o servidor não
+          if (String((error as Error)?.message).includes('JWT')) {
+            await supabase.auth.refreshSession().catch(() => undefined);
+          }
+          await wait(PROFILE_RETRY_DELAYS_MS[attempt]);
+          if (cancelled) return;
+        }
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [userId, currentEventId, reloadToken, setCurrentEventId]);
+
+  // A internet voltou: tenta de novo sem a pessoa precisar fazer nada
+  useEffect(() => {
+    if (!profileError) return;
+    window.addEventListener('online', reloadProfile);
+    return () => window.removeEventListener('online', reloadProfile);
+  }, [profileError, reloadProfile]);
+
+  // Papel dado pela organização aparece ao voltar para o app, sem novo login
+  useEffect(() => {
+    const handleVisibility = () => {
+      const isStale = Date.now() - lastProfileLoadRef.current > PROFILE_REFRESH_AFTER_MS;
+      if (document.visibilityState === 'visible' && loadedProfileKeyRef.current && isStale) {
+        reloadProfile();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [reloadProfile]);
+
+  // Evento trocado em outra aba
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === EVENT_STORAGE_KEY) setEventIdState(readStoredEventId());
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   if (loading) {
     return (
@@ -302,7 +268,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider value={{
       user,
       loading,
-      isProfileLoading: !!currentEventId && profileEventId !== currentEventId,
+      isProfileLoading: !!userId && !!currentEventId && loadedProfileKey !== profileKeyOf(userId, currentEventId),
+      profileError,
+      reloadProfile,
       signIn,
       signOut,
       signUp,
@@ -313,4 +281,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
+}
+
+/** Só diz "sumiu" quando o servidor respondeu que o evento não existe para esta pessoa */
+async function isEventGone(eventId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('eventos').select('id').eq('id', eventId).maybeSingle();
+  return !error && !data;
 }

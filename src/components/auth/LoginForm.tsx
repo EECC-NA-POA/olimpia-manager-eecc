@@ -9,17 +9,21 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 const loginSchema = z.object({
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
 });
 
-export const LoginForm = () => {
+interface LoginFormProps {
+  /** Só para páginas que não saem sozinhas após o login (a /login sai: RedirectIfLoggedIn) */
+  onSuccess?: () => void;
+}
+
+export const LoginForm = ({ onSuccess }: LoginFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { signIn, resendVerificationEmail } = useAuth();
-  const navigate = useNavigate();
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -36,9 +40,7 @@ export const LoginForm = () => {
       
       await signIn(values.email, values.password);
       
-      console.log('✅ Login successful, navigating to event selection');
-      navigate('/event-selection', { replace: true });
-      
+      onSuccess?.();
     } catch (error: any) {
       console.error('❌ Login Error Details:', {
         message: error.message,

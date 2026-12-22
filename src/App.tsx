@@ -2,12 +2,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { SessionTimeoutProvider } from "@/components/providers/SessionTimeoutProvider";
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { Footer } from "@/components/Footer";
 import { MainNavigation } from "@/components/MainNavigation";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { RequireAuth } from "@/components/auth/RequireAuth";
+import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { FloatingNotificationIcon } from "@/components/notifications/FloatingNotificationIcon";
 import { toast } from "sonner";
 import { isNativePlatform } from "@/utils/platform";
@@ -35,6 +38,7 @@ import RejectedAccess from "./pages/RejectedAccess";
 import AthleteProfile from "./pages/AthleteProfile";
 import Notifications from "./pages/Notifications";
 import Scores from "./pages/Scores";
+import NotFound from "./pages/NotFound";
 import OrganizerDashboard from "@/components/OrganizerDashboard";
 import DelegationDashboard from "@/components/DelegationDashboard";
 import AthleteRegistrations from "@/components/AthleteRegistrations";
@@ -90,54 +94,56 @@ const queryClient = new QueryClient({
 });
 
 function AppContent() {
+  const { pathname } = useLocation();
+
   return (
     <div className="min-h-screen flex flex-col">
       <GlobalHeader />
       <main className="flex-1">
-        <Routes>
-          {/* Public routes without sidebar */}
-          <Route path="/" element={<Index />} />
-          <Route path="/olimpiadas-nacionais" element={<OlimpiadasNacionais />} />
-          <Route path="/torneio-concordia" element={<TorneioConcordia />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/events" element={<EventsLandingPage />} />
-          <Route path="/events/:eventId" element={<EventDetailsPage />} />
-          <Route path="/event/:slug" element={<PublicEventPage />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/esqueci-senha" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/redefinir-senha" element={<ResetPassword />} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/verificar-email" element={<VerifyEmail />} />
-          <Route path="/acesso-negado" element={<RejectedAccess />} />
+        <ErrorBoundary resetKey={pathname}>
+          <Routes>
+            {/* Públicas: ao incluir uma aqui, incluir também em constants/routes.ts */}
+            <Route path="/" element={<Index />} />
+            <Route path="/olimpiadas-nacionais" element={<OlimpiadasNacionais />} />
+            <Route path="/torneio-concordia" element={<TorneioConcordia />} />
+            <Route path="/login" element={<RedirectIfLoggedIn><Login /></RedirectIfLoggedIn>} />
+            <Route path="/events" element={<EventsLandingPage />} />
+            <Route path="/event/:slug" element={<PublicEventPage />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/esqueci-senha" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/redefinir-senha" element={<ResetPassword />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/verificar-email" element={<VerifyEmail />} />
+            <Route path="/acesso-negado" element={<RejectedAccess />} />
 
-          {/* Event selection without sidebar */}
-          <Route path="/event-selection" element={<EventSelectionPage />} />
+            {/* Com login, sem menu */}
+            <Route path="/events/:eventId" element={<RequireAuth><EventDetailsPage /></RequireAuth>} />
+            <Route path="/event-selection" element={<RequireAuth><EventSelectionPage /></RequireAuth>} />
 
-          {/* Protected routes with sidebar */}
-          <Route path="/*" element={
-            <MainNavigation>
-              <Routes>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/athlete-dashboard" element={<AthleteDashboard />} />
-                <Route path="/athlete-profile" element={<AthleteProfile />} />
-                <Route path="/notifications" element={<Notifications />} />
-                <Route path="/judge-dashboard" element={<JudgeDashboard />} />
-                <Route path="/administration" element={<Administration />} />
-                <Route path="/master" element={<Master />} />
-                <Route path="/regulamento" element={<EventRegulations />} />
-                <Route path="/cronograma" element={<Cronograma />} />
-                <Route path="/scores" element={<Scores />} />
-                <Route path="/minhas-inscricoes" element={<AthleteRegistrations />} />
-                <Route path="/organizador" element={<OrganizerDashboard />} />
-                <Route path="/delegacao" element={<DelegationDashboard />} />
+            {/* Com login e menu */}
+            <Route element={<RequireAuth><MainNavigation /></RequireAuth>}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/athlete-dashboard" element={<AthleteDashboard />} />
+              <Route path="/athlete-profile" element={<AthleteProfile />} />
+              <Route path="/notifications" element={<Notifications />} />
+              <Route path="/regulamento" element={<EventRegulations />} />
+              <Route path="/cronograma" element={<Cronograma />} />
+              <Route path="/scores" element={<Scores />} />
+              <Route path="/minhas-inscricoes" element={<AthleteRegistrations />} />
 
-                {/* Filosofo Monitor consolidated route */}
-                <Route path="/monitor" element={<MonitorDashboard />} />
-              </Routes>
-            </MainNavigation>
-          } />
-        </Routes>
+              {/* Com papel restrito: cada tela se protege com <RequireArea> */}
+              <Route path="/organizador" element={<OrganizerDashboard />} />
+              <Route path="/delegacao" element={<DelegationDashboard />} />
+              <Route path="/monitor" element={<MonitorDashboard />} />
+              <Route path="/judge-dashboard" element={<JudgeDashboard />} />
+              <Route path="/administration" element={<Administration />} />
+              <Route path="/master" element={<Master />} />
+            </Route>
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
       <Footer />
 
@@ -165,19 +171,21 @@ function App() {
   console.log('🎯 Rendering', isMobile ? 'MobileApp' : 'WebApp');
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <AuthProvider>
-            <SessionTimeoutProvider>
-              {isMobile ? <MobileApp /> : <AppContent />}
-            </SessionTimeoutProvider>
-          </AuthProvider>
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <AuthProvider>
+              <SessionTimeoutProvider>
+                {isMobile ? <MobileApp /> : <AppContent />}
+              </SessionTimeoutProvider>
+            </AuthProvider>
+          </BrowserRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

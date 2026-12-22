@@ -1,3 +1,4 @@
+import { codesInclude, fetchRoleCodes } from '@/lib/access/eventRoles';
 import { supabase } from '@/lib/supabase';
 import { validateAdminPermission } from '@/lib/security/roleValidation';
 import { toast } from 'sonner';
@@ -72,23 +73,7 @@ class UserManagementService {
       }
 
       // Check if current user has admin permissions
-      const { data: adminRoles, error: roleError } = await supabase
-        .from('papeis_usuarios')
-        .select(`
-          perfis!inner(
-            nome
-          )
-        `)
-        .eq('usuario_id', user.id);
-
-      if (roleError) {
-        console.error('Error checking admin permissions:', roleError);
-        throw new Error('Erro ao verificar permissões');
-      }
-
-      const hasAdminRole = adminRoles?.some((role: any) => 
-        role.perfis?.nome === 'Administração'
-      );
+      const hasAdminRole = codesInclude(await fetchRoleCodes(user.id), 'admin');
 
       if (!hasAdminRole) {
         throw new Error('Acesso negado: Apenas administradores podem criar usuários');

@@ -1,3 +1,4 @@
+import { hasRole } from '@/lib/access/roles';
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users } from 'lucide-react';
@@ -26,12 +27,10 @@ export function TeamsTab({ userId, eventId, isOrganizer = false }: TeamsTabProps
   /**
    * Controle de Vinculação de Atletas às Equipes:
    * - ADM (Administrador): Pode vincular atletas de QUALQUER filial (cross-branch)
-   * - ORE (Organizador): Pode vincular atletas de QUALQUER filial (cross-branch)
+   * - ORG/ORE (Organizador): Pode vincular atletas de QUALQUER filial (cross-branch)
    * - RDD (Representante de Delegação): Pode vincular APENAS atletas da MESMA filial
    */
-  const isAdminOrOrganizer = user?.papeis?.some(role => 
-    role.codigo === 'ADM' || role.codigo === 'ORE'
-  );
+  const isAdminOrOrganizer = hasRole(user, 'admin', 'organizador');
   
   // Define se o usuário é representante de delegação APENAS
   const isDelegationRepOnly = !isAdminOrOrganizer && user?.papeis?.some(role => role.codigo === 'RDD');
