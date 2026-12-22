@@ -17,7 +17,7 @@ import { DelegationsManager } from "./event-management/DelegationsManager";
 import { getAthleteBranches } from "@/hooks/useBranchOptions";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { hasRole } from "@/lib/access/roles";
-import { AttendanceReportTab } from "./dashboard/tabs/AttendanceReportTab";
+import { EventAttendance } from "./attendance/EventAttendance";
 import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
 
@@ -124,7 +124,7 @@ function OrganizerDashboardContent() {
     { value: "teams", label: "Equipes", icon: Users, content: renderTabContent("teams") },
     { value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") },
     { value: "delegations", label: "Delegações", icon: Globe, content: renderTabContent("delegations") },
-    { value: "attendance-report", label: "Frequência", icon: ClipboardCheck, content: <AttendanceReportTab /> },
+    { value: "attendance-report", label: "Frequência", icon: ClipboardCheck, content: <EventAttendance eventId={currentEventId} userId={user?.id || ''} /> },
     { value: "notifications", label: "Notificações", icon: Bell, content: renderTabContent("notifications") },
   ];
 

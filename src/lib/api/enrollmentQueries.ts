@@ -11,6 +11,7 @@ const ENROLLMENT_QUERIES = [
   'event-modalities',
   'modality-enrollments',
   'confirmed-athletes',
+  'numbered-athletes',
 ];
 
 /** Tudo que muda na tela quando um pagamento ou uma inscrição muda */

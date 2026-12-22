@@ -3,7 +3,6 @@ import {
   deleteScore,
   fetchScoreCounts,
   fetchScores,
-  fetchScoringAthletes,
   fetchScoringModel,
   saveScore,
 } from '@/lib/api/scores';
@@ -18,9 +17,6 @@ export const useScores = (eventId: string, modalityId: number) =>
 
 export const useScoreCounts = (eventId: string) =>
   useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoreCounts(eventId) });
-
-export const useScoringAthletes = (eventId: string, modalityId: number) =>
-  useQuery({ queryKey: ['scoring-athletes', eventId, modalityId], queryFn: () => fetchScoringAthletes(eventId, modalityId) });
 
 const refresh = (queryClient: QueryClient) =>
   Promise.all(['scores', 'score-counts', 'athlete-results'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
