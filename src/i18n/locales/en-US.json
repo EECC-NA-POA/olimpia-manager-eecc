@@ -476,20 +476,21 @@
         "useExternalLink": "Use the button above to access the regulations"
     },
     "validation": {
-        "nameMin": "Name must have at least 2 words with 3 letters each",
+        "nameMin": "Enter your first and last name",
         "emailInvalid": "Invalid email",
         "required": "Required field",
-        "phoneMin": "Invalid phone",
-        "passwordMin": "Password: 8+ chars, uppercase, lowercase, number, and symbol",
-        "passwordMismatch": "Passwords do not match",
+        "phoneMin": "Incomplete phone: enter the area code and number",
+        "passwordMin": "The password does not meet every item on the list",
+        "passwordMismatch": "The two passwords are different",
         "branchRequired": "Select a branch",
-        "docRequired": "Document required",
+        "docRequired": "Enter the document number",
         "genderRequired": "Select gender",
-        "birthDateRequired": "Birth date required",
+        "birthDateRequired": "Enter the full date: day, month and year",
+        "birthDateInvalid": "This date does not exist. Check the day, month and year",
         "privacyRequired": "You must accept the privacy policy",
         "stateRequired": "Select a state",
         "countryRequired": "Select a country",
         "passportInvalid": "Invalid passport",
-        "cpfInvalid": "Invalid CPF (must have 11 digits)"
+        "cpfInvalid": "Incorrect CPF. Check the numbers"
     }
 }

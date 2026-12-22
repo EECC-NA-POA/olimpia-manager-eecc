@@ -476,20 +476,21 @@
         "enrollError": "Erro ao realizar inscrição. Tente novamente."
     },
     "validation": {
-        "nameMin": "Nome deve ter pelo menos 2 palavras com 3 letras cada",
+        "nameMin": "Escreva o nome e o sobrenome",
         "emailInvalid": "E-mail inválido",
         "required": "Campo obrigatório",
-        "phoneMin": "Telefone inválido (mínimo 10 dígitos com DDD)",
-        "passwordMin": "Senha deve ter 8+ caracteres, maiúscula, minúscula, número e símbolo",
-        "passwordMismatch": "Senhas não conferem",
+        "phoneMin": "Telefone incompleto: digite o DDD e o número",
+        "passwordMin": "A senha ainda não tem tudo o que está na lista",
+        "passwordMismatch": "As duas senhas estão diferentes",
         "branchRequired": "Selecione uma sede",
-        "docRequired": "Documento obrigatório",
+        "docRequired": "Digite o número do documento",
         "genderRequired": "Selecione o gênero",
-        "birthDateRequired": "Data de nascimento obrigatória",
+        "birthDateRequired": "Digite a data completa: dia, mês e ano",
+        "birthDateInvalid": "Esta data não existe. Confira o dia, o mês e o ano",
         "privacyRequired": "É necessário aceitar a política de privacidade",
         "stateRequired": "Selecione um estado",
         "countryRequired": "Selecione um país",
         "passportInvalid": "Passaporte inválido (Apenas letras e números)",
-        "cpfInvalid": "CPF inválido (deve ter 11 dígitos)"
+        "cpfInvalid": "CPF incorreto. Confira os números"
     }
 }

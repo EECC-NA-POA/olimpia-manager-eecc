@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,89 +8,61 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { Link } from 'react-router-dom';
+import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
+import { FormAlert } from './FormAlert';
 
 const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
+  email: z.string().trim().email('Confira o e-mail: ele precisa ter @ e um ponto depois'),
+  password: z.string().min(1, 'Digite a senha'),
 });
 
 interface LoginFormProps {
+  initialEmail?: string;
   /** Só para páginas que não saem sozinhas após o login (a /login sai: RedirectIfLoggedIn) */
   onSuccess?: () => void;
 }
 
-export const LoginForm = ({ onSuccess }: LoginFormProps) => {
+export const LoginForm = ({ initialEmail = '', onSuccess }: LoginFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<{ message: string; unconfirmedEmail?: string } | null>(null);
+  const submittingRef = useRef(false);
   const { signIn, resendVerificationEmail } = useAuth();
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: '',
+      email: initialEmail,
       password: '',
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof loginSchema>) => {
+  const onSubmit = async ({ email, password }: z.infer<typeof loginSchema>) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setError(null);
     try {
-      setIsSubmitting(true);
-      console.log('🔐 Attempting login');
-      
-      await signIn(values.email, values.password);
-      
+      await signIn(email, password);
       onSuccess?.();
-    } catch (error: any) {
-      console.error('❌ Login Error Details:', {
-        message: error.message,
-        code: error.code,
-        status: error.status,
-        name: error.name,
-        stack: error.stack
+    } catch (error) {
+      console.error('Erro ao entrar:', error);
+      const kind = getAuthErrorKind(error);
+      // Sem internet a senha digitada continua valendo
+      if (kind === 'credentials') form.setValue('password', '');
+      setError({
+        message: getAuthErrorMessage(error, 'Não foi possível entrar. Tente de novo em alguns minutos.'),
+        unconfirmedEmail: kind === 'unconfirmed' ? email : undefined,
       });
-      
-      // Clear password field for security
-      form.setValue('password', '');
-      
-      // Check for invalid credentials - both English and Portuguese messages
-      if (error.message?.includes('Invalid login credentials') || 
-          error.message?.includes('Email ou senha incorretos')) {
-        console.log('🔍 Invalid credentials detected');
-        toast.error("Email ou senha incorretos");
-      } else if (error.message?.toLowerCase().includes("email not confirmed")) {
-        console.log('📧 Email not confirmed detected');
-        toast.error(
-          <div className="flex flex-col gap-2">
-            <p>Email não confirmado. Por favor, verifique sua caixa de entrada.</p>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => resendVerificationEmail(values.email)}
-            >
-              Reenviar email de confirmação
-            </Button>
-          </div>
-        );
-      } else if (error.message?.includes("too many requests")) {
-        console.log('🚫 Rate limit detected');
-        toast.error("Muitas tentativas de login. Por favor, aguarde alguns minutos.");
-      } else if (error.message?.includes("JWT") || error.message?.includes("connection")) {
-        console.log('🌐 Connection issue detected');
-        toast.error("Erro de conexão com o servidor. Verifique sua internet e tente novamente.");
-      } else {
-        console.log('🔥 Generic error detected:', error.message);
-        toast.error("Erro ao fazer login. Por favor, tente novamente mais tarde.");
-      }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
-      console.log('🔐 Login process finished');
     }
   };
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="email"
@@ -121,7 +93,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
               <FormControl>
                 <PasswordInput
                   autoComplete="current-password"
-                  placeholder="••••••"
+                  placeholder="Digite a senha"
                   className="bg-white text-gray-900"
                   {...field}
                 />
@@ -130,6 +102,20 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
             </FormItem>
           )}
         />
+        {error && (
+          <FormAlert message={error.message}>
+            {error.unconfirmedEmail && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => resendVerificationEmail(error.unconfirmedEmail!)}
+              >
+                Reenviar e-mail de confirmação
+              </Button>
+            )}
+          </FormAlert>
+        )}
         <Button
           type="submit"
           className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-secondary text-white"

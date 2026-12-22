@@ -20,7 +20,7 @@ export const GenderField = ({ form }: GenderFieldProps) => {
           <FormControl>
             <RadioGroup
               onValueChange={field.onChange}
-              value={field.value || "Masculino"}
+              value={field.value}
               className="flex gap-6 pt-1"
             >
               <div className="flex items-center gap-2">

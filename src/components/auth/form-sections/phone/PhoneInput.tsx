@@ -1,77 +1,62 @@
-
-import React from 'react';
-import { Input } from "@/components/ui/input";
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { UseFormReturn } from 'react-hook-form';
-import { formRow } from '@/lib/utils/form-layout';
+import { Input } from "@/components/ui/input";
+import { MaskedInput } from "@/components/ui/masked-input";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { maskBrazilianPhone, onlyDigits, toBrazilianPhoneDigits } from '@/lib/masks';
 
 interface PhoneInputProps {
   form: UseFormReturn<any>;
 }
 
-export const PhoneInput = ({ form }: PhoneInputProps) => {
-  const handleDDIChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(/[^\d+]/g, ''); // Allow + and numbers
-    if (!value.startsWith('+')) {
-      value = '+' + value.replace(/\+/g, '');
-    }
-    // Limit to 4 chars (+ and 3 numbers)
-    if (value.length > 4) value = value.slice(0, 4);
-    form.setValue('ddi', value);
-  };
+const maskForeignPhone = (value: string) => onlyDigits(value).slice(0, 15);
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, '').slice(0, 11);
-    form.setValue('telefone', value);
-  };
+export const PhoneInput = ({ form }: PhoneInputProps) => {
+  const isBrazilian = form.watch('ddi') === '+55';
 
   return (
-    <div className="space-y-1">
-      <div className={formRow}>
-        <FormField
-          control={form.control}
-          name="ddi"
-          render={({ field }) => (
-            <FormItem className="w-24">
-              <FormLabel className="text-gray-700">DDI</FormLabel>
-              <FormControl>
-                <Input
-                  value={field.value || '+55'}
-                  onChange={handleDDIChange}
-                  type="tel"
-                  autoComplete="tel-country-code"
-                  placeholder="+55"
-                  maxLength={4}
-                  className="bg-white text-gray-900"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <div className="flex items-start gap-4">
+      <FormField
+        control={form.control}
+        name="ddi"
+        render={({ field }) => (
+          <FormItem className="w-20 shrink-0">
+            <FormLabel className="text-gray-700">País (DDI)</FormLabel>
+            <FormControl>
+              <Input
+                {...field}
+                onChange={event => field.onChange(`+${onlyDigits(event.target.value).slice(0, 3)}`)}
+                type="tel"
+                autoComplete="tel-country-code"
+                placeholder="+55"
+                className="bg-white text-gray-900"
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
-        <FormField
-          control={form.control}
-          name="telefone"
-          render={({ field }) => (
-            <FormItem className="flex-grow">
-              <FormLabel className="text-left w-full text-gray-700">Telefone</FormLabel>
-              <FormControl>
-                <Input
-                  value={field.value || ''}
-                  onChange={handlePhoneChange}
-                  type="tel"
-                  autoComplete="tel-national"
-                  placeholder="11999999999"
-                  maxLength={11}
-                  className="bg-white text-gray-900"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+      <FormField
+        control={form.control}
+        name="telefone"
+        render={({ field }) => (
+          <FormItem className="min-w-0 flex-1">
+            <FormLabel className="text-gray-700">{isBrazilian ? 'Telefone com DDD' : 'Telefone'}</FormLabel>
+            <FormControl>
+              <MaskedInput
+                {...field}
+                mask={isBrazilian ? maskBrazilianPhone : maskForeignPhone}
+                onValueChange={text => field.onChange(isBrazilian ? toBrazilianPhoneDigits(text) : onlyDigits(text))}
+                type="tel"
+                autoComplete="tel-national"
+                placeholder={isBrazilian ? '(51) 99999-9999' : '999999999'}
+                className="bg-white text-gray-900"
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
     </div>
   );
 };

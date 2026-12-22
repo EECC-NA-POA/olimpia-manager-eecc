@@ -8,15 +8,15 @@ import { GenderField } from './personal-info/GenderField';
 
 interface PersonalInfoSectionProps {
   form: UseFormReturn<any>;
-  hideContactInfo?: boolean;
+  isDependent?: boolean;
 }
 
-export const PersonalInfoSection = ({ form, hideContactInfo }: PersonalInfoSectionProps) => {
+export const PersonalInfoSection = ({ form, isDependent = false }: PersonalInfoSectionProps) => {
   return (
     <div className="space-y-4">
-      <FullNameField form={form} />
+      <FullNameField form={form} placeholder={isDependent ? "Nome completo da criança" : undefined} />
       <BirthDateField form={form} />
-      <DocumentFields form={form} />
+      <DocumentFields form={form} optional={isDependent} />
       <GenderField form={form} />
     </div>
   );

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
-import { EventSelectionContent } from './EventSelectionContent';
+import { EventSelection } from '@/components/auth/EventSelection';
 import { toast } from "sonner";
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
@@ -83,7 +83,7 @@ export function EventSelectionContainer() {
       {/* Card container */}
       <div className="max-w-4xl mx-auto px-4 pb-16">
         <div className="bg-white rounded-3xl shadow-2xl p-5 sm:p-8">
-          <EventSelectionContent />
+          <EventSelection />
         </div>
       </div>
 

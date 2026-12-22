@@ -1,9 +1,10 @@
 
+import { ENROLLMENT_BADGE, getEnrollmentStatus } from '@/lib/eventEnrollment';
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { publicFetch } from '@/lib/api/publicFetch';
-import { endOfDateOnly, parseDateOnly } from '@/lib/dates';
+import { parseDateOnly } from '@/lib/dates';
 import { useAuth } from '@/contexts/AuthContext';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { Event } from '@/lib/types/database';
@@ -74,36 +75,12 @@ const PublicEventPage = () => {
   // Sem login, a rota manda para a tela de entrar e volta para cá depois
   const enterEvent = () => navigate(`/events/${event.id}`);
 
-  const getEventStatus = () => {
-    const now = new Date();
-    const startDate = parseDateOnly(event.data_inicio_inscricao);
-    const endDate = endOfDateOnly(event.data_fim_inscricao);
-    
-    if (event.status_evento === 'encerrado') {
-      return { label: 'Encerrado', variant: 'secondary' as const };
-    }
-    
-    if (event.status_evento === 'suspenso') {
-      return { label: 'Suspenso', variant: 'destructive' as const };
-    }
-    
-    if (startDate && now < startDate) {
-      return { label: 'Em Breve', variant: 'outline' as const };
-    }
-    
-    if (startDate && endDate && now <= endDate) {
-      return { label: 'Inscrições Abertas', variant: 'default' as const };
-    }
-    
-    return { label: 'Inscrições Encerradas', variant: 'secondary' as const };
-  };
-
   const getLocationString = () => {
     const locationParts = [event.cidade, event.estado, event.pais].filter(Boolean);
     return locationParts.length > 0 ? locationParts.join(', ') : null;
   };
 
-  const status = getEventStatus();
+  const status = ENROLLMENT_BADGE[getEnrollmentStatus(event)];
   const locationString = getLocationString();
 
   return (

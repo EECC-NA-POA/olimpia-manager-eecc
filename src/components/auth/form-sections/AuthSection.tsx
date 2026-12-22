@@ -2,7 +2,7 @@
 import React from 'react';
 import { UseFormReturn } from 'react-hook-form';
 import { PasswordInput } from './password/PasswordInput';
-import { PasswordStrengthIndicator } from './password/PasswordStrengthIndicator';
+import { PasswordRequirements } from './password/PasswordRequirements';
 
 interface AuthSectionProps {
   form: UseFormReturn<any>;
@@ -19,7 +19,7 @@ export const AuthSection = ({ form }: AuthSectionProps) => {
           name="password"
           label="Senha"
         />
-        <PasswordStrengthIndicator password={watchPassword || ''} />
+        <PasswordRequirements password={watchPassword || ''} />
       </div>
 
       <PasswordInput

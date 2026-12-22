@@ -4,9 +4,8 @@
  * não é um JWT padrão e o cliente Supabase JS seria rejeitado pelo PostgREST.
  */
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { publicFetch } from '@/lib/api/publicFetch';
 
 interface Branch {
@@ -26,8 +25,7 @@ interface UseLocationSelectionReturn {
     setSelectedCountry: (country: string) => void;
     setSelectedState: (state: string) => void;
     isLoading: boolean;
-    isFetching: boolean;
-    error: Error | null;
+    hasError: boolean;
     refetch: () => void;
 }
 
@@ -40,34 +38,20 @@ const fetchBranches = (): Promise<Branch[]> =>
 export const useLocationSelection = (defaultCountry: string = 'Brasil'): UseLocationSelectionReturn => {
     const [selectedCountry, setSelectedCountryState] = useState<string>(defaultCountry);
     const [selectedState, setSelectedStateState] = useState<string>('');
-    const [toastShown, setToastShown] = useState(false);
 
-    const { data: allBranches = [], isLoading, isFetching, error, refetch } = useQuery({
+    const { data: allBranches = [], isPending, isError, refetch } = useQuery({
         queryKey: ['all-branches-for-location'],
         queryFn: fetchBranches,
         staleTime: 5 * 60_000,
-        retry: 6,
-        retryDelay: (attempt) => Math.min(2_000 * 2 ** attempt, 30_000),
+        // Sem internet, falha logo e mostra o aviso, em vez de esperar calado a rede voltar
+        networkMode: 'always',
+        retry: 2,
+        retryDelay: 1_500,
         refetchOnReconnect: true,
-        refetchOnWindowFocus: true,
-        // Quando em erro (servidor fora do ar), retenta a cada 30s automaticamente.
-        // Quando o servidor voltar, os campos carregam sem precisar de atualização manual.
+        // Servidor fora do ar: tenta de novo sozinho, sem a pessoa precisar recarregar
         refetchInterval: (query) => (query.state.status === 'error' ? 30_000 : false),
         refetchIntervalInBackground: false,
     });
-
-    // Toast informativo (não bloqueante) somente após esgotar todas as tentativas
-    useEffect(() => {
-        if (error && !toastShown) {
-            setToastShown(true);
-            toast.warning('Problema ao conectar com o servidor. Tentando novamente...', {
-                duration: 8_000,
-            });
-        }
-        if (!error && toastShown) {
-            setToastShown(false);
-        }
-    }, [error, toastShown]);
 
     const countries = useMemo(() => {
         const unique = [...new Set(allBranches.map(b => b.pais || 'Brasil'))].sort();
@@ -107,9 +91,8 @@ export const useLocationSelection = (defaultCountry: string = 'Brasil'): UseLoca
         selectedState,
         setSelectedCountry,
         setSelectedState,
-        isLoading,
-        isFetching,
-        error: error as Error | null,
+        isLoading: isPending,
+        hasError: isError && allBranches.length === 0,
         refetch,
     };
 };

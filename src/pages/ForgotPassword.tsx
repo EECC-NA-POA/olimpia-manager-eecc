@@ -9,22 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { supabase } from '@/lib/supabase';
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { Loader2, Mail, MailCheck } from 'lucide-react';
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email('Email inválido'),
+  email: z.string().trim().email('Confira o e-mail: ele precisa ter @ e um ponto depois'),
 });
-
-const getRequestErrorMessage = (error: any): string => {
-  if (error?.status === 429) {
-    return 'Muitos pedidos em pouco tempo. Espere alguns minutos e tente de novo.';
-  }
-  if (isAuthRetryableFetchError(error)) {
-    return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
-  }
-  return 'Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.';
-};
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -48,7 +38,7 @@ export default function ForgotPassword() {
       setSentTo(email);
     } catch (error) {
       console.error('Erro ao pedir recuperação de senha:', error);
-      toast.error(getRequestErrorMessage(error), { duration: 8000 });
+      toast.error(getAuthErrorMessage(error, 'Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.'), { duration: 8000 });
     } finally {
       setIsSubmitting(false);
     }

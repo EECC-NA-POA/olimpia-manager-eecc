@@ -1,3 +1,4 @@
+import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -44,9 +45,7 @@ const openRecoveryLink = async (link: RecoveryLink) => {
 
 const getUpdateErrorMessage = (error: any): string => {
   if (error?.code === 'same_password') return 'A senha nova precisa ser diferente da antiga.';
-  if (error?.code === 'weak_password') return 'Esta senha é muito fácil de adivinhar. Escolha outra, misturando letras e números.';
-  if (isAuthRetryableFetchError(error)) return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
-  return 'Não foi possível salvar a senha nova. Tente de novo ou peça um novo link.';
+  return getAuthErrorMessage(error, 'Não foi possível salvar a senha nova. Tente de novo ou peça um novo link.');
 };
 
 export default function ResetPassword() {
@@ -164,7 +163,7 @@ export default function ResetPassword() {
                     <FormControl>
                       <PasswordInput
                         autoComplete="new-password"
-                        placeholder="••••••"
+                        placeholder="Crie uma senha"
                         {...field}
                       />
                     </FormControl>
@@ -182,7 +181,7 @@ export default function ResetPassword() {
                     <FormControl>
                       <PasswordInput
                         autoComplete="new-password"
-                        placeholder="••••••"
+                        placeholder="Repita a senha"
                         {...field}
                       />
                     </FormControl>

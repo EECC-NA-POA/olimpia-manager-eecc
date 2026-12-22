@@ -9,7 +9,6 @@ interface BranchSelectorProps {
   form: UseFormReturn<any>;
   branches: any[];
   isLoading: boolean;
-  hasError: boolean;
   selectedState: string | null;
   disabled?: boolean;
 }
@@ -18,7 +17,6 @@ export const BranchSelector = ({
   form,
   branches,
   isLoading,
-  hasError,
   selectedState,
   disabled = false
 }: BranchSelectorProps) => {
@@ -30,23 +28,7 @@ export const BranchSelector = ({
         <FormItem className="flex flex-col flex-1 min-w-[200px]">
           <FormLabel className="text-gray-700">Sede</FormLabel>
           {isLoading ? (
-            <Skeleton className="h-10 w-full rounded-md" />
-          ) : hasError ? (
-            <Select
-              disabled={true}
-              value={field.value}
-            >
-              <FormControl>
-                <SelectTrigger className="bg-white text-gray-900">
-                  <SelectValue placeholder="Erro ao carregar sedes" />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent className="bg-white">
-                <SelectItem value="error" disabled>
-                  Erro ao carregar sedes
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <Skeleton className="h-10 min-h-[var(--tap-field)] w-full rounded-md" />
           ) : (
             <Select
               onValueChange={field.onChange}
