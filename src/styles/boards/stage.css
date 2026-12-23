@@ -19,6 +19,8 @@
 .stage-sign { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px 1px; color: #fff; background: #5A3516; box-shadow: 0 4px 0 #3F240D; }
 .stage-sign.is-mat { background: #0B3558; box-shadow: 0 4px 0 #07243D; }
 .stage-sign.is-wall { background: #4A3B2A; box-shadow: 0 4px 0 #2F2519; }
+/* O atleta: a tábua dele é a que está em jogo */
+.stage-you .stage-sign { background: #EE7E01; color: #1A1206; box-shadow: none; } .stage-you .stage-number { color: #1A1206; }
 .stage-number { flex: none; font: 700 32px/1 'Barlow Condensed', sans-serif; color: #FFE08A; }
 .stage-name, .stage-next { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Barlow Condensed', sans-serif; }
 .stage-name { font-size: 23px; line-height: 23px; font-weight: 700; }
@@ -81,7 +83,7 @@
 .board-stage.is-wall .board-number { color: #4A3B2A; }
 /* Quem já tem nota abre com um toque, mas não sai do lugar */
 .board-stage .is-fixed .board-plate::after { display: none; }
-.stage-note { position: relative; padding: 5px 12px 6px; text-align: center; font-size: 14px; line-height: 18px; font-weight: 600; background: #FFE9A8; color: #3F2A05; }
+.stage-note { position: relative; text-wrap: balance; padding: 5px 12px 6px; text-align: center; font-size: 14px; line-height: 18px; font-weight: 600; background: #FFE9A8; color: #3F2A05; }
 
 .board-tabs.is-stage button { background: #F0D9DC; color: #5E0F1B; } .board-tabs.is-stage button[aria-pressed=true] { background: #9B1C2E; color: #fff; }
 .board-tabs.is-mat button { background: #CFE0D3; color: #12402A; } .board-tabs.is-mat button[aria-pressed=true] { background: #12402A; color: #fff; }

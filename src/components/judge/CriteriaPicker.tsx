@@ -1,5 +1,5 @@
 import { SITUATION_KEY } from '@/lib/scoring';
-import { OWN_SHEET } from '@/lib/votes';
+import { describeSituation, OWN_SHEET } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type CriteriaEntry, getSheetTotal, isSheetDone } from './criteriaEntries';
 import { PersonPicker } from './PersonPicker';
@@ -18,7 +18,8 @@ export function CriteriaPicker({ entries, sheet, modelFields, isWork, onPick }: 
   const people = entries.map(entry => {
     const { values, situation } = entry;
     const total = getSheetTotal(entry, sheet, modelFields);
-    return { ...entry, isDone: isSheetDone(entry, sheet, modelFields), mark: total?.text, reason: (sheet === OWN_SHEET && values[SITUATION_KEY]?.text) || situation };
+    const reason = (sheet === OWN_SHEET && values[SITUATION_KEY]?.text) || situation;
+    return { ...entry, isDone: isSheetDone(entry, sheet, modelFields), mark: total?.text, reason: reason && describeSituation(reason, isWork) };
   });
 
   if (isWork && entries.every(({ number }) => number !== null)) {

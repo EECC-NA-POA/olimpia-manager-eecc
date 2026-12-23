@@ -1,6 +1,6 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { isWorkVenue } from './venues/criteria';
-import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getFieldFormat, getScoringFields, isConfirmed, SITUATION_KEY } from './scoring';
+import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getFieldFormat, getScoringFields, isConfirmed, MISSED, SITUATION_KEY } from './scoring';
 
 /** A nota do próprio jurado é a folha 1. As outras ele digita do papel, e moram na mesma nota com um começo só delas. */
 export const OWN_SHEET = 1;
@@ -82,6 +82,9 @@ export function getPanelScore(scores: JudgeScore[], fields: CampoModelo[]): Pane
     isConfirmed: scores.length > 0 && scores.every(({ values }) => isConfirmed(values)),
   };
 }
+
+/** Trabalho escrito ou exposto não falta: ele não é entregue */
+export const describeSituation = (situation: string, isWork: boolean) => isWork && situation === MISSED ? 'Trabalho não entregue' : situation;
 
 const countJudges = (count: number) => count === 1 ? '1 jurado' : `${count} jurados`;
 

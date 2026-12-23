@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { Entrant } from '@/hooks/useEntrants';
 import { cn } from '@/lib/utils';
 import { getPlacements } from '@/lib/scoring';
-import type { PanelScore } from '@/lib/votes';
+import { describeSituation, type PanelScore } from '@/lib/votes';
 
 /** Ouro, prata e bronze */
 const MEDALS = ['bg-[#F4C430]', 'bg-[#D5DBDF]', 'bg-[#E0A676]'];
@@ -10,11 +10,13 @@ const MEDALS = ['bg-[#F4C430]', 'bg-[#D5DBDF]', 'bg-[#E0A676]'];
 interface CriteriaRankingProps {
   entrants: Entrant[];
   panels: Map<string, PanelScore>;
+  /** Trabalho escrito ou exposto */
+  isWork: boolean;
   onClose: () => void;
 }
 
 /** Pela média dos jurados. O atleta não vê: a colocação sai na premiação. */
-export function CriteriaRanking({ entrants, panels, onClose }: CriteriaRankingProps) {
+export function CriteriaRanking({ entrants, panels, isWork, onClose }: CriteriaRankingProps) {
   const placements = getPlacements(
     entrants.map(({ id }) => ({ id, saved: panels.get(id)!.average ?? undefined })),
     { key: 'media', isTime: false, order: 'desc' },
@@ -42,7 +44,7 @@ export function CriteriaRanking({ entrants, panels, onClose }: CriteriaRankingPr
                   <span className="block break-words font-semibold leading-5">{entrant.name}</span>
                   <span className="block text-sm text-gray-700">{entrant.branchName}</span>
                 </span>
-                {average ? <strong className="font-display text-[28px] font-bold tabular-nums">{average.text}</strong> : <span className="text-sm">{situation}</span>}
+                {average ? <strong className="font-display text-[28px] font-bold tabular-nums">{average.text}</strong> : <span className="text-sm">{situation && describeSituation(situation, isWork)}</span>}
               </li>
             );
           })}

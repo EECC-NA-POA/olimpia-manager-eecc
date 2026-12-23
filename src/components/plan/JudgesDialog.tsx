@@ -13,7 +13,8 @@ import { readHeatPlan } from '@/lib/heats';
 import { getFirstName } from '@/lib/names';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { CriteriaVenue } from '@/lib/venues';
-import { describeVotes, OWN_SHEET, type PanelScore } from '@/lib/votes';
+import { isWorkVenue } from '@/lib/venues/criteria';
+import { describeSituation, describeVotes, OWN_SHEET, type PanelScore } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
 interface JudgesDialogProps {
@@ -49,7 +50,7 @@ export function JudgesDialog({ modality, fields, entrant, panel: score, onClose 
         </div>
         <div className="overflow-hidden rounded-2xl">
           <StageScene place={place} cast={entrant.members ? PAIR : [{ color: 0, isWoman: entrant.isWoman }]} />
-          <StageSign place={place} number={number} name={entrant.name} next={situation ?? describeVotes(score) ?? undefined} />
+          <StageSign place={place} number={number} name={entrant.name} next={(situation && describeSituation(situation, isWorkVenue(place))) ?? describeVotes(score) ?? undefined} />
           {seats.length > 0 && <JudgesTable label="Nota de cada jurado" seats={seats} className="mt-1" />}
         </div>
         {average && <p className="flex items-baseline justify-center gap-3 text-lg">Média <strong className="font-display text-5xl font-bold tabular-nums">{average.text}</strong></p>}

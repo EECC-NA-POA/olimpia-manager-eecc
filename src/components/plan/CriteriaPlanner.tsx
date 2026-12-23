@@ -66,7 +66,7 @@ export function CriteriaPlanner(props: PlannerProps) {
     words: {
       help: `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no número.`,
       waiting: 'Ainda sem número',
-      complete: isTeam ? 'Toda equipe tem número' : 'Todo mundo tem número',
+      complete: isTeam ? 'Todas têm número' : 'Todos têm número',
       without: 'sem número',
       takeOut: 'Tirar o número',
       draw: isWork ? 'Sortear os números' : 'Sortear a ordem',
@@ -110,7 +110,7 @@ export function CriteriaPlanner(props: PlannerProps) {
     <>
       <BoardPlanner {...props} scores={panelScores} board={board} />
       {open && <JudgesDialog modality={modality} fields={fields} entrant={open} panel={panels.get(open.id)!} onClose={() => setOpenId(null)} />}
-      {showsRanking && <CriteriaRanking entrants={entrants} panels={panels} onClose={() => setShowsRanking(false)} />}
+      {showsRanking && <CriteriaRanking entrants={entrants} panels={panels} isWork={isWork} onClose={() => setShowsRanking(false)} />}
     </>
   );
 }

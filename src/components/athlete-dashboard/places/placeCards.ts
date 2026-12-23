@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import type { PlaceCardProps } from './PlaceCard';
 import { RacePlaceCard } from './RacePlaceCard';
+import { CriteriaPlaceCard } from './CriteriaPlaceCard';
 
 /**
  * Os jeitos de ganhar com cartão próprio, feito em cima do `PlaceFrame`. Os outros usam o comum, `PlaceCard`.
@@ -9,4 +10,5 @@ import { RacePlaceCard } from './RacePlaceCard';
  */
 export const PLACE_CARDS: Partial<Record<TemplateKind, ComponentType<PlaceCardProps>>> = {
   race: RacePlaceCard,
+  criteria: CriteriaPlaceCard,
 };

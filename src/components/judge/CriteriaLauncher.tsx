@@ -13,7 +13,7 @@ import type { ScoreChanges } from '@/lib/api/scores';
 import { calculateResult, DISQUALIFIED, type FieldValue, isConfirmed, MISSED, SITUATION_KEY } from '@/lib/scoring';
 import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
-import { formatMark, getCriteria, getMarks, getPanelSize, getWaitingIds, OWN_SHEET, toSheetChanges } from '@/lib/votes';
+import { describeSituation, formatMark, getCriteria, getMarks, getPanelSize, getWaitingIds, OWN_SHEET, toSheetChanges } from '@/lib/votes';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type CriteriaEntry, describeEntry, getSheetTotal, isSheetDone, toCast } from './criteriaEntries';
@@ -170,7 +170,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   const sendMarks = () => save({ ...toSheetChanges(marks, sheet), ...(isOwn && { [SITUATION_KEY]: null }) }, total!.text);
   const saveSituation = (text: string) => {
     const changes = { ...Object.fromEntries(parts.map(({ chave_campo: key }) => [key, null])), [SITUATION_KEY]: { value: 0, text } };
-    save(changes, text.toLowerCase(), getUndo(changes));
+    save(changes, describeSituation(text, isWork).toLowerCase(), getUndo(changes));
   };
   const clear = () => {
     const changes = { ...toSheetChanges(Object.fromEntries(parts.map(({ chave_campo: key }) => [key, null])), sheet), ...(isOwn && { [SITUATION_KEY]: null }) };
@@ -178,13 +178,12 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   };
 
   const other = isWork ? 'Outro trabalho' : entry.entrant.members ? 'Outra equipe' : 'Outra pessoa';
-  const missedLabel = isWork ? 'Trabalho não entregue' : MISSED;
   const usesOrder = !isPaper && !isWork;
   const options: Choice<Option>[] = [
     ...(usesOrder ? [{ value: 'person' as const, label: `Escolher ${other.toLowerCase()}` }] : []),
     ...(criterion ? [{ value: 'mark' as const, label: 'Digitar outra nota', hint: 'Como 8,7' }] : []),
     ...(isOwn ? [
-      { value: 'missing' as const, label: missedLabel, hint: 'Os outros jurados não precisam dar nota' },
+      { value: 'missing' as const, label: describeSituation(MISSED, isWork), hint: 'Os outros jurados não precisam dar nota' },
       { value: 'disqualify' as const, label: 'Desclassificar', hint: 'Fica sem nota' },
     ] : []),
     ...(hasSaved ? [{ value: 'clear' as const, label: isOwn ? 'Apagar a minha nota' : `Apagar a nota do Jurado ${sheet}` }] : []),
@@ -204,7 +203,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
       <button type="button" className="stage-now" onClick={() => setQuestion('people')}>
         <StageScene key={id} place={place} cast={toCast(entry, getColor)} queue={following.slice(0, 2).map(person => toCast(person, getColor)[0])} hasDone={doneCount > 0} />
         <span role="status" className="block">
-          <StageSign place={place} number={entry.number} name={entry.name} next={reason ? `${reason}. Se der nota, volta a valer.` : following[0] ? `Depois: ${describeEntry(following[0])}` : 'É a última nota'} />
+          <StageSign place={place} number={entry.number} name={entry.name} next={reason ? `${describeSituation(reason, isWork)}. Se der nota, volta a valer.` : following[0] ? `Depois: ${describeEntry(following[0])}` : 'É a última nota'} />
         </span>
         <span className="sr-only">Trocar</span>
       </button>
