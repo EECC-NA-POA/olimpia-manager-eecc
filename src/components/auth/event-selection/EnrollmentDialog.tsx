@@ -91,6 +91,8 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
           })}
         </RadioGroup>
 
+        <p className="text-sm text-muted-foreground">Vai inscrever uma criança? Escolha como você vai participar. A dela você faz depois.</p>
+
         {error && <FormAlert message={error} />}
 
         <DialogFooter>

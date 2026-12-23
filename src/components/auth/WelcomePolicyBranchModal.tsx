@@ -1,115 +1,108 @@
-
-import React, { useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { LogOut, MapPin } from "lucide-react";
-import { LocationSelector } from "./form-sections/location/LocationSelector";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Form } from "@/components/ui/form";
-import { toast } from "sonner";
-import { supabase } from "@/lib/supabase";
-import { SubmitButton } from "./modal-sections/SubmitButton";
+import { useState } from 'react';
+import { Check } from 'lucide-react';
+import { toast } from 'sonner';
+import { DIALOG_TITLE } from '@/components/athlete-dashboard/components/Section';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
+import { useAuth } from '@/contexts/AuthContext';
+import { usePublicBranches } from '@/hooks/usePublicBranches';
+import { getStateName } from '@/lib/brazilStates';
+import type { PublicBranch } from '@/lib/publicEvents';
+import { supabase } from '@/lib/supabase';
+import { matchesSearch } from '@/lib/text';
+import { cn } from '@/lib/utils';
 
 interface WelcomePolicyBranchModalProps {
   onSignOut: () => void;
   onComplete: () => void;
 }
 
-// Schema for the form validation
-const branchSelectionSchema = z.object({
-  state: z.string().min(1, "Por favor, selecione um estado"),
-  branchId: z.string().min(1, "Por favor, selecione uma sede"),
-});
+/** Sede de fora do Brasil leva o país no título do grupo */
+const getRegion = ({ estado, pais }: PublicBranch) =>
+  [getStateName(estado), pais !== 'Brasil' && pais].filter(Boolean).join(', ') || 'Outras';
 
-export const WelcomePolicyBranchModal = ({
-  onSignOut,
-  onComplete
-}: WelcomePolicyBranchModalProps) => {
+/** No primeiro acesso, a pessoa diz de que sede é. Só a organização muda depois. */
+export const WelcomePolicyBranchModal = ({ onSignOut, onComplete }: WelcomePolicyBranchModalProps) => {
   const { user } = useAuth();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  const form = useForm({
-    resolver: zodResolver(branchSelectionSchema),
-    defaultValues: {
-      state: "",
-      branchId: "",
-    },
-  });
+  const { data: branches, isError, refetch } = usePublicBranches();
+  const [search, setSearch] = useState('');
+  const [chosen, setChosen] = useState<PublicBranch | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = async (data: z.infer<typeof branchSelectionSchema>) => {
-    try {
-      setIsSubmitting(true);
-      
-      const { error } = await supabase
-        .from('usuarios')
-        .update({ filial_id: data.branchId })
-        .eq('id', user?.id);
-
-      if (error) {
-        console.error('Error updating user branch:', error);
-        toast.error("Erro ao salvar informações da sede");
-        return;
-      }
-      
-      toast.success("Preferências salvas com sucesso!");
-      onComplete();
-      
-    } catch (error) {
-      console.error('Error in form submission:', error);
-      toast.error("Ocorreu um erro ao salvar suas preferências");
-    } finally {
-      setIsSubmitting(false);
+  const save = async ({ id }: PublicBranch) => {
+    setIsSaving(true);
+    const { data: saved, error } = await supabase.from('usuarios').update({ filial_id: id }).eq('id', user!.id).select('id');
+    setIsSaving(false);
+    if (error || !saved.length) {
+      console.error('Erro ao salvar a sede:', error);
+      toast.error('Não foi possível salvar a sede. Confira a internet e tente de novo.');
+      return;
     }
+    toast.success('Sede salva.');
+    onComplete();
   };
-  
+
+  const found = (branches ?? []).filter(branch => matchesSearch(`${branch.nome} ${branch.cidade} ${branch.estado} ${getRegion(branch)}`, search));
+  const regions = [...new Set(found.map(getRegion))].sort((a, b) => a.localeCompare(b));
+
+  const renderBranches = () => {
+    if (!branches) return isError ? <ErrorState compact message="Não foi possível carregar as sedes" onRetry={() => refetch()} /> : <LoadingState />;
+    if (found.length === 0) {
+      return (
+        <div className="space-y-4 py-8 text-center text-base">
+          <p>Nenhuma sede com esse nome. Tente pela cidade.</p>
+          <Button variant="outline" onClick={() => setSearch('')}>Limpar busca</Button>
+        </div>
+      );
+    }
+    return regions.map(region => (
+      <section key={region}>
+        <h3 className="sticky top-0 bg-background pb-1 pt-3 text-sm font-semibold text-muted-foreground">{region}</h3>
+        {found.filter(branch => getRegion(branch) === region).map(branch => (
+          <button
+            key={branch.id}
+            type="button"
+            aria-pressed={chosen?.id === branch.id}
+            onClick={() => setChosen(branch)}
+            className={cn(
+              'flex min-h-14 w-full items-center justify-between gap-3 border-b px-2 py-2 text-left text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              chosen?.id === branch.id ? 'bg-primary/10' : 'hover:bg-accent/50'
+            )}
+          >
+            <span className="min-w-0 break-words">
+              <span className="block font-medium">{branch.nome}</span>
+              {branch.cidade && branch.cidade !== branch.nome && <span className="block text-sm text-muted-foreground">{branch.cidade}</span>}
+            </span>
+            {chosen?.id === branch.id && <Check className="h-5 w-5 shrink-0 text-primary" />}
+          </button>
+        ))}
+      </section>
+    ));
+  };
 
   return (
     // AlertDialog: tocar fora não fecha. Antes, um toque sem querer saía da conta.
     <AlertDialog open>
-      <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md md:max-w-lg">
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-xl flex justify-center items-center mb-2">
-            Bem-vindo(a)
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Para continuar, precisamos que você selecione seu estado e sede.
+      <AlertDialogContent className={cn('flex max-w-md flex-col gap-4 sm:h-[85dvh]', FULL_SCREEN_ON_PHONE)}>
+        <AlertDialogHeader className="text-left">
+          <AlertDialogTitle className={DIALOG_TITLE}>Qual é a sua sede?</AlertDialogTitle>
+          <AlertDialogDescription className="text-base text-foreground">
+            É a sede da Nova Acrópole que você frequenta. Os eventos dela aparecem para você.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-            <div className="p-4 bg-muted/50 rounded-md">
-              <div className="flex items-center gap-2 mb-3">
-                <MapPin className="h-5 w-5 text-olimpics-green-primary" />
-                <h3 className="font-medium">Sua sede</h3>
-              </div>
-              <LocationSelector form={form} disabled={false} />
-            </div>
-            
-            <div className="space-y-2">
-              <SubmitButton isSubmitting={isSubmitting} />
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full"
-                disabled={isSubmitting}
-                onClick={onSignOut}
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Sair da conta
-              </Button>
-            </div>
-          </form>
-        </Form>
+        <SearchInput value={search} onChange={setSearch} label="Buscar por sede ou cidade" />
+        <div className="min-h-0 flex-1 overflow-y-auto">{renderBranches()}</div>
+        <div className="space-y-2">
+          <Button className="h-auto min-h-12 w-full whitespace-normal text-base" disabled={!chosen || isSaving} onClick={() => chosen && save(chosen)}>
+            {isSaving ? 'Salvando...' : chosen ? `Confirmar: ${chosen.nome}` : 'Escolha a sua sede'}
+          </Button>
+          <p className="text-center text-sm text-muted-foreground">Depois, só a organização muda a sede.</p>
+          <Button variant="ghost" className="h-12 w-full text-base" disabled={isSaving} onClick={onSignOut}>Sair da conta</Button>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   );

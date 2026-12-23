@@ -64,11 +64,6 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
     if (query.isLoadingError) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar as modalidades" />;
     return (
       <>
-        {open.length > SEARCH_THRESHOLD && (
-          <div className="sticky top-0 z-10 bg-background pb-3">
-            <SearchInput value={search} onChange={setSearch} label="Buscar modalidade" />
-          </div>
-        )}
         {open.length === 0 && <p className="text-base">Não há outra modalidade aberta para você.</p>}
         {open.length > 0 && found.length === 0 && (
           <div className="space-y-4 py-8 text-center">
@@ -120,14 +115,15 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
     <Dialog open onOpenChange={isOpen => { if (!isOpen) onClose(); }}>
       {/* Sem foco automático: abriria o teclado por cima da lista */}
       <DialogContent
-        className={cn('flex max-w-2xl flex-col', FULL_SCREEN_ON_PHONE)}
+        className={cn('flex max-w-2xl flex-col overflow-hidden', FULL_SCREEN_ON_PHONE)}
         onOpenAutoFocus={event => event.preventDefault()}
       >
         <DialogHeader className="pr-8 text-left max-sm:pl-0">
           <DialogTitle className={DIALOG_TITLE}>Escolha uma modalidade</DialogTitle>
           <DialogDescription className="sr-only">Toque em uma modalidade para se inscrever</DialogDescription>
         </DialogHeader>
-        <div>{renderList()}</div>
+        {open.length > SEARCH_THRESHOLD && <SearchInput value={search} onChange={setSearch} label="Buscar modalidade" />}
+        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-1">{renderList()}</div>
 
         {choosing && (
           <ConfirmDialog
