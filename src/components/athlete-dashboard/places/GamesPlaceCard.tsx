@@ -1,14 +1,11 @@
-import { CourtMini } from '@/components/venue/CourtMini';
+import { CourtMini, ONE_LINE } from '@/components/venue/CourtMini';
 import { SUITS } from '@/components/venue/courts';
 import { isWoman } from '@/lib/gender';
-import { shortenTeam } from '@/lib/names';
+import { shortenTeam, trimMiddle } from '@/lib/names';
 import { getGameNoun, ofNoun } from '@/lib/planText';
 import { readGameRules } from '@/lib/sports';
 import { describeMyGames } from './gamesPlaceText';
 import { PlaceCard, PlaceFrame, type PlaceCardProps } from './PlaceCard';
-
-/** Na placa pequena o nome da equipe tem uma linha só. Inteiro, ele vem escrito embaixo. */
-const ONE_LINE = 13;
 
 /** Jogos e lutas: o próximo em letra grande, com o lado da pessoa na quadra. O que já foi jogado sai do cartão. */
 export function GamesPlaceCard(props: PlaceCardProps) {
@@ -18,9 +15,11 @@ export function GamesPlaceCard(props: PlaceCardProps) {
 
   const { phrase, lines, next, rival } = describeMyGames(props.item, rules);
   const teams = plan.places.flatMap(({ id }) => teamNames[id] ? [{ name: teamNames[id] }] : []);
+  // Inteiro, o nome vem escrito embaixo do desenho
+  const toPlate = (name: string) => trimMiddle(shortenTeam(name, teams, ONE_LINE), 30);
   const look = { isWoman: team ? isWoman(modality.categoria) : isOwnerWoman, isPair: !!team && rules.sport.family === 'racket' };
-  const me = { ...look, name: team ? shortenTeam(team.name, teams, ONE_LINE) : childName?.split(' ')[0] ?? 'Você', tone: 'you' as const, color: next && SUITS[rules.venue]?.[next.side] };
-  const other = rival ? { ...look, name: shortenTeam(rival, teams, ONE_LINE), color: 2 } : null;
+  const me = { ...look, name: team ? toPlate(team.name) : childName?.split(' ')[0] ?? 'Você', tone: 'you' as const, color: next && SUITS[rules.venue]?.[next.side] };
+  const other = rival ? { ...look, name: toPlate(rival), color: 2 } : null;
   return (
     <PlaceFrame {...props} phrase={phrase} note={`${next ? `Pode mudar até a hora ${ofNoun(getGameNoun(rules))}. ` : ''}Escute a chamada.`}>
       {next && <CourtMini venue={rules.venue} sides={next.side === 0 ? [me, other] : [other, me]} label={phrase} />}
