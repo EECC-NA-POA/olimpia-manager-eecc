@@ -9,7 +9,9 @@ import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { toRows } from '@/lib/scoringModelForm';
 import { getStartGroup, getStartLinks, getTogether, suggestStartGroup } from '@/lib/raceStart';
 import { getDroppedLabels, readAnswers, suggestAnswers, type TemplateAnswers, type TemplateKind, toTemplateForm } from '@/lib/scoringTemplates';
+import { MAX_PANEL } from '@/lib/templates/criteria';
 import { guessVenue } from '@/lib/venues';
+import { getPanelSize } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { QUESTIONS, setupSchema } from './questions';
 import { getKindLabel, KindQuestion } from './questions/kind';
@@ -23,27 +25,30 @@ interface SetupFormProps {
   rules: ModalityRules;
   /** As outras modalidades do evento */
   others: ModalityRules[];
-  hasScores: boolean;
+  /** Quantos juízes já deram nota nesta modalidade */
+  judgeCount: number;
   /** Escolheu montar campo por campo */
   onCustom: () => void;
   onSaved: () => void;
 }
 
 /** As respostas gravadas ou, antes disso, o que o nome da modalidade diz */
-function getInitialAnswers(rules: ModalityRules, others: ModalityRules[]): TemplateAnswers {
+function getInitialAnswers(rules: ModalityRules, others: ModalityRules[], judgeCount: number): TemplateAnswers {
   const saved = readAnswers(rules.modality, rules.fields);
   const together = getStartGroup(rules.modalityId, [rules, ...others]);
+  // A regra de antes não diz quantos jurados são. Pedir mais do que os que deram nota tiraria a média de quem já tem.
+  const isUnknownPanel = saved?.kind === 'criteria' && getPanelSize(rules.fields) === null && judgeCount > 0;
   return saved
-    ? { ...saved, together }
+    ? { ...saved, together, ...(isUnknownPanel && { panel: Math.min(judgeCount, MAX_PANEL) }) }
     : { ...suggestAnswers(rules.modality), together: [...new Set([...together, ...suggestStartGroup(rules.modality, others)])] };
 }
 
 /** De 1 a 4 perguntas com o desenho da prova, já respondidas pelo nome da modalidade */
-export function SetupForm({ rules, others, hasScores, onCustom, onSaved }: SetupFormProps) {
+export function SetupForm({ rules, others, judgeCount, onCustom, onSaved }: SetupFormProps) {
   const navigation = useFormSteps();
   const save = useSaveScoringModel();
   const [error, setError] = useState<string | null>(null);
-  const [initial] = useState(() => getInitialAnswers(rules, others));
+  const [initial] = useState(() => getInitialAnswers(rules, others, judgeCount));
   const form = useForm<SetupValues>({
     resolver: zodResolver(setupSchema) as any,
     shouldFocusError: false,
@@ -104,7 +109,7 @@ export function SetupForm({ rules, others, hasScores, onCustom, onSaved }: Setup
         {dropped.length > 0 && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Vai sair da ficha do juiz: {dropped.join(', ')}.</p>
         )}
-        {hasScores && (
+        {judgeCount > 0 && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             Já tem nota lançada nesta modalidade. Ela continua guardada, mas confira com o juiz se ainda vale com a ficha nova.
           </p>

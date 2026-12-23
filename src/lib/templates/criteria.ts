@@ -55,7 +55,8 @@ export const criteria: Template<CriteriaAnswers> = {
     criteria: parts.map(({ rotulo_campo: label, metadados }) => ({ label, weight: metadados?.peso ?? 1 })),
     scale: `${toText(parts[0].metadados?.min, '0')}-${toText(parts[0].metadados?.max, '10')}`,
     panel: saved?.jurados ?? panel,
-    isBlind: saved?.sem_nome ?? !isWorkVenue(saved?.local),
+    // Regra feita antes desta pergunta não tem lugar: nela o jurado sempre viu o nome
+    isBlind: saved?.sem_nome ?? (!!saved?.local && !isWorkVenue(saved.local)),
   },
   getSheet: ({ criteria: chosen, scale, panel, isBlind, venue }: CriteriaAnswers & { venue?: string | null }) => {
     const [min, max] = scale.split('-');

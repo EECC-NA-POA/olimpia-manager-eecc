@@ -23,11 +23,11 @@ const skipEmpty = (scores: Score[]) => scores.filter(({ values }) => Object.keys
 export const useScores = (eventId: string, modalityId: number, refetchInterval?: RefetchInterval) =>
   useRefreshedQuery({ queryKey: ['scores', eventId, modalityId], queryFn: () => fetchScores(eventId, modalityId), select: skipEmpty, refetchInterval });
 
-const countTargets = (modalities: Map<number, ScoredModality>) => new Map([...modalities].map(([id, { targets }]) => [id, targets.size]));
+const countJudges = (modalities: Map<number, ScoredModality>) => new Map([...modalities].map(([id, { judgeIds }]) => [id, judgeIds.size]));
 
-/** Quantas pessoas ou equipes já têm nota em cada modalidade */
-export const useScoreCounts = (eventId: string) =>
-  useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoredModalities(eventId), select: countTargets });
+/** Quantos juízes já deram nota em cada modalidade */
+export const useJudgeCounts = (eventId: string) =>
+  useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoredModalities(eventId), select: countJudges });
 
 const refresh = (queryClient: QueryClient) =>
   Promise.all(['scores', 'score-counts', 'athlete-results'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
