@@ -107,7 +107,8 @@ function DayBar({ sections, chosen, onChoose, className }: DayBarProps) {
   const chosenRef = useRef<HTMLButtonElement>(null);
 
   // Evento comprido: o dia de hoje pode começar fora da tela
-  useEffect(() => chosenRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), []);
+  // Com chaves: no Chrome novo a rolagem devolve uma promessa, e o React a chamaria ao sair da tela
+  useEffect(() => { chosenRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
 
   return (
     <div role="group" aria-label="Escolha o dia" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 md:flex-wrap', className)}>
