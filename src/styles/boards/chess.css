@@ -10,7 +10,7 @@
 .board-fig.is-chess.is-white .chess-ring { stroke: #1B1206; }
 
 /* Com nomes */
-.chess-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 14px 8px; }
+.chess-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); gap: 14px 8px; }
 .chess-table { --lane: 54px; --end: 0px; --fig: 30px; padding: 0 5px 5px; border-radius: 10px; background: linear-gradient(#0000 calc(50% - 0.5px), #0001 0 calc(50% + 0.5px), #0000 0) 0 0/100% 13px, #E2B97C; box-shadow: 0 5px 0 #A9793F; }
 .chess-table .board-row { height: var(--lane); }
 .chess-strip { display: grid; place-items: center; height: 24px; margin: 0 -5px; background: repeating-conic-gradient(#6D4C2E 0 25%, #F2E3C6 0 50%) 0 0/24px 24px; }
@@ -84,12 +84,24 @@
 .chess-seat .chess-strip { height: 32px; margin: 0 -10px; background-size: 32px 32px; }
 .chess-seat .chess-strip strong { font-size: 22px; line-height: 27px; }
 
-/* A altura vem da caixa: 240 px na tela de sortear, 208 na de mudar, 260 na pergunta */
-.chess-preview { display: grid; height: 100%; }
-.chess-preview ol { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 72px)); place-content: center; gap: 8px; }
+/* O salão das perguntas: a altura vem da caixa, e as mesas crescem até encher */
+.chess-preview { display: grid; height: 100%; padding: 0; container-type: size; }
+.chess-preview ol { --table: 60px; display: grid; grid-template-columns: repeat(var(--columns), var(--table)); place-content: center; gap: 10px 8px; }
+@supports (width: 1cqw) {
+  .chess-preview ol { --table: min(120px, (100cqw - 12px) / var(--columns) - 8px, ((100cqh - 8px) / var(--rows) - 10px) * 1.25); }
+}
 .chess-preview li { position: relative; display: grid; place-items: center; aspect-ratio: 5 / 4; border-radius: 6px; background: #E2B97C; box-shadow: 0 3px 0 #A9793F; animation: board-land .18s ease-out; }
 .chess-preview li::before { content: ""; position: absolute; inset: 9% 17.5%; background: repeating-conic-gradient(#6D4C2E 0 25%, #F2E3C6 0 50%) 0 0/50% 50%; }
-.chess-preview strong { position: relative; min-width: 54%; border-radius: 99px; background: #FFFDF6; font: 700 var(--number)/1.35 'Barlow Condensed', sans-serif; color: #1A1206; text-align: center; }
+.chess-preview strong { position: relative; min-width: 54%; border-radius: 99px; background: #FFFDF6; font: 700 max(15px, var(--table) * .4)/1.3 'Barlow Condensed', sans-serif; color: #1A1206; text-align: center; }
+
+/* Como vai ser a disputa: a roda de todos contra todos e a escada do suíço */
+.chess-system { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; --fig: 34px; }
+.chess-system > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #FFFDF6; stroke-width: 1; opacity: .7; }
+.chess-seat-spot { position: absolute; translate: -50% -50%; }
+.chess-system.is-ladder { --fig: 30px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 9%; }
+.chess-step { display: flex; justify-content: center; gap: 12%; width: 62%; border-bottom: 9px solid #E2B97C; border-radius: 3px; box-shadow: 0 4px 0 #A9793F; }
+.chess-step:nth-child(1) { align-self: flex-end; }
+.chess-step:nth-child(2) { align-self: center; }
 
 /* As abas dos turnos e das mesas */
 .board-tabs.is-hall button { background: #C9D6DE; color: #1B2F3C; }

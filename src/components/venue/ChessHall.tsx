@@ -84,19 +84,26 @@ export const ChessTables = ({ venue, tables, onPick }: { venue: ChessVenue; tabl
   </div>
 );
 
-const getColumns = (boards: number) => Math.min(8, Math.max(2, Math.ceil(Math.sqrt(1.3 * boards))));
+/** Quantas mesas por fila deixam cada uma maior em um salão de 274 x 214, o do celular */
+function getColumns(boards: number) {
+  const getWidth = (columns: number) => Math.min(282 / columns, (224 / Math.ceil(boards / columns) - 10) * 1.25);
+  return [1, 2, 3, 4, 5, 6, 7, 8].reduce((best, columns) => getWidth(columns) > getWidth(best) ? columns : best);
+}
 
 /** O salão visto de cima, só com os números: as mesas entram e saem */
-export const ChessPreview = ({ boards }: { boards: number }) => (
-  <div
-    className="board board-chess chess-preview"
-    role="img"
-    aria-label={`Salão com ${boards} ${boards === 1 ? 'mesa' : 'mesas'}`}
-    style={{ '--columns': getColumns(boards), '--number': getColumns(boards) > 5 ? '15px' : '22px' } as CSSProperties}
-  >
-    <ol aria-hidden>{Array.from({ length: boards }, (_, index) => <li key={index}><strong>{index + 1}</strong></li>)}</ol>
-  </div>
-);
+export function ChessPreview({ boards }: { boards: number }) {
+  const columns = getColumns(boards);
+  return (
+    <div
+      className="board board-chess chess-preview"
+      role="img"
+      aria-label={`Salão com ${boards} ${boards === 1 ? 'mesa' : 'mesas'}`}
+      style={{ '--columns': columns, '--rows': Math.ceil(boards / columns) } as CSSProperties}
+    >
+      <ol aria-hidden>{Array.from({ length: boards }, (_, index) => <li key={index}><strong>{index + 1}</strong></li>)}</ol>
+    </div>
+  );
+}
 
 interface ChessSeatProps {
   venue: ChessVenue;
