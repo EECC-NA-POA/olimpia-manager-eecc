@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { isTeamModality, useEventModalities } from '@/hooks/useEventModalities';
@@ -21,6 +22,8 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
   const isReadOnly = !!readOnlyEvent?.isReadOnly;
   const modalities = useEventModalities(eventId);
   const teams = useTeams(eventId);
+  // Na URL, recarregar não troca a parte aberta
+  const [params, setParams] = useSearchParams();
 
   const query = {
     data: modalities.data && teams.data && {
@@ -40,7 +43,10 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
 
       <QuerySection query={query} errorMessage="Não foi possível carregar as equipes">
         {data => data.modalities.length === 0 ? <EmptyState title="Nenhuma modalidade coletiva neste evento" /> : (
-          <Tabs defaultValue="montar">
+          <Tabs
+            value={params.get('equipes') === 'todas' ? 'todas' : 'montar'}
+            onValueChange={equipes => setParams({ ...Object.fromEntries(params), equipes }, { replace: true })}
+          >
             <TabsList aria-label="Quais equipes">
               <TabsTrigger value="montar">{filialIds ? 'Minhas equipes' : 'Montar equipes'}</TabsTrigger>
               <TabsTrigger value="todas">Todas do evento</TabsTrigger>
