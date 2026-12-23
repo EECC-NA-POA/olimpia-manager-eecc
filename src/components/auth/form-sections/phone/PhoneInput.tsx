@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { UseFormReturn } from 'react-hook-form';
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MaskedInput } from "@/components/ui/masked-input";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -8,40 +10,52 @@ interface PhoneInputProps {
   form: UseFormReturn<any>;
 }
 
+const BRAZIL = '+55';
+
 const maskForeignPhone = (value: string) => onlyDigits(value).slice(0, 15);
 
+/** Só o número. O código do país aparece para quem diz que é de fora. */
 export const PhoneInput = ({ form }: PhoneInputProps) => {
-  const isBrazilian = form.watch('ddi') === '+55';
+  const isBrazilian = form.watch('ddi') === BRAZIL;
+  const [asksCountry, setAsksCountry] = useState(!isBrazilian);
+
+  const toggleCountry = () => {
+    setAsksCountry(!asksCountry);
+    form.setValue('ddi', asksCountry ? BRAZIL : '+');
+    form.setValue('telefone', '');
+    form.clearErrors(['ddi', 'telefone']);
+  };
 
   return (
-    <div className="flex items-start gap-4">
-      <FormField
-        control={form.control}
-        name="ddi"
-        render={({ field }) => (
-          <FormItem className="w-20 shrink-0">
-            <FormLabel className="text-gray-700">País (DDI)</FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                onChange={event => field.onChange(`+${onlyDigits(event.target.value).slice(0, 3)}`)}
-                type="tel"
-                autoComplete="tel-country-code"
-                placeholder="+55"
-                className="bg-white text-gray-900"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+    <div className="space-y-4">
+      {asksCountry && (
+        <FormField
+          control={form.control}
+          name="ddi"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Código do país</FormLabel>
+              <FormControl>
+                <Input
+                  {...field}
+                  onChange={event => field.onChange(`+${onlyDigits(event.target.value).slice(0, 3)}`)}
+                  type="tel"
+                  autoComplete="tel-country-code"
+                  placeholder="+351"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
 
       <FormField
         control={form.control}
         name="telefone"
         render={({ field }) => (
-          <FormItem className="min-w-0 flex-1">
-            <FormLabel className="text-gray-700">{isBrazilian ? 'Telefone com DDD' : 'Telefone'}</FormLabel>
+          <FormItem>
+            <FormLabel>{isBrazilian ? 'Telefone com DDD' : 'Telefone'}</FormLabel>
             <FormControl>
               <MaskedInput
                 {...field}
@@ -50,13 +64,16 @@ export const PhoneInput = ({ form }: PhoneInputProps) => {
                 type="tel"
                 autoComplete="tel-national"
                 placeholder={isBrazilian ? '(51) 99999-9999' : '999999999'}
-                className="bg-white text-gray-900"
               />
             </FormControl>
             <FormMessage />
           </FormItem>
         )}
       />
+
+      <Button type="button" variant="link" className="min-h-12 justify-start whitespace-normal px-0 text-left text-base underline" onClick={toggleCountry}>
+        {asksCountry ? 'Meu número é do Brasil' : 'Meu número é de outro país'}
+      </Button>
     </div>
   );
 };

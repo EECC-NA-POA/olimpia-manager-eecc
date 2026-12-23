@@ -45,7 +45,7 @@ export function RequireArea({ area, children }: RequireAreaProps) {
         deveria ter acesso, fale com a organização.
       </p>
       <Button size="lg" onClick={() => navigate('/dashboard', { replace: true })}>
-        Voltar para o meu painel
+        Ir para o início
       </Button>
     </div>
   );

@@ -45,11 +45,12 @@ export const isValidPhone = (ddi: string, phone: string) => {
 export const createRegisterSchema = (t: (key: string) => string) => z.object({
   nome: z.string().refine(isFullName, t('validation.nameMin')),
   email: z.string().trim().email(t('validation.emailInvalid')),
-  ddi: z.string().regex(/^\+\d{1,3}$/, t('validation.required')),
+  ddi: z.string().regex(/^\+\d{1,3}$/, t('validation.countryCodeRequired')),
   telefone: z.string(),
   password: z.string().refine(isStrongPassword, t('validation.passwordMin')),
-  country: z.string().min(1, t('validation.countryRequired')).default('Brasil'),
-  state: z.string().min(1, t('validation.stateRequired')),
+  // Vêm da sede escolhida, e nem toda sede tem estado
+  country: z.string(),
+  state: z.string(),
   branchId: z.string().min(1, t('validation.branchRequired')),
   tipo_documento: z.string(),
   numero_documento: z.string().trim(),

@@ -394,7 +394,7 @@
         "sessionExpired": "Sua sessão expirou. Por favor, faça login novamente.",
         "profileLoadError": "Erro ao carregar perfil. Algumas funcionalidades podem estar limitadas.",
         "eventProfileError": "Erro ao carregar perfil do evento. Tente novamente.",
-        "loadingAuth": "Carregando autenticação..."
+        "loadingAuth": "Abrindo..."
     },
     "regulations": {
         "title": "Regulamento",
@@ -477,19 +477,18 @@
     },
     "validation": {
         "nameMin": "Escreva o nome e o sobrenome",
-        "emailInvalid": "E-mail inválido",
+        "emailInvalid": "Confira o e-mail: ele precisa ter @ e um ponto depois",
         "required": "Campo obrigatório",
         "phoneMin": "Telefone incompleto: digite o DDD e o número",
         "passwordMin": "A senha ainda não tem tudo o que está na lista",
-        "branchRequired": "Selecione uma sede",
+        "branchRequired": "Escolha a sua sede",
         "docRequired": "Digite o número do documento",
-        "genderRequired": "Selecione o gênero",
+        "genderRequired": "Escolha uma das opções",
         "birthDateRequired": "Digite a data completa: dia, mês e ano",
         "birthDateInvalid": "Esta data não existe. Confira o dia, o mês e o ano",
-        "privacyRequired": "É necessário aceitar a política de privacidade",
-        "stateRequired": "Selecione um estado",
-        "countryRequired": "Selecione um país",
-        "passportInvalid": "Passaporte inválido (Apenas letras e números)",
+        "privacyRequired": "Para continuar, marque que você aceita a política",
+        "countryCodeRequired": "Digite o código do país, como +351",
+        "passportInvalid": "Passaporte incorreto: use só letras e números",
         "cpfInvalid": "CPF incorreto. Confira os números"
     }
 }

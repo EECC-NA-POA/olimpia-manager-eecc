@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import torch from '@/assets/brand/torch.webp';
 import torchWide from '@/assets/brand/torch-wide.webp';
@@ -36,6 +38,8 @@ export function EventsHome() {
   const eventsQuery = usePublicEvents();
   const { data: branches = [] } = usePublicBranches();
   const { branch, choose } = useChosenBranch(branches);
+  const [isPicking, setIsPicking] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
 
   const events = getListedEvents(eventsQuery.data ?? []);
   const linksQuery = usePublicEventBranches(events.map(({ id }) => id));
@@ -104,7 +108,26 @@ export function EventsHome() {
           <p className="mb-5 mt-3 text-lg leading-snug text-white/95">
             Cada pessoa se inscreve pela própria sede. Escolha a sua para ver os eventos dela.
           </p>
-          {branches.length > 0 && <BranchPicker branches={branches} chosen={branch} onChoose={choose} />}
+          {branches.length > 0 && (
+            <button
+              ref={openerRef}
+              type="button"
+              onClick={() => setIsPicking(true)}
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md bg-white px-4 py-2 text-left text-lg font-medium text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-olimpics-orange-primary"
+            >
+              <span className="min-w-0 break-words">{branch ? branch.nome : 'Escolher sede'}</span>
+              {branch
+                ? <span className="shrink-0 text-base font-semibold text-primary">Trocar</span>
+                : <ChevronDown className="h-5 w-5 shrink-0 text-primary" />}
+            </button>
+          )}
+          <BranchPicker
+            isOpen={isPicking}
+            chosen={branch}
+            onChoose={chosen => { choose(chosen?.id ?? null); setIsPicking(false); }}
+            onClose={() => setIsPicking(false)}
+            onClosed={() => openerRef.current?.focus()}
+          />
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface Props {
   children: ReactNode;
@@ -38,13 +39,11 @@ class ErrorBoundary extends Component<Props, State> {
         <p className="text-base text-muted-foreground max-w-md">
           O que você já tinha salvo está guardado. Toque no botão para carregar de novo.
         </p>
-        <button
-          type="button"
-          className="min-h-[44px] px-6 rounded-md bg-primary text-primary-foreground font-medium"
-          onClick={() => window.location.reload()}
-        >
-          Carregar de novo
-        </button>
+        <div className="flex w-full max-w-xs flex-col gap-3">
+          <Button size="lg" className="min-h-12 text-base" onClick={() => window.location.reload()}>Carregar de novo</Button>
+          {/* Link comum, e não do roteador: recarrega o sistema inteiro */}
+          <Button asChild size="lg" variant="outline" className="min-h-12 text-base"><a href="/">Ir para o início</a></Button>
+        </div>
         {import.meta.env.DEV && (
           <pre className="max-w-full overflow-auto text-left text-xs">{this.state.error.stack}</pre>
         )}

@@ -488,8 +488,6 @@
         "birthDateRequired": "Escriba la fecha completa: día, mes y año",
         "birthDateInvalid": "Esta fecha no existe. Revise el día, el mes y el año",
         "privacyRequired": "Debe aceptar la política de privacidad",
-        "stateRequired": "Seleccione un estado",
-        "countryRequired": "Seleccione un país",
         "passportInvalid": "Pasaporte inválido",
         "cpfInvalid": "CPF incorrecto. Revise los números"
     }

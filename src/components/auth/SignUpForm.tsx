@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from '@/components/ui/button';
+import { ChoiceList } from '@/components/ui/choice-list';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { EmailField } from './form-sections/EmailField';
@@ -12,7 +13,6 @@ import { PasswordField } from './form-sections/password/PasswordField';
 import { BirthDateField } from './form-sections/personal-info/BirthDateField';
 import { DocumentFields } from './form-sections/personal-info/DocumentFields';
 import { FullNameField } from './form-sections/personal-info/FullNameField';
-import { GenderField } from './form-sections/personal-info/GenderField';
 import { PhoneInput } from './form-sections/phone/PhoneInput';
 import { PrivacyPolicySection } from './form-sections/PrivacyPolicySection';
 import { createRegisterSchema, RegisterFormData } from './types/form-types';
@@ -63,6 +63,8 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
 
   const emailAlreadyUsed = form.formState.errors.email?.type === 'user_exists';
 
+  const usesCpf = form.watch('tipo_documento') === 'CPF';
+
   const steps: FormStep<RegisterFormData>[] = [
     {
       title: 'Qual é o seu nome completo?',
@@ -73,19 +75,30 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
     },
     {
       title: 'Quando você nasceu?',
-      fields: ['data_nascimento', 'genero'],
+      fields: ['data_nascimento'],
       focus: 'data_nascimento',
-      content: (
-        <>
-          <BirthDateField form={form} />
-          <GenderField form={form} />
-        </>
+      hideLabels: true,
+      content: <BirthDateField form={form} />,
+    },
+    {
+      title: 'Qual é o seu gênero?',
+      hint: 'Algumas provas são separadas em masculino e feminino.',
+      fields: ['genero'],
+      isChoice: true,
+      content: answer => (
+        <ChoiceList
+          label="Gênero"
+          choices={[{ value: 'Masculino', label: 'Masculino' }, { value: 'Feminino', label: 'Feminino' }]}
+          value={form.watch('genero')}
+          onPick={genero => answer(() => form.setValue('genero', genero))}
+        />
       ),
     },
     {
-      title: 'Qual é o seu documento?',
+      title: usesCpf ? 'Qual é o seu CPF?' : 'Qual é o seu documento?',
       fields: ['tipo_documento', 'numero_documento'],
       focus: 'numero_documento',
+      hideLabels: usesCpf,
       content: <DocumentFields form={form} cpfFirst />,
     },
     {
@@ -119,8 +132,10 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
     },
     {
       title: 'Qual é a sua sede?',
-      fields: ['country', 'state', 'branchId'],
-      content: <LocationSelector form={form} />,
+      hint: 'É a sede da Nova Acrópole que você frequenta.',
+      fields: ['branchId'],
+      hideLabels: true,
+      content: <LocationSelector form={form} startsWithRemembered />,
     },
     {
       title: 'Crie a sua senha',
@@ -186,9 +201,9 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
       form={form}
       steps={steps}
       navigation={navigation}
-      startLabel={<span className="text-sm text-gray-700">Novo cadastro</span>}
-      submitLabel="Cadastrar"
-      submittingLabel="Cadastrando..."
+      startLabel={<span />}
+      submitLabel="Criar conta"
+      submittingLabel="Criando a conta..."
       isSubmitting={isSubmitting}
       error={submitError}
       onSubmit={onSubmit}

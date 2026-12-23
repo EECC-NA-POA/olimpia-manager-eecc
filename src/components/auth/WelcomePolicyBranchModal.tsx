@@ -26,8 +26,7 @@ interface WelcomePolicyBranchModalProps {
 
 // Schema for the form validation
 const branchSelectionSchema = z.object({
-  state: z.string().min(1, "Por favor, selecione um estado"),
-  branchId: z.string().min(1, "Por favor, selecione uma sede"),
+  branchId: z.string().min(1, "Escolha a sua sede"),
 });
 
 export const WelcomePolicyBranchModal = ({
@@ -39,10 +38,7 @@ export const WelcomePolicyBranchModal = ({
   
   const form = useForm({
     resolver: zodResolver(branchSelectionSchema),
-    defaultValues: {
-      state: "",
-      branchId: "",
-    },
+    defaultValues: { branchId: "" },
   });
 
   const handleSubmit = async (data: z.infer<typeof branchSelectionSchema>) => {
@@ -81,7 +77,7 @@ export const WelcomePolicyBranchModal = ({
             Bem-vindo(a)
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Para continuar, precisamos que você selecione seu estado e sede.
+            Para continuar, escolha a sua sede.
           </AlertDialogDescription>
         </AlertDialogHeader>
         
