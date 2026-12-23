@@ -165,8 +165,10 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   }
 
   if (isOver && lane === null) {
+    // Com uma pessoa por alvo, o juiz cuida de vários: "Alvos 1 a 3 terminaram"
+    const doneTitle = `${toSentence(station.label)} ${rules.perTarget === 1 && station.lanes.length > 1 ? 'terminaram' : 'terminou'}`;
     return (
-      <LauncherScreen title={`${toSentence(station.label)} terminou`} description={turnText || 'Os totais'} screen={`fim:${stationKey}`} header={<LaunchHeader launch={launch} title={`${toSentence(station.label)} terminou`} detail={turnText} />}>
+      <LauncherScreen title={doneTitle} description={turnText || 'Os totais'} screen={`fim:${stationKey}`} header={<LaunchHeader launch={launch} title={doneTitle} detail={turnText} />}>
         <QueueNotice onlyProblems />
         <ul className="space-y-2">
           {seats.map(({ lane: own, shooter: person }) => person && (
