@@ -1,6 +1,6 @@
 import type { Score, ScoreChanges } from '../api/scores';
 import { type GameField, type GameFields, getTouchTime, readGameKeys, toChecked, toGameKeys } from '../gameKeys';
-import { abbreviateName, joinNames } from '../names';
+import { getShortName, joinNames } from '../names';
 import { DISQUALIFIED, type FieldValue, MISSED } from '../scoring';
 import { type GameRules, getWalkover, type Pair, type Side, toPair } from '../sports';
 
@@ -119,9 +119,9 @@ export function readGames(rules: GameRules, scores: Pick<Score, 'athleteId' | 'j
 export const byWeight = (a: PlayedGame, b: PlayedGame) => Number(b.isConfirmed) - Number(a.isConfirmed) || b.time.localeCompare(a.time);
 
 /** "Ana L.", "Ana L. e Bia R." na dupla de raquete, ou o nome da equipe */
-export const getShortName = ({ sport }: GameRules, { name, members }: Player) =>
-  !members ? abbreviateName(name)
-    : sport.family !== 'court' && [1, 2].includes(members.length) ? joinNames(members.map(member => abbreviateName(member.name))) : name;
+export const getPlayerName = ({ sport }: GameRules, { name, members }: Player) =>
+  !members ? getShortName(name)
+    : sport.family !== 'court' && [1, 2].includes(members.length) ? joinNames(members.map(member => getShortName(member.name))) : name;
 
 /** O que muda na linha de uma pessoa: junte `modalityId`, `modelId` e `fields: []`, e vai para a fila */
 export interface AthleteChanges {
@@ -174,8 +174,8 @@ export function toChanges(context: NoteContext, { number, ids, outcome, isConfir
     changes: toGameKeys(number, {
       ...NOTHING,
       ...toFields(rules, view),
-      equipe: own.members ? { value: Number(own.id), text: getShortName(rules, own) } : null,
-      adversario: { value: Number(own.members ? otherId : other?.number) || 0, text: other ? getShortName(rules, other) : '' },
+      equipe: own.members ? { value: Number(own.id), text: getPlayerName(rules, own) } : null,
+      adversario: { value: Number(own.members ? otherId : other?.number) || 0, text: other ? getPlayerName(rules, other) : '' },
       conferida: toChecked(isConfirmed, time),
     }),
   }));

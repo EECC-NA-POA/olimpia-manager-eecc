@@ -12,11 +12,10 @@ export function shortenName(name: string, limit = 20) {
   return [parts[0], second && `${second[0]}.`, ...parts.slice(end)].filter(Boolean).join(' ');
 }
 
-/** "Bia Rocha" vira "Bia R.": basta para saber contra quem foi */
-export function abbreviateName(name: string) {
-  const [first, ...others] = name.trim().split(/\s+/);
-  const last = others.filter(part => !SUFFIXES.test(part) && !LINKS.test(part)).at(-1);
-  return last ? `${first} ${last[0]}.` : first;
+/** "Bruno T.": para onde só cabe uma linha curta, como o adversário na tela do atleta */
+export function getShortName(name: string) {
+  const parts = name.trim().split(/\s+/).filter(part => !SUFFIXES.test(part));
+  return parts.length < 2 ? parts[0] ?? name : `${parts[0]} ${parts.at(-1)![0]}.`;
 }
 
 export const joinNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
