@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { paint } from '@/components/venue/Piece';
 import { isGameKey } from '@/lib/gameKeys';
-import { describeOpenSlot, describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getPlaceLabel } from '@/lib/gameText';
+import { describeOpenSlot, describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getGameVerb, getPlaceLabel } from '@/lib/gameText';
 import { isPending, isReady, type TournamentGame } from '@/lib/games';
 import { type GameRules, readGameRules, type Side } from '@/lib/sports';
 import { DefaultScores } from '../DefaultScores';
@@ -31,7 +31,7 @@ function describeState({ rules, tournament: { games, extras }, courts }: Desk): 
   const pending = games.filter(isPending).length;
   const unchecked = [...games, ...extras].filter(({ result }) => result && !result.isConfirmed).length;
   const check = unchecked > 0 ? `${unchecked === 1 ? 'Falta' : 'Faltam'} conferir ${unchecked}.` : '';
-  if (courts === 0) return [extras.length > 0 ? `${extras.length} ${extras.length === 1 ? one : many}` : 'Sem montagem', check || `Ninguém montou ${isMasculine ? 'os' : 'as'} ${many}: você escolhe quem joga.`];
+  if (courts === 0) return [extras.length > 0 ? `${extras.length} ${extras.length === 1 ? one : many}` : 'Sem montagem', check || `Ninguém montou ${isMasculine ? 'os' : 'as'} ${many}: você escolhe quem ${getGameVerb(rules)}.`];
   if (pending === 0) return ['Está tudo lançado', check || `${games.length} ${games.length === 1 ? one : many}.`];
   const hasStarted = pending < games.length;
   return [
@@ -76,7 +76,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
         )}
       </div>
       <GameList {...list} title="Falta conferir" games={played.filter(({ result }) => !result!.isConfirmed)} />
-      <GameList {...list} title={isMasculine ? 'Falta jogar' : 'Falta lutar'} games={games.filter(isPending)} />
+      <GameList {...list} title={`Falta ${getGameVerb(rules)}r`} games={games.filter(isPending)} />
       <GameList {...list} title={isMasculine ? 'Conferidos' : 'Conferidas'} games={played.filter(({ result }) => result!.isConfirmed)} />
       {/* Nota lançada antes de a regra ter o formato do jogo */}
       {scores.some(({ values }) => Object.keys(values).some(key => !isGameKey(key))) && <DefaultScores {...props} />}
