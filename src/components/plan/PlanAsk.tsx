@@ -1,6 +1,5 @@
 import { Check, Loader2 } from 'lucide-react';
 import type { PlanStatus } from '@/hooks/usePlanEditor';
-import { cn } from '@/lib/utils';
 
 interface PlanAskProps {
   /** Em duas linhas: "Para onde vai" e "Ana Beatriz?" */
@@ -18,12 +17,8 @@ export function PlanAsk({ question, text, status, onRetry, onCancel, onUndo }: P
   if (question) {
     return (
       <div className="board-ask is-hand">
-        {/* O fim do nome da equipe é o que diz se é a A ou a B: o comprido fica menor e em duas linhas, e não cortado */}
-        <p
-          className={cn('min-w-0 flex-1 text-balance font-display text-[26px] font-bold leading-[25px]', question.some(line => line.length > 18) && 'text-[19px] leading-[19px]')}
-          aria-live="polite"
-        >
-          {question.map(line => <span key={line} className="line-clamp-2">{line}</span>)}
+        <p className="min-w-0 flex-1 font-display text-[26px] font-bold leading-[25px]" aria-live="polite">
+          {question.map(line => <span key={line} className="block truncate">{line}</span>)}
         </p>
         <button type="button" className="board-chip" onClick={onCancel}>Desistir</button>
       </div>
