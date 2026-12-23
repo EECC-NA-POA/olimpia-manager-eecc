@@ -66,7 +66,7 @@ async function enrollDependent(dependentId: string, eventId: string, birthDate: 
   if (modalitiesError) throw modalitiesError;
 }
 
-type Result = { status: 'registered' } | { status: 'document_taken' } | { status: 'failed'; message: string };
+type Result = { status: 'registered' } | { status: 'document_refused' } | { status: 'failed'; message: string };
 
 export const useDependentRegistration = (guardianId: string, eventId: string) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -92,8 +92,10 @@ export const useDependentRegistration = (guardianId: string, eventId: string) =>
       if (dependentId) {
         const { error: cleanupError } = await supabase.from('usuarios').delete().eq('id', dependentId);
         if (cleanupError) console.error('Não foi possível desfazer o cadastro incompleto:', cleanupError);
-      } else if ((error as { code?: string }).code === '23505') {
-        return { status: 'document_taken' };
+      } else {
+        const { code } = error as { code?: string };
+        // Repetido, ou o banco não aceitou a criança sem documento
+        if (code === '23505' || (code === '23514' && !values.numero_documento)) return { status: 'document_refused' };
       }
       return { status: 'failed', message: getErrorMessage(error) };
     } finally {
