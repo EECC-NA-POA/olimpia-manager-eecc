@@ -334,7 +334,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
       onClose={onClose}
     >
       <SheetColumns
-        slot={<SavedSlot last={marks.last} hint="Toque em PASSOU ou DERRUBOU. A próxima pessoa já aparece." onUndo={undo} />}
+        slot={<SavedSlot last={marks.last} hint="Toque em PASSOU ou DERRUBOU." onUndo={undo} />}
         people={listPeople(entries)}
         currentId={person.id}
         onPick={pickPerson}
@@ -348,7 +348,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
           {Array.from({ length: CHANCES }, (_, index) => (
             <li
               key={index}
-              className={cn('flex h-12 items-center justify-center gap-2 rounded-lg border-2', index < misses ? 'border-red-700 bg-red-50 text-red-700' : index === misses ? 'border-primary bg-primary/10' : 'border-input bg-white')}
+              className={cn('flex h-12 items-center justify-center gap-1 rounded-lg border-2', index < misses ? 'border-red-700 bg-red-50 text-red-700' : index === misses ? 'border-primary bg-primary/10' : 'border-input bg-white')}
             >
               <span className="text-sm">{index + 1}ª</span>
               <strong className={cn(index < misses && 'font-display text-2xl')}>{index < misses ? <>X<span className="sr-only"> derrubou</span></> : index === misses ? 'agora' : '...'}</strong>
