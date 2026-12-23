@@ -19,7 +19,7 @@ export function SavedSlot({ hint, ...saved }: SavedSlotProps) {
   const { waiting, refused, isStored } = useScoreQueue();
   if (waiting.length > 0 && (refused || !isStored)) return <Unsent {...saved} />;
   if (saved.last) return <LastSaved name={saved.last.name} text={saved.last.text} onUndo={saved.onUndo} onFix={saved.onFix} />;
-  return <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">{hint}</p>;
+  return <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm"><span>{hint}</span></p>;
 }
 
 function Unsent({ last, onUndo, onFix }: Omit<SavedSlotProps, 'hint'>) {

@@ -252,12 +252,12 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
         <Dialog open onOpenChange={open => { if (!open) setQuestion(null); }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="break-words">{question === 'options' ? entry.name : isWork ? 'Qual trabalho está com você?' : isPaper ? 'De quem é a nota?' : 'Quem está no palco agora?'}</DialogTitle>
+              <DialogTitle className="break-words leading-tight">{question === 'options' ? entry.name : isWork ? 'Qual trabalho está com você?' : isPaper ? 'De quem é a nota?' : 'Quem está no palco agora?'}</DialogTitle>
               <DialogDescription>{question === 'options' ? criterion?.rotulo_campo ?? 'Todos os critérios têm nota' : isWork ? 'Toque no número dele.' : 'Quem está sem nota aparece primeiro.'}</DialogDescription>
             </DialogHeader>
             {question === 'options'
               ? <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
-              : <CriteriaPicker entries={entries} sheet={sheet} modelFields={modelFields} isWork={isWork} onPick={goTo} />}
+              : <CriteriaPicker entries={entries} sheet={sheet} modelFields={modelFields} isWork={isWork} drafts={drafts} onPick={goTo} />}
           </DialogContent>
         </Dialog>
       )}

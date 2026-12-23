@@ -143,6 +143,7 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
           sheet={OWN_SHEET}
           modelFields={modelFields}
           isWork={isWork}
+          drafts={drafts.drafts}
           onPick={canEdit ? id => openLauncher(LIVE, id) : undefined}
         />
       </section>
