@@ -105,16 +105,17 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 4.4 | Entrar como Filósofo Monitor | **Menu → Chamadas** | No menu também aparecem Minhas modalidades, Frequência e Avisos aos atletas | "Você ainda não é monitor de nenhuma modalidade"? Falta ser representante (4.3) |
 | 4.5 | Fazer uma chamada | **Fazer nova chamada** → tocar em quem veio (e em **Atrasado**, se for o caso) → **Salvar** | Aparece no alto da lista | Quem é da sede do monitor e ficar sem marcar é salvo como ausente. Quem é de outra sede só entra se for marcado |
 | 4.6 | Sair sem salvar | No meio da chamada, usar o voltar do celular | A lista mostra "Você começou uma chamada" com **Continuar** | O que foi marcado tem que voltar |
-| 4.7 | Editar uma chamada | Tocar na chamada → mudar → **Salvar** | Números da Frequência mudam | Conferir se a hora continua a mesma |
-| 4.8 | Ver o histórico | Entrar como organizador → abrir a chamada → **Histórico de alterações** | Quem mudou, o quê e quando | Só a organização vê |
-| 4.9 | Enviar aviso | **Menu → Avisos aos atletas** → escolher modalidades → **Enviar aviso** | Chega nas notificações dos atletas | Só para as modalidades marcadas |
+| 4.7 | Salvar sem internet | Ligar o modo avião, tocar em **Salvar**, desligar o modo avião e tocar em **Salvar** de novo | Uma chamada só, com tudo o que foi marcado | Se a chamada já aparecer na lista antes do segundo toque, ela abre com as marcas feitas |
+| 4.8 | Editar uma chamada | Tocar na chamada → mudar → **Salvar** | Números da Frequência mudam | Conferir se a hora continua a mesma |
+| 4.9 | Ver o histórico | Entrar como organizador → abrir a chamada → **Histórico de alterações** | Quem mudou, o quê e quando | Só a organização vê |
+| 4.10 | Enviar aviso | **Menu → Avisos aos atletas** → escolher modalidades → **Enviar aviso** | Chega nas notificações dos atletas | Só para as modalidades marcadas |
 
 ### Rodada 5: Fechamento (todos conferem)
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
 | 5.1 | Atleta vê a própria pontuação | **Pontuações** | Resultado de cada modalidade, com "Oficial" no que foi conferido | A colocação não aparece para o atleta. Quem cadastrou criança vê o resultado dela também |
-| 5.2 | Organizador confere a visão geral | **Visão geral** | Pessoas no evento, quanto falta receber e de quais sedes, modalidades lotadas e vazias, sedes sem ninguém | Os números batem com a lista de atletas |
+| 5.2 | Organizador confere a visão geral | **Visão geral** | Pessoas no evento, quanto falta receber e de quais sedes, modalidades lotadas e sem ninguém confirmado, sedes sem ninguém | Os números batem com a lista de atletas |
 | 5.3 | Abrir a lista a partir do número | Visão geral → tocar em **Ainda não confirmado** ou em uma sede | Vai para Atletas já filtrado, do alto da página | A lista abre com a mesma quantidade que estava no cartão |
 | 5.4 | Delegação confere a própria sede | **Visão geral** → tocar em "pessoas ainda não escolheram modalidade" | Os nomes abrem ali mesmo; tocar em um nome abre a ficha da pessoa, e fechar a ficha volta para os nomes | Quem é Público Geral ou cancelou não entra nessa conta |
 | 5.5 | Ver quem está faltando | **Frequência** (organização ou monitor) | Quem faltou nas 2 últimas chamadas da mesma modalidade aparece no alto, com as últimas 5 | Falta só conta na chamada da sede da pessoa. Uma chamada feita por monitor de outra sede não gera falta |

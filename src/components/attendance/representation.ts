@@ -5,6 +5,8 @@ import { readDraft } from '@/lib/rollCallDraft';
 export const getRepresentationLabel = ({ modalityName, category }: Representation) =>
   getModalityLabel({ nome: modalityName, categoria: category });
 
+export const hasManyBranches = (mine: Representation[]) => new Set(mine.map(({ branchId }) => branchId)).size > 1;
+
 /** Onde fica guardada a chamada nova que ainda não foi salva */
 export const getNewDraftTarget = (representationId: string) => `nova-${representationId}`;
 

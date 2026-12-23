@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
-import { getDraftTarget, getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
+import { getDraftTarget, getNewDraftTarget, getRepresentationLabel, hasManyBranches } from '@/components/attendance/representation';
 import { MoreButton } from './PagedRows';
 import { formatTimes, getAuthorship } from './rollCallText';
 
@@ -92,7 +92,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
               <li key={rollCall.id}>
                 <RollCallRow
                   rollCall={rollCall}
-                  isOwn={rollCall.createdBy === userId}
+                  origin={rollCall.createdBy !== userId ? getAuthorship(rollCall) : hasManyBranches(mine) && rollCall.representation.branchName}
                   hasDraft={canEdit && !!readDraft(userId, getDraftTarget(userId, rollCall))}
                   onOpen={() => onOpen(rollCall.id)}
                 />
@@ -125,12 +125,13 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
 
 interface RollCallRowProps {
   rollCall: RollCall;
-  isOwn: boolean;
+  /** A sede e quem fez, quando não é óbvio */
+  origin: string | false;
   hasDraft: boolean;
   onOpen: () => void;
 }
 
-function RollCallRow({ rollCall, isOwn, hasDraft, onOpen }: RollCallRowProps) {
+function RollCallRow({ rollCall, origin, hasDraft, onOpen }: RollCallRowProps) {
   const { representation, start, end, description, notes } = rollCall;
   const date = new Date(start);
   const formatDate = (pattern: string) => format(date, pattern, { locale: ptBR });
@@ -150,7 +151,7 @@ function RollCallRow({ rollCall, isOwn, hasDraft, onOpen }: RollCallRowProps) {
         <span className="block break-words first-letter:uppercase">
           {[formatDate('EEE'), formatTimes(start, end), description].filter(Boolean).join(', ')}
         </span>
-        {!isOwn && <span className="block break-words">{getAuthorship(rollCall)}</span>}
+        {origin && <span className="block break-words">{origin}</span>}
         {notes && <span className="block">Com observação</span>}
         {hasDraft && <span className="block font-semibold text-amber-800">Você tem mudanças não salvas</span>}
       </span>

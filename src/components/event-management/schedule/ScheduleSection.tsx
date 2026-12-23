@@ -45,6 +45,7 @@ export function ScheduleSection({ eventId, canEdit, ownModalityIds }: ScheduleSe
   const query = {
     data: activities.data && modalities.data && { activities: activities.data, modalities: modalities.data },
     isError: activities.isError || modalities.isError,
+    fetchStatus: activities.data ? modalities.fetchStatus : activities.fetchStatus,
     refetch: () => { activities.refetch(); modalities.refetch(); },
   };
 
@@ -164,6 +165,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
                       // Com uma modalidade só, é sempre a mesma
                       audience={ownModalityIds?.length === 1 ? '' : getAudienceText(activity, labels)}
                       hasDraft={hasDraft(activity)}
+                      isLocked={canEdit && !canChange(activity)}
                       onOpen={canChange(activity) ? () => panel.open(activity.id.toString()) : undefined}
                     />
                   </li>
@@ -212,11 +214,13 @@ interface ActivityRowProps {
   activity: Activity;
   audience: string;
   hasDraft: boolean;
+  /** É também de uma modalidade de outro monitor */
+  isLocked: boolean;
   /** Sem isto, a linha só mostra */
   onOpen?: () => void;
 }
 
-function ActivityRow({ activity, audience, hasDraft, onOpen }: ActivityRowProps) {
+function ActivityRow({ activity, audience, hasDraft, isLocked, onOpen }: ActivityRowProps) {
   const { isWeekly, date, name, start, end } = activity;
   const details = [[getPlaceText(activity), getUntilText(activity)].filter(Boolean).join(', '), audience].filter(Boolean).join(' · ');
   const content = (
@@ -233,6 +237,7 @@ function ActivityRow({ activity, audience, hasDraft, onOpen }: ActivityRowProps)
         {details && <span className="block break-words text-sm text-muted-foreground">{details}</span>}
         {!isWeekly && !date && <span className="block text-sm font-semibold text-olimpics-orange-strong">Falta escolher o dia</span>}
         {hasDraft && <span className="block text-sm font-semibold text-amber-800">Você tem mudanças não salvas</span>}
+        {isLocked && <span className="block text-sm text-muted-foreground">Só a organização pode mudar</span>}
       </span>
     </>
   );
