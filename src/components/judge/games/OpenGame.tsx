@@ -11,7 +11,7 @@ import { getGoal, getPart, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
 import { Finished, markWinner } from './Finished';
 import { GameClock, getPeriodMs, getSpent } from './GameClock';
-import { type Clock, type GameDraft, isDraftSaved, STOPPED, writeDraft } from './gameDraft';
+import { type Clock, type GameDraft, type GameRef, isDraftSaved, STOPPED, writeDraft } from './gameDraft';
 import { getTouchUnit, LiveBoard } from './LiveBoard';
 import { MoreOptions } from './MoreOptions';
 import { describeGame } from './NextGame';
@@ -28,7 +28,7 @@ interface OpenGameProps {
   desk: Desk;
   launch: GameLaunch;
   game: TournamentGame;
-  onConfirmed: (number: number, after: Tournament) => void;
+  onConfirmed: (done: GameRef, after: Tournament) => void;
 }
 
 /** O jogo aberto, ao vivo ou digitado do papel. Tudo sai da lista de toques, guardada no aparelho a cada um. */
@@ -43,7 +43,7 @@ export function OpenGame({ desk, launch, game, onConfirmed }: OpenGameProps) {
 
   const write = (next: Partial<GameDraft>) => {
     setDraft({ ...draft, ...next });
-    writeDraft(judgeId, modality.id, number, { ...draft, ...next });
+    writeDraft(judgeId, modality.id, { number, ids }, { ...draft, ...next });
   };
   /** O resultado sobe assim que o jogo acaba, como provisório. Desfazer o fim apaga. */
   const setTouches = (next: Touch[], nextClock = clock) => {
@@ -153,7 +153,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
   const closes = !goal?.to;
   return (
     <Screen id={screen} title={title} question={`${capitalize(part)}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back}>
-      {!isDraftSaved(desk.judgeId, desk.modality.id, game.number) && <Strip isWarning>Este celular não deixa guardar: não feche a página até acabar.</Strip>}
+      {!isDraftSaved(desk.judgeId, desk.modality.id, { number: game.number, ids }) && <Strip isWarning>Este celular não deixa guardar: não feche a página até acabar.</Strip>}
       {format.tempos ? <GameClock clock={clock} length={getPeriodMs(format, live.index)} onChange={onClock} />
         : format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.index} pieces={pieces} />}
       <LiveBoard rules={rules} pieces={pieces} live={live} onPoint={score} />

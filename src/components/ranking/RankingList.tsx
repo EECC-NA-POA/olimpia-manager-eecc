@@ -86,7 +86,7 @@ function describeRow(row: Row) {
   const isTeam = isTeamModality(item.modality);
   if (total === 0) return isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda';
   if (!isOpen(row) || tournament === 'chess') return countEntrants(total, isTeam);
-  return `${scored} de ${total} ${tournament ? 'já jogaram' : 'com resultado'}`;
+  return `${scored} de ${total} ${tournament ? 'já competiram' : 'com resultado'}`;
 }
 
 function RankingRow(row: Row) {

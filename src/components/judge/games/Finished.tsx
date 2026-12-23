@@ -8,7 +8,7 @@ import type { PlayedGame, Tournament, TournamentGame } from '@/lib/games';
 import type { Side } from '@/lib/sports';
 import { useSendStatus } from '../LastSaved';
 import { QueueNotice } from '../QueueNotice';
-import { writeDraft } from './gameDraft';
+import { type GameRef, writeDraft } from './gameDraft';
 import { describeGame } from './NextGame';
 import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch } from './useGameLaunch';
@@ -28,7 +28,7 @@ interface FinishedProps {
   /** Ao vivo: tira o toque que acabou o jogo */
   onUndo?: () => void;
   onBack?: () => void;
-  onConfirmed: (number: number, after: Tournament) => void;
+  onConfirmed: (done: GameRef, after: Tournament) => void;
 }
 
 /** O resultado, para mostrar aos dois e conferir */
@@ -46,13 +46,13 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
   const order: Side[] = left === 0 ? [0, 1] : [1, 0];
   const save = (outcome: PlayedGame | null) => {
     const after = desk.save({ number, ids, outcome, isConfirmed: outcome !== null });
-    writeDraft(judgeId, modality.id, number, null);
-    onConfirmed(number, after);
+    writeDraft(judgeId, modality.id, { number, ids }, null);
+    onConfirmed({ number, ids }, after);
   };
   const fix = () => {
-    if (!rules.sport.moves && !reason) return launch.open({ mode: 'papel', game: number, view: { name: 'fix', shown } });
+    if (!rules.sport.moves && !reason) return launch.open({ mode: 'papel', game: number, ids, view: { name: 'fix', shown } });
     // Luta, falta e desistência se lançam do começo: sem os toques de antes, não voltam como jogo pela metade
-    writeDraft(judgeId, modality.id, number, null);
+    writeDraft(judgeId, modality.id, { number, ids }, null);
     launch.open({ view: { name: 'again', number, ids } });
   };
 
@@ -64,7 +64,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
         venue={rules.venue} label={question} className="game-board"
         sides={order.map(side => side === winner ? markWinner(pieces[side]) : isMissed ? markMissing(pieces[side]) : pieces[side]) as [CourtSide, CourtSide]}
       >
-        {isMissed ? <FlipWord>W.O.</FlipWord> : !rules.sport.moves && <ScoreFlips score={score} left={left} />}
+        {isMissed ? <FlipWord side={winner === null ? undefined : winner === order[0] ? 1 : 0}>W.O.</FlipWord> : !rules.sport.moves && <ScoreFlips score={score} left={left} />}
       </CourtBoard>
       <div className="min-h-0 space-y-1.5 overflow-y-auto text-base">
         {sets && <p className="font-semibold">{describeSets(sets, left)}</p>}

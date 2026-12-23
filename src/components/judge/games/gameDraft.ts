@@ -1,5 +1,6 @@
+import { FIRST_EXTRA } from '@/lib/games';
 import type { Touch } from '@/lib/liveGame';
-import type { Ids, Mode } from './useGameLaunch';
+import type { Ids, Mode, OpenIds } from './useGameLaunch';
 
 export interface Clock {
   /** Quando voltou a andar, em milissegundos. Nulo quando está parado. */
@@ -16,6 +17,12 @@ export interface GameDraft {
   clock: Clock;
 }
 
+/** O jogo e quem joga */
+export interface GameRef {
+  number: number;
+  ids: OpenIds;
+}
+
 export const STOPPED: Clock = { startedAt: null, spent: 0 };
 
 export const isStarted = ({ touches, clock }: GameDraft) => touches.length > 0 || clock.startedAt !== null || clock.spent > 0;
@@ -24,18 +31,21 @@ export const isStarted = ({ touches, clock }: GameDraft) => touches.length > 0 |
 export const getDraftMode = ({ touches }: GameDraft): Mode => touches.some(({ type }) => type === 'set' || type === 'total') ? 'papel' : 'ao-vivo';
 
 const getPrefix = (judgeId: string, modalityId: number) => `jogo:${judgeId}:${modalityId}:`;
+/** O avulso leva também quem joga: outro celular pode ter dado o mesmo número a outro par */
+const getKey = (judgeId: string, modalityId: number, { number, ids }: GameRef) =>
+  getPrefix(judgeId, modalityId) + [number, ...(number < FIRST_EXTRA ? [] : [...ids].sort())].join(':');
 
 /** O que o aparelho não deixou guardar: o jogo anda do mesmo jeito, até fechar a página */
 const unsaved = new Map<string, GameDraft>();
 
-export function readDraft(judgeId: string, modalityId: number, number: number): GameDraft | null {
-  const key = getPrefix(judgeId, modalityId) + number;
+function read(key: string): GameDraft | null {
   try { return unsaved.get(key) ?? JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
 }
+export const readDraft = (judgeId: string, modalityId: number, game: GameRef) => read(getKey(judgeId, modalityId, game));
 
 /** Nulo apaga */
-export function writeDraft(judgeId: string, modalityId: number, number: number, draft: GameDraft | null) {
-  const key = getPrefix(judgeId, modalityId) + number;
+export function writeDraft(judgeId: string, modalityId: number, game: GameRef, draft: GameDraft | null) {
+  const key = getKey(judgeId, modalityId, game);
   unsaved.delete(key);
   try {
     if (draft) localStorage.setItem(key, JSON.stringify(draft));
@@ -46,14 +56,17 @@ export function writeDraft(judgeId: string, modalityId: number, number: number, 
 }
 
 /** Falso quando fechar a página perde o jogo */
-export const isDraftSaved = (judgeId: string, modalityId: number, number: number) => !unsaved.has(getPrefix(judgeId, modalityId) + number);
+export const isDraftSaved = (judgeId: string, modalityId: number, game: GameRef) => !unsaved.has(getKey(judgeId, modalityId, game));
 
-/** Os números dos jogos começados neste aparelho */
-export function listDrafts(judgeId: string, modalityId: number): number[] {
+/** Os jogos começados neste aparelho */
+export function listDrafts(judgeId: string, modalityId: number): { number: number; draft: GameDraft }[] {
   const prefix = getPrefix(judgeId, modalityId);
   let saved: string[] = [];
   try { saved = Object.keys(localStorage); } catch { /* Só os da memória */ }
-  return [...new Set([...saved, ...unsaved.keys()])].filter(key => key.startsWith(prefix)).map(key => Number(key.slice(prefix.length))).sort((a, b) => a - b);
+  return [...new Set([...saved, ...unsaved.keys()])].filter(key => key.startsWith(prefix)).flatMap(key => {
+    const draft = read(key);
+    return draft ? [{ number: parseInt(key.slice(prefix.length)), draft }] : [];
+  }).sort((a, b) => a.number - b.number);
 }
 
 /** No lugar da quadra do juiz: marca todas sozinho e, a cada jogo, diz qual acabou */

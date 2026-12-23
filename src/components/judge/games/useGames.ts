@@ -42,7 +42,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
 
   /** O jogo aberto neste aparelho. Se depois trocaram quem joga, não vale mais. */
   const findDraft = ({ number, sides }: TournamentGame): GameDraft | null => {
-    const draft = readDraft(judgeId, modality.id, number);
+    const draft = readDraft(judgeId, modality.id, { number, ids: sides.map(({ id }) => id) as OpenIds });
     return draft && sides.every(({ id }) => !id || draft.ids.includes(id)) ? draft : null;
   };
   /** Só se já marcou alguma coisa */
@@ -90,7 +90,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     findGame(number: number, ids?: OpenIds): TournamentGame {
       const planned = tournament.games.find(game => game.number === number);
       if (planned) return !ids || planned.result ? planned : { ...planned, sides: planned.sides.map((side, index) => ({ ...side, id: ids[index] ?? side.id })) as TournamentGame['sides'] };
-      const own = ids ?? readDraft(judgeId, modality.id, number)?.ids;
+      const own = ids ?? listDrafts(judgeId, modality.id).find(open => open.number === number)?.draft.ids;
       const known = tournament.extras.find(game => game.number === number && (!own || own.every(id => game.sides.some(side => side.id === id))));
       return known ?? { ...getGameOf({ games: [], extras: [], tables: [] }, [own?.[0] ?? '', own?.[1] ?? '']), number };
     },
@@ -99,21 +99,21 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     getGameBetween(ids: Ids): TournamentGame {
       const game = getGameOf(tournament, ids);
       if (game.result || game.number < FIRST_EXTRA) return game;
-      const open = listDrafts(judgeId, modality.id).filter(number => number >= FIRST_EXTRA);
-      const own = open.find(number => ids.every(id => readDraft(judgeId, modality.id, number)?.ids.includes(id)));
-      return { ...game, number: own ?? Math.max(game.number, ...open.map(number => number + 1)) };
+      const open = listDrafts(judgeId, modality.id).filter(({ number }) => number >= FIRST_EXTRA);
+      const own = open.find(({ draft }) => ids.every(id => draft.ids.includes(id)));
+      return { ...game, number: own?.number ?? Math.max(game.number, ...open.map(({ number }) => number + 1)) };
     },
     /** Guarda os toques no aparelho. Se já acabam o jogo, como na luta, o resultado sobe na hora. */
     begin({ number, phase }: TournamentGame, ids: Ids, touches: Touch[]) {
-      writeDraft(judgeId, modality.id, number, { ids, touches, clock: STOPPED });
+      writeDraft(judgeId, modality.id, { number, ids }, { ids, touches, clock: STOPPED });
       const { outcome } = getLiveGame(rules, touches, !!phase);
       if (outcome) this.save({ number, ids, outcome, isConfirmed: false });
     },
 
     /** Os jogos que ficaram pela metade neste aparelho */
     listOpen(): { game: TournamentGame; draft: GameDraft }[] {
-      return listDrafts(judgeId, modality.id).flatMap(number => {
-        const game = this.findGame(number);
+      return listDrafts(judgeId, modality.id).flatMap(({ number, draft: { ids } }) => {
+        const game = this.findGame(number, number < FIRST_EXTRA ? undefined : ids);
         const draft = getDraft(game);
         return draft && !game.result ? [{ game, draft }] : [];
       });

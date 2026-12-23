@@ -54,7 +54,7 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
     const { one, isMasculine } = getGameNoun(rules);
     const erase = () => {
       if (game.result) desk.save({ number, ids, outcome: null, isConfirmed: false });
-      writeDraft(desk.judgeId, desk.modality.id, number, null);
+      writeDraft(desk.judgeId, desk.modality.id, { number, ids }, null);
       launch.reset();
     };
     return (
