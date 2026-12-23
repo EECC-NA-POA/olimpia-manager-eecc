@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { CopyButton } from '@/components/CopyButton';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
+import { EmailText } from '@/components/ui/email-text';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { formatDateOnly } from '@/lib/dates';
 import { getPixCodeAmount } from '@/lib/pix';
@@ -57,7 +58,7 @@ export function PaymentDialog({ payment, amount, pix, contactName, contactButton
         {pix.qrCode && <p>{isMobile ? 'O QR Code é para ler com outro celular.' : 'Aponte a câmera do aplicativo do banco para o QR Code.'}</p>}
         {pix.key && (
           <>
-            <p>Chave PIX: <strong className="select-all break-all font-semibold">{pix.key}</strong></p>
+            <p>Chave PIX: <strong className="select-all font-semibold"><EmailText text={pix.key} /></strong></p>
             <CopyButton text={pix.key} variant={pix.code ? 'outline' : 'default'} className="h-12 w-full text-base">Copiar a chave PIX</CopyButton>
             <p>Com a chave, digite o valor: {formatToCurrency(amount)}.</p>
           </>

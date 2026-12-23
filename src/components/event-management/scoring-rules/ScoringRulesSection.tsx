@@ -1,99 +1,57 @@
 import { useState } from 'react';
-import { Copy, ListChecks, SlidersHorizontal } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { ModalityGroup, ModalityRow } from '@/components/dashboard/components/ModalityRow';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
-import { Button } from '@/components/ui/button';
-import { ResponsiveTable } from '@/components/ui/responsive-table';
+import { describeRules } from '@/lib/rulesText';
 import { matchesSearch } from '@/lib/text';
-import { CopyRulesDialog } from './CopyRulesDialog';
-import { RulesSummary } from './RulesSummary';
-import { ScoringRulesDialog } from './ScoringRulesDialog';
 import { getSetupSearch, type SetupLinkState } from './setupLink';
 import { isReady, type ModalityRules, useModalityRules } from './useModalityRules';
 
 const SEARCH_FROM = 6;
 
-const getProgressText = (missing: number, total: number) =>
-  missing === 0 ? 'Todas as modalidades já podem receber nota.'
-    : `${missing === 1 ? 'Falta 1' : `Faltam ${missing}`} de ${total} ${total === 1 ? 'modalidade' : 'modalidades'}.`;
+const GROUPS: { title: string; includes: (rules: ModalityRules) => boolean }[] = [
+  { title: 'Falta responder', includes: rules => !isReady(rules) },
+  { title: 'Prontas', includes: isReady },
+];
 
+/** Todas as modalidades do evento, começando pelas que o juiz ainda não consegue usar */
 export function ScoringRulesSection({ eventId }: { eventId: string }) {
   const query = useModalityRules(eventId);
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<ModalityRules | null>(null);
-  const [copying, setCopying] = useState<ModalityRules | null>(null);
 
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
       {data => {
         if (data.length === 0) return <EmptyState title="Nenhuma modalidade neste evento" description="Crie as modalidades antes, em Modalidades." />;
-        // Quem falta vem primeiro
-        const sorted = [...data].sort((a, b) => Number(isReady(a)) - Number(isReady(b)));
-        const found = sorted.filter(({ name }) => matchesSearch(name, search));
+        const found = data.filter(({ name }) => matchesSearch(name, search));
         return (
           <div className="space-y-4">
-            <p className="font-medium">{getProgressText(data.filter(rules => !isReady(rules)).length, data.length)}</p>
             {data.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
-            {found.length === 0 ? (
-              <p className="py-8 text-center text-muted-foreground">Nenhuma modalidade com este nome.</p>
-            ) : (
-              <ResponsiveTable
-                rows={found}
-                rowKey={({ modalityId }) => String(modalityId)}
-                columns={[
-                  { header: 'Modalidade', isTitle: true, cell: ({ name }) => <span className="font-medium">{name}</span> },
-                  {
-                    header: 'Regras',
-                    stacked: true,
-                    cell: rules => isReady(rules)
-                      ? <RulesSummary fields={rules.fields} />
-                      : <span className="font-medium text-amber-800">Falta configurar. O juiz ainda não consegue dar nota.</span>,
-                  },
-                  {
-                    header: 'Ações',
-                    stacked: true,
-                    cell: rules => (
-                      <div className="flex flex-wrap gap-2">
-                        <Button asChild variant={isReady(rules) ? 'outline' : 'default'}>
-                          <Link
-                            to={{ search: getSetupSearch(rules.modalityId) }}
-                            state={{ fromList: true } satisfies SetupLinkState}
-                            aria-label={`${isReady(rules) ? 'Mudar' : 'Configurar'} ${rules.name}`}>
-                            <ListChecks className="mr-2 h-4 w-4" />
-                            {isReady(rules) ? 'Mudar' : 'Configurar'}
-                          </Link>
-                        </Button>
-                        {isReady(rules) && data.length > 1 && (
-                          <Button variant="outline" aria-label={`Copiar as regras de ${rules.name} para outras modalidades`} onClick={() => setCopying(rules)}>
-                            <Copy className="mr-2 h-4 w-4" />
-                            Copiar
-                          </Button>
-                        )}
-                        {isReady(rules) && (
-                          <Button variant="ghost" aria-label={`Ajustar os campos de ${rules.name}`} onClick={() => setEditing(rules)}>
-                            <SlidersHorizontal className="mr-2 h-4 w-4" />
-                            Ajustar campos
-                          </Button>
-                        )}
-                      </div>
-                    ),
-                  },
-                ]}
-              />
-            )}
-            {editing && <ScoringRulesDialog rules={editing} onClose={() => setEditing(null)} />}
-            {copying && (
-              <CopyRulesDialog
-                source={copying}
-                targets={sorted.filter(({ modalityId }) => modalityId !== copying.modalityId)}
-                onClose={() => setCopying(null)}
-              />
-            )}
+            {found.length === 0 && <p className="py-8 text-center">Nenhuma modalidade com este nome.</p>}
+            {GROUPS.map(({ title, includes }) => {
+              const rows = found.filter(includes);
+              return rows.length > 0 && (
+                <ModalityGroup key={title} title={title} count={rows.length}>
+                  {rows.map(rules => <RulesRow key={rules.modalityId} {...rules} />)}
+                </ModalityGroup>
+              );
+            })}
           </div>
         );
       }}
     </QuerySection>
   );
 }
+
+const RulesRow = (rules: ModalityRules) => (
+  <ModalityRow
+    modality={rules.modality}
+    fields={rules.fields}
+    to={{ search: getSetupSearch(rules.modalityId) }}
+    state={{ fromList: true } satisfies SetupLinkState}
+    isCompact
+  >
+    {isReady(rules) ? describeRules(rules.fields) : <span className="font-medium text-olimpics-orange-strong">O juiz ainda não consegue dar nota</span>}
+  </ModalityRow>
+);

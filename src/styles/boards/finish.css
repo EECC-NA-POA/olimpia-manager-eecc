@@ -1,0 +1,43 @@
+/* A chegada: o pórtico com o relógio, de ponta a ponta, e o funil logo depois da linha */
+.finish-truss {
+  flex: none; display: grid; grid-template-columns: minmax(48px, 1fr) auto minmax(48px, 1fr); align-items: center; gap: 4px;
+  height: 70px; margin: -16px -16px 0; padding: 0 8px 10px; color: #fff;
+  background: repeating-conic-gradient(#fff 0 25%, #1d2420 0 50%) 0 100%/10px 10px repeat-x, linear-gradient(#ffffff26 2px, #0000 0), #12402A;
+}
+.finish-truss > :last-child:not(:nth-child(2)) { justify-self: end; }
+.finish-clock { display: block; font: 700 34px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.finish-count { margin-top: 2px; font-size: 14px; line-height: 17px; white-space: nowrap; }
+
+.finish-funnel.start-scene { flex: none; display: flex; align-items: center; gap: 6px; height: 64px; padding: 4px 8px; border-radius: 8px; background: linear-gradient(#EE7E01, #EE7E01) 0 0/0 0 no-repeat, repeating-linear-gradient(90deg, #ffffffb3 0 10px, #0000 0 20px) 0 0/100% 2px no-repeat, repeating-linear-gradient(90deg, #ffffffb3 0 10px, #0000 0 20px) 0 100%/100% 2px no-repeat, var(--ground); }
+.finish-bibs { display: flex; gap: 6px; min-width: 0; flex: 1; }
+.finish-bib {
+  --face: #FFFDF6; --side: #CDBF9E; display: block; width: 52px; height: 50px; padding-top: 4px; border-radius: 6px; text-align: center;
+  font: 600 14px/17px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; color: #1F2937;
+  background: radial-gradient(circle at 5px 5px, #45524A 1.3px, #0000 1.8px), radial-gradient(circle at calc(100% - 5px) 5px, #45524A 1.3px, #0000 1.8px), var(--face);
+  box-shadow: 0 3px 0 var(--side), 0 0 0 1px #0000001f; touch-action: manipulation;
+}
+.finish-bib b { display: block; font-size: 24px; line-height: 24px; font-weight: 700; }
+.finish-bib.is-target { --face: #EE7E01; --side: #994F00; color: #201400; }
+.finish-bib.is-done { --face: #12402A; --side: #082516; color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 4px 0 1.5px var(--side); }
+.finish-bib:active, .finish-rest:active, .finish-undo:active { translate: 0 2px; }
+.finish-bib:focus-visible, .finish-rest:focus-visible, .finish-undo:focus-visible { outline: 3px solid #EE7E01; outline-offset: 3px; }
+.finish-undo { flex: none; width: 76px; height: 50px; padding: 0 5px; border-radius: 6px; background: #fff; color: #1F2937; text-align: left; line-height: 18px; box-shadow: 0 3px 0 #9AA3AF; touch-action: manipulation; }
+.finish-undo span { display: flex; align-items: center; gap: 3px; font: 600 14px/18px 'Barlow Condensed', sans-serif; }
+.finish-undo b { display: block; overflow: hidden; font: 700 17px/20px 'Barlow Condensed', sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.finish-rest { min-width: 44px; height: 50px; border: 2px solid currentColor; border-radius: 6px; font: 700 20px/1 'Barlow Condensed', sans-serif; color: var(--on-ground); }
+
+/* O miolo tem sempre a mesma altura: uma pergunta por cima não tira o CHEGOU do lugar */
+.finish-middle { position: relative; flex: none; display: grid; gap: 8px; }
+.finish-middle.is-asking > :not(.finish-question) { visibility: hidden; }
+.finish-middle > .finish-question { position: absolute; inset: 0; z-index: 2; overflow-y: auto; background: hsl(var(--background)); }
+.finish-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 216px; overflow-y: auto; align-content: start; }
+@media (max-height: 600px) { .finish-names { height: 200px; } }
+@media (min-height: 760px) { .finish-middle [aria-label="Teclado"] button { height: 56px; } .finish-names { height: 248px; } }
+@media (max-width: 339px) { .finish-bibs { gap: 5px; } .finish-bib { width: 44px; } .finish-undo { width: 70px; } }
+@media (max-height: 499px) { .finish-funnel.start-scene { display: none; } }
+@media (min-width: 640px) { .finish-truss { margin: -24px -24px 0; border-radius: 7px 7px 0 0; } }
+
+/* O tempo do atleta, no pórtico */
+.finish-art { display: grid; justify-items: center; gap: 12px; padding-inline: 8px; }
+.finish-art .board-fig { --fig: 80px; display: block; height: 76px; }
+@media (max-width: 359px) { .finish-art .board-flip { zoom: .85; } }

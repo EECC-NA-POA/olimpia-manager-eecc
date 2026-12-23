@@ -1,4 +1,5 @@
 import type { AthleteManagement } from '@/lib/api';
+import { EmailText } from '@/components/ui/email-text';
 import { maskCpf } from '@/lib/masks';
 import { isDependent } from './athleteText';
 import { usePerson } from './hooks/usePerson';
@@ -23,7 +24,7 @@ export function AthleteRecord({ athlete }: { athlete: AthleteManagement }) {
         {lines.map(({ label, value }) => (
           <div key={label} className="flex gap-3">
             <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
+            <dd className="min-w-0"><EmailText text={value} /></dd>
           </div>
         ))}
       </dl>

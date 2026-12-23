@@ -1,57 +1,51 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Undo2 } from 'lucide-react';
-import { PersonChecklist } from '@/components/dashboard/components/PersonChecklist';
-import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useScoreQueue } from '@/hooks/useScoreQueue';
-import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
-import { applyChanges, type Score, type ScoreChanges } from '@/lib/api/scores';
+import { MarksStrip } from '@/components/venue/MarksStrip';
+import { getScale, type MarkPlace, MarksVenue } from '@/components/venue/MarksVenue';
+import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import type { Score, ScoreChanges } from '@/lib/api/scores';
 import {
-  digitsToMeters, formatMeters, getBest, getDoubt, getNextTurn, getTurnKey, mergeJudges, suggestFinalists, type Turn,
+  digitsToMeters, formatMeters, getBest, getDoubt, getNextTurn, getTurnKey, listMarks, suggestFinalists, type Turn,
 } from '@/lib/attempts';
-import { formatSaved, FOUL, type getCalculation, isConfirmed, PASS, SITUATION_KEY } from '@/lib/scoring';
-import { matchesSearch } from '@/lib/text';
+import { formatSaved, FOUL, type getCalculation, PASS, SITUATION_KEY } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
-import { latestByJudge } from './latestByJudge';
+import { Finished, type NextStep } from './Finished';
+import { FinalistPicker } from './FinalistPicker';
+import { LastSaved } from './LastSaved';
+import { LauncherShell } from './LauncherShell';
 import { MeasureKeypad } from './MeasureKeypad';
-import { QueueNotice } from './QueueNotice';
-
-/** O segundo toque de um toque duplo cairia na pessoa seguinte */
-const DOUBLE_TAP_MS = 500;
-const FULL_SCREEN = 'max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0';
+import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
+import { PersonPicker } from './PersonPicker';
+import { SavedSlot } from './SavedSlot';
+import type { MarkEntry, Marks } from './useMarks';
 
 /** Celular baixo, com a barra do navegador: a medida aparece só no botão de salvar */
-const SHORT_SCREEN = {
-  hidden: '[@media(max-height:700px)]:hidden',
-  spacer: '[@media(max-height:700px)]:mt-auto [@media(max-height:700px)]:block',
-};
+const HIDDEN_ON_SHORT = '[@media(max-height:700px)]:hidden';
 
 type Option = 'pass' | 'leave' | 'missing' | 'disqualify' | 'other' | 'clear';
 type Question = 'options' | 'people' | 'doubt' | 'disqualify' | null;
 
 interface AttemptLauncherProps {
-  judgeId: string;
-  modalityId: number;
-  modalityName: string;
-  modelId: number;
+  title: string;
+  /** Nulo quando as regras não dizem em que lugar é a prova */
+  place: MarkPlace | null;
   calculation: NonNullable<ReturnType<typeof getCalculation<CampoModelo>>>;
-  athletes: NumberedAthlete[];
-  scores: Score[];
+  marks: Marks;
+  /** Quem é chamado agora, na ordem. No grupo, a final fica para depois de todos eles. */
+  entries: MarkEntry[];
+  isGroup: boolean;
+  /** Onde fica guardado, no aparelho, quem faz a final */
+  finalKey: string;
   byPerson: boolean;
+  next?: NextStep;
   onClose: () => void;
 }
 
-const byNumber = (a: NumberedAthlete, b: NumberedAthlete) =>
-  Number(a.number || Infinity) - Number(b.number || Infinity) || a.name.localeCompare(b.name, 'pt-BR');
-
-const getPersonLabel = ({ number, name }: NumberedAthlete) => number ? `Nº ${number}, ${name}` : name;
-
 /** Escolha de quem faz a final, guardada no aparelho até a prova acabar */
-const getFinalKey = (judgeId: string, modalityId: number) => `finalistas:${judgeId}:${modalityId}`;
 const readFinalists = (key: string): string[] | null => {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
 };
@@ -60,76 +54,72 @@ const writeFinalists = (key: string, ids: string[]) => {
 };
 
 /** Uma pessoa por vez: chama, digita a medida e já aparece a próxima */
-export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, calculation, athletes, scores, byPerson, onClose }: AttemptLauncherProps) {
-  const queue = useScoreQueue();
+export function AttemptLauncher({ title, place, calculation, marks, entries, isGroup, finalKey, byPerson, next: nextStep, onClose }: AttemptLauncherProps) {
   const [digits, setDigits] = useState('');
   const [chosen, setChosen] = useState<Turn | null>(null);
   const [postponed, setPostponed] = useState<string[]>([]);
-  const [last, setLast] = useState<{ athleteId: string; text: string; undo: ScoreChanges } | null>(null);
   const [question, setQuestion] = useState<Question>(null);
-  const [error, setError] = useState<string | null>(null);
-  const finalKey = getFinalKey(judgeId, modalityId);
+  /** Maior do que a maior medida possível: o aviso fica até a próxima tecla */
+  const [isTooFar, setIsTooFar] = useState(false);
   const [savedFinalists, setSavedFinalists] = useState(() => readFinalists(finalKey));
-  const savedAtRef = useRef(0);
 
-  const { parts, result } = calculation;
-  const people = [...athletes].sort(byNumber).map(athlete => {
-    const { mine, others } = latestByJudge(scores.filter(score => score.athleteId === athlete.id), judgeId);
-    const own = applyChanges(mine?.values ?? {}, queue.getChanges(modalityId, athlete.id));
-    return { id: athlete.id, athlete, own, values: mergeJudges(others, own), isChecked: !!mine && isConfirmed(mine.values) };
-  });
-  // Quem já tem marca da final está nela, mesmo que tenha sido lançada em outro aparelho
+  const { parts } = calculation;
   const finals = parts.filter(({ metadados }) => metadados?.final);
-  const started = people.filter(({ values }) => finals.some(({ chave_campo: key }) => values[key])).map(({ id }) => id);
+  // Quem já tem marca da final está nela, mesmo que tenha sido lançada em outro aparelho
+  const started = entries.filter(({ values }) => finals.some(({ chave_campo: key }) => values[key])).map(({ id }) => id);
   const finalists = savedFinalists ? [...new Set([...savedFinalists, ...started])] : null;
 
-  const next = getNextTurn({ entries: people, calculation, byPerson, postponed, finalists });
-  const turn = chosen ?? next;
-  const person = turn && turn !== 'final' ? people.find(({ id }) => id === turn.athleteId) : undefined;
-  const getName = (id: string) => people.find(person => person.id === id)?.athlete.name ?? '';
+  const order = {
+    calculation: isGroup ? { ...calculation, parts: parts.filter(part => !finals.includes(part)) } : calculation,
+    byPerson, postponed, finalists,
+  };
+  const next = getNextTurn({ ...order, entries });
+  // Com a medida pela metade ou uma pergunta aberta, a marca de outro juiz não troca a pessoa
+  const isBusy = digits !== '' || question !== null;
+  const nextRef = useRef(next);
+  if (!isBusy) nextRef.current = next;
+  usePauseRefresh(isBusy);
+  const turn = chosen ?? nextRef.current;
+  const entry = turn && turn !== 'final' ? marks.entries.find(({ id }) => id === turn.athleteId) : undefined;
 
-  const goTo = (target: Turn | null) => { setChosen(target); setDigits(''); setError(null); };
+  const goTo = (target: Turn | null) => { setChosen(target); setDigits(''); setIsTooFar(false); };
   const save = (changes: ScoreChanges, text: string) => {
-    if (!person || Date.now() - savedAtRef.current < DOUBLE_TAP_MS) return;
-    savedAtRef.current = Date.now();
-    queue.add([{ modalityId, modelId, fields: [result, ...parts], athleteId: person.id, teamId: null, changes }]);
-    setLast({
-      athleteId: person.id,
-      text,
-      undo: Object.fromEntries(Object.keys(changes).map(key => [key, person.own[key] ?? null])),
-    });
+    if (!entry || !marks.save(entry.person.name, text, [{ athleteId: entry.id, changes }])) return;
     setQuestion(null);
     goTo(null);
   };
+  const undo = () => { marks.undo(); goTo(null); };
 
-  if (!turn || turn === 'final' || !person) {
+  if (!turn || turn === 'final' || !entry) {
     return (
-      <Shell title={modalityName} description={turn === 'final' ? 'Escolha de quem continua' : 'Todas as tentativas foram lançadas'} onClose={onClose}>
+      <LauncherShell
+        title={title}
+        description={turn === 'final' ? 'Escolha de quem continua' : 'Todas as tentativas foram lançadas'}
+        // Tela nova só na escolha: um toque duplo em Salvar começaria a final sem o juiz ver quem está nela
+        screen={turn === 'final' ? 'final' : nextStep ? 'fim' : 'tentativas'}
+        onClose={onClose}
+      >
         {turn === 'final' ? (
           <FinalistPicker
-            people={people
-              .flatMap(({ id, athlete, values }) => {
+            people={entries
+              .flatMap(({ id, person, values }) => {
                 const best = getBest(calculation, values);
-                return best ? [{ id, name: athlete.name, detail: best.text, value: best.value }] : [];
+                return best ? [{ id, name: person.name, detail: best.text, value: best.value }] : [];
               })
               .sort((a, b) => b.value - a.value)}
-            suggested={started.length > 0 ? started : suggestFinalists(people, calculation)}
+            suggested={started.length > 0 ? started : suggestFinalists(entries, calculation)}
             onPick={ids => { writeFinalists(finalKey, ids); setSavedFinalists(ids); }}
           />
         ) : (
-          <div className="space-y-4 py-6 text-center">
-            <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
-            <p className="text-xl font-bold">Todos já fizeram</p>
-            <p>Agora volte para a lista e confira os resultados. Até lá, o atleta vê o resultado com o aviso de que ele pode mudar.</p>
-            <QueueNotice className="text-left" />
-            <Button size="lg" className="w-full text-base" onClick={onClose}>Voltar para conferir</Button>
-            {savedFinalists && finals.length > 0 && (
-              <Button variant="ghost" className="w-full" onClick={() => setSavedFinalists(null)}>Mudar quem faz a final</Button>
+          <>
+            <Finished next={nextStep} onClose={onClose} />
+            {!nextStep && savedFinalists && finals.length > 0 && (
+              <Button variant="ghost" className="-mt-4 w-full" onClick={() => setSavedFinalists(null)}>Mudar quem faz a final</Button>
             )}
-          </div>
+          </>
         )}
-        {last && <LastSaved name={getName(last.athleteId)} text={last.text} onUndo={undo} />}
-      </Shell>
+        {marks.last && <LastSaved {...marks.last} onUndo={undo} />}
+      </LauncherShell>
     );
   }
 
@@ -137,22 +127,22 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
   const key = part.chave_campo;
   const meters = digitsToMeters(digits);
   const max = part.metadados?.max ?? 100;
-  const marked = person.values[key];
-  const { [key]: _current, ...otherMarks } = person.values;
+  const marked = entry.values[key];
+  const { [key]: _current, ...otherMarks } = entry.values;
+  const others = listMarks(otherMarks, parts);
   const doubt = getDoubt(meters, otherMarks, parts);
-  const doneCount = people.filter(({ values }) => values[key] || values[SITUATION_KEY]).length;
-  const hasMarks = parts.some(({ chave_campo }) => person.values[chave_campo]);
+  const called = part.metadados?.final && finalists ? entries.filter(({ id }) => finalists.includes(id)) : entries;
+  const doneCount = called.filter(({ values }) => values[key] || values[SITUATION_KEY]).length;
+  const hasMarks = parts.some(({ chave_campo }) => entry.values[chave_campo]);
+  /** Quem vem depois desta pessoa, para ela já se preparar */
+  const following = chosen ? next : getNextTurn({ ...order, entries: entries.map(item => item === entry ? { ...item, values: { ...item.values, [key]: PASS } } : item) });
+  const after = following && following !== 'final' && following.athleteId !== entry.id ? entries.find(({ id }) => id === following.athleteId) : undefined;
+  const isDrawn = place !== null && place !== 'bar' && place !== 'pole';
 
-  function undo() {
-    if (!last) return;
-    queue.add([{ modalityId, modelId, fields: [result, ...parts], athleteId: last.athleteId, teamId: null, changes: last.undo }]);
-    setLast(null);
-    goTo(null);
-  }
   const saveMeasure = () => save({ [key]: { value: meters, text: formatMeters(meters) }, [SITUATION_KEY]: null }, formatMeters(meters));
   const checkMeasure = () => {
     if (!digits) return;
-    if (meters > max) setError(`${formatMeters(meters)} passa do maior valor possível, que é ${formatMeters(max)}. Confira.`);
+    if (meters > max) setIsTooFar(true);
     else if (doubt) setQuestion('doubt');
     else saveMeasure();
   };
@@ -173,30 +163,36 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
     else if (option === 'clear') save({ [key]: null }, 'marca apagada');
     else if (option === 'missing') save({ [SITUATION_KEY]: { value: 0, text: 'Não compareceu' } }, 'não compareceu');
     else {
-      const open = parts.filter(({ chave_campo }) => !person.values[chave_campo]);
+      const open = parts.filter(({ chave_campo }) => !entry.values[chave_campo]);
       save(Object.fromEntries(open.map(({ chave_campo }) => [chave_campo, PASS])), 'não vai fazer mais');
     }
   };
 
   return (
-    <Shell title={modalityName} description={`${part.rotulo_campo}: ${doneCount} de ${people.length} já fizeram`} onClose={onClose}>
-      {last
-        ? <LastSaved name={getName(last.athleteId)} text={last.text} onUndo={undo} />
-        : <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">Digite só os números: 4, 3 e 2 viram 4,32 m.</p>}
-      <QueueNotice onlyProblems />
-
-      <div aria-live="polite">
-        <p className="text-sm">{person.athlete.number ? `Nº ${person.athlete.number}` : 'Sem número'}{person.athlete.branchName && `, ${person.athlete.branchName}`}</p>
-        <p className="line-clamp-2 break-words text-2xl font-bold leading-tight [@media(max-height:600px)]:line-clamp-1 [@media(max-height:600px)]:text-xl">{person.athlete.name}</p>
-      </div>
-      {person.isChecked && <p className="text-sm text-amber-900">Já foi conferido. Se mudar, volta a aparecer como não conferido.</p>}
-      {person.values[SITUATION_KEY] && (
-        <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">{person.values[SITUATION_KEY].text}. Se lançar uma medida, volta a valer.</p>
+    // De uma pessoa para outra é a mesma tela: digitar já para a próxima não espera, e quem segura o toque duplo é `save`
+    <LauncherShell
+      title={title}
+      description={<TurnLine text={`${part.rotulo_campo}, ${Math.min(doneCount + (marked ? 0 : 1), called.length)} de ${called.length}`} after={after} />}
+      screen="tentativas"
+      onClose={onClose}
+    >
+      {isTooFar ? (
+        // No lugar da última marca: em outro, empurraria o teclado
+        <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-50 px-3 text-sm font-medium leading-tight text-red-700">
+          {formatMeters(meters)} passa do maior valor possível, que é {formatMeters(max)}. Confira.
+        </p>
+      ) : (
+        <SavedSlot
+          last={marks.last}
+          hint={isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32 m.' : 'Digite só os números: 4, 3 e 2 viram 4,32 m.'}
+          onUndo={undo}
+        />
       )}
+      <PersonHeader entry={entry} />
 
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(parts.length, 6)}, minmax(0, 1fr))` }}>
         {parts.map((current, index) => {
-          const saved = person.values[current.chave_campo];
+          const saved = entry.values[current.chave_campo];
           const isCurrent = current === part;
           return (
             <button
@@ -204,7 +200,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
               type="button"
               aria-pressed={isCurrent}
               aria-label={`${current.rotulo_campo}: ${saved ? formatSaved(current, saved.text) : 'sem marca'}`}
-              onClick={() => goTo({ athleteId: person.id, part: current })}
+              onClick={() => goTo({ athleteId: entry.id, part: current })}
               className={cn('min-h-12 rounded-lg border-2 px-0.5 py-1 leading-tight', isCurrent ? 'border-primary bg-primary/10' : 'border-input bg-white')}
             >
               <span className="block text-xs">{index + 1}ª</span>
@@ -214,10 +210,20 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
         })}
       </div>
 
-      <p className={cn('mt-auto text-center text-4xl font-bold tabular-nums', SHORT_SCREEN.hidden, !digits && 'text-gray-500')} aria-live="polite">{formatMeters(meters)}</p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <div className={cn('hidden', SHORT_SCREEN.spacer)} />
-      <MeasureKeypad digits={digits} onChange={value => { setDigits(value); setError(null); }} onEnter={checkMeasure} isPaused={question !== null} />
+      {/* Só a sobra da tela: o teclado fica sempre no mesmo lugar */}
+      <div className="-mt-2 mb-auto min-h-0 shrink basis-[108px] overflow-hidden">
+        {isDrawn && (
+          <MarksStrip
+            place={place}
+            typed={meters}
+            others={others}
+            best={Math.max(0, ...others, ...marks.entries.filter(({ id }) => id !== entry.id).flatMap(({ values }) => listMarks(values, parts)))}
+            max={max}
+          />
+        )}
+      </div>
+      <p className={cn('text-center text-4xl font-bold tabular-nums', HIDDEN_ON_SHORT, !digits && 'text-gray-500')} aria-live="polite">{formatMeters(meters)}</p>
+      <MeasureKeypad digits={digits} onChange={value => { setDigits(value); setIsTooFar(false); }} onEnter={checkMeasure} isPaused={question !== null} />
 
       <div className="grid grid-cols-3 gap-2">
         <Button type="button" variant="outline" className="h-14 border-2 border-red-700 text-base font-bold text-red-700 hover:bg-red-50 hover:text-red-700" onClick={() => save({ [key]: FOUL, [SITUATION_KEY]: null }, 'queimou')}>
@@ -244,16 +250,16 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
         <Dialog open onOpenChange={open => { if (!open) setQuestion(null); }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="break-words">{question === 'people' ? 'De quem é a vez?' : person.athlete.name}</DialogTitle>
+              <DialogTitle className="break-words">{question === 'people' ? 'De quem é a vez?' : entry.person.name}</DialogTitle>
               <DialogDescription>{question === 'people' ? 'Toque na pessoa.' : part.rotulo_campo}</DialogDescription>
             </DialogHeader>
             {question === 'options' ? (
               <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
             ) : (
               <PersonPicker
-                people={people.map(({ athlete, values }) => ({ id: athlete.id, label: getPersonLabel(athlete), hint: describeMarks(parts, values), number: athlete.number }))}
+                people={marks.entries.map(item => ({ id: item.id, label: getPersonLabel(item), hint: describeMarks(parts, item.values), number: item.person.number }))}
                 onPick={id => {
-                  const { values } = people.find(current => current.id === id)!;
+                  const { values } = marks.entries.find(current => current.id === id)!;
                   goTo({ athleteId: id, part: parts.find(({ chave_campo }) => !values[chave_campo]) ?? parts[0] });
                   setQuestion(null);
                 }}
@@ -270,19 +276,32 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
           cancelLabel="Corrigir"
           onConfirm={saveMeasure}
           onClose={() => setQuestion(null)}
-        />
+        >
+          {isDrawn && (
+            <MarksVenue
+              place={place}
+              label={`${formatMeters(meters)}${others.length > 0 ? `, e a melhor marca até agora em ${formatMeters(others[0])}` : ''}`}
+              marks={[{ number: parts.indexOf(part) + 1, meters }, ...parts.flatMap((other, index) => other !== part && listMarks(otherMarks, [other])[0] === others[0] ? [{ number: index + 1, meters: others[0] }] : []).slice(0, 1)]}
+              scale={others.length > 0 ? undefined : getScale(place, [])}
+              focus={parts.indexOf(part) + 1}
+              tag={formatMeters(meters)}
+              isWoman={entry.person.isWoman}
+              color={marks.entries.indexOf(entry)}
+            />
+          )}
+        </ConfirmDialog>
       )}
       {question === 'disqualify' && (
         <ConfirmDialog
           title="Desclassificar?"
-          description={<><strong>{person.athlete.name}</strong> fica sem resultado e sai da lista de chamada. Dá para desfazer.</>}
+          description={<><strong>{entry.person.name}</strong> fica sem resultado e sai da lista de chamada. Dá para desfazer.</>}
           confirmLabel="Desclassificar"
           destructive
           onConfirm={() => save({ [SITUATION_KEY]: { value: 0, text: 'Desclassificado' } }, 'desclassificado')}
           onClose={() => setQuestion(null)}
         />
       )}
-    </Shell>
+    </LauncherShell>
   );
 }
 
@@ -291,92 +310,3 @@ const describeMarks = (parts: CampoModelo[], values: Score['values']) => {
   const marks = parts.filter(({ chave_campo: key }) => values[key]).map(part => formatSaved(part, values[part.chave_campo].text));
   return marks.length > 0 ? marks.join(', ') : 'Nenhuma marca ainda';
 };
-
-interface ShellProps {
-  title: string;
-  description: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}
-
-/** Tela inteira no celular, janela no computador */
-const Shell = ({ title, description, onClose, children }: ShellProps) => (
-  <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className={cn('flex max-h-dvh max-w-md flex-col gap-2 p-4 sm:p-6', FULL_SCREEN)} onInteractOutside={event => event.preventDefault()}>
-      <div className="pr-10">
-        <DialogTitle className="truncate text-base font-semibold [@media(max-height:600px)]:sr-only">{title}</DialogTitle>
-        <DialogDescription className="text-sm text-gray-700">{description}</DialogDescription>
-      </div>
-      {children}
-    </DialogContent>
-  </Dialog>
-);
-
-/** Sempre da mesma altura: se o teclado mudasse de lugar, o juiz erraria a tecla */
-function LastSaved({ name, text, onUndo }: { name: string; text: string; onUndo: () => void }) {
-  const { waiting, refused, isOffline, isStored } = useScoreQueue();
-  const status = waiting.length === 0 ? 'Enviado'
-    : refused || !isStored ? 'Falta enviar'
-    : isOffline ? 'Guardado, sem internet'
-    : 'Enviando...';
-  return (
-    <div className="flex min-h-12 items-center justify-between gap-2 rounded-lg bg-primary/10 pl-3">
-      <div role="status" className="min-w-0 text-sm leading-tight">
-        <p className="flex gap-1"><span className="truncate">{name}:</span><strong className="shrink-0">{text}</strong></p>
-        <p>{status}</p>
-      </div>
-      <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={onUndo}>
-        <Undo2 className="mr-1 h-4 w-4" />
-        Desfazer
-      </Button>
-    </div>
-  );
-}
-
-interface PickablePerson {
-  id: string;
-  label: string;
-  hint: string;
-  number?: string;
-}
-
-function PersonPicker({ people, onPick }: { people: PickablePerson[]; onPick: (id: string) => void }) {
-  const [search, setSearch] = useState('');
-  const found = people.filter(({ label, number }) => number === search.trim() || matchesSearch(label, search));
-  return (
-    <div className="space-y-3">
-      <SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} />
-      {found.length === 0
-        ? <p className="py-6 text-center text-muted-foreground">Ninguém encontrado.</p>
-        : <ChoiceList label="Pessoas" choices={found.map(({ id, label, hint }) => ({ value: id, label, hint }))} value={null} onPick={onPick} />}
-    </div>
-  );
-}
-
-interface FinalistPickerProps {
-  people: { id: string; name: string; detail: string }[];
-  suggested: string[];
-  onPick: (ids: string[]) => void;
-}
-
-function FinalistPicker({ people, suggested, onPick }: FinalistPickerProps) {
-  const [selected, setSelected] = useState(suggested);
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xl font-bold">Quem vai para a final?</p>
-        <p className="text-sm">Já marcamos quem tem as melhores marcas, com desempate. Tire quem não vai continuar.</p>
-      </div>
-      <PersonChecklist
-        people={people.map(({ id, name, detail }) => ({ id, name, badge: <span className="block font-semibold">{detail}</span> }))}
-        selectedIds={selected}
-        onChange={setSelected}
-      />
-      <div className="sticky -bottom-4 -mb-4 bg-background py-3 sm:-bottom-6">
-        <Button size="lg" className="w-full text-base" onClick={() => onPick(selected)}>
-          {selected.length > 0 ? `Começar a final com ${selected.length}` : 'Terminar sem final'}
-        </Button>
-      </div>
-    </div>
-  );
-}

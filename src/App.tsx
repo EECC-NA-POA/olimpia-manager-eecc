@@ -13,6 +13,8 @@ import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { EventsHome } from "@/components/public-events/EventsHome";
 import { CREATE_EVENT_ROUTE, isPublicPath } from "@/constants/routes";
 import { useAuth } from "@/contexts/AuthContext";
+import { RANKING_PATH } from "@/components/ranking/rankingPath";
+import { AREAS } from "@/lib/access/roles";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { toast } from "sonner";
 
@@ -36,6 +38,8 @@ import DependentRegistration from "./pages/DependentRegistration";
 import Notifications from "./pages/Notifications";
 import Scores from "./pages/Scores";
 import NotFound from "./pages/NotFound";
+import PlanPage from "./pages/PlanPage";
+import RankingPage from "./pages/RankingPage";
 import OrganizerDashboard from "@/components/OrganizerDashboard";
 import DelegationDashboard from "@/components/DelegationDashboard";
 
@@ -147,6 +151,10 @@ function AppContent() {
 
               {/* Com papel restrito: cada tela se protege com <RequireArea> */}
               <Route path="/organizador" element={<OrganizerDashboard />} />
+              <Route path={AREAS.provas.path} element={<PlanPage />} />
+              <Route path={`${AREAS.provas.path}/:modalityId`} element={<PlanPage />} />
+              <Route path={RANKING_PATH} element={<RankingPage />} />
+              <Route path={`${RANKING_PATH}/:modalityId`} element={<RankingPage />} />
               <Route path="/delegacao" element={<DelegationDashboard />} />
               <Route path="/monitor" element={<MonitorDashboard />} />
               <Route path="/judge-dashboard" element={<JudgeDashboard />} />

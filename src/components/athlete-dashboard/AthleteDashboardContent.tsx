@@ -27,6 +27,7 @@ import { useAvailableModalities } from './hooks/useAvailableModalities';
 import { useDependentEnrollments } from './hooks/useDependentEnrollments';
 import { useModalityContacts } from './hooks/useModalityContacts';
 import { useModalitySchedules } from './hooks/useModalitySchedules';
+import { MyPlaces } from './places/MyPlaces';
 
 interface AthleteDashboardContentProps {
   userId: string;
@@ -106,7 +107,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         </div>
       </div>
 
-      {/* Aqui entra o desenho do lugar da pessoa na prova: {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} schedules={schedules.data ?? []} />} */}
+      {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} schedules={schedules.data ?? []} />}
 
       {/* No computador, à esquerda o aviso, as modalidades e as crianças; à direita o pagamento e o evento */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">

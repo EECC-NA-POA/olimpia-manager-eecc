@@ -11,22 +11,29 @@ const TIMEOUT_MS = 30000;
 const PARALLEL = 4;
 
 interface QueueStatus {
-  /** Por que o banco não aceitou alguma marca */
-  refused: string | null;
+  /** Por que o banco não aceitou as marcas de cada pessoa, na última tentativa */
+  refusals: Record<string, string>;
   /** A última tentativa de envio parou por falta de internet */
   isOffline: boolean;
   /** Falso quando o aparelho não deixa guardar: fechar a tela perde as marcas */
   isStored: boolean;
 }
 
-interface ScoreQueueValue extends QueueStatus {
+interface ScoreQueueValue extends Omit<QueueStatus, 'refusals'> {
   waiting: QueuedScore[];
+  /** Por que o banco não aceitou alguma marca. De quem é: `getRefusal`. */
+  refused: string | null;
   getChanges: (modalityId: number, athleteId: string) => ScoreChanges | undefined;
+  getRefusal: (modalityId: number, athleteId: string) => string | null;
   add: (scores: QueuedScore[]) => void;
+  /** Desiste das marcas desta pessoa que ainda não subiram. O que já está no sistema continua. */
+  discard: (modalityId: number, athleteId: string) => void;
   retry: () => void;
 }
 
 const ScoreQueueContext = createContext<ScoreQueueValue | null>(null);
+
+const getId = ({ modalityId, athleteId }: Pick<QueuedScore, 'modalityId' | 'athleteId'>) => `${modalityId}:${athleteId}`;
 
 /** O banco leu e não aceitou. O resto é internet, login a renovar ou servidor cheio: tentar de novo resolve. */
 const isRefusal = (error: unknown) => error instanceof ActionError || /^(22|23|42|P0)/.test((error as { code?: string } | null)?.code ?? '');
@@ -48,7 +55,7 @@ const takeTurn = (name: string, send: () => Promise<void>): Promise<void> =>
 export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: string; judgeId: string; children: ReactNode }) {
   const queryClient = useQueryClient();
   const [queue, setQueue] = useState(() => readQueue(judgeId, eventId));
-  const [status, setStatus] = useState<QueueStatus>({ refused: null, isOffline: false, isStored: true });
+  const [status, setStatus] = useState<QueueStatus>({ refusals: {}, isOffline: false, isStored: true });
   const queueRef = useRef(queue);
   const isStoredRef = useRef(true);
   const isSendingRef = useRef(false);
@@ -73,7 +80,6 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
     if (isSendingRef.current) return;
     isSendingRef.current = true;
     const refused = new Map<string, unknown>();
-    const getId = ({ modalityId, athleteId }: QueuedScore) => `${modalityId}:${athleteId}`;
     let isOffline = false;
     const fail = (scores: QueuedScore[], error: unknown) => {
       console.error('Marca não enviada', error);
@@ -109,7 +115,7 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
       }
     });
     isSendingRef.current = false;
-    setStatus(current => ({ ...current, isOffline, refused: refused.size > 0 ? getActionErrorDescription([...refused.values()][0]) : null }));
+    setStatus(current => ({ ...current, isOffline, refusals: Object.fromEntries([...refused].map(([id, error]) => [id, getActionErrorDescription(error)])) }));
     ['score-counts', 'athlete-results'].forEach(key => queryClient.invalidateQueries({ queryKey: [key] }));
   }, [change, eventId, judgeId, queryClient]);
 
@@ -128,13 +134,24 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
     return () => clearInterval(timer);
   }, [hasWaiting, status.isOffline, send]);
 
-  const value = useMemo((): ScoreQueueValue => ({
-    ...status,
-    waiting: listQueue(queue),
-    getChanges: (modalityId, athleteId) => queue[modalityId]?.athletes[athleteId],
-    add: scores => { change(current => scores.reduce(addToQueue, current)); void send(); },
-    retry: () => { void send(); },
-  }), [queue, status, change, send]);
+  const value = useMemo((): ScoreQueueValue => {
+    const { refusals, ...connection } = status;
+    const waiting = listQueue(queue);
+    const getChanges: ScoreQueueValue['getChanges'] = (modalityId, athleteId) => queue[modalityId]?.athletes[athleteId];
+    const refusedScore = waiting.find(score => refusals[getId(score)]);
+    return {
+      ...connection,
+      waiting,
+      refused: refusedScore ? refusals[getId(refusedScore)] : null,
+      getChanges,
+      getRefusal: (modalityId, athleteId) => getChanges(modalityId, athleteId) ? refusals[getId({ modalityId, athleteId })] ?? null : null,
+      add: scores => { change(current => scores.reduce(addToQueue, current)); void send(); },
+      discard: (modalityId, athleteId) => change(current =>
+        listQueue(current).filter(score => score.modalityId === modalityId && score.athleteId === athleteId).reduce(removeFromQueue, current)
+      ),
+      retry: () => { void send(); },
+    };
+  }, [queue, status, change, send]);
 
   return <ScoreQueueContext.Provider value={value}>{children}</ScoreQueueContext.Provider>;
 }
@@ -143,4 +160,10 @@ export function useScoreQueue() {
   const value = useContext(ScoreQueueContext);
   if (!value) throw new Error('useScoreQueue fora do ScoreQueueProvider');
   return value;
+}
+
+/** As marcas desta modalidade que ainda não subiram. Fora do painel do juiz não há fila. */
+export function useQueuedScores(modalityId: number) {
+  const queue = useContext(ScoreQueueContext);
+  return useMemo(() => queue?.waiting.filter(score => score.modalityId === modalityId) ?? [], [queue, modalityId]);
 }

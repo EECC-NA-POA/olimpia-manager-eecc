@@ -8,13 +8,17 @@ export const DEFAULT_HEAT_KEY = 'bateria';
 export const SITUATION_KEY = 'sem_resultado';
 export const MISSED = 'Não compareceu';
 export const DISQUALIFIED = 'Desclassificado';
-export const SITUATIONS = [MISSED, 'Não terminou', 'Sem marca válida', DISQUALIFIED];
+export const STOPPED = 'Não terminou';
+export const SITUATIONS = [MISSED, STOPPED, 'Sem marca válida', DISQUALIFIED];
 
 /** Gravado quando o juiz confere: até lá, o resultado do atleta é provisório */
 export const CONFIRMED_KEY = 'conferida';
 
 /** Em que raia a pessoa correu */
 export const LANE_KEY = 'raia';
+
+/** Em que ordem a pessoa chegou na prova e na onda dela. Só a organização usa, para desempatar. */
+export const POSITION_KEY = 'posicao_chegada';
 
 /** Campo das regras em que a organização guarda quem vai em qual lugar. A tela de regras não mexe nele. */
 export const PLAN_KEY = 'sorteio';
@@ -24,6 +28,10 @@ export const PLAN_KEY = 'sorteio';
  * aceitar uma nota só por pessoa. `createFieldKey` nunca gera dois sublinhados seguidos.
  */
 export const FINAL_PREFIX = 'final__';
+
+/** Salto em altura: cada altura é um campo da nota, com os centímetros na chave. `altura_110` guarda "XO". */
+export const getHeightKey = (centimeters: number) => `altura_${centimeters}`;
+export const parseHeightKey = (key: string) => Number(key.match(/^altura_(\d+)$/)?.[1] ?? 0) || null;
 
 const HEAT_KEYS = [DEFAULT_HEAT_KEY, 'numero_bateria'];
 const SETTING_KEYS = ['baterias', 'usar_baterias', 'pontuacao', 'configuracao_pontuacao', PLAN_KEY, CONFIRMED_KEY];
@@ -47,14 +55,10 @@ export function parseHeat(text: string | number | null | undefined): number | nu
   return heat === 0 ? FINAL_HEAT : heat;
 }
 
-/** "Bateria 2", "Bateria final, raia 4" */
-export const getHeatLabel = (heat: number, lane?: number | string | null) =>
-  `${heat === FINAL_HEAT ? 'Bateria final' : `Bateria ${heat}`}${lane ? `, raia ${lane}` : ''}`;
-
 /** Nome interno de um campo novo, tirado do que a organização escreveu, sem repetir os que já existem */
 export function createFieldKey(label: string, usedKeys: string[]): string {
   const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY, LANE_KEY];
+  const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY, LANE_KEY, POSITION_KEY];
   const base = slug || 'campo';
   let key = base;
   for (let number = 2; taken.includes(key); number += 1) key = `${base}_${number}`;
@@ -63,12 +67,18 @@ export function createFieldKey(label: string, usedKeys: string[]): string {
 
 export type ScoringField = Pick<CampoModelo, 'chave_campo' | 'rotulo_campo' | 'tipo_input' | 'obrigatorio' | 'metadados'>;
 
-/** Colocação antiga pode ter ficado gravada na nota mesmo depois de sair do modelo */
-const PLACEMENT_KEY = /coloca|posic|classifica|rank/i;
+/** Colocação antiga pode ter ficado gravada na nota mesmo depois de sair do modelo. "Composição" não é posição. */
+const PLACEMENT_KEY = /coloca|(^|[^m])posi[cç]|classifica|rank/i;
 
-/** O atleta vê o próprio resultado, nunca a colocação nem o que é da configuração */
-export const isHiddenFromAthlete = (key: string, type?: string) =>
-  (!!type && NOT_TYPED.includes(type)) || SETTING_KEYS.includes(key.toLowerCase()) || isHeatKey(key) || key === LANE_KEY || PLACEMENT_KEY.test(key);
+/**
+ * O atleta vê o próprio resultado, nunca a colocação nem o que é da configuração.
+ * O que entra na conta da nota aparece sempre, também o critério "Posicionamento".
+ */
+export const isHiddenFromAthlete = (key: string, field?: Pick<CampoModelo, 'tipo_input' | 'metadados'>) =>
+  !field?.metadados?.parte && (
+    (field ? NOT_TYPED.includes(field.tipo_input) : key.includes('__'))
+    || SETTING_KEYS.includes(key.toLowerCase()) || isHeatKey(key) || key === LANE_KEY || PLACEMENT_KEY.test(key)
+  );
 
 /** Campos que o juiz preenche: sem os de configuração do modelo e sem a bateria, que a tela já sabe */
 export const getScoringFields = <T extends ScoringField>(fields: T[]): T[] =>
@@ -152,7 +162,7 @@ export function describeTime(milliseconds: number, decimals: number): string {
 }
 
 /** Até 12/2026 todo tempo era gravado com 3 casas: ali os zeros do fim não querem dizer precisão */
-const getTimeDecimals = (text: string) => {
+export const getTimeDecimals = (text: string) => {
   const fraction = text.trim().split(/[.,]/)[1] ?? '';
   return fraction.length === 3 ? fraction.replace(/0+$/, '').length : fraction.length;
 };
@@ -252,7 +262,9 @@ export const NOT_CONFIRMED: FieldValue = { value: 0, text: 'Não' };
 
 /** O que foi lançado, sempre no mesmo formato. Nota antiga que não dá para ler aparece como foi gravada. */
 export function formatSaved(field: ScoringField, saved: string): string {
-  if (field.metadados?.parte && isMiss(saved)) return MISS_LABELS[saved.trim().toUpperCase()];
+  if (field.metadados?.parte && isMiss(saved)) {
+    return getFieldFormat(field) === 'pontos' && saved.trim() === PASS.text ? 'Não fez' : MISS_LABELS[saved.trim().toUpperCase()];
+  }
   if (getFieldFormat(field) === 'tempo') {
     const time = parseTime(saved);
     return time === null ? saved : describeTime(time, getTimeDecimals(saved));
@@ -283,6 +295,10 @@ export function getShownValues<T extends ScoringField>(fields: T[], values: Reco
       label: field.rotulo_campo,
       text: formatSaved(field, values[field.chave_campo].text),
     })),
+    ...Object.entries(values)
+      // No fim, "r" é quem parou de saltar
+      .flatMap(([key, { text }]) => parseHeightKey(key) ? [{ key, label: `${(parseHeightKey(key)! / 100).toFixed(2).replace('.', ',')} m`, text: text.replace(/r$/, ' parou').trim() }] : [])
+      .sort((a, b) => parseHeightKey(a.key)! - parseHeightKey(b.key)!),
   ];
 }
 
@@ -319,6 +335,13 @@ export function getPlacementRule(fields: CampoModelo[]): PlacementRule | null {
 export function getTimeField<T extends CampoModelo>(fields: T[]): T | undefined {
   const rule = getPlacementRule(fields);
   return rule?.isTime ? fields.find(({ chave_campo: key }) => key === rule.key) : undefined;
+}
+
+/** O resultado da prova em poucas palavras. Nulo sem resultado: aí vale a situação. */
+export function getResultText(fields: CampoModelo[], values: Record<string, FieldValue>): string | null {
+  const key = getPlacementRule(fields)?.key;
+  const field = fields.find(({ chave_campo }) => chave_campo === key);
+  return field && values[field.chave_campo] && !values[SITUATION_KEY] ? formatSaved(field, values[field.chave_campo].text) : null;
 }
 
 /**

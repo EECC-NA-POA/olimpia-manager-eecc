@@ -1,7 +1,9 @@
+import { readGameKeys } from '@/lib/gameKeys';
+import { getHeightField, getHeightResult } from '@/lib/heights';
 import { supabase } from '@/lib/supabase';
 import {
   calculateResult, CONFIRMED, CONFIRMED_KEY, type FieldValue, FINAL_HEAT, FINAL_PREFIX, getCalculation, isConfirmed, isHeatKey, LANE_KEY,
-  NOT_CONFIRMED, parseHeat, SITUATION_KEY, splitFinal,
+  NOT_CONFIRMED, parseHeat, POSITION_KEY, SITUATION_KEY, splitFinal,
 } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
@@ -75,17 +77,70 @@ export async function fetchScores(eventId: string, modalityId: number, judgeId?:
   return rows.flatMap(toScores);
 }
 
-/** Quantas pessoas ou equipes já têm nota em cada modalidade */
-export async function fetchScoreCounts(eventId: string): Promise<Map<number, number>> {
+/** A nota de uma pessoa, de qualquer modalidade do evento */
+export interface AthleteScore extends Score {
+  modalityId: number;
+  modelId: number | null;
+}
+
+/** As notas de algumas pessoas em todas as modalidades, da mais antiga para a mais nova. A observação do juiz não vem: não é para o atleta. */
+export async function fetchAthleteScores(eventId: string, athleteIds: string[]): Promise<AthleteScore[]> {
   const rows = await fetchAllPages<any>((from, to) =>
-    supabase.from('pontuacoes').select('id, modalidade_id, atleta_id, equipe_id').eq('evento_id', eventId).order('id').range(from, to)
+    supabase
+      .from('pontuacoes')
+      .select('id, atleta_id, equipe_id, juiz_id, modalidade_id, modelo_id, tentativas_pontuacao(*)')
+      .in('atleta_id', athleteIds)
+      .eq('evento_id', eventId)
+      .order('id')
+      .range(from, to)
   );
-  const scored = new Map<number, Set<string>>();
-  rows.forEach(({ modalidade_id, atleta_id, equipe_id }) => {
-    if (!scored.has(modalidade_id)) scored.set(modalidade_id, new Set());
-    scored.get(modalidade_id)!.add(equipe_id ? `equipe-${equipe_id}` : atleta_id);
+  return rows
+    .flatMap(row => toScores(row).map(score => ({ ...score, modalityId: row.modalidade_id, modelId: row.modelo_id })))
+    // Linha sem nenhum campo sobrou de um envio que caiu no meio
+    .filter(({ values }) => Object.keys(values).length > 0);
+}
+
+export interface ScoredModality {
+  /** Quem já tem nota: a pessoa ou, na prova de equipe, a equipe (`getTeamKey`) */
+  targets: Set<string>;
+  judgeIds: Set<string>;
+}
+
+export const getTeamKey = (teamId: number) => `equipe-${teamId}`;
+
+/** Quem já tem nota em cada modalidade, e de quais juízes */
+export async function fetchScoredModalities(eventId: string): Promise<Map<number, ScoredModality>> {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase.from('pontuacoes').select('id, modalidade_id, atleta_id, equipe_id, juiz_id').eq('evento_id', eventId).order('id').range(from, to)
+  );
+  const modalities = new Map<number, ScoredModality>();
+  rows.forEach(({ modalidade_id, atleta_id, equipe_id, juiz_id }) => {
+    if (!modalities.has(modalidade_id)) modalities.set(modalidade_id, { targets: new Set(), judgeIds: new Set() });
+    const { targets, judgeIds } = modalities.get(modalidade_id)!;
+    targets.add(equipe_id ? getTeamKey(equipe_id) : atleta_id);
+    judgeIds.add(juiz_id);
   });
-  return new Map([...scored].map(([modalityId, targets]) => [modalityId, targets.size]));
+  return modalities;
+}
+
+/** Os jogos já lançados em cada modalidade, pelo número */
+export async function fetchPlayedGames(eventId: string): Promise<Map<number, Set<number>>> {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('pontuacoes')
+      .select('id, modalidade_id, tentativas_pontuacao!inner(chave_campo)')
+      .eq('evento_id', eventId)
+      .like('tentativas_pontuacao.chave_campo', 'j%resultado')
+      .order('id')
+      .range(from, to)
+  );
+  const modalities = new Map<number, Set<number>>();
+  rows.forEach(({ modalidade_id, tentativas_pontuacao }) => {
+    const games = readGameKeys(Object.fromEntries(tentativas_pontuacao.map((attempt: any) => [attempt.chave_campo, attempt])));
+    const numbers = [...games].flatMap(([number, { resultado }]) => resultado ? [number] : []);
+    modalities.set(modalidade_id, new Set([...(modalities.get(modalidade_id) ?? []), ...numbers]));
+  });
+  return modalities;
 }
 
 /** De quem é a nota: uma pessoa ou uma equipe, em uma bateria ou não */
@@ -204,17 +259,23 @@ const removeAttempts = async (scoreId: number, keys: string[]) =>
 /** Grava só o que é diferente. Repetir com os mesmos valores não mexe em nada, nem no que já foi conferido. */
 async function updateScore(params: WriteParams, { id, prefix, notes, values: saved }: Score, values: ScoreChanges) {
   const attempts = Object.entries(applyChanges({}, values));
-  const changed = attempts.filter(([key, { value, text }]) => saved[key] && (saved[key].value !== value || saved[key].text !== text));
-  const created = attempts.filter(([key]) => !saved[key]);
+  const isNew = ([key, { value, text }]: [string, FieldValue]) => saved[key]?.value !== value || saved[key].text !== text;
   const cleared = Object.keys(values).filter(key => values[key] === null && saved[key]);
-  const isSameResult = changed.length + created.length + cleared.length === 0;
+  const isSameResult = !attempts.some(isNew) && cleared.length === 0;
   if (isSameResult && params.notes === notes) return;
 
-  // Antes de tudo: o atleta não pode ver como oficial um valor que ninguém conferiu
+  const write = async (entries: [string, FieldValue][]) => {
+    await Promise.all(entries.filter(([key]) => saved[key]).map(([key, value]) => updateAttempt(id, prefix + key, value)));
+    await insertAttempts(id, entries.filter(([key]) => !saved[key]).map(([key, value]) => [prefix + key, value]));
+  };
+  // Primeiro deixa de ser oficial, depois muda e só no fim volta a ser: o atleta não pode ver como oficial um valor que ninguém conferiu
+  const isCheck = ([key]: [string, FieldValue]) => key === CONFIRMED_KEY || key.endsWith(`__${CONFIRMED_KEY}`);
+  const checks = attempts.filter(isCheck);
   if (!isSameResult && isConfirmed(saved)) await updateAttempt(id, prefix + CONFIRMED_KEY, NOT_CONFIRMED);
-  await Promise.all(changed.map(([key, value]) => updateAttempt(id, prefix + key, value)));
-  await insertAttempts(id, created.map(([key, value]) => [prefix + key, value]));
+  await write(checks.filter(entry => entry[1].value === 0 && isNew(entry)));
+  await write(attempts.filter(entry => !isCheck(entry) && isNew(entry)));
   if (cleared.length > 0) await removeAttempts(id, cleared.map(key => prefix + key));
+  await write(checks.filter(([, { value }]) => value !== 0));
   await touchScore(id, params);
 }
 
@@ -260,7 +321,7 @@ export async function saveScore({ target, values, heatKey, ...params }: SaveScor
 }
 
 /** Só com estes campos não há resultado nenhum: a nota apareceria como lançada */
-const isDetail = (key: string) => isHeatKey(key) || [LANE_KEY, CONFIRMED_KEY].includes(key);
+const isDetail = (key: string) => isHeatKey(key) || [LANE_KEY, POSITION_KEY, CONFIRMED_KEY].includes(key);
 
 export interface SaveChangesParams extends Omit<WriteParams, 'notes'> {
   fields: CampoModelo[];
@@ -274,18 +335,19 @@ export interface SaveChangesParams extends Omit<WriteParams, 'notes'> {
  */
 function getParts(own: Score[], fields: CampoModelo[], changes: ScoreChanges) {
   const calculation = getCalculation(fields);
+  const resultKey = (calculation?.result ?? getHeightField(fields))?.chave_campo;
   return splitFinal(changes).flatMap(({ prefix, values }) => {
     // Sem tempo e sem motivo não é pedido para apagar: o que a pessoa já tem fica como está
-    if (!calculation && Object.keys(applyChanges({}, values)).every(isDetail)) return [];
+    if (!resultKey && Object.keys(applyChanges({}, values)).every(isDetail)) return [];
     const heatKey = prefix ? undefined : Object.keys(values).find(isHeatKey);
     const heat = prefix ? FINAL_HEAT : heatKey ? parseHeat(values[heatKey]?.text) : null;
     const current = own.filter(score => score.heat === heat).at(-1)
       ?? (heatKey ? own.filter(score => score.heat !== FINAL_HEAT).at(-1) : undefined);
     const part = { current, heat, prefix: current?.prefix ?? prefix };
     const merged = applyChanges(current?.values ?? {}, values);
-    if (!calculation) return [{ ...part, isEmpty: false, values, merged }];
-    const { [calculation.result.chave_campo]: _result, ...filled } = merged;
-    const result = { [calculation.result.chave_campo]: filled[SITUATION_KEY] ? null : calculateResult(calculation, filled) };
+    if (!resultKey) return [{ ...part, isEmpty: false, values, merged }];
+    const { [resultKey]: _result, ...filled } = merged;
+    const result = { [resultKey]: filled[SITUATION_KEY] ? null : calculation ? calculateResult(calculation, filled) : getHeightResult(filled) };
     return [{ ...part, isEmpty: Object.keys(filled).every(isDetail), values: { ...values, ...result }, merged: applyChanges(filled, result) }];
   });
 }

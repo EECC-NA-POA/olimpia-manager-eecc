@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { DoneTitle } from '@/components/ui/done-title';
 import { DraftNotice } from '@/components/ui/draft-notice';
+import { EmailText } from '@/components/ui/email-text';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { MaskedInput } from '@/components/ui/masked-input';
 import { useAuth } from '@/contexts/AuthContext';
@@ -289,7 +290,7 @@ function AccountCreated({ account: { name, email, password, phone }, onCreateAno
       <dl className="space-y-3 rounded-xl border bg-card p-4">
         <div>
           <dt className="text-sm text-muted-foreground">E-mail</dt>
-          <dd className="select-all break-all text-lg font-semibold">{email}</dd>
+          <dd className="select-all text-lg font-semibold"><EmailText text={email} /></dd>
         </div>
         <div>
           <dt className="text-sm text-muted-foreground">Senha</dt>

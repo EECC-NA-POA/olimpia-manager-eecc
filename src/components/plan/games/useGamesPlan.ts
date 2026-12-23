@@ -1,0 +1,245 @@
+import { useMemo, useState } from 'react';
+import { getPairColors, SUITS } from '@/components/venue/courts';
+import { getTeamColors, type PieceData } from '@/components/venue/Piece';
+import { usePlanEditor } from '@/hooks/usePlanEditor';
+import {
+  changeCourts, type DrawChoice, drawGames, fillSlot, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, listGames, listOpenGroups,
+  moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
+} from '@/lib/games';
+import { isWoman } from '@/lib/gender';
+import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
+import { getFirstName, shortenName } from '@/lib/names';
+import { countEntrants, countNoun, getGameNoun, toSentence } from '@/lib/planText';
+import { readGameRules } from '@/lib/sports';
+import type { PlannerProps } from '../board';
+import { describeOpenSlot } from './words';
+
+/** Até aqui o nome cabe inteiro nas duas linhas da placa */
+const TWO_LINES = 14;
+/** Em duas linhas, "Santa / Maria A" e "1º do / grupo A": a letra ou o número do fim nunca fica sozinho */
+const keepEnd = (name: string) => name.replace(/(^|\s)(\S{1,8}) (\S{1,3})$/, '$1$2\u00a0$3');
+
+/**
+ * O lugar na mão. Em um jogo, `heat` é o número dele e `lane` diz o lado. Quem é visto no grupo ou na
+ * espera não está em nenhum jogo em especial. Sem `id`, é a cadeira livre do grupo `heat`.
+ */
+const toLoose = (id: string): Seat => ({ id, heat: null, lane: null });
+
+/** O plano dos jogos, os resultados e quem está na mão. Cada toque muda o torneio inteiro e se salva sozinho. */
+export function useGamesPlan({ modality, modelId, fields, entrants, scores, canEdit }: PlannerProps) {
+  const rules = useMemo(() => readGameRules(fields)!, [fields]);
+  const editor = usePlanEditor(modelId, useMemo(() => readHeatPlan(fields), [fields]));
+  const [picked, setPicked] = useState<Seat | null>(null);
+  const { plan } = editor;
+  const { family, place } = rules.sport;
+  const isTeam = entrants.some(({ members }) => members);
+  const noun = getGameNoun(rules);
+
+  const { tournament, played } = useMemo(() => {
+    const games = readGames(rules, scores, entrants);
+    return { tournament: getTournament(rules, plan, games, readSeats(scores)), played: new Set(games.map(({ number }) => number)) };
+  }, [rules, plan, scores, entrants]);
+  const byId = useMemo(() => new Map(entrants.map(entrant => [entrant.id, entrant])), [entrants]);
+  const getBranchColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
+
+  const hasStarted = !!plan && plan.places.some(({ heat }) => played.has(heat));
+  /** Desfazer não mexe em quem jogou o que, de lá para cá, ganhou resultado */
+  const canUndo = () => {
+    const before = listGames(editor.previous?.places ?? []);
+    return tournament.games.every(({ number, slots, result }) => {
+      const old = before.find(game => game.number === number)?.slots;
+      return !result || (!!old && (old.join() === slots.join() || old.every(id => result.ids.includes(id))));
+    });
+  };
+  const placed = new Set(plan ? [...plan.places.map(({ id }) => id), ...(plan.groups ?? []).flat()] : []);
+  const isOut = (id: string) => !placed.has(id);
+  const unplaced = entrants.filter(({ id }) => isOut(id));
+  /** Estão no sorteio e não estão mais na prova */
+  const gone = [...placed].filter(id => !parseSlot(id) && !byId.has(id));
+  const openGroups = plan ? listOpenGroups(rules, plan, played) : [];
+
+  const getName = (id: string) => byId.get(id)?.name ?? 'Quem saiu da prova';
+  /** Na placa: a equipe inteira, a dupla pelos primeiros nomes, e a pessoa sem os nomes do meio */
+  const getLabel = (id: string) => {
+    const entrant = byId.get(id);
+    if (!entrant) return parseSlot(id) ? keepEnd(describeOpenSlot(rules, id)) : 'Saiu da prova';
+    // Nome e sobrenome compridos já enchem uma linha cada, e a letra do meio cortaria o sobrenome
+    return keepEnd(entrant.members ? getPlayerName(rules, entrant) : shortenName(entrant.name, TWO_LINES).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 '));
+  };
+  /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
+  const getCall = (id: string) => {
+    const entrant = byId.get(id);
+    if (gone.includes(id)) return 'quem saiu da prova';
+    if (!entrant || entrant.members) return getLabel(id);
+    const first = getFirstName(entrant.name);
+    return entrants.some(other => other.id !== id && getFirstName(other.name) === first) ? shortenName(entrant.name, 0) : first;
+  };
+  const getColor = (id: string) => getBranchColor(byId.get(id)?.branchName ?? '');
+
+  /** Em um jogo, quem já jogou em outro ainda troca de lado */
+  const isLocked = ({ id, heat }: Seat) => !canEdit || (id !== undefined && !isOut(id) && (heat === null ? hasPlayed(plan!, id, played) : played.has(heat)));
+  /** A escolha some se, enquanto isso, alguém mudou o sorteio ou lançou o jogo */
+  const isStillThere = ({ id, heat }: Seat) => id === undefined ? openGroups.includes(heat!)
+    : heat === null ? byId.has(id) || placed.has(id) : plan!.places.some(other => other.id === id && other.heat === heat);
+  const hand = picked && isStillThere(picked) && !isLocked(picked) ? picked : null;
+  const isInSameGame = (a: Seat, b: Seat) => a.heat !== null && a.heat === b.heat;
+  /** Já jogou e está na mão: só dá para trocar de lado neste jogo */
+  const isHandHeld = !!hand?.id && !isOut(hand.id) && hasPlayed(plan!, hand.id, played);
+
+  const canEnter = (id: string, group: number) =>
+    openGroups.includes(group) && !parseSlot(id) && !plan!.groups![group].includes(id) && (isOut(id) || !hasStarted);
+  /** Vaga só troca com vaga, e a de quem vence um jogo, só na mesma fase: assim nenhum jogo depende dele mesmo */
+  const canSwap = (a: string, b: string) => {
+    if (a === b || (isOut(a) && isOut(b))) return false;
+    if (isOut(a) || isOut(b)) {
+      const leaving = isOut(a) ? b : a;
+      return !parseSlot(leaving) && getPendingGames(tournament, leaving).some(({ slots }) => slots.includes(leaving));
+    }
+    if (hasPlayed(plan!, a, played) || hasPlayed(plan!, b, played)) return false;
+    const [first, second] = [parseSlot(a), parseSlot(b)];
+    if (first?.type !== 'game' && second?.type !== 'game') return !first === !second;
+    const getPhase = (id: string) => tournament.games.find(({ slots }) => slots.includes(id))?.phase;
+    return getPhase(a) === getPhase(b);
+  };
+  const canGo = (from: Seat, to: Seat): boolean => {
+    if (from.id === undefined) return to.id !== undefined && canGo(to, from);
+    if (to.id === undefined) return canEnter(from.id, to.heat!);
+    return from.id !== to.id && (isInSameGame(from, to) || canSwap(from.id, to.id));
+  };
+
+  const save = (next: HeatPlan, message: string) => {
+    editor.change(next, toSentence(message));
+    setPicked(null);
+  };
+  const describeGroup = (group: number) => `grupo ${getGroupLetter(group)}`;
+
+  const go = (from: Seat, to: Seat): void => {
+    if (from.id === undefined) return go(to, from);
+    const name = getCall(from.id);
+    if (to.id === undefined) return save(moveToGroup(rules, plan!, from.id, to.heat!, played), `${name} entrou no ${describeGroup(to.heat!)}.`);
+    const other = getCall(to.id);
+    if (isInSameGame(from, to)) return save(swapSides(plan!, to.heat!), `${name} e ${other} trocaram de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${to.heat}.`);
+    if (isOut(from.id) || isOut(to.id)) {
+      const [arriving, leaving] = isOut(from.id) ? [from.id, to.id] : [to.id, from.id];
+      const message = hasPlayed(plan!, leaving, played) ? `faz os ${noun.many} que faltam de` : 'entrou no lugar de';
+      return save(replaceEntrant(plan!, leaving, arriving, played), `${getCall(arriving)} ${message} ${getCall(leaving)}.`);
+    }
+    const isInSameGroup = plan!.groups?.some(group => group.includes(from.id!) && group.includes(to.id!));
+    save(swapEntrants(plan!, from.id, to.id), `${name} e ${other} trocaram ${
+      family === 'court' && !parseSlot(from.id) ? 'em todos os jogos' : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
+  };
+
+  const pick = (seat: Seat) => {
+    if (hand && isSameSeat(hand, seat)) setPicked(null);
+    else if (hand && canGo(hand, seat)) go(hand, seat);
+    else setPicked(seat);
+  };
+
+  /** A peça com o que o toque nela faz agora */
+  const toLivePiece = (seat: Seat, piece: PieceData): PieceData => {
+    // Quem já jogou não sai do lugar, mas quem chegou pode assumir o que falta a ele
+    if (isLocked(seat) && !(hand && canGo(hand, seat))) return piece;
+    const live: PieceData = { ...piece, onPick: () => pick(seat), drag: seat };
+    if (!hand) return live;
+    if (seat.id !== undefined && seat.id === hand.id) return { ...live, tone: 'selected', action: 'Na sua mão' };
+    if (isSameSeat(hand, seat)) return { ...live, tone: 'selected', action: 'Esperando alguém' };
+    if (!canGo(hand, seat)) return live;
+    if (hand.id === undefined) return { ...live, tone: 'target', action: `Vai para o ${describeGroup(hand.heat!)}` };
+    const action = seat.id === undefined ? 'Colocar aqui' : isInSameGame(hand, seat) ? 'Troca de lado'
+      : isOut(hand.id) ? `Dá o lugar para ${getCall(hand.id)}` : `Troca com ${getCall(hand.id)}`;
+    return { ...live, tone: 'target', action };
+  };
+
+  /** A cadeira livre aparece quando alguém pode sentar nela. De um grupo para outro, só onde já sobra espaço: a tela não pode andar com alguém na mão. */
+  const getChair = (group: number): PieceData | null => {
+    const seat: Seat = { heat: group, lane: null };
+    const hasRoom = plan!.groups![group].length % 2 === 1 && !!hand?.id && canGo(hand, seat);
+    return canEdit && openGroups.includes(group) && (unplaced.length > 0 || hasRoom) ? toLivePiece(seat, {}) : null;
+  };
+
+  const getPiece = (id: string): PieceData => ({
+    name: getLabel(id),
+    detail: isTeam ? undefined : byId.get(id)?.branchName,
+    color: getColor(id),
+    // Na equipe mista fica vazio, e o desenho põe mulheres e homens em quadra
+    isWoman: isTeam ? isWoman(modality.categoria) : byId.get(id)?.isWoman,
+    ...(!byId.has(id) && { tone: 'muted' }),
+  });
+  /** A pessoa ou a equipe, fora de um jogo: no grupo ou na espera */
+  const toEntrantPiece = (id: string, look?: PieceData): PieceData => toLivePiece(toLoose(id), { ...getPiece(id), ...look });
+
+  /** Os dois lados de um jogo: a vaga que já abriu mostra quem passou */
+  const toSidePieces = (game: TournamentGame): [PieceData, PieceData] => {
+    const { number, court, sides, result } = game;
+    const colors = getPairColors(rules.venue, [byId.get(sides[0].id ?? ''), byId.get(sides[1].id ?? '')], getBranchColor);
+    return sides.map((side: GameSide, index): PieceData => {
+      const seat: Seat = { id: side.slot, heat: number, lane: court * 2 - 1 + index };
+      const look: PieceData = side.id
+        ? { ...getPiece(side.id), color: colors[index], detail: undefined }
+        : { name: side.isEmpty ? 'Ninguém passou' : getLabel(side.slot), tone: 'muted' };
+      if (!result) return toLivePiece(seat, look);
+      return { ...look, ...(!rules.sport.moves && { result: String(result.score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
+    }) as [PieceData, PieceData];
+  };
+
+  /** O primeiro e o segundo do grupo, pela conta ou por escolha da organização. Nulo enquanto não se sabe. */
+  const listPassers = (group: number): (string | null)[] => {
+    const sides = tournament.games.filter(game => game.phase).flatMap(game => game.sides);
+    if (sides.length === 0) return [];
+    const chosen = tournament.tables[group].map(({ id }) => id).filter(id => sides.some(({ slot }) => slot === id));
+    return [1, 2].map(position => {
+      const side = sides.find(({ slot }) => slot === `${getGroupLetter(group)}${position}`);
+      return side ? side.id : chosen.shift() ?? null;
+    });
+  };
+
+  /** Com um jogo só, tirar alguém apagaria a montagem inteira */
+  const canTakeOut = !!hand?.id && !isOut(hand.id) && !!plan?.groups && plan.places.length > 2 && !hasStarted && !parseSlot(hand.id);
+  const takeOut = (ids: string[], message: string) => save(ids.reduce((next, id) => moveToGroup(rules, next, id, null, played), plan!), message);
+  /** Cada um no menor grupo em que ainda cabe */
+  const fillMissing = () => {
+    const next = unplaced.reduce((current, { id }) => {
+      const [group] = listOpenGroups(rules, current, played);
+      return group === undefined ? current : moveToGroup(rules, current, id, group, played);
+    }, plan!);
+    save(next, unplaced.length === 1
+      ? `${getCall(unplaced[0].id)} entrou no ${describeGroup(next.groups!.findIndex(group => group.includes(unplaced[0].id)))}.`
+      : `${countEntrants(unplaced.length, isTeam)} entraram nos grupos.`);
+  };
+  const draw = (choice: DrawChoice) => save(
+    { isDraft: true, ...plan, ...drawGames(rules, entrants, choice) },
+    `Pronto. Toque em uma ${isTeam ? 'equipe' : 'pessoa'} para mudar.`,
+  );
+
+  return {
+    rules, noun, editor, plan, tournament, hand, isTeam, isHandHeld, hasStarted, unplaced, byId,
+    getName, getLabel, getCall, getColor, describeGroup,
+    pick, hold: setPicked, drop: () => setPicked(null),
+    undo: editor.lastText && canUndo() ? editor.undo : undefined,
+    toEntrantPiece, toSidePieces, getChair, listPassers,
+    /** As vagas que a conta não resolveu, com quem empatou */
+    ties: tournament.games.flatMap(({ sides }) => sides.flatMap(({ slot, tied }) => tied ? [{ slot, tied }] : [])).sort((a, b) => a.slot.localeCompare(b.slot)),
+    /** A escolha do desempate que ainda dá para refazer: a vaga que ela tomou e quem ficou nela */
+    getChoice: (group: number) => {
+      const knockout = tournament.games.filter(({ phase }) => phase);
+      const missing = [1, 2].map(position => `${getGroupLetter(group)}${position}`).filter(slot => !knockout.some(({ slots }) => slots.includes(slot)));
+      const chosen = knockout.filter(({ result }) => !result).flatMap(({ slots }) => slots).filter(id => plan!.groups![group].includes(id));
+      return missing.length === 1 && chosen.length === 1 ? { slot: missing[0], id: chosen[0] } : undefined;
+    },
+    /** Na luta a cor é a da roupa: só dá para saber a dos dois que entram primeiro */
+    getSuits: () => family === 'fight' ? SUITS[rules.venue] ?? [] : undefined,
+    getWins: (id: string) => tournament.games.filter(({ group, result }) => group >= 0 && result && result.winner !== null && result.ids[result.winner] === id).length,
+    takeOut: canTakeOut ? () => takeOut([hand!.id!], `${getCall(hand!.id!)} está sem grupo.`) : undefined,
+    /** Saiu da prova e ainda tem jogo por fazer */
+    hasGone: gone.some(id => getPendingGames(tournament, id).length > 0),
+    takeOutGone: canEdit && gone.length > 0 && plan?.groups && !hasStarted
+      ? () => takeOut(gone, `${toSentence(countEntrants(gone.length, isTeam))} ${gone.length === 1 ? 'saiu' : 'saíram'} dos grupos.`) : undefined,
+    fillMissing: canEdit && unplaced.length > 0 && openGroups.length > 0 ? fillMissing : undefined,
+    draw,
+    setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), `Agora ${courts === 1 ? 'é' : 'são'} ${countNoun(courts, place)}.`),
+    choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} passa em ${describeOpenSlot(rules, slot)}.`),
+    undoChoice: canEdit ? ({ slot, id }: { slot: string; id: string }) => save(fillSlot(plan!, id, slot), `Falta escolher quem passa em ${describeOpenSlot(rules, slot)}.`) : undefined,
+  };
+}
+
+export type GamesPlan = ReturnType<typeof useGamesPlan>;

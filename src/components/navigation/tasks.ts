@@ -1,6 +1,6 @@
 import {
-  Bell, BookOpen, Building2, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
-  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Percent, Settings2, Shirt,
+  Award, Bell, BookOpen, Building2, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
+  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Percent, Rows4, Settings2, Shirt,
   SlidersHorizontal, Ticket, Trophy, UserCheck, UserCog, UserPlus, Users,
 } from 'lucide-react';
 import { AREAS, type RestrictedArea } from '@/lib/access/roles';
@@ -95,8 +95,16 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
       { id: 'chamadas', label: 'Chamadas', icon: ClipboardCheck, hint: 'Marque quem veio e veja as chamadas já feitas.', places: [myModalities('chamadas')] },
       { id: 'minhas-modalidades', label: 'Minhas modalidades', icon: Medal, hint: 'As modalidades em que você é monitor e quem está em cada uma.', places: [myModalities('modalidades')] },
       {
+        id: 'montar-provas', label: 'Montar provas', icon: Rows4, notice: 'Escolha a prova e diga quem vai em cada lugar. O juiz já recebe tudo montado.',
+        places: [inArea('provas', undefined, { needs: ['scores'] })],
+      },
+      {
         id: 'equipes', label: 'Equipes', icon: Shirt, hint: 'Monte as equipes com quem tem inscrição confirmada.',
         places: [wholeEvent('teams'), myDelegation('teams')],
+      },
+      {
+        id: 'classificacao', label: 'Classificação', icon: Award, notice: 'Escolha a prova para ver quem ganhou. Só a organização vê.',
+        places: [page('/classificacao', { area: 'provas', needs: ['scores'] })],
       },
       {
         id: 'frequencia', label: 'Frequência', icon: Percent, hint: 'Quantos vieram às chamadas e quem anda faltando.',

@@ -31,7 +31,7 @@ Checklist do organizador antes de todos começarem:
 - [ ] **Reabrir o evento para teste.** *Menu → Configurar o evento → Dados do evento*, tocando na linha de cada resposta:
   - **Situação** = **Em teste** (o evento está "Encerrado" hoje).
   - **Datas de inscrição** abertas (início no passado, fim no futuro).
-  - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar).
+  - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar). Evento **Em teste** não aparece na página principal.
   - Em **O evento usa**, **Pontuação** e **Chamada** **ligadas**: sem eles, **Provas** e **Chamadas** não aparecem no menu.
 - [ ] **Conferir as taxas.** *Configurar o evento → Taxas e papéis*: quem compete e quem assiste têm um valor, e o papel **Juiz** aparece em "Papéis da equipe".
 - [ ] **Conferir as regras de pontuação.** *Configurar o evento → Regras de pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Toque em **Configurar** e responda às perguntas (de 1 a 5, quase todas de um toque). Sem regras, o juiz não consegue dar nota.
@@ -52,9 +52,9 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 0.0 | Abrir a página principal sem entrar, tocar em **Escolher a minha sede** e depois em **Ver e se inscrever** | Página principal | Página do evento com prazo, data, local, valor, a sede e o botão **Quero me inscrever** | Escolher uma sede que não participa: a página avisa e não mostra o botão. Testar **Enviar no WhatsApp**, **Abrir no mapa** e abrir o link recebido em outro celular |
+| 0.0 | Abrir a página principal sem entrar, tocar em **Escolher a minha sede** e abrir um evento ativo | Página principal | Só os eventos da sede escolhida. Na página do evento: quando, onde, para que sede, valor e o botão **Quero me inscrever** | Testar **Enviar no WhatsApp** (a mensagem diz a sede), **Abrir no mapa**, um vídeo do YouTube colado na descrição e o link recebido em outro celular. Com uma sede que não participa, a página diz isso no lugar do botão |
 | 0.1 | Criar conta / login | Tela de login/cadastro | Entra no sistema | Nome completo exige 2+ palavras; validação de e-mail |
-| 0.2 | Selecionar o evento | Seleção de eventos, ou direto se veio pela página do evento | Só aparecem os eventos da própria sede. Quem veio pela página do evento volta para ela com a inscrição aberta | Se o evento **não aparece**: status não está "Em Teste" ou visibilidade off |
+| 0.2 | Selecionar o evento | Seleção de eventos, ou direto se veio pela página do evento | Só aparecem os eventos da própria sede. **Ver eventos de outras sedes** mostra o resto, sem botão de inscrição. Quem veio pela página do evento volta para ela com a inscrição aberta | Se o evento **não aparece**: status não está "Em Teste" ou visibilidade off |
 | 0.3 | Inscrever-se escolhendo o **perfil** | Fluxo de inscrição no evento | Inscrição criada com a **taxa do perfil** (Atleta/Público Geral) | Cada perfil tem taxa diferente; confira o valor mostrado |
 | 0.4 | Entrar com mais de um papel | Logo depois do login | Abre a tela de trabalho (ADM, ORG, Juiz, RDD, Monitor, nesta ordem) ou **Início**, e o **Menu** junta as telas de todos os papéis | Falta no menu a tela de algum papel? |
 
@@ -144,6 +144,6 @@ Durante o teste, **todo mundo registra**: não basta falar em voz alta.
 
 | Papel | Fluxo / Tela | O que fez | O que esperava | O que aconteceu | Tipo | Severidade | Print |
 |---|---|---|---|---|---|---|---|
-| Juiz | Pontuações → Corrida 100m | Salvei a nota | Ver no ranking | Ranking sem posição | Bug | Média | link |
+| Juiz | Pontuações → Corrida 100m | Salvei a nota | Ver a nota no cartão | O cartão continuou "Sem nota" | Bug | Média | link |
 
 *Tipo:* bug · melhoria · dúvida. *Severidade:* baixa · média · alta · bloqueia.

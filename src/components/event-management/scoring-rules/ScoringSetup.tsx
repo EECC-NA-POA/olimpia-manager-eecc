@@ -1,115 +1,90 @@
-import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Copy } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { DetailHeader } from '@/components/navigation/PageHeader';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { goBackScreens } from '@/hooks/useBackButton';
 import { useScoreCounts } from '@/hooks/useScoring';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { CopyRulesDialog } from './CopyRulesDialog';
-import { RulesSummary } from './RulesSummary';
+import { RulesOverview } from './RulesOverview';
 import { ScoringRulesDialog } from './ScoringRulesDialog';
 import { SetupForm } from './SetupForm';
 import { getScoringListSearch, getSetupSearch, type SetupLinkState } from './setupLink';
-import { isReady, type ModalityRules, useModalityRules } from './useModalityRules';
+import { isReady, useModalityRules } from './useModalityRules';
 
-/** Configura a pontuação de uma modalidade com uma pergunta por tela */
+/** Uma modalidade das regras de pontuação: as perguntas, uma por tela, ou o resumo de quem já respondeu */
 export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalityId: number }) {
   const navigate = useNavigate();
   const { state } = useLocation();
   const query = useModalityRules(eventId);
   const scoreCounts = useScoreCounts(eventId);
+  const questions = useUrlPanel('mudar');
+  const dialog = useUrlPanel('acao');
   const [isSaved, setIsSaved] = useState(false);
-  const [isCustom, setIsCustom] = useState(false);
 
   const linkState: SetupLinkState = { fromList: !!(state as SetupLinkState | null)?.fromList };
+  /** Quantas perguntas há antes desta no histórico */
+  const depth: number = state?.formDepth ?? 0;
   // Quem abriu direto por este endereço não tem a lista antes no histórico
-  const leave = () => linkState.fromList ? goBackScreens() : navigate({ search: getScoringListSearch() }, { replace: true });
+  const leave = () => linkState.fromList ? goBackScreens(1 + depth) : navigate({ search: getScoringListSearch() }, { replace: true });
+
+  // Depois de salvar, as perguntas saem do histórico: o "voltar" do celular não cai nelas de novo
+  useEffect(() => {
+    if (!isSaved || dialog.value) return;
+    if (depth > 0) goBackScreens(depth);
+    else if (questions.value) questions.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSaved, dialog.value, depth, questions.value]);
 
   return (
-    <div className="w-full max-w-lg max-lg:mx-auto">
-      <DetailHeader title={query.data?.find(item => item.modalityId === modalityId)?.name} />
-      <Card className="border-border/50 shadow-sm">
-        <CardContent className="px-4 pt-3 sm:px-6">
-          <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
-            {data => {
-              const rules = data.find(item => item.modalityId === modalityId);
-              if (!rules) {
-                return <EmptyState title="Modalidade não encontrada" description="Ela pode ter sido apagada. Volte e escolha outra." />;
-              }
-              if (isSaved) {
-                return (
-                  <SetupDone
-                    rules={rules}
-                    others={data.filter(item => item !== rules)}
-                    onNext={next => navigate({ search: getSetupSearch(next) }, { replace: true, state: linkState })}
-                    onLeave={leave}
-                  />
-                );
-              }
-              return (
-                <>
-                  <SetupForm
-                    rules={rules}
-                    hasScores={(scoreCounts.data?.get(modalityId) ?? 0) > 0}
-                    onCustom={() => setIsCustom(true)}
-                    onSaved={() => setIsSaved(true)}
-                  />
-                  {isCustom && <ScoringRulesDialog rules={rules} onClose={() => setIsCustom(false)} onSaved={() => setIsSaved(true)} />}
-                </>
-              );
-            }}
-          </QuerySection>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-interface SetupDoneProps {
-  rules: ModalityRules;
-  others: ModalityRules[];
-  onNext: (modalityId: number) => void;
-  onLeave: () => void;
-}
-
-/** Já oferece a próxima que falta, para configurar todas sem voltar à lista */
-function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const [isCopying, setIsCopying] = useState(false);
-  useEffect(() => titleRef.current?.focus(), []);
-
-  const missing = others.filter(item => !isReady(item));
-  const [next] = missing;
-
-  return (
-    <div className="space-y-5 pt-3">
-      <div className="space-y-2 text-center">
-        <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
-        <h2 ref={titleRef} tabIndex={-1} className="text-xl font-bold outline-none">A ficha do juiz está pronta</h2>
-        <p className="break-words text-lg font-semibold">{rules.name}</p>
-      </div>
-      <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
-      <p className="text-center">
-        {!next ? 'Todas as modalidades já podem receber nota.' : missing.length === 1 ? 'Falta 1 modalidade.' : `Faltam ${missing.length} modalidades.`}
-      </p>
-      <div className="grid gap-3">
-        {next && (
-          <Button size="lg" className="h-auto min-h-[var(--tap-field)] whitespace-normal py-2 text-base" onClick={() => onNext(next.modalityId)}>
-            Configurar {next.name}
-          </Button>
-        )}
-        {others.length > 0 && (
-          <Button size="lg" variant="outline" className="h-auto min-h-[var(--tap-field)] whitespace-normal py-2 text-base" onClick={() => setIsCopying(true)}>
-            <Copy className="mr-2 h-4 w-4 shrink-0" />
-            Usar a mesma regra em outras
-          </Button>
-        )}
-        <Button size="lg" variant={next ? 'ghost' : 'default'} className="text-base" onClick={onLeave}>Voltar para a lista</Button>
-      </div>
-      {isCopying && <CopyRulesDialog source={rules} targets={[...missing, ...others.filter(isReady)]} onClose={() => setIsCopying(false)} />}
-    </div>
+    <>
+      <DetailHeader title={query.data?.find(item => item.modalityId === modalityId)?.name} onBack={questions.value ? questions.close : leave} />
+      <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
+        {data => {
+          const rules = data.find(item => item.modalityId === modalityId);
+          if (!rules) {
+            return <EmptyState title="Modalidade não encontrada" description="Ela pode ter sido apagada. Volte e escolha outra." />;
+          }
+          const others = data.filter(item => item !== rules);
+          const isAsking = !isSaved && (!isReady(rules) || !!questions.value);
+          return (
+            <>
+              {isAsking ? (
+                <Card className="w-full max-w-lg border-border/50 shadow-sm max-lg:mx-auto">
+                  <CardContent className="px-4 pt-3 sm:px-6">
+                    <SetupForm
+                      rules={rules}
+                      others={others}
+                      hasScores={(scoreCounts.data?.get(modalityId) ?? 0) > 0}
+                      onCustom={() => dialog.open('ajustar')}
+                      onSaved={() => setIsSaved(true)}
+                    />
+                  </CardContent>
+                </Card>
+              ) : (
+                <RulesOverview
+                  rules={rules}
+                  others={others}
+                  isSaved={isSaved}
+                  onAnswer={() => questions.open('1')}
+                  onCopy={() => dialog.open('copiar')}
+                  onAdjust={() => dialog.open('ajustar')}
+                  onNext={next => navigate({ search: getSetupSearch(next) }, { replace: true, state: linkState })}
+                  onLeave={leave}
+                />
+              )}
+              {dialog.value === 'ajustar' && (
+                <ScoringRulesDialog rules={rules} onClose={dialog.close} onSaved={() => { setIsSaved(true); dialog.close(); }} />
+              )}
+              {dialog.value === 'copiar' && isReady(rules) && (
+                <CopyRulesDialog source={rules} targets={[...others].sort((a, b) => Number(isReady(a)) - Number(isReady(b)))} onClose={dialog.close} />
+              )}
+            </>
+          );
+        }}
+      </QuerySection>
+    </>
   );
 }
