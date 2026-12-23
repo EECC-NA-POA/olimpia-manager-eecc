@@ -122,8 +122,9 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     if (!shooter || !seat) return;
     const absent = [...line.absent, shooter.id];
     const others = shooters.filter(({ id }) => !absent.includes(id));
-    // Sem nada lançado aqui, a série certa é a de quem está na linha: é o que acerta quem trocou de aparelho
-    const next = { ...state, absent, round: steps.length > 0 ? round : getOpenRound(others, rounds, line) ?? round };
+    // Sem nada lançado aqui, a série certa é a de quem está na linha: é o que acerta quem trocou de aparelho.
+    // Sem montagem, dizer quem está na letra apaga os toques, e a série continua sendo a do título.
+    const next = { ...state, absent, round: steps.length > 0 || !hasPlan ? round : getOpenRound(others, rounds, line) ?? round };
     update({ ...next, steps: addStep(shooter.id, entry?.shots ?? [], {}) });
     goTo(findNext(next, seat.lane));
   };
