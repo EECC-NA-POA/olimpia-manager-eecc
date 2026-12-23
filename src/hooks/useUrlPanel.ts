@@ -1,0 +1,19 @@
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+
+/** Tela aberta por cima de uma lista e guardada na URL: o voltar do celular fecha só ela */
+export function useUrlPanel(param: string) {
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
+
+  return {
+    value: params.get(param),
+    open: (value: string) => setParams({ ...Object.fromEntries(params), [param]: value }, { state: { fromList: true } }),
+    close: () => {
+      // Quem abriu direto por este endereço não tem a lista antes no histórico
+      if (state?.fromList) return navigate(-1);
+      const { [param]: _value, ...rest } = Object.fromEntries(params);
+      setParams(rest, { replace: true });
+    },
+  };
+}

@@ -16,7 +16,8 @@ export const Toaster = () => {
       closeButton
       richColors
       containerAriaLabel="Avisos"
-      className="toaster group"
+      // No tablet a barra de navegação também fica embaixo
+      className="toaster group md:max-lg:!bottom-20"
       // As cores da biblioteca são claras demais para ler
       style={{
         "--success-text": "hsl(140 100% 20%)",
