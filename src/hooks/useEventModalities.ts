@@ -24,7 +24,8 @@ export function useEventModalities(eventId: string) {
         .eq('evento_id', eventId)
         .order('nome');
       if (error) throw error;
-      return data;
+      // A ordem do banco pode pôr "Tênis" depois de "Tiro"
+      return data.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     },
     enabled: !!eventId,
   });

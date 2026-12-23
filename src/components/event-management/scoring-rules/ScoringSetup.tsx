@@ -23,6 +23,8 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
   const questions = useUrlPanel('mudar');
   const dialog = useUrlPanel('acao');
   const [isSaved, setIsSaved] = useState(false);
+  /** Mudança por salvar no ajuste: o voltar do celular tira a janela do endereço, mas ela fica para perguntar */
+  const [isUnsaved, setIsUnsaved] = useState(false);
 
   const linkState: SetupLinkState = { fromList: !!(state as SetupLinkState | null)?.fromList };
   /** Quantas perguntas há antes desta no histórico */
@@ -35,12 +37,18 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
     if (!isSaved || dialog.value) return;
     if (depth > 0) goBackScreens(depth);
     else if (questions.value) questions.close();
+    // O navegador devolve a rolagem de antes logo depois da volta
+    else requestAnimationFrame(() => window.scrollTo(0, 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSaved, dialog.value, depth, questions.value]);
 
   return (
     <>
-      <DetailHeader title={query.data?.find(item => item.modalityId === modalityId)?.name} onBack={questions.value ? questions.close : leave} />
+      <DetailHeader
+        title={query.data?.find(item => item.modalityId === modalityId)?.name}
+        onBack={depth > 0 ? () => navigate(-1) : questions.value ? questions.close : leave}
+        isStep={depth > 0 || !!questions.value}
+      />
       <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
         {data => {
           const rules = data.find(item => item.modalityId === modalityId);
@@ -75,8 +83,15 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
                   onLeave={leave}
                 />
               )}
-              {dialog.value === 'ajustar' && (
-                <ScoringRulesDialog rules={rules} onClose={dialog.close} onSaved={() => { setIsSaved(true); dialog.close(); }} />
+              {(dialog.value === 'ajustar' || isUnsaved) && (
+                <ScoringRulesDialog
+                  rules={rules}
+                  isGone={!dialog.value}
+                  onUnsaved={setIsUnsaved}
+                  onStay={() => dialog.open('ajustar')}
+                  onClose={() => { setIsUnsaved(false); if (dialog.value) dialog.close(); }}
+                  onSaved={() => { setIsSaved(true); dialog.close(); }}
+                />
               )}
               {dialog.value === 'copiar' && isReady(rules) && (
                 <CopyRulesDialog source={rules} targets={[...others].sort((a, b) => Number(isReady(a)) - Number(isReady(b)))} onClose={dialog.close} />

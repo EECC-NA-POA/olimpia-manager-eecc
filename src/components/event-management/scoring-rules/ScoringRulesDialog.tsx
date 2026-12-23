@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -42,20 +42,25 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 
 interface ScoringRulesDialogProps {
   rules: ModalityRules;
+  /** O voltar do celular já a tirou do endereço: falta só responder se sai sem salvar */
+  isGone: boolean;
+  onUnsaved: (isUnsaved: boolean) => void;
+  onStay: () => void;
   onClose: () => void;
-  /** Quando salvar não é o mesmo que só fechar */
-  onSaved?: () => void;
+  onSaved: () => void;
 }
 
 /** Ajuste campo por campo, para o que as perguntas não cobrem */
-export function ScoringRulesDialog({ rules, onClose, onSaved = onClose }: ScoringRulesDialogProps) {
+export function ScoringRulesDialog({ rules, isGone, onUnsaved, onStay, onClose, onSaved }: ScoringRulesDialogProps) {
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [initial] = useState(() => toForm(rules.fields));
   const [form, setForm] = useState<ModelForm>(initial);
   const [showErrors, setShowErrors] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
-  const save = useSaveScoringModel(rules.name);
+  const save = useSaveScoringModel();
+  const isUnsaved = form !== initial && (save.isIdle || save.isError);
+  useEffect(() => onUnsaved(isUnsaved), [isUnsaved, onUnsaved]);
 
   const update = (changes: Partial<ModelForm>) => setForm(current => ({ ...current, ...changes }));
   const updateField = (uid: string, changes: Partial<FormField>) =>
@@ -87,7 +92,7 @@ export function ScoringRulesDialog({ rules, onClose, onSaved = onClose }: Scorin
       <Dialog open inHistory onOpenChange={open => { if (!open) handleClose(); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="break-words">{rules.name}</DialogTitle>
+            <DialogTitle className="break-words leading-snug">{rules.name}</DialogTitle>
             <DialogDescription>O que o juiz preenche e quem ganha.</DialogDescription>
           </DialogHeader>
 
@@ -175,7 +180,7 @@ export function ScoringRulesDialog({ rules, onClose, onSaved = onClose }: Scorin
           </form>
         </DialogContent>
       </Dialog>
-      {isLeaving && (
+      {(isLeaving || isGone) && (
         <ConfirmDialog
           title="Sair sem salvar?"
           description="O que você mudou nas regras será perdido."
@@ -183,7 +188,7 @@ export function ScoringRulesDialog({ rules, onClose, onSaved = onClose }: Scorin
           cancelLabel="Continuar"
           destructive
           onConfirm={onClose}
-          onClose={() => setIsLeaving(false)}
+          onClose={() => { setIsLeaving(false); if (isGone) onStay(); }}
         />
       )}
     </>

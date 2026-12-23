@@ -41,7 +41,7 @@ function getInitialAnswers(rules: ModalityRules, others: ModalityRules[]): Templ
 /** De 1 a 4 perguntas com o desenho da prova, já respondidas pelo nome da modalidade */
 export function SetupForm({ rules, others, hasScores, onCustom, onSaved }: SetupFormProps) {
   const navigation = useFormSteps();
-  const save = useSaveScoringModel(rules.name);
+  const save = useSaveScoringModel();
   const [error, setError] = useState<string | null>(null);
   const [initial] = useState(() => getInitialAnswers(rules, others));
   const form = useForm<SetupValues>({
