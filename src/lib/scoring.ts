@@ -224,7 +224,8 @@ export function parseField(field: ScoringField, input: string): ParsedField {
   return { value: toResultValue(value, format === 'distancia') };
 }
 
-const round = (value: number) => Math.round(value * 100) / 100;
+/** Para o computador, 15,9 dividido por 4 é 3,97499 ou 3,975 conforme a ordem da soma: notas iguais teriam médias diferentes */
+const round = (value: number) => Math.round(Number((value * 100).toFixed(4))) / 100;
 const toResultValue = (value: number, isDistance: boolean): FieldValue =>
   ({ value, text: isDistance ? `${value.toFixed(2).replace('.', ',')} m` : toText(value) });
 

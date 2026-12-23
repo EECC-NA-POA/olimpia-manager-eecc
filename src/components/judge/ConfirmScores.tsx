@@ -198,7 +198,7 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
           ) : (
             <>
               <p className="mb-2 text-center text-sm">{selected.length} de {rows.length} {rows.length === 1 ? 'marcado' : 'marcados'}. Depois de confirmar, o atleta vê como oficial.</p>
-              <Button className="h-auto min-h-12 w-full whitespace-normal text-base" disabled={selected.length === 0 || confirm.isPending} onClick={send}>
+              <Button className="h-auto min-h-12 w-full whitespace-normal text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={selected.length === 0 || confirm.isPending} onClick={send}>
                 {confirm.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {selected.length === 0 ? 'Marque os que estão certos' : `Confirmar ${selected.length}`}
               </Button>

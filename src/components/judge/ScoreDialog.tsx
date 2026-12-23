@@ -58,19 +58,20 @@ interface ScoreDialogProps {
   /** As notas das outras pessoas da prova, para estranhar um tempo muito diferente */
   peers: Score['values'][];
   target: Omit<SaveScoreParams, 'values' | 'notes'>;
+  isSending: boolean;
   draft: ScoreDraft;
   /** Nulo: não sobrou nada por salvar */
   onDraft: (draft: ScoreDraft | null) => void;
   onClose: () => void;
 }
 
-export function ScoreDialog({ title, name, context, members, fields, score, hints, warning, peers, target, draft, onDraft, onClose }: ScoreDialogProps) {
+export function ScoreDialog({ title, name, context, members, fields, score, hints, warning, peers, target, isSending, draft, onDraft, onClose }: ScoreDialogProps) {
   // Na lista de quem está sem nota, a nota de outro juiz mudaria a tela com a ficha aberta
   usePauseRefresh();
   const notesId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   /** Dois toques muito rápidos chegam antes de o botão travar, e seriam duas notas */
-  const isSending = useRef(false);
+  const isLocked = useRef(false);
   const save = useSaveScore(name);
   const remove = useDeleteScore(name);
   const calculation = getCalculation(fields);
@@ -102,19 +103,19 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
   });
 
   const leave = () => {
-    if (isDirty || save.isPending) setQuestion('leave');
+    if (isDirty || isSending) setQuestion('leave');
     else { onDraft(null); onClose(); }
   };
 
   const send = () => {
-    if (isSending.current) return;
+    if (isLocked.current) return;
     const values: Record<string, FieldValue | null> = { [SITUATION_KEY]: situation ? { value: 0, text: situation } : null };
     Object.entries(typedValues).forEach(([key, value]) => { values[key] = situation ? null : value; });
     if (calculation) values[calculation.result.chave_campo] = situation ? null : calculated;
-    isSending.current = true;
+    isLocked.current = true;
     save.mutate({ ...target, values, notes: notes.trim() }, {
       onSuccess: () => { onDraft(null); onClose(); },
-      onSettled: () => { isSending.current = false; },
+      onSettled: () => { isLocked.current = false; },
     });
   };
 
@@ -162,7 +163,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
               {hasResult ? (
                 <>
                   {calculation && CALCULATION_HINTS[calculation.type] && <p className="text-sm">{CALCULATION_HINTS[calculation.type]}</p>}
-                  <div className={calculation && calculation.type !== 'media' ? 'grid grid-cols-2 items-start gap-x-3 gap-y-4' : 'space-y-5'}>
+                  <div className={calculation?.type === 'soma' ? 'grid grid-cols-2 items-start gap-x-3 gap-y-4' : 'space-y-4'}>
                     {parsed.map(({ field, text, result }, index) => (
                       <ScoreFieldInput
                         key={field.id}
@@ -213,7 +214,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
                   <Button type="button" variant="ghost" className={textButton} onClick={() => setShowsNotes(true)}>Escrever observação</Button>
                 )}
                 {score && (
-                  <Button type="button" variant="ghost" className="px-2 text-base text-red-700 hover:bg-red-50 hover:text-red-700" disabled={save.isPending} onClick={() => setQuestion('delete')}>
+                  <Button type="button" variant="ghost" className="px-2 text-base text-red-700 hover:bg-red-50 hover:text-red-700" disabled={isSending} onClick={() => setQuestion('delete')}>
                     <Trash2 aria-hidden className="mr-2 h-4 w-4" />
                     Apagar esta nota
                   </Button>
@@ -223,8 +224,8 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
 
             <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t bg-card px-4 py-3 sm:px-6">
               <Button type="button" variant="outline" className="h-12 text-base" onClick={leave}>Voltar</Button>
-              <Button type="submit" className="h-12 text-base" disabled={save.isPending}>
-                {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" className="h-12 text-base" disabled={isSending}>
+                {isSending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Salvar nota
               </Button>
             </div>
@@ -255,14 +256,14 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
       )}
       {question === 'leave' && (
         <ConfirmDialog
-          title={save.isPending ? 'Sair enquanto a nota é enviada?' : 'Sair sem salvar?'}
-          description={save.isPending
+          title={isSending ? 'Sair enquanto a nota é enviada?' : 'Sair sem salvar?'}
+          description={isSending
             ? 'O envio continua, e um aviso diz se deu certo. Se não der, o que você digitou continua aqui.'
             : 'O que você digitou será perdido.'}
-          confirmLabel={save.isPending ? 'Sair' : 'Sair sem salvar'}
+          confirmLabel={isSending ? 'Sair' : 'Sair sem salvar'}
           cancelLabel="Continuar a nota"
-          destructive={!save.isPending}
-          onConfirm={() => { if (!save.isPending) onDraft(null); onClose(); }}
+          destructive={!isSending}
+          onConfirm={() => { if (!isSending) onDraft(null); onClose(); }}
           onClose={() => setQuestion(null)}
         />
       )}
