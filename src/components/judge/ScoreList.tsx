@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { PagedRows } from '@/components/monitor/PagedRows';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ interface ScoreListProps {
 
 /** A lista do juiz, igual em toda modalidade: quanto falta, quem está sem nota e quem já tem. Outra bateria é outra lista: use `key`. */
 export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, entries, waitingCount, ...target }: ScoreListProps) {
+  const { key: address } = useLocation();
   const [search, setSearch] = useState('');
   /** Quem dá a última nota continua em "Sem nota", que diz que acabou */
   const [firstSide] = useState<Side>(() => entries.some(({ score }) => !score) ? 'missing' : 'scored');
@@ -51,21 +53,15 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
   const isSearching = hasFilters && isLong && !!search.trim();
   const scored = entries.filter(({ score }) => score);
   const missingCount = entries.length - scored.length;
-  const doubtful = entries.filter(({ hasTwoAnswers }) => hasTwoAnswers);
   const progress = { scored: scored.length, total: entries.length, place, isConfirmed: scored.every(({ isConfirmed }) => isConfirmed) };
   const correctHint = canEdit && `Toque na ${isTeam ? 'equipe' : 'pessoa'} para corrigir.`;
 
   return (
     <div className="space-y-3">
-      {doubtful.length > 0 && (
-        <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-amber-900">
-          <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
-          <span className="min-w-0 break-words">Dois juízes deram notas diferentes para {describeNames(doubtful)}.</span>
-        </p>
-      )}
+      <DoubtfulNotice key={address} entries={entries} />
 
-      <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-4">
-        <div className="lg:order-last">
+      <div className="grid gap-3 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
+        <div className="lg:order-1 xl:order-2">
           {canEdit
             ? <ConfirmScores {...target} entries={entries} progress={progress} waitingCount={waitingCount} />
             : <p>{progress.scored} de {progress.total} com nota{place && ` ${place}`}</p>}
@@ -73,12 +69,16 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
         {hasSides && !isSearching && (
           <Tabs value={side} onValueChange={value => setChosenSide(value as Side)}>
             <TabsList aria-label="Qual lista mostrar" className="w-full lg:w-auto">
-              <TabsTrigger value="missing" count={missingCount}>Sem nota</TabsTrigger>
-              <TabsTrigger value="scored" count={scored.length}>Com nota</TabsTrigger>
+              <TabsTrigger value="missing" count={missingCount} className="lg:px-4">Sem nota</TabsTrigger>
+              <TabsTrigger value="scored" count={scored.length} className="lg:px-4">Com nota</TabsTrigger>
             </TabsList>
           </Tabs>
         )}
-        {hasFilters && isLong && <SearchInput label={isTeam ? 'Buscar equipe' : 'Buscar por nome ou número'} value={search} onChange={setSearch} />}
+        {hasFilters && isLong && (
+          <div className="lg:order-2 lg:w-full xl:order-1 xl:w-auto xl:min-w-72 xl:flex-1">
+            <SearchInput label={isTeam ? 'Buscar equipe' : 'Buscar por nome ou número'} value={search} onChange={setSearch} />
+          </div>
+        )}
       </div>
 
       {isSearching ? (
@@ -110,6 +110,18 @@ function describeNames(entries: ListedEntry[]) {
   const names = entries.slice(0, MAX_NAMES).map(({ name, number }) => number ? `${name} (nº ${number})` : name);
   const rest = entries.length - names.length;
   return rest > 0 ? `${names.join(', ')} e mais ${rest}` : joinNames(names);
+}
+
+/** O nome que chega na releitura espera o juiz abrir ou fechar alguma coisa (`key`): entrando sozinho, empurraria a lista embaixo do dedo */
+function DoubtfulNotice({ entries }: { entries: ListedEntry[] }) {
+  const [doubtful] = useState(() => entries.filter(({ hasTwoAnswers }) => hasTwoAnswers));
+  if (doubtful.length === 0) return null;
+  return (
+    <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-amber-900">
+      <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
+      <span className="min-w-0 break-words">Dois juízes deram notas diferentes para {describeNames(doubtful)}.</span>
+    </p>
+  );
 }
 
 interface RowsProps {
