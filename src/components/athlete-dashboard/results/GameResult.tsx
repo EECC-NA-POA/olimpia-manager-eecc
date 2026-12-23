@@ -2,7 +2,7 @@ import { CourtGround, CourtPlayers } from '@/components/venue/CourtBoard';
 import type { Tint } from '@/components/venue/Piece';
 import { FlipWord, ScoreFlips } from '@/components/venue/ScoreFlips';
 import { describeSets } from '@/lib/gameText';
-import { isWoman as isWomanCategory } from '@/lib/gender';
+import { isWomenOnly } from '@/lib/gender';
 import { describeOwnGame, type OwnGame, readOwnGames } from '@/lib/ownGames';
 import { type GameRules, readGameRules } from '@/lib/sports';
 import '@/styles/boards/game-result.css';
@@ -32,7 +32,7 @@ function Scoreboard({ rules, game: { winner, score, move, reason }, isWoman, riv
 /** Um cartão por jogo, o mais novo em cima. Nunca a tabela, os pontos do grupo ou a posição. */
 export function GameResult({ modality, fields, scores, isWoman, isFinished }: ResultArtProps) {
   const rules = readGameRules(fields)!;
-  const category = isWomanCategory(modality.categoria) ?? (/^masc/i.test(modality.categoria ?? '') ? false : undefined);
+  const category = isWomenOnly(modality.categoria);
   return (
     <ol className="space-y-5">
       {readOwnGames(fields, scores).map(game => {

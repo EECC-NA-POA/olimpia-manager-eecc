@@ -1,6 +1,6 @@
 import { CourtMini } from '@/components/venue/CourtMini';
 import { SUITS } from '@/components/venue/courts';
-import { isWoman } from '@/lib/gender';
+import { isWomenOnly } from '@/lib/gender';
 import { readGameRules } from '@/lib/sports';
 import { describeMyGames } from './gamesPlaceText';
 import { PlaceCard, PlaceFrame, type PlaceCardProps } from './PlaceCard';
@@ -12,7 +12,7 @@ export function GamesPlaceCard(props: PlaceCardProps) {
   if (!rules) return <PlaceCard {...props} />;
 
   const { phrase, lines, next, rival } = describeMyGames(props.item, rules);
-  const look = { isWoman: team ? isWoman(modality.categoria) : isOwnerWoman, isPair: !!team && rules.sport.family === 'racket' };
+  const look = { isWoman: team ? isWomenOnly(modality.categoria) : isOwnerWoman, isPair: !!team && rules.sport.family === 'racket' };
   const me = { ...look, name: team?.name ?? childName?.split(' ')[0] ?? 'Você', tone: 'you' as const, color: next && SUITS[rules.venue]?.[next.side] };
   const other = rival ? { ...look, name: rival, color: 2 } : null;
   return (

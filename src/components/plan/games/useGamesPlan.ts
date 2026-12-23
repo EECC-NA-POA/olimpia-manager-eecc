@@ -6,7 +6,7 @@ import {
   changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, isPending, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
-import { isWoman } from '@/lib/gender';
+import { isWomenOnly } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
 import { getFirstName, shortenName } from '@/lib/names';
 import { countEntrants, countNoun, getGameNoun, toSentence } from '@/lib/planText';
@@ -167,7 +167,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     detail: isTeam ? undefined : byId.get(id)?.branchName,
     color: getColor(id),
     // Na equipe mista fica vazio, e o desenho põe mulheres e homens em quadra
-    isWoman: isTeam ? isWoman(modality.categoria) : byId.get(id)?.isWoman,
+    isWoman: isTeam ? isWomenOnly(modality.categoria) : byId.get(id)?.isWoman,
     ...(!byId.has(id) && { tone: 'muted' }),
   });
   /** A pessoa ou a equipe, fora de um jogo: no grupo ou na espera */

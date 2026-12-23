@@ -69,3 +69,6 @@ export function BarVenue({ place, bar, label = `Barra em ${formatBar(bar)}`, isW
     </div>
   );
 }
+
+/** Sem uma pessoa de verdade: na prova mista, mulher e homem se revezam conforme a altura */
+export const BarPreview = ({ bar, isWoman = Math.floor(bar / 10) % 2 === 0, place }: Pick<BarVenueProps, 'place' | 'bar' | 'isWoman'>) => <BarVenue place={place} bar={bar} isWoman={isWoman} />;

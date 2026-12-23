@@ -1,7 +1,8 @@
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { Stepper } from '@/components/ui/stepper';
-import { BarVenue } from '@/components/venue/BarVenue';
+import { BarPreview } from '@/components/venue/BarVenue';
 import { MATERIALS as M } from '@/components/venue/materials';
+import { isWomenOnly } from '@/lib/gender';
 import { formatBar } from '@/lib/heights';
 import { BARS } from '@/lib/templates/height';
 import type { HeightVenue } from '@/lib/venues';
@@ -20,7 +21,7 @@ const StepArt = ({ step }: { step: number }) => {
   );
 };
 
-export const getHeightQuestions: GetQuestions = ({ values, set, venue }) => {
+export const getHeightQuestions: GetQuestions = ({ values, set, venue, rules }) => {
   const { min, max, steps } = BARS[(venue as HeightVenue | null) ?? 'bar'];
   const { barStart, barStep } = values;
   const listHeights = (step: number) => [0, 1, 2, 3].map(index => formatBar(barStart + index * step).replace(' m', '')).join('   ');
@@ -32,7 +33,7 @@ export const getHeightQuestions: GetQuestions = ({ values, set, venue }) => {
       fields: [],
       content: (
         <>
-          <BarVenue place={venue as HeightVenue | null} bar={barStart} />
+          <BarPreview place={venue as HeightVenue | null} bar={barStart} isWoman={isWomenOnly(rules.modality.categoria)} />
           <Stepper label="Altura da barra" min={min} max={max} step={venue === 'pole' ? 10 : 5} value={barStart} onChange={value => set('barStart', value)} format={formatBar} />
         </>
       ),

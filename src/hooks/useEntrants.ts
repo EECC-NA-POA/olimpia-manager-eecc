@@ -1,5 +1,5 @@
 import type { Team, TeamMember } from '@/lib/api/teams';
-import { isWoman } from '@/lib/gender';
+import { isWomenOnly } from '@/lib/gender';
 import { type EventModality, isTeamModality } from './useEventModalities';
 import { useNumberedAthletes } from './useNumberedAthletes';
 import type { RefetchInterval } from './useRefreshedQuery';
@@ -31,7 +31,7 @@ export const toTeamEntrant = ({ id, name, creatorBranchId, members }: Team): Omi
 export const addFigure = <T extends object>(people: (T & { isWoman?: boolean })[] | undefined, { categoria }: EventModality) =>
   people?.map((person, index) => ({
     ...person,
-    isWoman: person.isWoman ?? (isWoman(categoria) || (!/^masc/i.test(categoria ?? '') && index % 2 === 0)),
+    isWoman: person.isWoman ?? isWomenOnly(categoria) ?? index % 2 === 0,
   }));
 
 export const toTeamEntrants = (teams: Team[] | undefined, modality: EventModality): Entrant[] | undefined =>

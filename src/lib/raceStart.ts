@@ -1,6 +1,6 @@
 import type { EventModality } from '@/hooks/useEventModalities';
 import type { CampoModelo } from '@/types/dynamicScoring';
-import { isWoman } from './gender';
+import { isWomenOnly } from './gender';
 import { joinNames } from './text';
 import { countEntrants, countNoun, type PlanText, toSentence } from './planText';
 import { getHeatSettings, getScoringFields } from './scoring';
@@ -97,7 +97,7 @@ export function nameRaces(races: RaceName[]) {
       (differs('categoria') || !differs('nome')) && race.categoria?.toLowerCase(),
       differs('faixa_etaria') && race.faixa_etaria?.toLowerCase(),
     ].filter(Boolean).join(', ') || race.nome),
-    isWoman: isWoman(race.categoria) || (/^masc/i.test(race.categoria ?? '') ? false : undefined),
+    isWoman: isWomenOnly(race.categoria),
   }));
 }
 

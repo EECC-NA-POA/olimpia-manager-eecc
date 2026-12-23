@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BarVenue } from '@/components/venue/BarVenue';
+import { BarPreview } from '@/components/venue/BarVenue';
 import { ChessPreview } from '@/components/venue/ChessHall';
 import { GamePreview } from '@/components/venue/GamePreview';
 import { LanePreview } from '@/components/venue/LaneBoard';
@@ -10,6 +10,7 @@ import { StagePanel } from '@/components/venue/StageScene';
 import { StartPreview } from '@/components/venue/StartBoard';
 import { VenueMini } from '@/components/venue/VenueMini';
 import { isTeamModality } from '@/hooks/useEventModalities';
+import { isWomenOnly } from '@/lib/gender';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
 import { getTogether, nameRaces } from '@/lib/raceStart';
 import { getGameRules } from '@/lib/templates/games';
@@ -47,8 +48,8 @@ const LARGE_GAME = '[&>div]:flex-col [&_svg]:mt-3 [&_svg]:h-40 [&_svg]:w-auto [&
 /** O desenho pronto de cada jeito de ganhar, com o que foi respondido */
 const DRAWINGS: Record<TemplateKind, DrawRules> = {
   race: drawRace,
-  attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} />,
-  height: ({ venue, barStart }, { rules }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} isWoman={nameRaces([rules.modality])[0].isWoman} />,
+  attempts: ({ venue, attempts, extraAttempts }, { rules }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} isWoman={isWomenOnly(rules.modality.categoria)} />,
+  height: ({ venue, barStart }, { rules }) => <BarPreview place={venue as HeightVenue | null} bar={barStart} isWoman={isWomenOnly(rules.modality.categoria)} />,
   rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
   games: (answers, props) => {
