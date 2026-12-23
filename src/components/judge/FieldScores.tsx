@@ -95,8 +95,17 @@ interface FieldLauncherProps extends LauncherProps {
 /** Escolhe o grupo e abre a tela do salto, do lançamento ou da barra */
 function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing, group, onGroup, onClose }: FieldLauncherProps) {
   const { modelId, modelFields, fields, scores } = context;
-  // A ordem de quando a tela abriu: se mudasse no meio, o juiz chamaria alguém duas vezes
-  const [groups] = useState(() => getCallGroups(entrants, readHeatPlan(modelFields)));
+  // A ordem de quando a tela abriu: se mudasse no meio, o juiz chamaria alguém duas vezes.
+  // Quem é confirmado depois entra no fim do grupo dele ou, se o grupo é novo, do último.
+  const live = getCallGroups(entrants, readHeatPlan(modelFields));
+  const [opened] = useState(live);
+  const known = new Set(opened.flatMap(({ people }) => people.map(({ id }) => id)));
+  const groups = opened.map((item, index) => ({
+    ...item,
+    people: [...item.people, ...live
+      .filter(({ number }) => number === item.number || (index === opened.length - 1 && !opened.some(other => other.number === number)))
+      .flatMap(({ people }) => people.filter(({ id }) => !known.has(id)))],
+  }));
   const heightField = getHeightField(fields);
   const calculation = getCalculation(fields);
   const marks = useMarks({
