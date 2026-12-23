@@ -10,7 +10,9 @@ import { ChessResult } from './ChessResult';
 import { GameResult } from './GameResult';
 
 /** `scores` traz a nota de cada juiz e, à parte, a da final: o desenho decide como juntar */
-export interface ResultArtProps extends Pick<ModalityResults, 'modality' | 'fields' | 'scores' | 'isWoman'> {
+export interface ResultArtProps extends Pick<ModalityResults, 'modality' | 'fields' | 'scores'> {
+  /** Vazio quando o cadastro não diz */
+  isWoman?: boolean;
   /** Evento encerrado: já não se diz que o resultado pode mudar */
   isFinished: boolean;
 }

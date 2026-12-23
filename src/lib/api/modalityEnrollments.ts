@@ -167,7 +167,13 @@ export async function fetchNumberedAthletes(eventId: string, modalityId: number)
 }
 
 /** O número só ajuda a achar a pessoa: se a consulta falhar, a lista continua valendo sem ele */
-export async function fetchAthleteNumbers(eventId: string, athleteIds: string[]): Promise<Map<string, string>> {
+export const fetchAthleteNumbers = (eventId: string, athleteIds: string[]): Promise<Map<string, string>> =>
+  readAthleteNumbers(eventId, athleteIds).catch(error => {
+    console.error('Falha ao buscar o número dos atletas', error);
+    return new Map();
+  });
+
+export async function readAthleteNumbers(eventId: string, athleteIds: string[]): Promise<Map<string, string>> {
   const payments = await fetchByIds<any>(athleteIds, (ids, from, to) =>
     supabase
       .from('pagamentos')
@@ -176,9 +182,6 @@ export async function fetchAthleteNumbers(eventId: string, athleteIds: string[])
       .in('atleta_id', ids)
       .order('id')
       .range(from, to)
-  ).catch(error => {
-    console.error('Falha ao buscar o número dos atletas', error);
-    return [];
-  });
+  );
   return new Map(payments.filter(payment => payment.numero_identificador).map(payment => [payment.atleta_id, payment.numero_identificador]));
 }
