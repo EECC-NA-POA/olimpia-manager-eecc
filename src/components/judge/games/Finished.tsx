@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { Check } from 'lucide-react';
+import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { describeResult, describeSets, formatTouchTime, getGameLabel } from '@/lib/gameText';
+import type { PlayedGame, Tournament, TournamentGame } from '@/lib/games';
+import type { GameRules, Side } from '@/lib/sports';
+import { useSendStatus } from '../LastSaved';
+import { QueueNotice } from '../QueueNotice';
+import { writeDraft } from './gameDraft';
+import { describeGame } from './NextGame';
+import { Footer, Main, Screen, Second, Third } from './parts';
+import type { GameLaunch } from './useGameLaunch';
+import { type Desk, getVersions } from './useGames';
+
+/** O que vai na placa de cada um */
+export function getPlateResult({ sport }: GameRules, { winner, score, reason }: PlayedGame, side: Side): string {
+  if (reason === 'missed' || sport.moves) return winner === side ? reason === 'missed' ? 'W.O.' : '✓' : '';
+  return String(score[side]);
+}
+
+interface FinishedProps {
+  desk: Desk;
+  launch: GameLaunch;
+  game: TournamentGame;
+  /** Acabou de lançar: vê a versão dele, mesmo que valha a de outro juiz */
+  isMine?: boolean;
+  left?: Side;
+  /** Ao vivo: tira o toque que acabou o jogo */
+  onUndo?: () => void;
+  onBack?: () => void;
+  onConfirmed: (number: number, after: Tournament) => void;
+}
+
+/** O resultado, para mostrar aos dois e conferir */
+export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo, onBack, onConfirmed }: FinishedProps) {
+  const [isErasing, setIsErasing] = useState(false);
+  const status = useSendStatus();
+  const { rules, judgeId, modality } = desk;
+  const { number } = game;
+  const { shown, others } = getVersions(game, judgeId, isMine);
+  if (!shown) return null;
+
+  const { ids, sets, isConfirmed, time, reason } = shown;
+  const names = desk.getNames(ids);
+  const pieces = desk.getPieces(ids);
+  const order: Side[] = left === 0 ? [0, 1] : [1, 0];
+  const save = (outcome: PlayedGame | null) => {
+    const after = desk.save({ number, ids, outcome, isConfirmed: outcome !== null });
+    writeDraft(judgeId, modality.id, number, null);
+    onConfirmed(number, after);
+  };
+  // Luta, falta e desistência se lançam de novo. O placar volta preenchido, para trocar só o que está errado.
+  const fix = () => rules.sport.moves || reason
+    ? launch.open({ view: { name: 'again', number, ids } })
+    : launch.open({ mode: 'papel', game: number, view: { name: 'fix', shown } });
+
+  return (
+    <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={describeResult(rules, shown, names)} onBack={onBack} onClose={launch.close}>
+      <CourtBoard
+        venue={rules.venue} label={names.join(' contra ')} className="game-board"
+        sides={order.map(side => pieces[side] && { ...pieces[side], result: getPlateResult(rules, shown, side) }) as [CourtSide, CourtSide]}
+      />
+      <div className="min-h-0 space-y-1.5 overflow-y-auto text-base">
+        {sets && <p className="font-semibold">{describeSets(sets, left)}</p>}
+        <p>{isConfirmed ? `Conferido às ${formatTouchTime(time)}. Já é o resultado oficial.` : 'Mostre para os dois. Os atletas já veem, com o aviso de que falta conferir.'} <strong className="whitespace-nowrap">{status}</strong></p>
+        {others.map(other => (
+          <p key={other.judgeId} className="rounded-lg bg-amber-100 p-2 text-amber-950">
+            {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {describeResult(rules, other, desk.getNames(other.ids))}.
+          </p>
+        ))}
+        <QueueNotice onlyProblems />
+      </div>
+      <Footer>
+        {!isConfirmed && <Main onClick={() => save(shown)}><Check />Está certo</Main>}
+        <Second onClick={fix}>Corrigir</Second>
+        {onUndo ? <Third onClick={onUndo}>Não acabou: tirar o último toque</Third> : <Third onClick={() => setIsErasing(true)}>Apagar este resultado</Third>}
+      </Footer>
+      {isErasing && (
+        <ConfirmDialog
+          title={`Apagar o resultado: ${getGameLabel(rules, number).toLowerCase()}?`}
+          description={`${describeResult(rules, shown, names)}. O jogo volta para a lista dos que faltam.`}
+          confirmLabel="Apagar" destructive onConfirm={() => save(null)} onClose={() => setIsErasing(false)}
+        />
+      )}
+    </Screen>
+  );
+}

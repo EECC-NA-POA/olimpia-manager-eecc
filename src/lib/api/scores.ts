@@ -237,17 +237,23 @@ const removeAttempts = async (scoreId: number, keys: string[]) =>
 /** Grava só o que é diferente. Repetir com os mesmos valores não mexe em nada, nem no que já foi conferido. */
 async function updateScore(params: WriteParams, { id, prefix, notes, values: saved }: Score, values: ScoreChanges) {
   const attempts = Object.entries(applyChanges({}, values));
-  const changed = attempts.filter(([key, { value, text }]) => saved[key] && (saved[key].value !== value || saved[key].text !== text));
-  const created = attempts.filter(([key]) => !saved[key]);
+  const isNew = ([key, { value, text }]: [string, FieldValue]) => saved[key]?.value !== value || saved[key].text !== text;
   const cleared = Object.keys(values).filter(key => values[key] === null && saved[key]);
-  const isSameResult = changed.length + created.length + cleared.length === 0;
+  const isSameResult = !attempts.some(isNew) && cleared.length === 0;
   if (isSameResult && params.notes === notes) return;
 
-  // Antes de tudo: o atleta não pode ver como oficial um valor que ninguém conferiu
+  const write = async (entries: [string, FieldValue][]) => {
+    await Promise.all(entries.filter(([key]) => saved[key]).map(([key, value]) => updateAttempt(id, prefix + key, value)));
+    await insertAttempts(id, entries.filter(([key]) => !saved[key]).map(([key, value]) => [prefix + key, value]));
+  };
+  // Primeiro deixa de ser oficial, depois muda e só no fim volta a ser: o atleta não pode ver como oficial um valor que ninguém conferiu
+  const isCheck = ([key]: [string, FieldValue]) => key === CONFIRMED_KEY || key.endsWith(`__${CONFIRMED_KEY}`);
+  const checks = attempts.filter(isCheck);
   if (!isSameResult && isConfirmed(saved)) await updateAttempt(id, prefix + CONFIRMED_KEY, NOT_CONFIRMED);
-  await Promise.all(changed.map(([key, value]) => updateAttempt(id, prefix + key, value)));
-  await insertAttempts(id, created.map(([key, value]) => [prefix + key, value]));
+  await write(checks.filter(entry => entry[1].value === 0 && isNew(entry)));
+  await write(attempts.filter(entry => !isCheck(entry) && isNew(entry)));
   if (cleared.length > 0) await removeAttempts(id, cleared.map(key => prefix + key));
+  await write(checks.filter(([, { value }]) => value !== 0));
   await touchScore(id, params);
 }
 
