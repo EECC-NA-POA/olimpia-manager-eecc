@@ -20,8 +20,9 @@ interface HeightMark {
   text: string;
 }
 
-/** O campo do resultado, com a altura em que a barra começa e de quanto em quanto ela sobe */
-export const getHeightField = <T extends Pick<CampoModelo, 'metadados'>>(fields: T[]) => fields.find(({ metadados }) => metadados?.barra);
+/** O campo do resultado, com a altura em que a barra começa e de quanto em quanto ela sobe. Barra que sobrou em prova que virou outra não conta. */
+export const getHeightField = <T extends Pick<CampoModelo, 'metadados'>>(fields: T[]) =>
+  fields.find(({ metadados }) => metadados?.modelo === 'height' && metadados.barra);
 
 export const formatBar = (bar: number) => formatMeters(bar / 100);
 /** Onde o "m" já está dito: "1,10" */

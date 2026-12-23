@@ -55,9 +55,12 @@ export function parseHeat(text: string | number | null | undefined): number | nu
   return heat === 0 ? FINAL_HEAT : heat;
 }
 
+/** Com "jurado2__" na frente e "_10" atrás, a chave ainda cabe em 50 letras */
+const MAX_KEY = 36;
+
 /** Nome interno de um campo novo, tirado do que a organização escreveu, sem repetir os que já existem */
 export function createFieldKey(label: string, usedKeys: string[]): string {
-  const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_/, '').slice(0, MAX_KEY).replace(/_$/, '');
   const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY, LANE_KEY, POSITION_KEY];
   const base = slug || 'campo';
   let key = base;

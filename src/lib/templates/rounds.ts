@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { parseDecimal } from '../scoring';
-import { BOWLING_FRAMES, FRAME_MAX, getTargetWords, readTargetRules, TARGET_DEFAULTS, type TargetRules } from '../targets';
+import { BOWLING_FRAMES, countPlacedTargets, FRAME_MAX, getTargetWords, readTargetRules, TARGET_DEFAULTS, type TargetRules } from '../targets';
+import { readVenue } from '../venues';
 import { type RoundVenue, roundVenues } from '../venues/rounds';
 import { count, type Template, toText } from './template';
 
@@ -52,11 +53,11 @@ export const rounds: Template<RoundAnswers> = {
   },
   read: ({ fields, result, parts }, suggested) => {
     if (parts.length === 0) return null;
-    const saved = readTargetRules(fields as CampoModelo[], (result.metadados?.local as RoundVenue | undefined) ?? null);
+    const saved = readTargetRules(fields as CampoModelo[], (readVenue(result.metadados ?? {}) as RoundVenue | undefined) ?? null);
     const heats = fields.find(({ chave_campo: key }) => key === 'baterias')?.metadados;
     const values = saved.values;
     return {
-      targets: heats?.baterias ? saved.targets : suggested.targets,
+      targets: heats?.baterias ? saved.targets : Math.max(suggested.targets, countPlacedTargets(fields as CampoModelo[])),
       perTarget: heats?.por_raia ?? suggested.perTarget,
       rounds: parts.length,
       shots: saved.shots,
