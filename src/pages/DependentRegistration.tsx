@@ -35,15 +35,14 @@ export default function DependentRegistration() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-lg md:py-6">
-      <h1 className="sr-only">Inscrever criança</h1>
+    <div className="w-full max-w-lg">
       <Card className="border-border/50 shadow-sm">
         <CardContent className="px-4 pt-3 sm:px-6">
           {registeredName ? (
             <Registered
               name={registeredName}
               childrenPath={childrenPath}
-              childrenPlace={dashboardLabel ?? 'seu perfil'}
+              childrenPlace={dashboardLabel ?? 'Meu perfil'}
               onAnother={() => setRegisteredName(null)}
             />
           ) : closedMessage ? (
@@ -82,10 +81,10 @@ function Registered({ name, childrenPath, childrenPlace, onAnother }: Registered
       <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
       <div className="space-y-2">
         <h2 ref={titleRef} tabIndex={-1} className="break-words text-xl font-bold outline-none">Pronto! {name} está no evento.</h2>
-        <p className="text-base text-muted-foreground">A organização confirma as modalidades, e você acompanha tudo no {childrenPlace}.</p>
+        <p className="text-base text-muted-foreground">A organização confirma as modalidades, e você acompanha tudo na tela {childrenPlace}.</p>
       </div>
       <div className="space-y-2">
-        <Button asChild className="h-12 w-full text-base"><Link to={childrenPath} replace>Ver no {childrenPlace}</Link></Button>
+        <Button asChild className="h-12 w-full text-base"><Link to={childrenPath} replace>Ver a inscrição</Link></Button>
         <Button variant="outline" className="h-12 w-full text-base" onClick={onAnother}>Inscrever outra criança</Button>
       </div>
     </div>

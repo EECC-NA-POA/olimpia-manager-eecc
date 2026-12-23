@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Calendar, FileText, User } from 'lucide-react';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
@@ -28,15 +27,6 @@ import { useAvailableModalities } from './hooks/useAvailableModalities';
 import { useDependentEnrollments } from './hooks/useDependentEnrollments';
 import { useModalityContacts } from './hooks/useModalityContacts';
 import { useModalitySchedules } from './hooks/useModalitySchedules';
-
-const SHORTCUTS = [
-  { to: '/cronograma', label: 'Cronograma', Icon: Calendar, inMobileBar: true },
-  { to: '/notifications', label: 'Notificações', Icon: Bell, inMobileBar: true },
-  { to: '/regulamento', label: 'Regulamento', Icon: FileText, inMobileBar: false },
-];
-
-const getInitials = (name: string) =>
-  name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('');
 
 interface AthleteDashboardContentProps {
   userId: string;
@@ -104,31 +94,13 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   const identifier = profile.data?.numero_identificador;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 md:px-4 md:py-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border bg-card p-4 sm:p-5">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-4 border-olimpics-green-primary/20 bg-olimpics-green-primary text-white sm:h-20 sm:w-20">
-          {name
-            ? <span aria-hidden className="text-lg font-bold sm:text-2xl">{getInitials(name)}</span>
-            : <User className="h-7 w-7" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-bold leading-tight text-foreground sm:text-xl">{name}</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">{event.data?.nome}</p>
-          <p className="mt-1.5 text-sm font-semibold text-olimpics-green-primary">
-            {isAudience ? 'Público Geral' : identifier && `Atleta nº ${identifier}`}
-          </p>
-        </div>
-        <div className="flex w-full gap-2 sm:w-auto sm:flex-wrap">
-          {SHORTCUTS.map(({ to, label, Icon, inMobileBar }) => (
-            <Button
-              key={to}
-              asChild
-              variant="outline"
-              className={inMobileBar ? 'hidden md:inline-flex' : 'flex-1'}
-            >
-              <Link to={to}><Icon />{label}</Link>
-            </Button>
-          ))}
+    <div className="max-w-5xl space-y-6">
+      <div>
+        <p className="break-words text-xl font-bold leading-tight">{name}</p>
+        <div className="flex min-h-11 items-center justify-between gap-3 text-base">
+          <p className="text-muted-foreground">{isAudience ? 'Público Geral' : identifier && `Atleta nº ${identifier}`}</p>
+          {/* No computador já está à vista no menu */}
+          <Button asChild variant="link" className="px-0 text-base underline lg:hidden"><Link to="/regulamento">Regulamento</Link></Button>
         </div>
       </div>
 

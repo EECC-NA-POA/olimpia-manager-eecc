@@ -52,7 +52,6 @@ export function MonitorNotifications({ eventId, userId, options }: MonitorNotifi
 
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="max-w-2xl space-y-5">
-      <p>O aviso chega nas notificações dos atletas das modalidades marcadas.</p>
       <div className="space-y-2">
         <ModalityChecklist legend="Quem recebe?" options={options} selectedIds={modalityIds} onChange={setModalityIds} />
         {showErrors && modalityIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">Marque pelo menos uma modalidade.</p>}

@@ -32,14 +32,12 @@ export default function Scores() {
   const hasDependents = !!dependents.data?.length;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 md:px-4 md:py-6">
-      <h1 className="text-2xl font-bold text-foreground">{hasDependents ? 'Pontuações' : 'Minhas pontuações'}</h1>
-
+    <div className="max-w-5xl">
       <QuerySection query={query} errorMessage="Não foi possível carregar as pontuações">
         {data => data.length === 0 ? (
           <EmptyState
             title={hasDependents && !hasRole(user, 'atleta') ? 'O resultado das crianças aparece aqui' : 'O seu resultado aparece aqui'}
-            description="Assim que o juiz lançar, ele surge nesta tela. Não precisa atualizar."
+            description="Não precisa atualizar a tela: ele surge sozinho."
           />
         ) : (
           <div className="space-y-8">

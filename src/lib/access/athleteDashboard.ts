@@ -7,5 +7,5 @@ export const ATHLETE_DASHBOARD = '/athlete-dashboard';
 export function getAthleteDashboardLabel(user: Pick<AuthUser, 'papeis' | 'is_master'>): string | null {
   // Quem ainda não tem papel também usa o painel
   if (!hasRole(user, 'atleta', 'publico') && user.papeis?.length !== 0) return null;
-  return getHomePath(user) === ATHLETE_DASHBOARD ? 'Início' : 'Painel do Atleta';
+  return getHomePath(user) === ATHLETE_DASHBOARD ? 'Início' : 'Minha inscrição';
 }
