@@ -70,10 +70,9 @@ const PublicEventPage = () => {
 
   const userEvent = findEventByAddress(userQuery.data ?? [], slug);
   const event = findEventByAddress(publicQuery.data ?? [], slug) ?? userEvent;
-  // Para quem entrou, o botão certo depende da situação da pessoa no evento
-  const isLoading = event ? !!user && userQuery.isLoading : publicQuery.isLoading || (!!user && userQuery.isLoading);
+  const isLoadingUser = !!user && userQuery.isLoading;
 
-  if (isLoading) return <EventPageSkeleton />;
+  if (!event && (publicQuery.isLoading || isLoadingUser)) return <EventPageSkeleton />;
   if (!event && publicQuery.isLoadingError) {
     return <div className="min-h-screen bg-white pt-14"><ErrorState onRetry={() => { publicQuery.refetch(); if (user) userQuery.refetch(); }} message="Não conseguimos carregar o evento" /></div>;
   }
@@ -88,18 +87,19 @@ const PublicEventPage = () => {
       </div>
     );
   }
-  return <EventPage key={event.id} event={event} userEvent={userEvent} userFailed={userQuery.isLoadingError} onRetryUser={() => userQuery.refetch()} />;
+  return <EventPage key={event.id} event={event} userEvent={userEvent} isLoadingUser={isLoadingUser} userFailed={userQuery.isLoadingError} onRetryUser={() => userQuery.refetch()} />;
 };
 
 interface EventPageProps {
   event: Event;
   /** O mesmo evento, com a situação de quem está logado */
   userEvent?: NonNullable<ReturnType<typeof useEventQuery>['data']>[number];
+  isLoadingUser: boolean;
   userFailed: boolean;
   onRetryUser: () => void;
 }
 
-const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps) => {
+const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }: EventPageProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -134,6 +134,8 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
   const ownParticipates = user ? userEvent?.hasBranchPermission : remembered ? links?.get(event.id)?.includes(remembered.id) : undefined;
 
   const action = getEventAction(situation, { ...getViewer(!!user, needsBranch, userEvent), hasBranchPermission: ownParticipates, branchName: ownBranchName });
+  // O botão certo depende da situação de quem entrou ou de a sede escolhida participar
+  const isActionPending = isLoadingUser || (!user && !!remembered && isLoadingLinks);
   const barText = action.note === situation.text || action.action === 'share' ? situation.deadline : action.note;
 
   useEffect(() => {
@@ -144,10 +146,10 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
   // Voltou do login para terminar a inscrição
   const wantsToEnroll = params.has(ENROLL_PARAM);
   useEffect(() => {
-    if (!wantsToEnroll || !user || isCheckingBranch) return;
+    if (!wantsToEnroll || !user || isCheckingBranch || isLoadingUser) return;
     if (action.action === 'enroll') setDialog('enroll');
     setParams(current => { current.delete(ENROLL_PARAM); return current; }, { replace: true });
-  }, [wantsToEnroll, user, isCheckingBranch, action.action, setParams]);
+  }, [wantsToEnroll, user, isCheckingBranch, isLoadingUser, action.action, setParams]);
 
   // O botão fixo só aparece depois que a pessoa passou pelo do topo: antes, cobriria a primeira tela
   useEffect(() => {
@@ -212,7 +214,7 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
             <div ref={mainActionRef} className="mt-5 space-y-3 lg:mt-7">
               {userFailed ? (
                 <div className="text-foreground"><ErrorState compact onRetry={onRetryUser} message="Não conseguimos conferir a sua inscrição" /></div>
-              ) : !user && remembered && isLoadingLinks ? <Skeleton className="h-14 bg-white/15 md:w-56" /> : (
+              ) : isActionPending ? <><Skeleton className="h-14 bg-white/15 md:w-56" /><Skeleton className="h-12 bg-white/15 md:max-w-lg" /></> : (
                 <>
                   {action.note && action.note !== situation.text && <p className="text-balance text-lg/snug font-semibold">{action.note}</p>}
                   <EventActionButton action={action} shareUrl={shareUrl} handlers={handlers} />
@@ -222,7 +224,7 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
                 </>
               )}
             </div>
-            {action.childHint && <p className="mt-3 max-w-lg leading-snug">{action.childHint}</p>}
+            {!isActionPending && action.childHint && <p className="mt-3 max-w-lg leading-snug">{action.childHint}</p>}
           </div>
           {hasPoster && <EventImage event={event} onBroken={() => setHasPoster(false)} />}
         </TrackField>
@@ -255,7 +257,7 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
       </div>
       <div className="border-t"><SchoolFooter /></div>
 
-      {showBar && action.action && !userFailed && (
+      {showBar && action.action && !userFailed && !isActionPending && (
         <div className="safe-area-inset-bottom sticky bottom-0 z-40 border-t bg-white">
           {/* Com letra grande, o texto e o botão ficam um embaixo do outro */}
           <div className={cn(PAGE_WIDTH, 'flex flex-wrap items-center gap-x-4 gap-y-2 py-3')}>

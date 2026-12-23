@@ -28,6 +28,8 @@ const LIST_BUTTON = 'h-auto min-h-12 whitespace-normal border-primary py-2 text-
 
 /** Quanto a lista espera pelas sedes e pela situação da pessoa, para já abrir certa. Depois disso mostra o que tem. */
 const COMPLETE_WAIT_MS = 2_500;
+/** Sem saber qual é a sede de quem entrou, apareceriam os eventos das outras: vale esperar mais */
+const OWN_BRANCH_WAIT_MS = 8_000;
 /** Quem entrou vê os eventos da própria sede. Os outros ficam no endereço: o "voltar" do celular desfaz. */
 const ELSEWHERE_PARAM = 'outras';
 
@@ -56,17 +58,20 @@ export function EventsHome() {
   const openerRef = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  const hasEvents = eventsQuery.isSuccess;
-  useEffect(() => {
-    if (!hasEvents) return;
-    const timer = setTimeout(() => setHasWaited(true), COMPLETE_WAIT_MS);
-    return () => clearTimeout(timer);
-  }, [hasEvents]);
-
   const branches = branchesQuery.data ?? [];
   const links = linksQuery.data ?? null;
   const personal = new Map((personalQuery.data ?? []).map(event => [event.id, event]));
   const ownBranchId = user && (personalQuery.data?.[0]?.userBranchId ?? user.filial_id);
+  const isBranchUnknown = !!user && !ownBranchId && !needsBranch;
+  const maxWait = isBranchUnknown ? OWN_BRANCH_WAIT_MS : COMPLETE_WAIT_MS;
+
+  const hasEvents = eventsQuery.isSuccess;
+  useEffect(() => {
+    if (!hasEvents) return;
+    const timer = setTimeout(() => setHasWaited(true), maxWait);
+    return () => clearTimeout(timer);
+  }, [hasEvents, maxWait]);
+
   // A sede de quem entrou é a do cadastro
   const branch: ChosenBranch | null = !user ? chosen : ownBranchId ? branches.find(({ id }) => id === ownBranchId) ?? { id: ownBranchId } : null;
 
@@ -158,7 +163,7 @@ export function EventsHome() {
       return (
         <HomeBand
           titleRef={titleRef}
-          label={needsBranch ? 'Escolha a sua sede para continuar' : isGone && 'A sede que você tinha escolhido saiu da lista'}
+          label={needsBranch ? 'Escolha a sua sede para continuar' : isBranchUnknown ? 'Não conseguimos ver qual é a sua sede' : isGone && 'A sede que você tinha escolhido saiu da lista'}
           title="Eventos de todas as sedes"
           action={(needsBranch || isGone) && <Button variant="outline" className={BAND_BUTTON} onClick={needsBranch ? () => navigate(EVENT_SELECTION_ROUTE) : openPicker}>Escolher</Button>}
         />

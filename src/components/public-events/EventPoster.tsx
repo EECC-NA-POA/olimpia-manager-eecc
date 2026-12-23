@@ -32,7 +32,7 @@ const DatePoster = ({ date }: { date: string | null }) => (
 export function EventPoster({ event }: { event: Event }) {
   const [state, setState] = useState<'whole' | 'filled' | 'broken'>('whole');
   return (
-    <div aria-hidden className="min-h-[10.5rem] lg:min-h-[16.5rem]">
+    <div aria-hidden className="min-h-[10.5rem] lg:min-h-[13.75rem]">
       {event.foto_evento && state !== 'broken' ? (
         <img
           src={event.foto_evento}
