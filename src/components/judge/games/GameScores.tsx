@@ -80,7 +80,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
       <GameList {...list} title={isMasculine ? 'Conferidos' : 'Conferidas'} games={played.filter(({ result }) => result!.isConfirmed)} />
       {/* Nota lançada antes de a regra ter o formato do jogo */}
       {scores.some(({ values }) => Object.keys(values).some(key => !isGameKey(key))) && <DefaultScores {...props} />}
-      {canEdit && launch.mode && <LauncherWindow onClose={launch.close}><GameLauncher desk={desk} launch={launch} /></LauncherWindow>}
+      {canEdit && launch.mode && <LauncherWindow isTall onClose={launch.close}><GameLauncher desk={desk} launch={launch} /></LauncherWindow>}
     </div>
   );
 }
