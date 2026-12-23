@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
+import { MODALITY_PARAM } from '@/components/dashboard/teams/ManageTeams';
 import { getSetupSearch } from '@/components/event-management/scoring-rules/setupLink';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,8 +12,9 @@ import type { PlanItem } from '@/hooks/usePlans';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useScores } from '@/hooks/useScoring';
 import { AREAS, canAccessArea } from '@/lib/access/roles';
-import { isActiveEnrollment, isConfirmedEnrollment } from '@/lib/athleteStatus';
+import { isPendingEnrollment } from '@/lib/athleteStatus';
 import { countNoun } from '@/lib/planText';
+import { OrganizerLink } from './OrganizerLink';
 import { PlanHeader } from './PlanHeader';
 import { getPlanner } from './planners';
 
@@ -40,14 +42,14 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
   if (!Planner || modelId === null) {
     const canSetUp = canAccessArea(user, 'administracao');
     return (
-      <div className="mx-auto max-w-xl">
+      <>
         {header}
         <EmptyState
           title="Antes, as regras desta prova"
           description={canSetUp ? 'São poucas perguntas. Com elas, o desenho da prova aparece aqui.' : 'Quem administra o evento responde as perguntas da pontuação. Com elas, o desenho da prova aparece aqui.'}
           action={canSetUp && <Button asChild size="lg" className="text-base"><Link to={`${AREAS.administracao.path}${getSetupSearch(modality.id)}`}>Responder as perguntas</Link></Button>}
         />
-      </div>
+      </>
     );
   }
 
@@ -55,17 +57,24 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
     <QuerySection query={query} errorMessage="Não foi possível carregar quem compete nesta prova">
       {data => {
         if (data.entrants.length === 0) {
-          const waiting = enrollments.filter(({ status }) => isActiveEnrollment(status) && !isConfirmedEnrollment(status)).length;
+          const waiting = enrollments.filter(({ status }) => isPendingEnrollment(status)).length;
           return (
-            <div className="mx-auto max-w-xl">
+            <>
               {header}
-              <EmptyState
-                title={isTeamModality(modality) ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda'}
-                description={isTeamModality(modality) ? 'Monte as equipes no painel da organização. Elas aparecem aqui.'
-                  : waiting > 0 ? `Há ${countNoun(waiting, { one: 'inscrição', many: 'inscrições' })} esperando aprovação.`
-                  : 'As pessoas aparecem aqui quando a inscrição delas for confirmada.'}
-              />
-            </div>
+              {isTeamModality(modality) ? (
+                <EmptyState
+                  title="Nenhuma equipe montada"
+                  description="As equipes desta prova aparecem aqui assim que forem montadas."
+                  action={<OrganizerLink section="teams" params={{ [MODALITY_PARAM]: String(modality.id) }} size="lg" className="text-base">Montar as equipes</OrganizerLink>}
+                />
+              ) : (
+                <EmptyState
+                  title="Ninguém confirmado ainda"
+                  description={waiting > 0 ? `Há ${countNoun(waiting, { one: 'inscrição', many: 'inscrições' })} esperando aprovação.` : 'As pessoas aparecem aqui quando a inscrição delas for confirmada.'}
+                  action={waiting > 0 && <OrganizerLink section="enrollments" size="lg" className="text-base">Aprovar inscrições</OrganizerLink>}
+                />
+              )}
+            </>
           );
         }
         return (

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
@@ -28,7 +27,6 @@ function PlanContent() {
   const navigate = useNavigate();
   const plans = usePlans(currentEventId!);
   const teams = useTeams(modalityId ? '' : currentEventId!);
-  useEffect(() => window.scrollTo(0, 0), [modalityId]);
 
   // Quem abriu direto por este endereço não tem a lista antes no histórico
   const goBack = () => (state as PlanLinkState | null)?.fromList ? navigate(-1) : navigate(AREAS.provas.path, { replace: true });
