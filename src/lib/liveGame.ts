@@ -95,7 +95,7 @@ function closeSet(rules: GameRules, state: State, winner: Side, score: Pair | nu
   return isTyped ? startSet(rules, closed) : { ...closed, step: 'break', isSwitchDue: rules.sport.switchesAfter?.(score!) ?? true };
 }
 
-/** Só futsal, futebol e handebol acabam empatados, e só em jogo de grupo */
+/** Só o jogo que se decide nos pênaltis acaba empatado, e só em jogo de grupo */
 function closeTime({ sport }: GameRules, state: State, isKnockout: boolean): State {
   const winner = getLeader(state.points);
   if (winner === null && (isKnockout || sport.tie !== 'penalties')) return { ...state, step: 'tied' };

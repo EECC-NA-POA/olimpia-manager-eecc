@@ -111,10 +111,10 @@ const TENNIS: Sport = {
 const TABLETOP: Sport = {
   family: 'racket', place: MESA, courts: 4, unit: PARTIDA, part: PARTIDA, usual: { melhor_de: 3 }, options: { melhor_de: [1, 3, 5] }, points: WINS, switchesAfter: () => false,
 };
-/** O jogo que não está na lista: em tempos, com o placar, ou em partidas que valem 1. Só o mata-mata desempata. */
+/** O jogo que não está na lista: em tempos, com o placar, ou em partidas que valem 1. Só o mata-mata em tempos desempata. */
 const OTHER: Omit<Sport, 'usual'> = {
   ...COURT, unit: PONTO, part: PARTIDA, options: { ...TIMED, melhor_de: [1, 3, 5] }, points: [3, 1, 0], walkover: 1, tie: 'penalties', tieLabel: 'Pontos do desempate',
-  inParts: { unit: PARTIDA, points: WINS },
+  inParts: { unit: PARTIDA, points: WINS, tie: undefined },
 };
 const FIGHT: Sport = {
   family: 'fight', place: { one: 'tatame', many: 'tatames', isMasculine: true }, courts: 1, unit: PONTO, part: LUTA, match: LUTA, usual: { melhor_de: 1 }, options: {}, points: WINS,
