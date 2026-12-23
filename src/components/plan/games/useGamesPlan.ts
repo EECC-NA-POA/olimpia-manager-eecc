@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { CourtSide } from '@/components/venue/CourtBoard';
 import { getPairColors, SUITS } from '@/components/venue/courts';
 import { getTeamColors, type PieceData } from '@/components/venue/Piece';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
@@ -169,12 +170,13 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     return canEdit && openGroups.includes(group) && (unplaced.length > 0 || hasRoom) ? toLivePiece(seat, {}) : null;
   };
 
-  const getPiece = (id: string): PieceData => ({
+  const getPiece = (id: string): CourtSide => ({
     name: getLabel(id),
     detail: isTeam ? undefined : byId.get(id)?.branchName,
     color: getColor(id),
     // Na equipe mista fica vazio, e o desenho põe mulheres e homens em quadra
     isWoman: isTeam ? isWomenOnly(modality.categoria) : byId.get(id)?.isWoman,
+    people: byId.get(id)?.members?.length || 1,
     ...(!byId.has(id) && { tone: 'muted' }),
   });
   /** A pessoa ou a equipe, fora de um jogo: no grupo ou na espera */

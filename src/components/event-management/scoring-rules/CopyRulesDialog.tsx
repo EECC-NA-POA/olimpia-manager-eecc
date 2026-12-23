@@ -24,12 +24,12 @@ interface CopyRulesDialogProps {
 const isSameName = (source: ModalityRules, target: ModalityRules) =>
   normalizeText(source.modality.nome) === normalizeText(target.modality.nome);
 
-/** O lugar que a outra já tem, o que o nome dela diz ou, com o mesmo nome, o desta */
+/** O lugar que a outra já tem, o que o nome dela diz ou, com o mesmo nome, o desta. O jogo leva sempre o lugar: sem ele não há quadra nem placar. */
 function getTargetVenue(source: ModalityRules, target: ModalityRules) {
   const kind = getRulesKind(source.fields);
   const saved = getSavedVenue(target.fields);
   if (kind && VENUES[kind].some(({ venue }) => venue === saved)) return saved!;
-  return guessVenue(target.modality.nome, kind) ?? (isSameName(source, target) ? getSavedVenue(source.fields) ?? null : null);
+  return guessVenue(target.modality.nome, kind) ?? (kind === 'games' || isSameName(source, target) ? getSavedVenue(source.fields) ?? null : null);
 }
 
 function getTargetRows(source: ModalityRules, target: ModalityRules) {

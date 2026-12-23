@@ -112,6 +112,8 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   const { venue } = rules;
   const goal = getGoal(rules, index);
   const setLabel = `${getPart(rules).isMasculine ? 'o' : 'a'} ${getPartLabel(rules, index)}`;
+  /** Na bocha acaba em quem chega primeiro: não há set comprido, e os pontos são o próprio resultado */
+  const isExact = goal.limit === goal.to;
   const pick = (side: Side) => asksPoints ? setWinner(side) : onDone(side);
 
   // No computador, com a folha do lado: a seta diz quem ganhou, e depois vêm os pontos e o Enter
@@ -129,7 +131,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
         <p className="h-6 shrink-0 text-base leading-6">{asksPoints || goal.to === 1 ? 'Toque em quem ganhou' : 'Sem os pontos: toque só em quem ganhou'}<span className="max-sm:hidden">, ou use as setas ← e →</span>.</p>
         <CourtBoard venue={venue} label={title} className="game-board" sides={pieces.map((piece, side) => piece && { ...piece, onPick: () => pick(side as Side) }) as [CourtSide, CourtSide]} />
         <Footer>
-          {asksPoints && <Second onClick={onNoPoints}>Não tenho os pontos</Second>}
+          {asksPoints && !isExact && <Second onClick={onNoPoints}>Não tenho os pontos</Second>}
           {extra && <Third onClick={extra.onClick}>{extra.label}</Third>}
         </Footer>
       </Screen>
@@ -139,8 +141,6 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   const loser: Side = winner === 0 ? 1 : 0;
   const unit = getTouchUnit(rules, index);
   const finish = (lost: number) => onDone(winner, toSetScore(goal, winner, lost));
-  /** Na bocha acaba em quem chega primeiro: não há set comprido */
-  const isExact = goal.limit === goal.to;
   const numbers = Array.from({ length: isExact ? goal.to! : goal.to! - 1 }, (_, lost) => lost);
   const typed = digits === '' || Number(digits) >= (goal.limit ?? Infinity) ? null : toSetScore(goal, winner, Number(digits));
   const back = () => { if (scale === 'grid') setWinner(null); else { setScale('grid'); setDigits(''); } };

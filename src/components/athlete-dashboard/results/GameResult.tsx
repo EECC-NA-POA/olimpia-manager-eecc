@@ -21,8 +21,8 @@ function Scoreboard({ rules, game: { winner, score, move, reason }, isWoman, riv
   return (
     <div className={`own-game ${sport.moves ? 'is-fight' : getTableClass(venue)}`} aria-hidden>
       <CourtGround venue={venue} isWhole />
-      {came[0] && <span className="own-game-side"><CourtPlayers venue={venue} isWhole isPair={isTeam} isWoman={isWoman} color={OWN} /></span>}
-      {came[1] && <span className="own-game-side is-right"><CourtPlayers venue={venue} isWhole isRight isPair={isTeam} isWoman={rivalIsWoman} color={RIVAL} /></span>}
+      {came[0] && <span className="own-game-side"><CourtPlayers venue={venue} isWhole people={isTeam ? Infinity : 1} isWoman={isWoman} color={OWN} /></span>}
+      {came[1] && <span className="own-game-side is-right"><CourtPlayers venue={venue} isWhole isRight people={isTeam ? Infinity : 1} isWoman={rivalIsWoman} color={RIVAL} /></span>}
       {text ? <FlipWord>{text}</FlipWord> : <ScoreFlips score={score} />}
     </div>
   );

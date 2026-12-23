@@ -36,12 +36,12 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
     <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''} ${table}`} role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
       <span className="live-floor"><CourtGround venue={venue} isWhole={isWhole} /></span>
       {order.map((side, index) => {
-        const { name, color, isPair, isWoman } = pieces[side]!;
+        const { name, color, people, isWoman } = pieces[side]!;
         const body = (
           <>
             <span className={`live-name ${isLongName(name) ? 'is-long' : ''}`}><span className="line-clamp-3">{name}</span></span>
             <span className="live-half">
-              <CourtPlayers venue={venue} isWhole={isWhole} isRight={index === 1} isPair={isPair} isWoman={isWoman} color={color} />
+              <CourtPlayers venue={venue} isWhole={isWhole} isRight={index === 1} people={people} isWoman={isWoman} color={color} />
               {live.server === side && <ServeBall venue={venue} />}
               <Flip value={score[side]} />
             </span>

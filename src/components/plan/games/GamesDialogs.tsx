@@ -31,7 +31,7 @@ const GamesDialog = ({ title, description, onClose, children }: { title: string;
 
 /** Perdeu ou ganhou uma mesa: com jogo já lançado, só os que faltam mudam de lugar */
 export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { count: number }) {
-  const { rules, plan, noun, hasStarted, setCourts } = games;
+  const { rules, plan, noun, isTeam, hasStarted, setCourts } = games;
   const { place } = rules.sport;
   const current = plan!.size / 2;
   // Quem saiu pode deixar mesas demais
@@ -45,7 +45,7 @@ export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { cou
         : `${all} ${noun.many} vão ser ${noun.isMasculine ? 'feitos' : 'feitas'} de novo com os mesmos adversários.${plan!.isDraft ? '' : ' Os atletas já veem onde estão hoje.'}`}
       onClose={onClose}
     >
-      <CourtsPicker rules={rules} count={count} courts={courts} onChange={setValue} />
+      <CourtsPicker rules={rules} count={count} isTeam={isTeam} courts={courts} onChange={setValue} />
       <Button size="lg" className="w-full text-base" disabled={courts === current} onClick={() => { setCourts(courts); onClose(); }}>Usar {countNoun(courts, place)}</Button>
     </GamesDialog>
   );

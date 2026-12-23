@@ -87,7 +87,7 @@ const Cue = () => (
   </>
 );
 
-const AROUND = { players: [[74, 58]], pair: [[109, 17, 90], [109, 99, -90]], zoom: 1.45, scale: 1.7, half: null } satisfies Partial<CourtArt>;
+const AROUND = { players: [[74, 58]], pair: [[109, 17, 90], [109, 99, -90]], isAnySize: true, zoom: 1.45, scale: 1.7, half: null } satisfies Partial<CourtArt>;
 
 /** As mesas vistas de cima. Tudo fica nos primeiros 112 do quadro: embaixo vão as placas. */
 export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', CourtArt> = {

@@ -23,6 +23,8 @@ export interface CourtArt {
   /** Onde fica cada um, do lado esquerdo. Sem `pair`, a dupla usa os mesmos lugares. */
   players: Point[];
   pair?: Point[];
+  /** Joga uma pessoa, uma dupla ou uma equipe: aparecem tantos quantos são, na ordem daqui, e todos quando não se sabe */
+  isAnySize?: boolean;
   /** Sem a placa com o nome embaixo, descem tanto e ficam no meio. Quem tem gol ou corda fica no lugar. */
   drop?: number;
   scale: number;
@@ -214,7 +216,7 @@ export const COURTS: Record<SportVenue, CourtArt> = {
       </>
     ),
     middle: <><ellipse cx="165.500" cy="67.500" rx="4.500" ry="4" fill="#00000045" /><circle cx="164" cy="65" r="4.300" fill="#fff" stroke={M.ink} /></>,
-    players: [[58, 65]], pair: [[58, 65], [38, 19, 90], [76, 19, 90]],
+    players: [[58, 65], [76, 19, 90], [38, 19, 90]], isAnySize: true,
     pieces: [<Bowls key="a" at={[[145, 52], [150, 79], [118, 71]]} />, <Bowls key="b" at={[[149, 61], [136, 46], [108, 82]]} />],
   },
   field: {
@@ -226,7 +228,7 @@ export const COURTS: Record<SportVenue, CourtArt> = {
       </>
     ),
     middle: <><path d="M164 32V152" {...LINE} strokeDasharray="9 8" strokeLinecap="round" /><Cone x={164} y={20} /><Cone x={164} y={164} /></>,
-    players: [[58, 44], [118, 40], [84, 82], [134, 92]], drop: 26,
+    players: [[76, 66], [124, 46], [122, 92], [44, 40]], isAnySize: true, drop: 24,
   },
   tug: {
     floor: M.grassB, rim: '#174A24', hole: '#1F5A2C', scale: 1.4, isLight: true,

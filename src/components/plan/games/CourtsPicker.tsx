@@ -13,6 +13,7 @@ interface CourtsPickerProps {
   rules: GameRules;
   /** Quantos competem */
   count: number;
+  isTeam: boolean;
   courts: number;
   onChange: (courts: number) => void;
   className?: string;
@@ -24,8 +25,9 @@ interface CourtsPickerProps {
 export const askCourts = ({ sport: { place } }: GameRules) => `Quant${place.isMasculine ? 'os' : 'as'} ${place.many} ao mesmo tempo?`;
 
 /** Uma quadra, mesa ou tatame no desenho para cada um que existe de verdade */
-export function CourtsPicker({ rules, count, courts, onChange, className, children }: CourtsPickerProps) {
+export function CourtsPicker({ rules, count, isTeam, courts, onChange, className, children }: CourtsPickerProps) {
   const { venue, sport: { place } } = rules;
+  const people = isTeam ? undefined : 1;
   const columns = Math.ceil(Math.sqrt(courts));
   const suits = SUITS[venue];
   return (
@@ -35,8 +37,8 @@ export function CourtsPicker({ rules, count, courts, onChange, className, childr
           {Array.from({ length: courts }, (_, index) => (
             <li key={index} className="games-place" style={{ width: `calc(${100 / columns}% - 8px)` }}>
               <CourtGround venue={venue} />
-              <span className="absolute inset-y-0 left-0 w-1/2"><CourtPlayers venue={venue} color={suits?.[0] ?? index * 2} /></span>
-              <span className="absolute inset-y-0 right-0 w-1/2"><CourtPlayers venue={venue} isRight color={suits?.[1] ?? index * 2 + 1} /></span>
+              <span className="absolute inset-y-0 left-0 w-1/2"><CourtPlayers venue={venue} people={people} color={suits?.[0] ?? index * 2} /></span>
+              <span className="absolute inset-y-0 right-0 w-1/2"><CourtPlayers venue={venue} isRight people={people} color={suits?.[1] ?? index * 2 + 1} /></span>
               <span className="games-place-number">{index + 1}</span>
             </li>
           ))}

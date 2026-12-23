@@ -1,7 +1,6 @@
 import { type Choice, ChoiceList, NumberChoice } from '@/components/ui/choice-list';
 import { GamePreview } from '@/components/venue/GamePreview';
 import { VenueMini } from '@/components/venue/VenueMini';
-import { isWomenOnly } from '@/lib/gender';
 import { getGameNoun, toSentence } from '@/lib/planText';
 import { describeParts, type GameRules, getNeeded, getPart, isSport, toGameRules } from '@/lib/sports';
 import { type GameResult, getGameRules } from '@/lib/templates/games';
@@ -85,7 +84,7 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue, rules: { mo
       isChoice: true,
       content: answer => rules && (
         <>
-          <GamePreview rules={rules} isWoman={isWomenOnly(modality.categoria)} />
+          <GamePreview rules={rules} modality={modality} />
           <ChoiceList
             label="Como se divide"
             choices={parts.map(toPartChoice)}
@@ -108,7 +107,7 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue, rules: { mo
       isChoice: true,
       content: answer => rules && (
         <>
-          <GamePreview rules={rules} isWoman={isWomenOnly(modality.categoria)} />
+          <GamePreview rules={rules} modality={modality} />
           <NumberChoice label={toSentence(goalUnit)} numbers={goals} value={goal} onPick={value => answer(() => set('gameFormat', { ...rules.format, [isTimed ? 'minutos' : 'ate']: value }))} />
         </>
       ),

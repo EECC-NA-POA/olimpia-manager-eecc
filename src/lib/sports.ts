@@ -193,8 +193,8 @@ export function fitFormat(venue: SportVenue, answer: GameFormat = {}): GameForma
   const { usual, options } = SPORTS[venue];
   // Queimada em partidas, e não em tempos
   if (usual.tempos && !answer.tempos && options.melhor_de?.includes(answer.melhor_de)) return { melhor_de: answer.melhor_de };
-  // E o contrário, na mesa sem esporte certo
-  const base = usual.tempos || !options.tempos?.includes(answer.tempos) ? usual : { tempos: 2, minutos: 10 };
+  // E o contrário, na mesa sem esporte certo: aí os tempos começam como os da quadra
+  const base = usual.tempos || !options.tempos?.includes(answer.tempos) ? usual : SPORTS.field.usual;
   return Object.fromEntries(Object.entries(base).map(([key, value]) => [key, options[key]?.includes(answer[key]) ? answer[key] : value]));
 }
 

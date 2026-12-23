@@ -1,16 +1,15 @@
 import { describeFormat, type GameRules, getGoal, getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
-import { CourtScene } from './CourtBoard';
+import { CourtScene, type CourtSceneProps } from './CourtBoard';
 
-interface GamePreviewProps {
+interface GamePreviewProps extends Pick<CourtSceneProps, 'modality'> {
   rules: GameRules;
-  isWoman?: boolean;
   /** Sozinho na tela: o lugar em cima e o placar embaixo */
   isLarge?: boolean;
 }
 
 /** O lugar do jogo e o placar que o juiz vai preencher: uma caixa por set, ou um bloco por tempo */
-export function GamePreview({ rules, isWoman, isLarge }: GamePreviewProps) {
+export function GamePreview({ rules, modality, isLarge }: GamePreviewProps) {
   const { venue, sport: { moves }, format: { melhor_de, ate, tempos, minutos } } = rules;
   const { isMasculine } = getPart(rules);
   const boxes = Array.from({ length: tempos ?? melhor_de }, (_, index) => ({
@@ -19,7 +18,7 @@ export function GamePreview({ rules, isWoman, isLarge }: GamePreviewProps) {
   }));
   return (
     <div className={cn('overflow-hidden bg-olimpics-green-deep text-white', isLarge ? 'rounded-2xl' : 'flex rounded-lg')} role="img" aria-label={describeFormat(rules)}>
-      <CourtScene venue={venue} isWoman={isWoman} className={cn(!isLarge && 'w-32 shrink-0 self-center min-[350px]:w-40')} />
+      <CourtScene venue={venue} modality={modality} className={cn(!isLarge && 'w-32 shrink-0 self-center min-[350px]:w-40')} />
       <div className={cn('flex min-w-0 flex-1 items-center justify-center gap-1', isLarge ? 'p-3' : 'p-2')} aria-hidden>
         {moves
           ? <ul className={cn('flex-1 text-sm font-semibold leading-5', isLarge ? 'flex flex-wrap justify-center gap-x-4' : 'pl-1')}>{moves.map(({ label }) => <li key={label}>{label}</li>)}</ul>

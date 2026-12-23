@@ -1,4 +1,6 @@
 import { type CSSProperties, type ReactNode, useId } from 'react';
+import { type EventModality, isTeamModality } from '@/hooks/useEventModalities';
+import { isWomenOnly } from '@/lib/gender';
 import type { Side, SportVenue } from '@/lib/sports';
 import '@/styles/boards/court.css';
 import { Fighter, Player } from './CourtPlayer';
@@ -6,8 +8,8 @@ import { COURTS, SUITS } from './courts';
 import { paint, type PieceData, Spot, type Tint } from './Piece';
 
 export interface CourtSide extends PieceData {
-  /** Dois na raquete, em vez de um */
-  isPair?: boolean;
+  /** Quantos são na dupla ou na equipe. Sem dizer, a raquete mostra um de cada lado, e os outros, todos. */
+  people?: number;
 }
 
 /** A mesa fica no alto do quadro. Sem placa nem placar embaixo, ela chega mais perto e vai para o meio. */
@@ -50,7 +52,7 @@ export function CourtGround({ venue, isWhole, isStretched, className = '' }: Cou
 
 const SKIN = ['#E9B48A', '#8D5A3B'];
 
-interface CourtPlayersProps extends Pick<CourtSide, 'isPair' | 'isWoman'>, Pick<CourtGroundProps, 'isWhole'> {
+interface CourtPlayersProps extends Pick<CourtSide, 'people' | 'isWoman'>, Pick<CourtGroundProps, 'isWhole'> {
   venue: SportVenue;
   isRight?: boolean;
   color?: Tint;
@@ -59,16 +61,17 @@ interface CourtPlayersProps extends Pick<CourtSide, 'isPair' | 'isWoman'>, Pick<
 }
 
 /** Quem está em uma metade. Sem dizer quem é, uma mulher e um homem, em sequência. */
-export function CourtPlayers({ venue, isRight, isPair, isWoman, color, isUnnamed, isWhole }: CourtPlayersProps) {
-  const { players, pair, scale, isLight, gear, pose, pieces, drop = 0 } = COURTS[venue];
+export function CourtPlayers({ venue, isRight, people, isWoman, color, isUnnamed, isWhole }: CourtPlayersProps) {
+  const { players, pair, isAnySize, scale, isLight, gear, pose, pieces, drop = 0 } = COURTS[venue];
   const { left, top, width, height, fit } = getFrame(venue, isWhole);
+  const isMany = people === undefined ? isAnySize : people > 1;
   // Na queda de braço os dois usam o braço direito: a direita é a esquerda girada, e não o espelho dela
   const isTurned = isRight && venue === 'arm';
   return (
     <svg viewBox={`${isRight ? 0 : left} ${top} ${width} ${height}`} preserveAspectRatio={`${isRight ? 'xMinYMid' : 'xMaxYMid'} ${fit}`} className={`court-players ${isLight ? 'is-light' : ''}`} style={paint(color)} aria-hidden>
       <g className="court-pull"><g transform={isTurned ? 'rotate(180 82 58)' : isRight ? 'translate(164 0) scale(-1 1)' : undefined}>
         {pieces?.[isRight ? 1 : 0]}
-        {(isPair && pair ? pair : players).map(([x, y, turn = 0], index) => {
+        {(isMany && pair ? pair : players).slice(0, isAnySize ? people : undefined).map(([x, y, turn = 0], index) => {
           const order = isRight ? index + 1 : index;
           const look = { isWoman: isWoman ?? order % 2 === 0, skin: SKIN[order % 3 === 1 ? 1 : 0] };
           return (
@@ -82,18 +85,19 @@ export function CourtPlayers({ venue, isRight, isPair, isWoman, color, isUnnamed
   );
 }
 
-interface CourtSceneProps extends Pick<CourtSide, 'isWoman'> {
+export interface CourtSceneProps {
   venue: SportVenue;
+  modality: Pick<EventModality, 'tipo_modalidade' | 'categoria'>;
   className?: string;
 }
 
 /** A quadra com gente dos dois lados, sem dizer quem é */
-export const CourtScene = ({ venue, isWoman, className = '' }: CourtSceneProps) => (
+export const CourtScene = ({ venue, modality, className = '' }: CourtSceneProps) => (
   <div className={`relative aspect-[328/184] overflow-hidden ${className}`} aria-hidden>
     <CourtGround venue={venue} />
     {[0, 1].map(side => (
       <span key={side} className={`absolute inset-y-0 w-1/2 ${side === 1 ? 'right-0' : 'left-0'}`}>
-        <CourtPlayers venue={venue} isRight={side === 1} isWoman={isWoman} color={(SUITS[venue] ?? [0, 2])[side]} isUnnamed />
+        <CourtPlayers venue={venue} isRight={side === 1} people={isTeamModality(modality) ? undefined : 1} isWoman={isWomenOnly(modality.categoria)} color={(SUITS[venue] ?? [0, 2])[side]} isUnnamed />
       </span>
     ))}
   </div>
@@ -130,7 +134,7 @@ export function CourtBoard({ venue, sides, label, pulledTo, className = '', chil
       {sides.map((side, index) => side && (
         <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'} ${isLongName(side.name) ? 'has-long-name' : ''}`}>
           {side.name && side.tone !== 'muted' && (
-            <CourtPlayers venue={venue} isWhole isRight={index === 1} isPair={side.isPair} isWoman={side.isWoman} color={side.tone === 'selected' ? ORANGE : side.color ?? (side.tone === 'you' ? ORANGE : undefined)} />
+            <CourtPlayers venue={venue} isWhole isRight={index === 1} people={side.people} isWoman={side.isWoman} color={side.tone === 'selected' ? ORANGE : side.color ?? (side.tone === 'you' ? ORANGE : undefined)} />
           )}
         </Spot>
       ))}
