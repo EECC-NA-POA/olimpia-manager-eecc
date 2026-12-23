@@ -153,9 +153,13 @@ export const rankGames: Ranker = input => {
       id, isConfirmed: isChecked(id), ...(last?.result?.reason && { text: describeGame(rules, last.result, id).result }),
     });
   }));
+  // Corrigiram quem passou depois de o jogo seguinte já ter resultado
+  const changed = games.filter(({ bypassed }) => bypassed.length > 0).map(({ number }) => String(number));
+  const label = changed.length === 1 ? `${noun.isMasculine ? 'o' : 'a'} ${noun.one}` : `${noun.isMasculine ? 'os' : 'as'} ${noun.many}`;
   return finish(phases.length > 0 ? [] : ['Falta montar as finais'], {
     hasNoTies: true,
     groups: [...stages].flatMap(([name, people]) => people.length === 0 ? [] : [{ title: name === playing || name === onlyExtra ? name : describeStop(name, people.length), people }]),
     ...(vacant.length > 0 && { notice: { title: `Sem ${joinNames(vacant.map(place => `${place}º`))} lugar`, text: 'A organização decide quem sobe.' } }),
+    ...(changed.length > 0 && { notice: { title: `Conferir ${label} ${joinNames(changed)}`, text: `Uma correção mudou quem passou, e quem tem o lugar agora não ${verb.slice(0, -1)}ou. A organização decide.` } }),
   });
 };

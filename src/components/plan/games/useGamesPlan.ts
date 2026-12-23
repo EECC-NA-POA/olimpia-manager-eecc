@@ -137,7 +137,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     }
     const isInSameGroup = plan!.groups?.some(group => group.includes(from.id!) && group.includes(to.id!));
     save(swapEntrants(plan!, from.id, to.id), `${name} e ${other} trocaram ${
-      family === 'court' && !parseSlot(from.id) ? `em ${noun.isMasculine ? 'todos os' : 'todas as'} ${noun.many}` : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
+      family === 'court' && !parseSlot(from.id) ? `de ${noun.many}` : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
   };
 
   const pick = (seat: Seat) => {
