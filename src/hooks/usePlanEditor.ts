@@ -5,12 +5,10 @@ import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { PlanConflictError, saveHeatPlan } from '@/lib/api/heatPlan';
 import { type HeatPlan, isSamePlan, toSavedPlan } from '@/lib/heats';
+import { useSessionDraft } from './useSessionDraft';
 import { useUnsavedNotice } from './useUnsavedNotice';
 
 export type PlanStatus = 'idle' | 'saving' | 'saved' | 'failed';
-
-/** A montagem que ainda não foi salva, por modelo, e a que estava no banco quando ela nasceu */
-const unsaved = new Map<number, { base: HeatPlan | null; plan: HeatPlan }>();
 
 /**
  * Montagem que se salva sozinha: cada mudança aparece na hora e vai para o banco em seguida,
@@ -18,11 +16,10 @@ const unsaved = new Map<number, { base: HeatPlan | null; plan: HeatPlan }>();
  */
 export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
   const queryClient = useQueryClient();
+  /** A montagem que o banco não aceitou, e a que ele tinha nessa hora */
+  const [draft, setDraft] = useSessionDraft<{ base: HeatPlan | null; plan: HeatPlan } | null>(`montagem-${modelId}`, null);
   /** O que ficou sem salvar da outra vez. Se alguém mudou a prova de lá para cá, vale o que está no banco. */
-  const [left] = useState(() => {
-    const kept = unsaved.get(modelId);
-    return kept && isSamePlan(kept.base, saved) ? kept.plan : null;
-  });
+  const [left] = useState(draft && isSamePlan(draft.base, saved) ? draft.plan : null);
   const [plan, setPlan] = useState(left ?? saved);
   const [status, setStatus] = useState<PlanStatus>(left ? 'failed' : 'idle');
   /** As montagens antes de cada mudança, com o que mudou */
@@ -44,6 +41,7 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
   useEffect(() => {
     // Com mudança a caminho, quem confere se outra pessoa mudou é a gravação
     if (wanted.current) return;
+    if (draft) setDraft(null);
     if (!isSamePlan(saved, base.current)) setPast([]);
     accept(saved);
   }, [saved]);
@@ -60,7 +58,7 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
         // Durante o envio pode ter havido outra mudança: aí a volta seguinte grava
         if (wanted.current === next) wanted.current = null;
       }
-      unsaved.delete(modelId);
+      setDraft(null);
       lastReason.current = null;
       setStatus('saved');
     } catch (error) {
@@ -69,12 +67,15 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
       if (reason !== lastReason.current) toast.error('A mudança não foi salva', { description: reason });
       lastReason.current = reason;
       if (error instanceof PlanConflictError) {
-        unsaved.delete(modelId);
+        setDraft(null);
         wanted.current = null;
         setPast([]);
         setStatus('idle');
         accept(error.current);
-      } else setStatus('failed');
+      } else {
+        setDraft({ base: base.current, plan: wanted.current! });
+        setStatus('failed');
+      }
     } finally {
       isSaving.current = false;
     }
@@ -96,7 +97,6 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
     // Outra pessoa ou outro botão aparece debaixo do dedo
     ignoreSecondTap();
     wanted.current = next;
-    unsaved.set(modelId, { base: base.current, plan: next });
     setPlan(next);
     save();
   };
