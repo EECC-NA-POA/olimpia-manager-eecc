@@ -40,7 +40,7 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
 
   return (
     <>
-      <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
         {/* O foco automático ia para o primeiro botão, e uma tecla qualquer já agia */}
         <DialogContent
           ref={contentRef}

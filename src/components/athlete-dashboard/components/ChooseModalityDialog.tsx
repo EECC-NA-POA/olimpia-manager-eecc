@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
@@ -38,11 +38,8 @@ interface ChooseModalityDialogProps {
 export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHiddenModalities, schedules, onEnrolled, onClose }: ChooseModalityDialogProps) {
   const { registerMutation } = useModalityMutations(userId, eventId);
   const [search, setSearch] = useState('');
-  const navigate = useNavigate();
-  const location = useLocation();
-  // A pergunta é mais uma entrada no histórico: o "voltar" do celular fecha só ela, e a lista continua aberta
-  const choosing = modalities.find(({ id }) => id === location.state?.choosingId);
-  const choose = ({ id }: AvailableModality) => navigate(location, { state: { ...location.state, choosingId: id, formDepth: 1 } });
+  const [choosingId, setChoosingId] = useState<number | null>(null);
+  const choosing = modalities.find(({ id }) => id === choosingId);
   // Trava na hora: o botão só desliga no próximo desenho da tela, e dois toques rápidos passam
   const isSubmittingRef = useRef(false);
 
@@ -79,7 +76,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
               <li key={modality.id}>
                 <button
                   type="button"
-                  onClick={() => choose(modality)}
+                  onClick={() => setChoosingId(modality.id)}
                   className="flex min-h-[4.5rem] w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   {/* Quando a peça chegar, o desenho do lugar entra aqui: <ModalityMini modality={modality} /> */}
@@ -114,7 +111,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
   };
 
   return (
-    <Dialog open onOpenChange={isOpen => { if (!isOpen) onClose(); }}>
+    <Dialog open inHistory onOpenChange={isOpen => { if (!isOpen) onClose(); }}>
       <DialogContent
         className={cn('flex max-w-2xl flex-col overflow-hidden outline-none', FULL_SCREEN_ON_PHONE)}
         onOpenAutoFocus={event => {
@@ -137,7 +134,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
             confirmLabel={registerMutation.isPending ? 'Inscrevendo...' : 'Confirmar inscrição'}
             isSaving={registerMutation.isPending}
             onConfirm={() => confirmEnrollment(choosing)}
-            onClose={() => navigate(-1)}
+            onClose={() => setChoosingId(null)}
           >
             {schedules && <p className="break-words text-base font-medium max-sm:text-center">{describeDay(choosing)}</p>}
           </ConfirmDialog>

@@ -3,6 +3,7 @@ import { type LucideIcon, Menu, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Dialog, DialogClose, DialogTrigger } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { cn } from '@/lib/utils';
 import { MenuSheet } from './MenuSheet';
 import { SheetLink } from './parts';
@@ -21,11 +22,11 @@ export function BottomBar({ menu }: { menu: TaskMenu }) {
     if (Date.now() - lastChange.current < 600) return;
     lastChange.current = Date.now();
     if (open) navigate({ pathname: location.pathname, search: location.search }, { state: { ...location.state, menu: true } });
-    else navigate(-1);
+    else goBackScreens();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+    <Dialog open={isOpen} inHistory onOpenChange={handleOpenChange}>
       <Bar menu={menu} className="fixed inset-x-0 bottom-0 z-40 lg:hidden print:hidden">
         <DialogTrigger className={SLOT}>
           <SlotContent icon={Menu} label="Menu" isActive={!menu.isLoading && !menu.bar.includes(menu.current)} />

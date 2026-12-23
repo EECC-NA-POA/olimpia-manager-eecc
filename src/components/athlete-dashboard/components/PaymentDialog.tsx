@@ -67,7 +67,7 @@ export function PaymentDialog({ payment, amount, pix, contactName, contactButton
   );
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className={cn('max-w-xl content-start gap-6 md:gap-4', FULL_SCREEN_ON_PHONE)}>
         <DialogHeader className="pr-8 text-left max-sm:pl-0">
           <DialogTitle className={DIALOG_TITLE}>Pagar {formatToCurrency(amount)} com PIX</DialogTitle>

@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Progress } from '@/components/ui/progress';
+import { DOUBLE_TAP_MS } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { FormAlert } from './FormAlert';
@@ -42,9 +43,6 @@ interface StepFormProps<T extends FieldValues> {
   onSubmit: (values: T) => Promise<void>;
 }
 
-/** Um toque duplo em "Continuar" não pode valer também para a pergunta seguinte */
-const DOUBLE_TAP_MS = 400;
-
 /** Formulário com uma pergunta por tela. O passo atual vem de `useFormSteps`. */
 function StepFormInner<T extends FieldValues>(
   { form, steps, navigation, startLabel, submitLabel, submittingLabel, isSubmitting, error, onSubmit }: StepFormProps<T>,
@@ -71,6 +69,7 @@ function StepFormInner<T extends FieldValues>(
     else titleRef.current?.focus();
   }, [step, current.focus, form]);
 
+  // Um toque duplo em "Continuar" não pode valer também para a pergunta seguinte
   const isDoubleTap = () => Date.now() - stepShownAtRef.current < DOUBLE_TAP_MS;
 
   const isAdvancingRef = useRef(false);

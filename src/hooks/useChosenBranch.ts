@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ChosenBranch, PublicBranch } from '@/lib/publicEvents';
+import { goBackScreens } from './useBackButton';
 
 const KEY = 'olimpia_public_branch';
 const PARAM = 'sede';
@@ -32,14 +33,16 @@ export function useChosenBranch(branches: PublicBranch[] | undefined) {
   const [stored, setStored] = useState(readStored);
   const linkedId = params.get(PARAM);
   const remembered = linkedId && linkedId !== stored?.id ? { id: linkedId } : stored;
-  const branch: ChosenBranch | null = branches ? branches.find(({ id }) => id === remembered?.id) ?? null : remembered;
+  const hasList = !!branches?.length;
+  const branch: ChosenBranch | null = hasList ? branches.find(({ id }) => id === remembered?.id) ?? null : remembered;
 
   const choose = (chosen: PublicBranch | null) => {
     setStored(chosen);
     store(chosen);
     if (linkedId) {
       params.delete(PARAM);
-      setParams(params, { replace: true });
+      // A janela da sede sai do histórico antes: senão o endereço novo entraria no lugar dela, e não da página
+      goBackScreens(0, () => setParams(params, { replace: true }));
     }
   };
 
@@ -48,5 +51,10 @@ export function useChosenBranch(branches: PublicBranch[] | undefined) {
     if (branch?.nome && branch.id === stored?.id && branch.nome !== stored.nome) store(branch);
   }, [branch, stored]);
 
-  return { branch, choose };
+  return {
+    branch,
+    /** A sede do link, ou da última visita, não existe mais */
+    isGone: hasList && !!remembered && !branch,
+    choose,
+  };
 }

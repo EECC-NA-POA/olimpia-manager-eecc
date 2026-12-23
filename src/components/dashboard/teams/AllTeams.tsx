@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { TeamScores } from '@/components/judge/TeamScores';
 import { Button } from '@/components/ui/button';
+import { RowBox } from '@/components/ui/row-box';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
@@ -9,7 +10,7 @@ import type { Team } from '@/lib/api/teams';
 import { getScoringFields } from '@/lib/scoring';
 import { matchesSearch } from '@/lib/text';
 import { EmptyState } from '../components/EmptyState';
-import { ExpandableRow, List } from '../components/ListRow';
+import { ExpandableRow } from '../components/ListRow';
 import { SearchInput } from '../components/SearchInput';
 import { TeamPeople } from './TeamPeople';
 import { getTeamCount, getTeamDetail } from './teamText';
@@ -71,7 +72,7 @@ export function AllTeams({ eventId, modalities, teams, canScore }: AllTeamsProps
       )}
       {groups.map(({ modality, teams: shownTeams }) => {
         const rows = (
-          <List>
+          <RowBox>
             {shownTeams.map(team => (
               // Achada por um atleta, a equipe já vem aberta
               <ExpandableRow
@@ -84,7 +85,7 @@ export function AllTeams({ eventId, modalities, teams, canScore }: AllTeamsProps
                 <TeamPeople team={team} />
               </ExpandableRow>
             ))}
-          </List>
+          </RowBox>
         );
         return (
           <section key={modality.id} className="space-y-2">

@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/row-box';
 import { groupBy } from '@/lib/attendanceReport';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
 import { getEnrollmentStatus } from '@/lib/eventEnrollment';
@@ -117,7 +117,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
               </li>
             ))}
           </ul>
-          {hiddenCount > 0 && <Button variant="outline" className="mt-2 w-full" onClick={() => showNames(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>}
+          <MoreButton hiddenCount={hiddenCount} className="mt-2" onClick={() => showNames(visibleCount + STEP)} />
         </div>
       )}
     </ActionRow>

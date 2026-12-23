@@ -42,7 +42,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
   ];
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{account.name}</DialogTitle>
@@ -117,7 +117,7 @@ function BranchChangeDialog({ account, onClose }: AccountWindowProps) {
       saveLabel="Mudar a sede"
       onClose={onClose}
     >
-      <LocationSelector form={form} />
+      <LocationSelector form={form} isForOther />
       {newBranch && (
         <p className="text-base" aria-live="polite">
           {account.branchName ? <>Sai de <strong>{account.branchName}</strong> e vai</> : 'Vai'} para <strong>{newBranch.nome}</strong>.

@@ -25,8 +25,6 @@ interface ConfirmDialogProps {
   confirmDisabled?: boolean
   onConfirm: () => void
   onClose: () => void
-  /** O voltar do celular fecha só a pergunta. Sem isto quando confirmar leva para outra tela. */
-  closesOnBack?: boolean
   /** Campos extras, como o motivo */
   children?: React.ReactNode
 }
@@ -42,11 +40,11 @@ export function ConfirmDialog({
   confirmDisabled,
   onConfirm,
   onClose,
-  closesOnBack,
   children,
 }: ConfirmDialogProps) {
   const tapOnce = useSingleTap()
-  useBackButton(closesOnBack ? 1 : 0, () => { if (!isSaving) onClose() })
+  // O voltar do celular fecha só a pergunta
+  useBackButton(1, () => { if (!isSaving) onClose() })
 
   return (
     <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose() }}>

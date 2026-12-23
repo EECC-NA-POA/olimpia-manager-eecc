@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { StatCard } from '@/components/dashboard/charts/StatCard';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/row-box';
 import type { AttendanceStatus } from '@/lib/api/attendance';
 import { type AthleteAttendance, getMissedStreak } from '@/lib/attendanceReport';
 import { countText, searchPeople } from '@/lib/text';
@@ -159,7 +160,7 @@ function PersonList({ rows, firstCount = FIRST_COUNT }: PersonListProps) {
           );
         })}
       </ul>
-      {hiddenCount > 0 && <Button variant="outline" className="mt-2 w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>}
+      <MoreButton hiddenCount={hiddenCount} className="mt-2" onClick={() => setVisibleCount(visibleCount + STEP)} />
     </>
   );
 }

@@ -69,7 +69,6 @@ export function TeamRow({ team, startsOpen, readOnly, nobodyFreeText, canDelete,
 
       {leaving && (
         <ConfirmDialog
-          closesOnBack
           title="Tirar da equipe?"
           description={`${leaving.name} sai da equipe ${team.name}. A inscrição na modalidade continua.`}
           confirmLabel="Tirar da equipe"
@@ -81,7 +80,6 @@ export function TeamRow({ team, startsOpen, readOnly, nobodyFreeText, canDelete,
       )}
       {isDeleting && (
         <ConfirmDialog
-          closesOnBack
           title={`Excluir a equipe ${team.name}?`}
           description={isEmpty ? 'Não dá para desfazer.' : 'Estes atletas ficam sem equipe, mas continuam inscritos na modalidade. Não dá para desfazer.'}
           confirmLabel="Excluir equipe"

@@ -16,3 +16,12 @@ const findState = (text: string | null | undefined) => {
 export const getStateName = (text: string | null | undefined): string => findState(text)?.[1] ?? text?.trim() ?? '';
 
 export const getStateCode = (text: string | null | undefined): string => findState(text)?.[0] ?? text?.trim() ?? '';
+
+const FEMININE_STATES = ['Bahia', 'Paraíba'];
+const MASCULINE_STATES = [
+  'Acre', 'Amapá', 'Amazonas', 'Ceará', 'Distrito Federal', 'Espírito Santo', 'Maranhão', 'Pará', 'Paraná', 'Piauí',
+  'Rio de Janeiro', 'Rio Grande do Norte', 'Rio Grande do Sul', 'Tocantins',
+];
+
+/** "do Rio Grande do Sul", "da Bahia", "de Santa Catarina" */
+export const ofState = (name: string) => `${FEMININE_STATES.includes(name) ? 'da' : MASCULINE_STATES.includes(name) ? 'do' : 'de'} ${name}`;

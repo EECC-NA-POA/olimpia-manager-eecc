@@ -6,7 +6,6 @@ import { VacancyHint } from '@/components/dashboard/components/VacancyHint';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useBackButton } from '@/hooks/useBackButton';
 import { useBirthDates } from '@/hooks/useBirthDates';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useEnrollAthletes } from '@/hooks/useModalityEnrollments';
@@ -32,8 +31,6 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
   const { data: birthDates } = useBirthDates([athlete.id]);
   const enroll = useEnrollAthletes();
   const tapOnce = useSingleTap();
-  const close = () => { if (!enroll.isPending) onClose(); };
-  useBackButton(1, close);
 
   const takenIds = enrollments.data?.filter(({ status }) => isActiveEnrollment(status)).map(({ modalidade }) => modalidade.id);
   const available = takenIds && modalities.data
@@ -61,7 +58,7 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) close(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open && !enroll.isPending) onClose(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="leading-snug">Inscrever em qual modalidade?</DialogTitle>

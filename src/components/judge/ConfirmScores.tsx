@@ -144,7 +144,7 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent
         className={cn('flex max-w-lg flex-col gap-0 overflow-hidden p-0', FULL_SCREEN_ON_PHONE, 'max-sm:p-0')}
         // Sem isto o foco vai para a primeira caixa e um toque no teclado marcaria alguém

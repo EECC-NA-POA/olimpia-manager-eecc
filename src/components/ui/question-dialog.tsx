@@ -2,11 +2,12 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import { Loader2 } from "lucide-react"
 
 import { useBackButton } from "@/hooks/useBackButton"
+import { DOUBLE_TAP_MS } from "@/hooks/useSingleTap"
 import { cn } from "@/lib/utils"
 import { scrollToFirstError } from "@/lib/utils/scrollToFirstError"
 import { Button } from "./button"
 import { ConfirmDialog } from "./confirm-dialog"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DOUBLE_TAP_MS } from "./dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./dialog"
 
 interface QuestionDialogProps {
   title: string
@@ -50,7 +51,7 @@ export function QuestionDialog({
     if (step > 0 && onBack && !isSaving) onBack()
     else leave()
   }
-  useBackButton(step + 1, () => isLeaving ? setIsLeaving(false) : goBack())
+  useBackButton(step + 1, goBack)
 
   const focusQuestion = () => {
     const field = contentRef.current?.querySelector<HTMLElement>("[data-autofocus]:not(div), [data-autofocus] input")
@@ -82,7 +83,7 @@ export function QuestionDialog({
 
   return (
     <>
-      <Dialog open onOpenChange={open => { if (!open) leave() }}>
+      <Dialog open inHistory onOpenChange={open => { if (!open) leave() }}>
         <DialogContent ref={contentRef} className="max-w-lg" onOpenAutoFocus={event => { event.preventDefault(); focusQuestion() }}>
           <DialogHeader>
             <DialogTitle ref={titleRef} tabIndex={-1} className="break-words leading-snug outline-none">{title}</DialogTitle>

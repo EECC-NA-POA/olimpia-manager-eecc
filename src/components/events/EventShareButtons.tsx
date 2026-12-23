@@ -18,7 +18,7 @@ export function EventShareButtons({ event, isMain, className }: EventShareButton
   const url = getEventUrl(event);
   return (
     <div className={cn('flex flex-wrap gap-2 max-[359px]:[&_svg]:hidden', className)}>
-      <Button asChild size="lg" variant={isMain ? 'default' : 'outline'} className="basis-full text-base">
+      <Button asChild size="lg" variant={isMain ? 'default' : 'outline'} className="min-w-0 basis-full px-3 text-base">
         <a href={getWhatsAppShareUrl(getShareMessage(event, url))} target="_blank" rel="noopener noreferrer">
           <MessageCircle />
           Enviar no WhatsApp

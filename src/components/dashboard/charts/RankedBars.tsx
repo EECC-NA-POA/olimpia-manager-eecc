@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/row-box';
 import { cn } from '@/lib/utils';
 
 export interface BarItem {
@@ -62,7 +62,7 @@ export function RankedBars({ items, max, initialCount = 3, barClassName = 'bg-pr
           );
         })}
       </ul>
-      {hiddenCount > 0 && <Button variant="outline" className="mt-2 w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>}
+      <MoreButton hiddenCount={hiddenCount} className="mt-2" onClick={() => setVisibleCount(visibleCount + STEP)} />
     </>
   );
 }

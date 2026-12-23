@@ -6,7 +6,8 @@ import { eventSchema } from '@/components/events/EventFormSchema';
 import { type EventQuestionId, getEventQuestion } from '@/components/events/eventQuestions';
 import { fromEventRow } from '@/components/events/eventRow';
 import { SECTION_PARAM } from '@/components/navigation/tasks';
-import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
+import { RowBox } from '@/components/ui/row-box';
+import { AnswerRow } from '@/components/ui/row-list';
 import { useBranchData } from '@/hooks/dashboard/useBranchData';
 import { supabase } from '@/lib/supabase';
 import type { Event } from '@/lib/types/database';
@@ -45,7 +46,8 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
     ...(hasBranches === false
       ? [{ label: 'Marcar as sedes: sem isso ninguém se inscreve', onOpen: () => setParams({ [SECTION_PARAM]: 'branches' }) }] : []),
     ...QUESTION_IDS
-      .filter(id => id === 'photo' ? !values.foto_evento : !getEventQuestion(id).describe(values))
+      // A foto e o dia mostram um texto mesmo sem resposta
+      .filter(id => !(id === 'photo' ? values.foto_evento : id === 'days' ? values.data_inicio_evento : getEventQuestion(id).describe(values)))
       .map(id => ({ label: getEventQuestion(id).label, onOpen: () => setEditing(id) })),
   ];
 
@@ -76,7 +78,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
         {GROUPS.map(({ title, questions }) => (
           <section key={title} className="space-y-2">
             <h2 className="text-sm font-semibold text-muted-foreground">{title}</h2>
-            <AnswerRows>
+            <RowBox>
               {questions.map(id => {
                 const { label, describe, fields } = getEventQuestion(id);
                 const answer = describe(values);
@@ -95,7 +97,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
                   />
                 );
               })}
-            </AnswerRows>
+            </RowBox>
           </section>
         ))}
       </div>

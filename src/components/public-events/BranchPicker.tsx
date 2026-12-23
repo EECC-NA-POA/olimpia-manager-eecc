@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 interface BranchPickerProps {
   isOpen: boolean;
   chosen: ChosenBranch | null;
+  /** A sede é de outra pessoa, e não de quem está escolhendo */
+  isForOther?: boolean;
   /** Eventos com inscrição aberta em cada sede. Sem ela quando não dá para saber. */
   countOpenEvents?: (branchId: string) => number;
   onChoose: (branch: PublicBranch | null) => void;
@@ -24,7 +26,7 @@ interface BranchPickerProps {
 const ROW_CLASS = 'flex min-h-12 w-full items-center justify-between gap-3 border-b px-1 py-2 text-left text-base last:border-b-0 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** "Qual é a sua sede?": a lista de sedes, com busca, separada por estado */
-export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClose, onClosed }: BranchPickerProps) {
+export function BranchPicker({ isOpen, chosen, isForOther, countOpenEvents, onChoose, onClose, onClosed }: BranchPickerProps) {
   const [search, setSearch] = useState('');
   const { data: branches = [], isLoading, isLoadingError, refetch } = usePublicBranches();
 
@@ -55,7 +57,7 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
         </div>
       );
     }
-    // Sempre há alguma sede: lista vazia é leitura que não deu certo
+    // Sem permissão de leitura, o servidor devolve lista vazia, sem erro
     if (isLoadingError || branches.length === 0) {
       return (
         <div role="alert" className="space-y-4 py-6">
@@ -66,7 +68,7 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
     }
     return (
       <>
-        <SearchInput value={search} onChange={setSearch} label="Buscar sede ou cidade" />
+        <SearchInput value={search} onChange={setSearch} label="Sede ou cidade" />
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
           {chosen && !search && (
             <button type="button" className={cn(ROW_CLASS, 'font-semibold text-primary')} onClick={() => onChoose(null)}>Ver eventos de todas as sedes</button>
@@ -105,8 +107,12 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
         }}
       >
         <DialogHeader className="text-left max-sm:pl-0">
-          <DialogTitle className="text-xl">Qual é a sua sede?</DialogTitle>
-          <DialogDescription className="text-base">É a sede da Nova Acrópole que você frequenta. Na dúvida, pergunte a quem convidou você.</DialogDescription>
+          <DialogTitle className="text-xl">{isForOther ? 'Qual é a sede da pessoa?' : 'Qual é a sua sede?'}</DialogTitle>
+          <DialogDescription className="text-base">
+            {isForOther
+              ? 'É a sede da Nova Acrópole que ela frequenta.'
+              : 'É a sede da Nova Acrópole que você frequenta. Na dúvida, pergunte a quem convidou você.'}
+          </DialogDescription>
         </DialogHeader>
         {renderList()}
       </DialogContent>
