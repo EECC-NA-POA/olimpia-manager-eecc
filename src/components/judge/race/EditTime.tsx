@@ -138,7 +138,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
           />
           <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('reason')}>O que houve</Button>
           {mark && 'ms' in mark && (
-            <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra pessoa</Button>
+            <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra {race.noun}</Button>
           )}
           {isOwn && !isWaiting && (
             <Button variant="ghost" className="h-12 shrink-0 text-base text-destructive" onClick={() => setQuestion('delete')}>

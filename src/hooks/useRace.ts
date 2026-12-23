@@ -45,7 +45,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   const getTargets = (id: string) => byId.get(id)?.members?.map(({ athleteId }) => ({ athleteId, teamId: Number(id) })) ?? [{ athleteId: id, teamId: null }];
 
   return {
-    eventId, judgeId, modality, fields, entrants, place, decimals, scores, runners, isTeam, getName, describeScore,
+    eventId, judgeId, modality, fields, entrants, place, decimals, scores, runners, isTeam, noun: isTeam ? 'equipe' : 'pessoa', getName, describeScore,
     title: getModalityLabel(modality),
     hasPlan: !!plan,
     size: plan?.size || settings.lanes,

@@ -41,7 +41,8 @@ export function FinalPicker({ modality, fields, entrants, runners, size, onPick,
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg">
+      {/* Com o foco na busca, o teclado do celular abriria por cima da lista */}
+      <DialogContent className="max-w-lg" onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}>
         <DialogHeader>
           <DialogTitle>Quem corre a final?</DialogTitle>
           <DialogDescription>

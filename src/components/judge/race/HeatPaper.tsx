@@ -152,7 +152,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
             </div>
             <TimeEntry key={current.id} name={race.getCall(current.id)} decimals={decimals!} others={others} onSave={save} />
             <div className="grid shrink-0 grid-cols-2 gap-2">
-              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('person')}>Outra pessoa</Button>
+              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('person')}>Outra {race.noun}</Button>
               <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('reason')}>Não teve tempo</Button>
             </div>
             <Button variant="ghost" className="shrink-0 text-sm font-normal" onClick={() => setQuestion('decimals')}>
