@@ -1,3 +1,5 @@
+import type { AuthUser, UserRole } from '@/types/auth';
+import { getAthleteDashboardLabel } from './access/athleteDashboard';
 import type { PublicSituation } from './publicEvents';
 
 export interface EventViewer {
@@ -11,6 +13,8 @@ export interface EventViewer {
   /** Nome da sede da pessoa, ou da que ela escolheu nas páginas públicas */
   branchName?: string;
   hasOptions: boolean;
+  /** Onde ficam as crianças de quem já entra no evento. Indefinido quando é a tela que abre primeiro. */
+  childrenScreen?: string;
 }
 
 /** O evento com a situação de quem entrou */
@@ -19,16 +23,23 @@ interface PersonalEvent {
   canAccess: boolean;
   hasBranchPermission: boolean;
   enrollmentOptions: unknown[];
+  roles: Pick<UserRole, 'nome' | 'codigo'>[];
 }
 
+const getChildrenScreen = ({ roles }: PersonalEvent, user: Pick<AuthUser, 'is_master'>) => {
+  const label = getAthleteDashboardLabel({ papeis: roles as UserRole[], is_master: user.is_master });
+  return label === 'Início' ? undefined : label ?? 'Meu perfil';
+};
+
 /** Sem a situação da pessoa, ninguém é dado como inscrito nem como liberado */
-export const getViewer = (isLoggedIn: boolean, needsBranch: boolean, personal: PersonalEvent | undefined): EventViewer => ({
-  isLoggedIn,
+export const getViewer = (user: Pick<AuthUser, 'is_master'> | null, needsBranch: boolean, personal: PersonalEvent | undefined): EventViewer => ({
+  isLoggedIn: !!user,
   needsBranch,
   isRegistered: !!personal?.isRegistered,
   canAccess: !!personal?.canAccess,
   hasBranchPermission: personal?.hasBranchPermission,
   hasOptions: !!personal?.enrollmentOptions.length,
+  childrenScreen: user && personal && getChildrenScreen(personal, user),
 });
 
 export type EventActionKind = 'open' | 'enroll' | 'sign-in' | 'choose-branch' | 'share' | 'own-events' | 'all-events';
@@ -52,7 +63,9 @@ export function getEventAction({ kind, text, canEnroll }: PublicSituation, viewe
       note: viewer.isRegistered ? 'Sua inscrição está feita' : 'Você faz parte da equipe deste evento',
       action: 'open',
       label: 'Abrir o evento',
-      childHint: canEnroll ? `${CHILD_RULE} abra o evento e toque em “Inscrever uma criança”.` : undefined,
+      childHint: canEnroll
+        ? `${CHILD_RULE} abra o evento e${viewer.childrenScreen ? `, em “${viewer.childrenScreen}”,` : ''} toque em “Inscrever uma criança”.`
+        : undefined,
     };
   }
   if (kind === 'testing') return { note: 'A organização ainda está preparando esta página' };
