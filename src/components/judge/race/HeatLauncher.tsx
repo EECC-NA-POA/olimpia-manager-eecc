@@ -90,10 +90,9 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const showTime = (ms: number) => race.describeMark({ ms }).replace(' s', '');
 
   const arrive = (at: Instant) => {
-    change(current => {
-      const ms = getElapsed(current.start!, at, current.hasLeft);
-      return ms < LOCK_MS ? current : addTap(current, ms);
-    });
+    const ms = getElapsed(draft.start!, at, draft.hasLeft);
+    if (ms < LOCK_MS) return;
+    change(current => addTap(current, ms));
     navigator.vibrate?.(40);
   };
   const timer = { start: draft.start, hasLeft: draft.hasLeft, onArrive: arrive };
