@@ -1,10 +1,5 @@
 import type { ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-<<<<<<< HEAD
-import { useSingleTap } from '@/hooks/useSingleTap';
-=======
-import { ignoreSecondTap } from '@/hooks/useSingleTap';
->>>>>>> 5f6d25258f962ce691364b06c55af08f7e88bbea
 import { cn } from '@/lib/utils';
 
 interface ActionRowProps {
@@ -20,17 +15,11 @@ interface ActionRowProps {
 /** O que espera por alguém, em uma linha que leva até lá */
 export function ActionRow({ count, label, onClick, isOpen, className, children }: ActionRowProps) {
   const Arrow = isOpen === undefined ? ChevronRight : ChevronDown;
-  // O segundo toque de um toque duplo fecharia na mesma hora
-  const tapOnce = useSingleTap();
   return (
     <section className={cn('rounded-xl border bg-card', className)}>
       <button
         type="button"
-<<<<<<< HEAD
-        onClick={() => tapOnce(onClick)}
-=======
-        onClick={() => { ignoreSecondTap(); onClick(); }}
->>>>>>> 5f6d25258f962ce691364b06c55af08f7e88bbea
+        onClick={onClick}
         aria-expanded={isOpen}
         className="flex min-h-16 w-full items-center gap-3 rounded-xl p-3 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-4"
       >

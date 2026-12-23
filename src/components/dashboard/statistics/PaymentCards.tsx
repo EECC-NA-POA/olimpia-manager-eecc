@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { getBranchStats } from '@/lib/eventStats';
 import { countText } from '@/lib/text';
@@ -89,7 +88,7 @@ function PaymentsCard({ people, money, missing, onOpenAthletes }: PaymentsCardPr
           <li key={status}>
             <button
               type="button"
-              onClick={() => { ignoreSecondTap(); onOpenAthletes({ payment: status }); }}
+              onClick={() => onOpenAthletes({ payment: status })}
               className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-1.5 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className={cn('h-3.5 w-3.5 shrink-0 rounded', MARKERS[status])} aria-hidden />

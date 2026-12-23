@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Progress } from '@/components/ui/progress';
-import { DOUBLE_TAP_MS, ignoreSecondTap } from '@/hooks/useSingleTap';
+import { DOUBLE_TAP_MS } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { FormAlert } from './FormAlert';
@@ -65,7 +65,6 @@ function StepFormInner<T extends FieldValues>(
     if (shownStepRef.current === step) return;
     shownStepRef.current = step;
     stepShownAtRef.current = Date.now();
-    ignoreSecondTap();
     if (current.focus) form.setFocus(current.focus);
     else titleRef.current?.focus();
   }, [step, current.focus, form]);

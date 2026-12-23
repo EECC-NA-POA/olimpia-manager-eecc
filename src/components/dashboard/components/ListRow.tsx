@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
-import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 
 const ROW = 'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60';
@@ -54,7 +53,7 @@ export function ExpandableRow({ startsOpen = false, children, ...text }: Expanda
 
   return (
     <li>
-      <button type="button" aria-expanded={isOpen} onClick={() => { ignoreSecondTap(); setIsOpen(!isOpen); }} className={ROW}>
+      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className={ROW}>
         <RowText {...text} />
         <ChevronDown className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} aria-hidden />
       </button>

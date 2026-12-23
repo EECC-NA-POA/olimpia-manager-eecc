@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
 import { goBackScreens } from './useBackButton';
-import { ignoreSecondTap } from './useSingleTap';
 
 /** Tela aberta por cima de uma lista e guardada na URL: o voltar do celular fecha só ela */
 export function useUrlPanel(param: string) {
@@ -8,10 +7,7 @@ export function useUrlPanel(param: string) {
 
   return {
     value: params.get(param),
-    open: (value: string) => {
-      ignoreSecondTap();
-      setParams({ ...Object.fromEntries(params), [param]: value }, { state: { fromList: true } });
-    },
+    open: (value: string) => setParams({ ...Object.fromEntries(params), [param]: value }, { state: { fromList: true } }),
     close: () => {
       // Endereço e histórico lidos na hora: quem voltou pelo celular enquanto gravava já fechou, ou está um passo antes
       const current = new URLSearchParams(window.location.search);

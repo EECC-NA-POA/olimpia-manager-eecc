@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ignoreSecondTap } from './useSingleTap';
 
 interface OpenWindow {
   /** A que abriu por último está por cima */
@@ -84,7 +83,6 @@ export function useBackButton(entries: number, onBack: () => void) {
 
 /** Volta uma tela, ou várias, levando junto as janelas abertas por cima. `next` roda depois da volta. */
 export function goBackScreens(screens = 1, next?: () => void) {
-  ignoreSecondTap();
   if (isGoingBack()) {
     // O segundo toque de um toque duplo voltaria mais uma tela
     if (pending.isScreen) return;
