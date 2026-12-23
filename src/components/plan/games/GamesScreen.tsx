@@ -23,6 +23,7 @@ export function GamesScreen(props: PlannerProps) {
           rules={rules}
           entrants={entrants}
           getColor={games.getColor}
+          isWoman={games.isWoman}
           current={plan ? { groupCount: plan.groups?.length ?? 0, courts: plan.size / 2 } : undefined}
           onDraw={choice => { games.draw(choice); setIsRedrawing(false); window.scrollTo(0, 0); }}
           onCancel={plan ? () => setIsRedrawing(false) : undefined}

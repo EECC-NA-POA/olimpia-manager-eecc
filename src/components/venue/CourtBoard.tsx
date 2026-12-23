@@ -80,8 +80,11 @@ export const CourtScene = ({ venue, isWoman, className = '' }: CourtSceneProps) 
 );
 
 const ORANGE: Tint = ['#EE7E01', '#994F00'];
-/** Em tela estreita não cabe em duas linhas: vai em três, menores */
-export const isLongName = (name = '') => name.length > 20;
+/** Maiúscula ocupa mais */
+const measure = (words: string[]) => [...words.join(' ')].reduce((sum, letter) => sum + (letter === letter.toLowerCase() ? 1 : 1.35), 0);
+/** Em tela estreita não cabe em duas linhas de `room` letras: vai em três, menores */
+export const isLongName = (name = '', room = 13) => name.length > 20
+  || !name.split(/\s/).some((_, index, words) => [words.slice(0, index), words.slice(index)].every(line => measure(line) <= room));
 
 export interface CourtBoardProps {
   venue: SportVenue;
@@ -108,7 +111,7 @@ export function CourtBoard({ venue, sides, label, pulledTo, className = '', chil
     >
       <CourtGround venue={venue} />
       {sides.map((side, index) => side && (
-        <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'} ${isLongName(side.name) ? 'has-long-name' : ''}`}>
+        <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'} ${isLongName(side.name) ? 'has-long-name' : ''} ${isLongName(side.name, side.result ? 9 : 12) ? 'is-tight' : ''}`}>
           {side.name && side.tone !== 'muted' && (
             <CourtPlayers venue={venue} isRight={index === 1} isPair={side.isPair} isWoman={side.isWoman} color={side.tone === 'selected' ? ORANGE : side.color ?? (side.tone === 'you' ? ORANGE : undefined)} />
           )}

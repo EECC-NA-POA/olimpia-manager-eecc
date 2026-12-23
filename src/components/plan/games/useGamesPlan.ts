@@ -41,6 +41,8 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const plan = editor.plan?.places.length ? editor.plan : null;
   const { family, place } = rules.sport;
   const isTeam = entrants.some(({ members }) => members);
+  // Na mista fica vazio, e o desenho põe mulheres e homens em quadra
+  const isWoman = isWomenOnly(modality.categoria);
   const noun = getGameNoun(rules);
 
   const { tournament, played } = useMemo(() => {
@@ -135,7 +137,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     }
     const isInSameGroup = plan!.groups?.some(group => group.includes(from.id!) && group.includes(to.id!));
     save(swapEntrants(plan!, from.id, to.id), `${name} e ${other} trocaram ${
-      family === 'court' && !parseSlot(from.id) ? `em ${noun.isMasculine ? 'todos os' : 'todas as'} ${noun.many}` : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
+      family === 'court' && !parseSlot(from.id) ? `de ${noun.many}` : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
   };
 
   const pick = (seat: Seat) => {
@@ -172,8 +174,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     name: getLabel(id),
     detail: isTeam ? undefined : byId.get(id)?.branchName,
     color: getColor(id),
-    // Na equipe mista fica vazio, e o desenho põe mulheres e homens em quadra
-    isWoman: isTeam ? isWomenOnly(modality.categoria) : byId.get(id)?.isWoman,
+    isWoman: isTeam ? isWoman : byId.get(id)?.isWoman,
     ...(!byId.has(id) && { tone: 'muted' }),
   });
   /** A pessoa ou a equipe, fora de um jogo: no grupo ou na espera */
@@ -234,7 +235,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   );
 
   return {
-    rules, noun, editor, plan, tournament, hand, isTeam, isHandHeld, hasStarted, isOver, unplaced, byId,
+    rules, noun, editor, plan, tournament, hand, isTeam, isWoman, isHandHeld, hasStarted, isOver, unplaced, byId,
     getName, getLabel, getCall, getColor, describeGroup,
     pick, hold: setPicked, drop: () => setPicked(null),
     undo: editor.lastText && canUndo() ? editor.undo : undefined,

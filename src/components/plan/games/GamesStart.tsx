@@ -16,6 +16,7 @@ interface GamesStartProps {
   rules: GameRules;
   entrants: Entrant[];
   getColor: (id: string) => number;
+  isWoman?: boolean;
   /** O que vale hoje, para quem sorteia de novo */
   current?: DrawChoice;
   onDraw: (choice: DrawChoice) => void;
@@ -23,7 +24,7 @@ interface GamesStartProps {
 }
 
 /** Antes dos jogos, duas perguntas já respondidas com o mais comum: quantas quadras e como se enfrentam */
-export function GamesStart({ rules, entrants, getColor, current, onDraw, onCancel }: GamesStartProps) {
+export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw, onCancel }: GamesStartProps) {
   const { place, courts: usual } = rules.sport;
   const count = entrants.length;
   const isTeam = entrants.some(({ members }) => members);
@@ -48,7 +49,7 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
       <section className="mx-auto max-w-xl space-y-4 lg:max-w-none" aria-labelledby="games-question">
         {cancel && <div className="-mx-3 -mb-2 flex justify-end">{cancel}</div>}
         {title(askCourts(rules))}
-        <CourtsPicker rules={rules} count={count} courts={courts} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
+        <CourtsPicker rules={rules} count={count} courts={courts} isWoman={isWoman} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
           <p className="text-center text-lg leading-6" aria-live="polite">
             <strong className="block font-display text-2xl">{countEntrants(count, isTeam)}</strong>
             {countNoun(draw.games, noun)}{courts > 1 && `, até ${draw.mostPerCourt} por ${place.one}`}

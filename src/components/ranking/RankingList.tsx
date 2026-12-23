@@ -12,7 +12,7 @@ import type { Team } from '@/lib/api/teams';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { countEntrants } from '@/lib/planText';
 import { getRulesKind } from '@/lib/scoringTemplates';
-import { matchesSearch } from '@/lib/text';
+import { keepNumbersTogether, matchesSearch } from '@/lib/text';
 import { getRankingPath, type RankingLinkState } from './rankingPath';
 
 const SEARCH_FROM = 8;
@@ -93,8 +93,7 @@ function describeRow(row: Row) {
 function RankingRow(row: Row) {
   const { item: { modalityId, modality, fields }, scored, total, tournament } = row;
   return (
-    <ModalityRow modality={modality} fields={fields} to={getRankingPath(modalityId)} state={{ isFromApp: true } satisfies RankingLinkState} isCompact>
-      {describeRow(row)}
+    <ModalityRow modality={modality} fields={fields} to={getRankingPath(modalityId)} state={{ isFromApp: true } satisfies RankingLinkState} isCompact detail={keepNumbersTogether(describeRow(row))}>
       {!tournament && isOpen(row) && (
         <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-accent md:max-w-96" aria-hidden>
           <span className="block h-full rounded-full bg-primary" style={{ width: `${(scored / total) * 100}%` }} />
