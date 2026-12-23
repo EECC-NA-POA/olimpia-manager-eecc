@@ -82,7 +82,7 @@ export function readTargetRules(fields: CampoModelo[], venue: RoundVenue | null)
     perTarget: heats?.por_raia || defaults.perTarget,
     rounds: calculation?.parts.length ?? 1,
     shots,
-    max: calculation?.parts[0].metadados?.max ?? shots * 10,
+    max: calculation?.parts[0]?.metadados?.max ?? shots * 10,
     values: calculation?.result.metadados?.valores ?? null,
   };
 }

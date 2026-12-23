@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { type AthleteScore, fetchAthleteScores } from '@/lib/api/scores';
+import { type GameField, readGameKeys } from '@/lib/gameKeys';
 import { isWoman } from '@/lib/gender';
 import { chooseScore, isFinal } from '@/lib/heats';
 import { describeJump, formatBar } from '@/lib/heights';
@@ -20,8 +21,6 @@ export interface AthleteResult {
 
 export interface ModalityResults {
   modality: Pick<EventModality, 'id' | 'nome' | 'categoria' | 'tipo_modalidade' | 'tipo_pontuacao' | 'faixa_etaria'>;
-  /** Vazio quando o cadastro não diz */
-  isWoman?: boolean;
   /** As regras da pontuação, com a montagem, na ordem da ficha */
   fields: CampoModelo[];
   /** As notas que valem, da mais antiga para a mais nova */
@@ -71,23 +70,33 @@ function toResult({ id, prefix, heat, values }: AthleteScore, fields: CampoModel
   };
 }
 
+const GAME_LABELS: [GameField, string][] = [['resultado', 'Resultado'], ['situacao', 'Situação'], ['placar', 'Placar'], ['equipe', 'Equipe'], ['adversario', 'Adversário']];
+
+/** Um resultado por jogo ou rodada, para quando as regras não vieram e não há como desenhar */
+const listGames = ({ id, values }: AthleteScore): AthleteResult[] =>
+  [...readGameKeys(values)].sort(([a], [b]) => b - a).map(([number, game]) => ({
+    id: `${id}j${number}`,
+    lugar: game.lugar?.text ?? `Jogo ${number}`,
+    conferido: game.conferida?.value === 1,
+    valores: GAME_LABELS.flatMap(([chave, rotulo]) => game[chave]?.text ? [{ chave, rotulo, valor: game[chave]!.text }] : []),
+  }));
+
 /** Resultados lançados para cada pessoa, lidos das mesmas tabelas da tela do juiz */
 async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<string, ModalityResults[]>> {
   const scores = await fetchAthleteScores(eventId, athleteIds);
   if (scores.length === 0) return new Map();
   const modalityIds = [...new Set(scores.map(({ modalityId }) => modalityId))];
 
-  const [modalities, fields, people] = await Promise.all([
+  const [modalities, fields] = await Promise.all([
     supabase.from('modalidades').select('id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria').in('id', modalityIds),
     supabase.from('campos_modelo').select('*').in('modelo_id', [...new Set(scores.map(({ modelId }) => modelId).filter(Boolean))]).order('ordem_exibicao'),
-    supabase.from('usuarios').select('id, genero').in('id', athleteIds),
   ]);
   if (modalities.error) throw modalities.error;
   if (fields.error) throw fields.error;
 
-  return new Map(athleteIds.map(athleteId => {
-    const gender = people.data?.find(({ id }) => id === athleteId)?.genero;
-    return [athleteId, modalityIds
+  return new Map(athleteIds.map(athleteId => [
+    athleteId,
+    modalityIds
       .map((id): ModalityResults => {
         const getFields = (modelId?: number | null): CampoModelo[] => fields.data.filter(field => field.modelo_id === modelId);
         const own = scores.filter(score => score.athleteId === athleteId && score.modalityId === id);
@@ -95,15 +104,14 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
         const valid = pickScores(own, ownFields);
         return {
           modality: modalities.data.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_modalidade: null, tipo_pontuacao: null, faixa_etaria: null },
-          isWoman: isWoman(gender),
           fields: ownFields,
           scores: valid,
-          resultados: valid.map(score => toResult(score, getFields(score.modelId))).filter(({ valores }) => valores.length > 0),
+          resultados: valid.flatMap(score => [toResult(score, getFields(score.modelId)), ...listGames(score)]).filter(({ valores }) => valores.length > 0),
         };
       })
       .filter(({ scores: { length } }) => length > 0)
-      .sort((a, b) => getModalityLabel(a.modality).localeCompare(getModalityLabel(b.modality), 'pt-BR'))];
-  }));
+      .sort((a, b) => getModalityLabel(a.modality).localeCompare(getModalityLabel(b.modality), 'pt-BR')),
+  ]));
 }
 
 /** A tela se atualiza sozinha: quem competiu fica olhando o celular à espera do resultado */
@@ -114,5 +122,19 @@ export function useAthleteResults(athleteIds: string[] | undefined, eventId: str
     enabled: !!athleteIds?.length && !!eventId,
     refetchInterval: isLive && REFRESH_MS,
     refetchOnWindowFocus: true,
+  });
+}
+
+/** Só escolhe quem aparece no desenho: é lido uma vez, e o resultado não espera por ele */
+export function useAthleteGenders(athleteIds: string[] | undefined) {
+  return useQuery({
+    queryKey: ['athlete-genders', athleteIds],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('usuarios').select('id, genero').in('id', athleteIds!);
+      if (error) throw error;
+      return new Map(data.map(({ id, genero }) => [id, isWoman(genero)]));
+    },
+    enabled: !!athleteIds?.length,
+    staleTime: Infinity,
   });
 }

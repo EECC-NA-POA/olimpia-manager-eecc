@@ -1,4 +1,6 @@
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { useMyPlaces } from '@/hooks/useMyPlaces';
+import type { useDependentEnrollments } from '../hooks/useDependentEnrollments';
 import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
 import { PlaceCard, type PlaceCardProps } from './PlaceCard';
 import { PLACE_CARDS } from './placeCards';
@@ -7,13 +9,14 @@ import { getNextActivity } from './placeText';
 interface MyPlacesProps {
   userId: string;
   eventId: string;
-  /** O que `useModalitySchedules` já leu para a tela. Chamar de novo aqui leria o cronograma outra vez. */
+  /** As crianças e o cronograma, que a tela já leu. Chamar de novo aqui leria outra vez. */
+  dependents: ReturnType<typeof useDependentEnrollments>;
   schedules: ModalityScheduleItem[];
 }
 
 /** Onde a pessoa e as crianças dela competem. Sem nada montado, ou sem conseguir ler, o bloco não aparece. */
-export function MyPlaces({ userId, eventId, schedules }: MyPlacesProps) {
-  const { data: places = [] } = useMyPlaces(userId, eventId);
+export function MyPlaces({ userId, eventId, dependents, schedules }: MyPlacesProps) {
+  const { data: places = [] } = useMyPlaces(userId, eventId, dependents);
   if (places.length === 0) return null;
 
   const cards = places
@@ -28,7 +31,11 @@ export function MyPlaces({ userId, eventId, schedules }: MyPlacesProps) {
       <ul className="grid items-start gap-4 md:grid-cols-2">
         {cards.map(({ item, activity }) => {
           const Card = (item.kind && PLACE_CARDS[item.kind]) ?? PlaceCard;
-          return <li key={`${item.athleteId}-${item.modality.id}`}><Card item={item} activity={activity} /></li>;
+          return (
+            <ErrorBoundary key={`${item.athleteId}-${item.modality.id}`} fallback={null}>
+              <li><Card item={item} activity={activity} /></li>
+            </ErrorBoundary>
+          );
         })}
       </ul>
     </section>

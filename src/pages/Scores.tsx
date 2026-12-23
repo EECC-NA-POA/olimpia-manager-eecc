@@ -3,9 +3,10 @@ import { ResultStatus } from '@/components/athlete-dashboard/results/ResultStatu
 import { CARD, Section } from '@/components/athlete-dashboard/components/Section';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { useAuth } from '@/contexts/AuthContext';
-import { type AthleteResult, type ModalityResults, useAthleteResults } from '@/hooks/useAthleteResults';
+import { type AthleteResult, type ModalityResults, useAthleteGenders, useAthleteResults } from '@/hooks/useAthleteResults';
 import { useDependents } from '@/hooks/useDependents';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
@@ -35,7 +36,9 @@ export default function Scores() {
   const isFinished = FINISHED.includes(event?.status ?? '');
   const dependents = useDependents(user?.id, currentEventId);
   const people = user && dependents.data && [{ id: user.id, name: 'Você' }, ...dependents.data];
-  const results = useAthleteResults(people?.map(({ id }) => id), currentEventId, !isFinished);
+  const ids = people?.map(({ id }) => id);
+  const results = useAthleteResults(ids, currentEventId, !isFinished);
+  const { data: genders } = useAthleteGenders(ids);
 
   const query = {
     data: people && results.data && people.flatMap(person => {
@@ -57,9 +60,10 @@ export default function Scores() {
           />
         ) : (
           <div className="space-y-8">
-            {data.map(({ id, name, modalities }) => hasDependents
-              ? <Section key={id} title={name}><ResultList modalities={modalities} isFinished={isFinished} /></Section>
-              : <ResultList key={id} modalities={modalities} isFinished={isFinished} />)}
+            {data.map(({ id, name, modalities }) => {
+              const list = <ResultList key={id} modalities={modalities} isWoman={genders?.get(id)} isFinished={isFinished} />;
+              return hasDependents ? <Section key={id} title={name}>{list}</Section> : list;
+            })}
           </div>
         )}
       </QuerySection>
@@ -67,22 +71,24 @@ export default function Scores() {
   );
 }
 
-const ResultList = ({ modalities, isFinished }: { modalities: ModalityResults[]; isFinished: boolean }) => (
+const ResultList = ({ modalities, isWoman, isFinished }: { modalities: ModalityResults[]; isWoman?: boolean; isFinished: boolean }) => (
   <ul className="grid items-start gap-4 sm:grid-cols-2">
     {modalities.map(item => {
       const { modality, fields, resultados } = item;
       const ResultArt = getResultArt(item);
+      const list = (
+        <ul className="divide-y">
+          {resultados.map(result => <PlainResult key={result.id} result={result} isFinished={isFinished} />)}
+        </ul>
+      );
       return (
         <li key={modality.id} className={cn(CARD, 'p-4 text-base')}>
           <h3 className="mb-4 flex items-center gap-3 text-lg font-semibold leading-snug">
             <ModalityMini modality={modality} fields={fields} />
             <span className="min-w-0 break-words">{getModalityLabel(modality)}</span>
           </h3>
-          {ResultArt ? <ResultArt {...item} isFinished={isFinished} /> : (
-            <ul className="divide-y">
-              {resultados.map(result => <PlainResult key={result.id} result={result} isFinished={isFinished} />)}
-            </ul>
-          )}
+          {/* Regra incompleta pode parar o desenho: o resultado aparece mesmo assim */}
+          {ResultArt ? <ErrorBoundary fallback={list}><ResultArt {...item} isWoman={isWoman} isFinished={isFinished} /></ErrorBoundary> : list}
         </li>
       );
     })}
