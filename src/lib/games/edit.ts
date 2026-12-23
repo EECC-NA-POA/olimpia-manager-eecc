@@ -86,7 +86,7 @@ function seatPending(groups: string[][], games: Game[], played: Played, courts: 
   const pending = groups.map((_, group) => games.filter(game => !played.has(game.number) && findGroup(groups, game.slots) === group));
   const isStarted = groups.map((_, group) => games.some(game => played.has(game.number) && findGroup(groups, game.slots) === group));
   const tables = pending.map((own, group) => isStarted[group] ? [...new Set(own.map(({ court }) => court))].filter(court => court <= courts).sort((a, b) => a - b) : []);
-  const seated = pending.flatMap((own, group) => tables[group].length > 0 ? own.map(() => ({ court: tables[group][0] })) : []);
+  const seated = pending.flatMap((own, group) => tables[group].length > 0 ? own.map((_, index) => ({ court: tables[group][index % tables[group].length] })) : []);
   pending.forEach((own, group) => {
     if (own.length === 0 || tables[group].length > 0) return;
     tables[group].push(getQuietest(seated, courts));
@@ -97,7 +97,8 @@ function seatPending(groups: string[][], games: Game[], played: Played, courts: 
     const [busiest] = groups.map((_, group) => group)
       .filter(group => pending[group].length > 0 && tables[group].length < Math.floor(Math.min(courts / groups.length, groups[group].length / 2)))
       .sort((a, b) => getLoad(b) - getLoad(a));
-    if (busiest !== undefined) tables[busiest].push(court);
+    // Em ordem, senão a leva começa pela mesa maior e parece ter alguém em duas mesas
+    if (busiest !== undefined) tables[busiest] = [...tables[busiest], court].sort((a, b) => a - b);
   });
   return pending.flatMap((own, group) => spread(own, tables[group]));
 }
