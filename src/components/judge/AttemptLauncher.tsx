@@ -86,12 +86,16 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
   const digits = draft && shown && shown !== 'final' && draft.turn === getTurnKey(shown) ? draft.digits : '';
   // Com a medida pela metade ou uma pergunta aberta, a marca de outro juiz não troca a pessoa
   const isBusy = digits !== '' || question !== null;
-  if (!isBusy) nextRef.current = next;
+  // Sem um toque do juiz, quem foi chamado fica na tela: quem chega no meio da rodada é o próximo
+  const waiting = nextRef.current;
+  const isWaiting = !!waiting && waiting !== 'final' && !postponed.includes(getTurnKey(waiting))
+    && entries.some(({ id, values }) => id === waiting.athleteId && !values[SITUATION_KEY] && !values[waiting.part.chave_campo]);
+  if (!isBusy && !isWaiting) nextRef.current = next;
   usePauseRefresh(isBusy);
   const turn = chosen ?? nextRef.current;
   const entry = turn && turn !== 'final' ? marks.entries.find(({ id }) => id === turn.athleteId) : undefined;
 
-  const goTo = (target: Turn | null) => { setChosen(target); setDraft(null); setIsTooFar(false); };
+  const goTo = (target: Turn | null) => { nextRef.current = null; setChosen(target); setDraft(null); setIsTooFar(false); };
   const save = (changes: ScoreChanges, text: string, isTyped = false) => {
     if (!entry || !marks.save(entry.person.name, text, [{ athleteId: entry.id, changes }], isTyped)) return;
     setQuestion(null);
