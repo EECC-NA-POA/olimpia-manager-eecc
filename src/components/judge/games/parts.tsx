@@ -65,7 +65,7 @@ interface ActionProps {
 // Alturas em px: com a letra do aparelho maior, o botão só cresce se o texto passar de linha, e a tela não rola
 /** O que quase sempre vem a seguir: um por tela */
 export const Main = ({ children, onClick, isDisabled, className }: ActionProps) => (
-  <Button type="button" className={cn('h-auto min-h-[64px] [@media(max-height:600px)]:min-h-[56px] whitespace-normal px-3 py-1 text-lg font-bold leading-6 [text-wrap:balance] [&_svg]:size-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
+  <Button type="button" className={cn('h-auto min-h-[64px] [@media(max-height:600px)]:min-h-[56px] whitespace-normal px-3 py-1 text-[min(1.125rem,5.7vw)] font-bold leading-6 [text-wrap:balance] [&_svg]:size-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 export const Second = ({ children, onClick, isDisabled, className }: ActionProps) => (
   <Button type="button" variant="outline" className={cn('h-auto min-h-[56px] whitespace-normal border-2 px-3 py-1 text-base font-semibold leading-5 [text-wrap:balance]', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
