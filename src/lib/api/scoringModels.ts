@@ -1,4 +1,5 @@
 import { FINAL_PREFIX, isInternalField } from '@/lib/scoring';
+import type { StartLink } from '@/lib/raceStart';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -55,6 +56,14 @@ async function insertFields(modelId: number, rows: ModelFieldRow[]) {
   if (data.length < rows.length) throw NOT_ALLOWED;
 }
 
+async function updateFields(changes: { id: number; columns: Partial<CampoModelo> }[]) {
+  await Promise.all(changes.map(async ({ id, columns }) => {
+    const { data, error } = await supabase.from('campos_modelo').update(columns).eq('id', id).select('id');
+    if (error) throw error;
+    if (data.length === 0) throw NOT_ALLOWED;
+  }));
+}
+
 /** Quais destes campos já têm nota lançada */
 async function findUsedKeys(modelId: number, keys: string[]): Promise<Set<string>> {
   const used = await Promise.all(keys.map(async key => {
@@ -70,12 +79,20 @@ async function findUsedKeys(modelId: number, keys: string[]): Promise<Set<string
   return new Set(used.filter((key): key is string => key !== null));
 }
 
+export interface SaveScoringModelParams {
+  modelId: number | null;
+  modalityId: number;
+  rows: ModelFieldRow[];
+  /** Quem larga junto fica gravado também na outra modalidade */
+  links?: StartLink[];
+}
+
 /**
  * Troca os campos do modelo. Grava os novos antes de apagar os que saíram: se a
  * internet cair no meio, o juiz não fica sem ficha. Campo com nota lançada não é
  * apagado, só deixa de ser obrigatório: devolve o nome destes.
  */
-export async function saveScoringModel({ modelId, modalityId, rows }: { modelId: number | null; modalityId: number; rows: ModelFieldRow[] }): Promise<string[]> {
+async function replaceFields({ modelId, modalityId, rows }: Omit<SaveScoringModelParams, 'links'>): Promise<string[]> {
   const id = modelId ?? await ensureModel(modalityId);
   const { data, error } = await supabase.from('campos_modelo').select('id, chave_campo, rotulo_campo, tipo_input').eq('modelo_id', id);
   if (error) throw error;
@@ -88,13 +105,7 @@ export async function saveScoringModel({ modelId, modalityId, rows }: { modelId:
     row,
     current: existing.find(field => field.id === row.id) ?? existing.find(field => field.chave_campo === row.chave_campo),
   }));
-  await Promise.all(matches.map(async ({ row, current }) => {
-    if (!current) return;
-    const { data: changed, error: updateError } = await supabase
-      .from('campos_modelo').update(toColumns(id, row)).eq('id', current.id).select('id');
-    if (updateError) throw updateError;
-    if (changed.length === 0) throw NOT_ALLOWED;
-  }));
+  await updateFields(matches.flatMap(({ row, current }) => current ? [{ id: current.id, columns: toColumns(id, row) }] : []));
   await insertFields(id, matches.filter(({ current }) => !current).map(({ row }) => row));
 
   const matchedIds = new Set(matches.map(({ current }) => current?.id));
@@ -118,4 +129,11 @@ export async function saveScoringModel({ modelId, modalityId, rows }: { modelId:
     if (keepError) throw keepError;
   }
   return kept.map(field => field.rotulo_campo);
+}
+
+/** A outra modalidade da largada fica por último: se ela não aceitar, a ficha desta já está inteira */
+export async function saveScoringModel({ links = [], ...params }: SaveScoringModelParams): Promise<string[]> {
+  const kept = await replaceFields(params);
+  await updateFields(links.map(({ id, metadados }) => ({ id, columns: { metadados } })));
+  return kept;
 }

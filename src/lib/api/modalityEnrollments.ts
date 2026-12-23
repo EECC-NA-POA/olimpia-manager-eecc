@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
-import { fetchAllPages, fetchByIds } from './fetchAllPages';
+import { isWoman } from '@/lib/gender';
+import { fetchAllPages, fetchByIds, fetchWithGender } from './fetchAllPages';
 import { updateModalityStatus } from './modalities';
 
 export type EnrollmentType = 'organizador' | 'delegacao';
@@ -127,26 +128,29 @@ export interface ConfirmedAthlete {
   name: string;
   branchId: string | null;
   branchName: string;
+  /** Vazio quando o cadastro não diz */
+  isWoman?: boolean;
 }
 
 /** Quem tem inscrição confirmada na modalidade. `filialIds` undefined = evento inteiro. */
 export async function fetchConfirmedAthletes(eventId: string, modalityId: number, filialIds?: string[]): Promise<ConfirmedAthlete[]> {
-  const rows = await fetchAllPages<any>((from, to) => {
+  const rows = await fetchWithGender(gender => fetchAllPages<any>((from, to) => {
     let query = supabase
       .from('inscricoes_modalidades')
-      .select('id, atleta_id, usuarios!inscricoes_modalidades_atleta_id_fkey!inner(nome_completo, filial_id, filiais(nome))')
+      .select(`id, atleta_id, usuarios!inscricoes_modalidades_atleta_id_fkey!inner(nome_completo, ${gender}filial_id, filiais(nome))`)
       .eq('evento_id', eventId)
       .eq('modalidade_id', modalityId)
       .in('status', ['confirmado', 'confirmada']);
     if (filialIds) query = query.in('usuarios.filial_id', filialIds);
     return query.order('id').range(from, to);
-  });
+  }));
 
   const athletes = new Map<string, ConfirmedAthlete>(rows.map(({ atleta_id: id, usuarios: person }) => [id, {
     id,
     name: person.nome_completo,
     branchId: person.filial_id,
     branchName: person.filiais?.nome ?? '',
+    isWoman: isWoman(person.genero),
   }]));
   return [...athletes.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 }
@@ -163,7 +167,13 @@ export async function fetchNumberedAthletes(eventId: string, modalityId: number)
 }
 
 /** O número só ajuda a achar a pessoa: se a consulta falhar, a lista continua valendo sem ele */
-export async function fetchAthleteNumbers(eventId: string, athleteIds: string[]): Promise<Map<string, string>> {
+export const fetchAthleteNumbers = (eventId: string, athleteIds: string[]): Promise<Map<string, string>> =>
+  readAthleteNumbers(eventId, athleteIds).catch(error => {
+    console.error('Falha ao buscar o número dos atletas', error);
+    return new Map();
+  });
+
+export async function readAthleteNumbers(eventId: string, athleteIds: string[]): Promise<Map<string, string>> {
   const payments = await fetchByIds<any>(athleteIds, (ids, from, to) =>
     supabase
       .from('pagamentos')
@@ -172,9 +182,6 @@ export async function fetchAthleteNumbers(eventId: string, athleteIds: string[])
       .in('atleta_id', ids)
       .order('id')
       .range(from, to)
-  ).catch(error => {
-    console.error('Falha ao buscar o número dos atletas', error);
-    return [];
-  });
+  );
   return new Map(payments.filter(payment => payment.numero_identificador).map(payment => [payment.atleta_id, payment.numero_identificador]));
 }

@@ -4,8 +4,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { type WhatsAppGroup, findGroupLinkForModality } from '@/hooks/useModalityGroups';
 import type { Representative } from '@/lib/api/representatives';
-import { getModalityStatusDisplay, isActiveEnrollment, isCancelledEnrollment, isConfirmedEnrollment } from '@/lib/athleteStatus';
-import { getModalityTitle } from '@/lib/modalityEligibility';
+import { getModalityStatusDisplay, isActiveEnrollment, isCancelledEnrollment, isConfirmedEnrollment, TONES } from '@/lib/athleteStatus';
+import { getModalityTitle, isCancelledModality } from '@/lib/modalityEligibility';
 import { cn } from '@/lib/utils';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { type ModalityEnrollment, type ModalityScheduleItem, type ScheduleRow, groupByDay } from '../hooks/useModalitySchedules';
@@ -28,8 +28,10 @@ export function splitEnrollments<T extends ModalityEnrollment>(enrollments: T[])
   };
 }
 
-const StatusBadge = ({ status }: { status: string }) => {
-  const { label, className } = getModalityStatusDisplay(status);
+const CANCELLED = { label: 'A modalidade foi cancelada', className: TONES.danger };
+
+const StatusBadge = ({ status, isCancelled }: { status: string; isCancelled?: boolean }) => {
+  const { label, className } = isCancelled ? CANCELLED : getModalityStatusDisplay(status);
   return <Badge variant="outline" className={cn('mt-1.5 border-transparent', className)}>{label}</Badge>;
 };
 
@@ -135,7 +137,7 @@ function ModalityRow<T extends ModalityEnrollment>({ row: { enrollment, schedule
       <span className="min-w-0 flex-1">
         <span className="block break-words text-base font-semibold leading-snug">{getModalityTitle(modalidade)}</span>
         {place && <span className="block break-words text-base leading-snug text-muted-foreground">{place}</span>}
-        {!isPast && <StatusBadge status={status} />}
+        {!isPast && <StatusBadge status={status} isCancelled={isCancelledModality(modalidade)} />}
       </span>
       {hasDetails && <ChevronDown aria-hidden className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />}
     </>

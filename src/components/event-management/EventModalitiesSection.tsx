@@ -7,6 +7,7 @@ import { PageActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { isCancelledModality } from '@/lib/modalityEligibility';
 import { matchesSearch } from '@/lib/text';
 import { CreateModalityForm } from './modalities/CreateModalityForm';
 import { ModalityDialog } from './modalities/ModalityDialog';
@@ -84,7 +85,7 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
               cell: rules => (
                 <span className="flex flex-wrap gap-x-3">
                   {rules.modality.status !== 'Ativa' && <span className="font-medium text-foreground">{rules.modality.status}</span>}
-                  {!isReady(rules) && <span className="font-medium text-olimpics-orange-strong">Falta a pontuação</span>}
+                  {!isReady(rules) && !isCancelledModality(rules.modality) && <span className="font-medium text-olimpics-orange-strong">Falta a pontuação</span>}
                 </span>
               ),
             },

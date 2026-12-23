@@ -36,6 +36,7 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
       teams: teams.data,
     },
     isError: modalities.isError || teams.isError,
+    fetchStatus: modalities.data ? teams.fetchStatus : modalities.fetchStatus,
     refetch: () => { modalities.refetch(); teams.refetch(); },
   };
 

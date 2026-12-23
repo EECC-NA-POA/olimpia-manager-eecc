@@ -22,7 +22,9 @@ export interface FormField {
 }
 
 type Metadata = NonNullable<CampoModelo['metadados']>;
-const TEMPLATE_KEYS = ['modelo', 'calculo', 'tiros', 'decide', 'parte', 'peso', 'final'] as const;
+const TEMPLATE_KEYS = [
+  'modelo', 'local', 'calculo', 'tiros', 'decide', 'parte', 'peso', 'final', 'jogo', 'barra', 'jurados', 'sem_nome', 'valores',
+] as const;
 export type TemplateMetadata = Pick<Metadata, typeof TEMPLATE_KEYS[number] | 'formato_resultado'>;
 
 export interface ModelForm {
@@ -31,6 +33,8 @@ export interface ModelForm {
   usesHeats: boolean;
   lanes: string;
   allowsFinal: boolean;
+  /** O que o modelo pronto guarda junto das baterias. `undefined` apaga o que estava gravado. */
+  heatExtras?: Pick<Metadata, 'por_raia' | 'larga_com' | 'por_equipe'>;
   /** O resultado que decide a prova. Sempre existe e é o primeiro a ser conferido. */
   mainUid: string;
   fields: FormField[];
@@ -71,7 +75,9 @@ const isOption = ({ chave_campo: key }: CampoModelo) => ['baterias', 'pontuacao'
 export function toForm(modelFields: CampoModelo[]): ModelForm {
   const rule: Record<string, any> = modelFields.find(({ chave_campo: key }) => key === 'pontuacao')?.metadados ?? {};
   const visible = modelFields.filter(field => !isOption(field) && !isInternalField(field) && !isHeatKey(field.chave_campo));
-  const savedType = [rule.regra_tipo, visible.find(({ chave_campo: key }) => key === MAIN_KEY)?.metadados?.formato_resultado]
+  const saved = visible.find(({ chave_campo: key }) => key === MAIN_KEY);
+  // Modelo antigo sem o tipo gravado: o nome do campo diz qual é
+  const savedType = [rule.regra_tipo, ...(saved ? [saved.metadados?.formato_resultado] : [rule.campo_referencia, ...visible.map(({ chave_campo: key }) => key)])]
     .find(type => ['tempo', 'distancia', 'pontos'].includes(type));
   const resultType: ResultType = savedType ?? 'pontos';
 
@@ -187,7 +193,13 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
       tipo_input: 'checkbox',
       obrigatorio: false,
       ordem_exibicao: 1000,
-      metadados: { ...heats?.metadados, baterias: form.usesHeats, num_raias: Number(form.lanes) || 0, permite_final: form.usesHeats && form.allowsFinal },
+      metadados: {
+        ...heats?.metadados,
+        ...form.heatExtras,
+        baterias: form.usesHeats,
+        num_raias: Number(form.lanes) || 0,
+        permite_final: form.usesHeats && form.allowsFinal,
+      },
     },
     {
       id: rule?.id,
@@ -209,8 +221,15 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
   ];
 }
 
-/** Regras copiadas de outra modalidade: vão sem o id, para nascerem ou trocarem as de lá */
-export const toCopiedRows = (modelFields: CampoModelo[]): ModelFieldRow[] =>
-  modelFields.filter(field => !isInternalField(field)).map(({ chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados }) => ({
-    chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados,
-  }));
+/**
+ * Regras copiadas de outra modalidade: vão sem o id, para nascerem ou trocarem as de lá.
+ * O lugar da prova e quem larga junto são de cada modalidade: `venue` é o lugar da que recebe.
+ */
+export const toCopiedRows = (modelFields: CampoModelo[], venue: string | null): ModelFieldRow[] =>
+  modelFields.filter(field => !isInternalField(field)).map(({ chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados }) => {
+    const { larga_com: _together, local: _venue, ...copied } = metadados ?? {};
+    return {
+      chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao,
+      metadados: { ...copied, ...(venue && metadados?.modelo && { local: venue }) },
+    };
+  });

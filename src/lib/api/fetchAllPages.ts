@@ -29,6 +29,14 @@ export async function fetchAllPages<T>(
   }
 }
 
+/** O gênero só escolhe o desenho da pessoa: se o banco não deixar ler essa coluna, a lista vem sem ela */
+export const fetchWithGender = <T>(fetchRows: (gender: string) => Promise<T[]>): Promise<T[]> =>
+  fetchRows('genero, ').catch(error => {
+    // Sem código é internet: pedir outra vez só dobraria a espera
+    if (!error.code) throw error;
+    return fetchRows('');
+  });
+
 /** Busca por muitos ids de uma vez, em partes */
 export async function fetchByIds<T>(
   ids: (string | null | undefined)[],

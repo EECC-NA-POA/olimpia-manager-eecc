@@ -17,7 +17,8 @@ export const useRegisteredModalities = (userId: string | undefined, eventId: str
             id,
             nome,
             categoria,
-            tipo_modalidade
+            tipo_modalidade,
+            status
           )
         `)
         .eq('atleta_id', userId!)
