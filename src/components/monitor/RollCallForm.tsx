@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Loader2, Pencil, Trash2 } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Label } from '@/components/ui/label';
@@ -26,6 +27,7 @@ const SEARCH_FROM = 8;
 const STEP = 50;
 
 interface RollCallFormProps {
+  title: string;
   userId: string;
   representation: Representation;
   rollCall: RollCall | null;
@@ -58,7 +60,7 @@ const getSaveLabel = (cameCount: number, missedCount: number) => {
 };
 
 export function RollCallForm({
-  userId, representation, rollCall, athletes, savedMarks, canEdit, canMark, canEditDetails, canDelete, onClose, children,
+  title, userId, representation, rollCall, athletes, savedMarks, canEdit, canMark, canEditDetails, canDelete, onClose, children,
 }: RollCallFormProps) {
   const draftTarget = rollCall?.id ?? getNewDraftTarget(representation.id);
   const [initial, setInitial] = useState(() => getInitial(rollCall));
@@ -188,13 +190,7 @@ export function RollCallForm({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Button variant="outline" disabled={save.isPending} onClick={() => isDirty && canMark ? setOpenDialog('leave') : close()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Voltar
-        </Button>
-        <h1 className="break-words text-xl font-bold">{rollCall ? 'Chamada' : 'Nova chamada'}: {getRepresentationLabel(representation)}</h1>
-      </div>
+      <DetailHeader title={title} isBackDisabled={save.isPending} onBack={() => isDirty && canMark ? setOpenDialog('leave') : close()} />
 
       <div className="flex items-center justify-between gap-3 md:justify-start">
         <div className="min-w-0">

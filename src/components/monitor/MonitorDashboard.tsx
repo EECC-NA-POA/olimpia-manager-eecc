@@ -47,10 +47,6 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGone]);
 
-  const isRollCallOpen = !!(rollCallPanel.value || newPanel.value);
-  // Só ao abrir: ao voltar, o navegador devolve a pessoa ao ponto da lista em que ela estava
-  useEffect(() => { if (isRollCallOpen) window.scrollTo(0, 0); }, [isRollCallOpen]);
-
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
       {({ mine, rollCalls: calls, isReadOnly }) => {

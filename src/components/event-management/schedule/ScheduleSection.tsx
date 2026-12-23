@@ -25,7 +25,7 @@ const NEW = 'nova';
 const LONG_FROM = 12;
 
 /** O nome do dia fica preso no alto enquanto as atividades dele passam. Em duas colunas não dá. */
-const STICKY_TITLE = 'max-xl:[&_h2]:sticky max-xl:[&_h2]:top-[var(--shell-top,0px)] max-xl:[&_h2]:z-10 max-xl:[&_h2]:bg-white';
+const STICKY_TITLE = 'max-xl:[&_h2]:sticky max-xl:[&_h2]:top-[var(--shell-top)] max-xl:[&_h2]:z-10 max-xl:[&_h2]:bg-white';
 
 const getCountText = (count: number) => count === 1 ? '1 atividade' : `${count} atividades`;
 

@@ -18,7 +18,7 @@ export const useBranchData = () => {
     meta: {
       onError: (error: any) => {
         console.error('Error fetching branches in useBranchData hook:', error);
-        toast.error('Erro ao carregar informações das filiais');
+        toast.error('Erro ao carregar informações das sedes');
       }
     }
   });

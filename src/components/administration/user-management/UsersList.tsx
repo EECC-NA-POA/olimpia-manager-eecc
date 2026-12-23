@@ -61,11 +61,11 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
       .update({ filial_id: newBranchId })
       .eq('id', userId);
     if (error) throw error;
-    toast.success('Filial atualizada com sucesso');
+    toast.success('Sede atualizada com sucesso');
     await queryClient.invalidateQueries({ queryKey: ['branch-users'] });
   } catch (err: any) {
     console.error('Erro ao atualizar filial:', err);
-    toast.error('Erro ao atualizar filial: ' + (err?.message || ''));
+    toast.error('Erro ao atualizar sede: ' + (err?.message || ''));
   } finally {
     setUpdatingUserId(null);
   }
@@ -98,7 +98,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
       } else {
         return { 
           userBranchId: null, 
-          branchValidationError: `Filial com ID ${user.filial_id} não encontrada no sistema.` 
+          branchValidationError: `Sede com ID ${user.filial_id} não encontrada no sistema.` 
         };
       }
     }
@@ -106,7 +106,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
     // If filial_id is not a valid UUID, it's likely corrupted data
     return { 
       userBranchId: null, 
-      branchValidationError: `Filial inválida: "${user.filial_id}". Entre em contato com o administrador para corrigir sua configuração de filial.` 
+      branchValidationError: `Sede inválida: "${user.filial_id}". Entre em contato com o administrador para corrigir sua configuração de filial.` 
     };
   }, [user?.filial_id, branches, branchesLoading]);
 
@@ -116,7 +116,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
       const isMaster = user?.is_master || false;
       
       if (!isMaster && !userBranchId) {
-        throw new Error('Filial não encontrada no sistema');
+        throw new Error('Sede não encontrada no sistema');
       }
 
       // For master users, use selectedBranchFilter; for regular users, use userBranchId
@@ -132,7 +132,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
       if (error) {
         console.error('Error calling get_users_with_auth_status:', error);
         if (error.message.includes('algum-id') || error.message.includes('Invalid input syntax for type uuid')) {
-          throw new Error('Dados corrompidos detectados. Execute o script SQL de limpeza para corrigir os IDs de filial inválidos.');
+          throw new Error('Dados corrompidos detectados. Execute o script SQL de limpeza para corrigir os IDs de sede inválidos.');
         }
         throw error;
       }
@@ -207,7 +207,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
           <p className="text-muted-foreground mb-2">Problema de Configuração</p>
           <div className="bg-red-50 border border-red-200 rounded-md p-4">
             <p className="text-sm text-red-800 mb-2">
-              <strong>Erro na configuração da filial:</strong>
+              <strong>Erro na configuração da sede:</strong>
             </p>
             <p className="text-sm text-red-600">{branchValidationError}</p>
           </div>
@@ -217,19 +217,19 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
   }
 
   if (error) {
-    const isInvalidBranch = error.message.includes('Filial não encontrada');
+    const isInvalidBranch = error.message.includes('Sede não encontrada');
     
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center max-w-md">
           <p className="text-muted-foreground mb-2">
-            {isInvalidBranch ? 'Filial não encontrada' : 'Erro ao carregar usuários'}
+            {isInvalidBranch ? 'Sede não encontrada' : 'Erro ao carregar usuários'}
           </p>
           <p className="text-sm text-red-600 mb-4">{error.message}</p>
           {isInvalidBranch && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
               <p className="text-sm text-yellow-800">
-                Sua filial não foi encontrada no sistema. 
+                Sua sede não foi encontrada no sistema. 
                 Entre em contato com o administrador para verificar sua configuração.
               </p>
             </div>
@@ -242,7 +242,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
   if (!users || users.length === 0) {
     return (
       <div className="text-center py-8">
-        <p className="text-muted-foreground mb-4">Nenhum usuário encontrado na sua filial.</p>
+        <p className="text-muted-foreground mb-4">Nenhum usuário encontrado na sua sede.</p>
         {(searchTerm || selectedBranchFilter) && (
           <Button 
             variant="outline" 
@@ -332,7 +332,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
                 <TableHead>Documento</TableHead>
                 <TableHead>Tipo de Cadastro</TableHead>
                 <TableHead>Situação</TableHead>
-                <TableHead>Filial</TableHead>
+                <TableHead>Sede</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -412,7 +412,7 @@ const handleBranchChange = async (userId: string, newBranchId: string) => {
                           disabled={updatingUserId === branchUser.id || !branches || branchUser.tipo_cadastro === 'Apenas Auth'}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder={branchUser.filial?.nome || 'Selecionar filial'} />
+                            <SelectValue placeholder={branchUser.filial?.nome || 'Selecionar sede'} />
                           </SelectTrigger>
                           <SelectContent>
                             {branches?.map((b) => (

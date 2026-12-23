@@ -281,7 +281,7 @@ export const fetchUserProfiles = async (eventId: string | null): Promise<UserPro
         tipo_documento: user.tipo_documento,
         filial_id: user.filial_id,
         created_at: user.data_criacao,
-        filial_nome: user.filiais?.[0]?.nome || 'Sem filial',
+        filial_nome: user.filiais?.[0]?.nome || 'Sem sede',
         profiles: eventRoles.map((papel: any) => ({
           perfil_id: papel.perfil_id,
           perfil_nome: papel.perfis?.nome || ''
