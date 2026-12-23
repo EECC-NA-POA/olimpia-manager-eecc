@@ -83,7 +83,7 @@ export function describeTouch(rules: GameRules, touch: Touch, names: Names, unit
     case 'point': return describePoint(unit, names[touch.side], touch.value);
     case 'serve': return 'quem saca primeiro';
     case 'close': return `fim ${getPart(rules).isMasculine ? 'do' : 'da'} ${part}`;
-    case 'resume': return touch.hasSwitched ? 'troca de lados' : 'continuar sem trocar';
+    case 'resume': return touch.hasSwitched ? 'troca de lados' : `volta ${getGameNoun(rules).isMasculine ? 'ao' : 'à'} ${getGameNoun(rules).one}`;
     case 'swapSides': return 'troca de lados';
     case 'swapServer': return 'troca de quem saca';
     default: return 'resultado';
