@@ -1,8 +1,10 @@
 import { useId } from 'react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getFieldFormat } from '@/lib/scoring';
+import { FOUL, getFieldFormat, PASS } from '@/lib/scoring';
+import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
 interface ScoreFieldInputProps {
@@ -24,6 +26,8 @@ const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
   distancia: 'Em metros. Exemplo: 5,32',
   pontos: 'Exemplo: 8,5',
 };
+/** O teclado de números do celular não tem o X. No computador ele se digita, e o Tab vai direto para a próxima tentativa. */
+const MISSES = [{ text: FOUL.text, label: 'Queimou' }, { text: PASS.text, label: 'Passou a vez' }];
 /** Vitória, ponto e gol de jogo não têm vírgula */
 const GAME_HINT = 'Exemplo: 3';
 
@@ -95,15 +99,35 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
           </SelectContent>
         </Select>
       ) : (
-        <Input
-          id={id}
-          // Só o teclado comum tem o sinal de menos
-          inputMode={format === 'text' || (field.metadados?.min ?? 0) < 0 ? 'text' : format === 'integer' ? 'numeric' : 'decimal'}
-          autoComplete="off"
-          value={value}
-          onChange={event => onChange(event.target.value)}
-          {...described}
-        />
+        <div className="flex flex-wrap gap-1.5">
+          <Input
+            id={id}
+            // Só o teclado comum tem o sinal de menos
+            inputMode={format === 'text' || (field.metadados?.min ?? 0) < 0 ? 'text' : format === 'integer' ? 'numeric' : 'decimal'}
+            autoComplete="off"
+            className="flex-[1_1_4rem]"
+            value={value}
+            onChange={event => onChange(event.target.value)}
+            {...described}
+          />
+          {isPart && format === 'distancia' && MISSES.map(({ text, label: name }) => {
+            const isOn = value.trim().toUpperCase() === text;
+            return (
+              <Button
+                key={text}
+                type="button"
+                variant="outline"
+                tabIndex={-1}
+                aria-pressed={isOn}
+                aria-label={`${name}: ${field.rotulo_campo}`}
+                className={cn('min-h-[var(--tap-field)] px-2', isOn && 'border-primary bg-primary/10')}
+                onClick={() => onChange(isOn ? '' : text)}
+              >
+                {name}
+              </Button>
+            );
+          })}
+        </div>
       )}
       {help}
     </div>

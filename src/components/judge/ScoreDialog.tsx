@@ -163,7 +163,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
               {hasResult ? (
                 <>
                   {calculation && CALCULATION_HINTS[calculation.type] && <p className="text-sm">{CALCULATION_HINTS[calculation.type]}</p>}
-                  <div className={calculation && calculation.type !== 'media' ? 'grid grid-cols-2 items-start gap-x-3 gap-y-4' : 'space-y-5'}>
+                  <div className={calculation?.type === 'soma' ? 'grid grid-cols-2 items-start gap-x-3 gap-y-4' : 'space-y-4'}>
                     {parsed.map(({ field, text, result }, index) => (
                       <ScoreFieldInput
                         key={field.id}

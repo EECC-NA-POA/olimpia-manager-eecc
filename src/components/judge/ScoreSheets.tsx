@@ -6,7 +6,7 @@ import type { Score, ScoreTarget } from '@/lib/api/scores';
 import { joinNames } from '@/lib/names';
 import { isConfirmed } from '@/lib/scoring';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
-import { describeConflict, describeScore, hasTwoAnswers, joinScores, readScore } from './readScore';
+import { describeScore, hasTwoAnswers, joinScores, listConflict, readScore } from './readScore';
 import { ScoreDetails, ScoreValues } from './ScoreDetails';
 import { ScoreDialog } from './ScoreDialog';
 import { isSameDraft, toDraft, useScoreDrafts } from './scoreDraft';
@@ -83,7 +83,7 @@ export function ScoreSheets({
     if (entry.target.athleteIds.length === 0) return 'Sem atletas: peça à organização ou à delegação para montar a equipe';
     if (isSending(entry)) return 'Enviando a nota';
     if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque para terminar';
-    if (isDoubtful) return `Notas diferentes: ${describeConflict(fields, entry.all, modelFields)}`;
+    if (isDoubtful) return `Notas diferentes: ${joinNames(listConflict(fields, entry.all, modelFields))}`;
     if (entry.isIncomplete) return 'Falta a nota de quem entrou depois';
     if (!entry.mine && entry.others.length > 0) return 'Nota de outro juiz';
     return entry.otherHeats;
@@ -92,7 +92,7 @@ export function ScoreSheets({
     const { id, name, number, detail, all, own, mine, isWaiting, target } = entry;
     const isDoubtful = hasTwoAnswers(fields, all);
     // Com marca na fila, a ficha mostraria o valor antigo. Sem atletas não há em quem gravar.
-    const canOpen = canEdit ? target.athleteIds.length > 0 && !isSending(entry) && (!isWaiting || !!onEdit) : all.length > 0;
+    const canOpen = canEdit ? target.athleteIds.length > 0 && (!isWaiting || !!onEdit) : all.length > 0;
     return {
       id, name, number, isWaiting,
       details: [detail],
