@@ -11,7 +11,8 @@ let lastClose = -Infinity;
 // O primeiro toque fechou a janela, na hora ou depois de gravar: o segundo acertaria o botão que estava atrás ou no lugar dela
 window.addEventListener('click', event => {
   const { timeStamp: time, clientX: x, clientY: y, target } = event;
-  const hasJustClosed = lastClose > lastTap.time && time - lastClose < DOUBLE_TAP_MS;
+  // Pelo teclado o clique vem sem lugar (detail 0): marcar várias pessoas depressa não é toque duplo
+  const hasJustClosed = event.detail > 0 && lastClose > lastTap.time && time - lastClose < DOUBLE_TAP_MS;
   // Tocar várias vezes nos botões de página passa várias páginas
   const isRepeat = target instanceof Element && target.closest('[data-repeatable]')?.contains(lastTap.target as Node | null);
   if (hasJustClosed && !isRepeat && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
