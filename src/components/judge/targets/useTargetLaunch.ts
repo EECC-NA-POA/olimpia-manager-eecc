@@ -90,7 +90,7 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
   };
 
   return {
-    rules, calculation, rounds: parts.length, shooters, stations, turnCount, device, updateDevice, save, hasSaved, findSeat, getOwn,
+    rules, calculation, isTeam, rounds: parts.length, shooters, stations, turnCount, device, updateDevice, save, hasSaved, findSeat, getOwn,
     hasPlan: !!plan,
     /** Onde o juiz está neste alvo. A organização pode ter tirado séries das regras depois. */
     getState: (turn: number, { key }: Station): StationState | undefined => {

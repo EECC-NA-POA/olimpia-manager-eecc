@@ -30,11 +30,11 @@ export function PlanStart({ board, count, isTeam, size, onResize, onDraw, onManu
         {getStartText(count, size)}
       </p>
       <div className="grid gap-2">
-        <Button size="lg" className="h-14 text-base" onClick={onDraw}>
+        <Button size="lg" className="h-auto min-h-14 whitespace-normal px-4 text-base" onClick={onDraw}>
           <Shuffle className="mr-2 h-5 w-5" />
           {words.draw}
         </Button>
-        <Button size="lg" variant="outline" className="h-14 text-base" onClick={onManual}>
+        <Button size="lg" variant="outline" className="h-auto min-h-14 whitespace-normal px-4 text-base" onClick={onManual}>
           <Hand className="mr-2 h-5 w-5" />
           Colocar eu mesmo
         </Button>
