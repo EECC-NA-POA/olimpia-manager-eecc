@@ -6,6 +6,7 @@ import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
 import { ToggleList } from '@/components/ui/choice-list';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { hasVacancy } from '@/lib/modalityEligibility';
 import type { useChildrenModalities } from './useChildrenModalities';
 
@@ -17,12 +18,13 @@ interface ModalitiesFieldProps {
   modalities: ReturnType<typeof useChildrenModalities>;
 }
 
-export const ModalitiesField = ({ form, eventId, modalities: { forChild, isError, refetch } }: ModalitiesFieldProps) => {
+export const ModalitiesField = ({ form, eventId, modalities }: ModalitiesFieldProps) => {
+  const { forChild, refetch } = modalities;
   // Sem os horários ainda dá para inscrever: só não dizemos o dia
   const { data: schedules } = useModalitySchedules(eventId);
 
   if (!forChild) {
-    if (!isError) return <LoadingState />;
+    if (!hasLoadFailed(modalities)) return <LoadingState />;
     return (
       <FormAlert message="Não foi possível carregar as modalidades. Verifique sua internet.">
         <Button type="button" variant="outline" className="w-full" onClick={() => refetch()}>Tentar novamente</Button>

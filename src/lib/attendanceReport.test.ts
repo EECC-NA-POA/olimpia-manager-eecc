@@ -37,6 +37,16 @@ describe('dropOtherBranchAbsences', () => {
     expect(dropOtherBranchAbsences([{ rollCallId: 's1', athleteId: 'm1', status: 'ausente' }], [rollCall('s1', representation(null), 6)], people)).toHaveLength(1));
 });
 
+describe('summarizeMarks', () => {
+  const getRate = (came: number, missed: number) =>
+    summarizeMarks([...Array(came).fill({ status: 'presente' }), ...Array(missed).fill({ status: 'ausente' })]).rate;
+
+  it('só diz 100 se todos vieram e 0 se ninguém veio', () => {
+    expect([getRate(300, 0), getRate(299, 1), getRate(1, 299), getRate(0, 300)]).toEqual([100, 99, 1, 0]);
+    expect([getRate(2, 1), getRate(0, 0)]).toEqual([67, null]);
+  });
+});
+
 describe('getMissedStreak', () => {
   const volei = representation('moinhos', 2);
   const missed = (...history: [typeof volei, AttendanceStatus][]) =>

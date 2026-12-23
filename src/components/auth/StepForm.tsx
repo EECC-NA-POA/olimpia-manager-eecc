@@ -137,7 +137,7 @@ function StepFormInner<T extends FieldValues>(
         </div>
 
         <div>
-          <h2 ref={titleRef} tabIndex={-1} className="scroll-mt-20 text-xl font-bold text-gray-900 outline-none">
+          <h2 ref={titleRef} tabIndex={-1} className="scroll-mt-20 font-display text-[1.75rem] font-semibold leading-tight text-gray-900 outline-none">
             {current.title}
           </h2>
           {current.hint && <div className="mt-1 text-sm text-gray-700">{current.hint}</div>}

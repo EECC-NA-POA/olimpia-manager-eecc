@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
@@ -41,7 +41,11 @@ interface ChooseModalityDialogProps {
 export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHiddenModalities, schedules, onEnrolled, onClose }: ChooseModalityDialogProps) {
   const { registerMutation } = useModalityMutations(userId, eventId);
   const [search, setSearch] = useState('');
-  const [choosing, setChoosing] = useState<AvailableModality | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  // A pergunta é mais uma entrada no histórico: o "voltar" do celular fecha só ela, e a lista continua aberta
+  const choosing = modalities.find(({ id }) => id === location.state?.choosingId);
+  const choose = ({ id }: AvailableModality) => navigate(location, { state: { ...location.state, choosingId: id, formDepth: 1 } });
   // Trava na hora: o botão só desliga no próximo desenho da tela, e dois toques rápidos passam
   const isSubmittingRef = useRef(false);
 
@@ -56,8 +60,9 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
 
   const describeDay = ({ id }: AvailableModality) => schedules && describeSchedules(getSchedulesForModality(id, schedules));
   const open = modalities.filter(hasVacancy);
-  const full = modalities.filter(modality => !hasVacancy(modality));
-  const found = open.filter(modality => matchesSearch(`${modality.nome}${describeVariant(modality)}`, search));
+  const matching = modalities.filter(modality => matchesSearch(`${modality.nome}${describeVariant(modality)}`, search));
+  const found = matching.filter(hasVacancy);
+  const full = matching.filter(modality => !hasVacancy(modality));
 
   const renderList = () => {
     if (query.isLoading) return <LoadingState />;
@@ -65,7 +70,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
     return (
       <>
         {open.length === 0 && <p className="text-base">Não há outra modalidade aberta para você.</p>}
-        {open.length > 0 && found.length === 0 && (
+        {open.length > 0 && matching.length === 0 && (
           <div className="space-y-4 py-8 text-center">
             <p className="break-words text-base">Nenhuma modalidade com "{search}".</p>
             <Button variant="outline" onClick={() => setSearch('')}>Limpar busca</Button>
@@ -77,7 +82,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
               <li key={modality.id}>
                 <button
                   type="button"
-                  onClick={() => setChoosing(modality)}
+                  onClick={() => choose(modality)}
                   className="flex min-h-[4.5rem] w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   {/* Quando a peça chegar, o desenho do lugar entra aqui: <ModalityMini modality={modality} /> */}
@@ -94,8 +99,8 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
             ))}
           </ul>
         )}
-        {full.length > 0 && !search && (
-          <Fold title={`Sem vagas agora (${full.length})`} className="mt-4 border-y-0">
+        {full.length > 0 && (
+          <Fold title={`Sem vagas agora (${full.length})`} isOpen={!!search} className="mt-4 border-y-0">
             <ul className="space-y-1 text-base text-muted-foreground">
               {full.map(modality => <li key={modality.id} className="break-words">{modality.nome}{describeVariant(modality)}</li>)}
             </ul>
@@ -135,7 +140,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
             confirmLabel={registerMutation.isPending ? 'Inscrevendo...' : 'Confirmar inscrição'}
             isSaving={registerMutation.isPending}
             onConfirm={() => confirmEnrollment(choosing)}
-            onClose={() => setChoosing(null)}
+            onClose={() => navigate(-1)}
           >
             {schedules && <p className="break-words text-base font-medium max-sm:text-center">{describeDay(choosing)}</p>}
           </ConfirmDialog>

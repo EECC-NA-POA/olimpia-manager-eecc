@@ -85,6 +85,8 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
     status,
     /** O que mudou por último: "Ana e Bia trocaram de lugar." */
     lastText: past.at(-1)?.text,
+    /** A montagem para onde o desfazer volta */
+    previous: past.at(-1)?.plan,
     change: (next: HeatPlan, text: string) => {
       setPast([...past, { plan, text }]);
       set(next);

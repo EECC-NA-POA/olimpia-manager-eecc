@@ -15,7 +15,6 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { formatDocument, formatPhone } from '@/lib/masks';
 import { normalizeText } from '@/lib/text';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
@@ -29,11 +28,11 @@ interface AccountWindowProps {
 /** Tudo o que se faz com uma conta: falar com a pessoa, mudar a sede e excluir */
 export function AccountDialog({ account, onClose }: AccountWindowProps) {
   const { user } = useAuth();
-  const branchChange = useUrlPanel('mudar-sede');
+  const [isChangingBranch, setIsChangingBranch] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const problem = getAccountProblem(account);
 
-  if (branchChange.value) return <BranchChangeDialog account={account} onClose={branchChange.close} />;
+  if (isChangingBranch) return <BranchChangeDialog account={account} onClose={() => setIsChangingBranch(false)} />;
   if (isRemoving) return <RemovalDialog account={account} onClose={() => setIsRemoving(false)} />;
 
   const contacts = [
@@ -67,7 +66,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
                 <dt className="text-sm text-muted-foreground">Sede</dt>
                 <dd className="break-words text-base">{account.branchName ?? 'Sem sede'}</dd>
               </div>
-              <Button variant="ghost" className="shrink-0 px-2 text-primary" onClick={() => branchChange.open('1')}>Mudar</Button>
+              <Button variant="ghost" className="shrink-0 px-2 text-primary" onClick={() => setIsChangingBranch(true)}>Mudar</Button>
             </div>
           )}
         </dl>

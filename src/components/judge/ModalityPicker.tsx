@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { ModalityRow } from '@/components/dashboard/components/ModalityRow';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
-import { ModalityMini } from '@/components/venue/ModalityMini';
+import { RowBox } from '@/components/ui/row-box';
 import { type EventModality, getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import { type ModalityProgress, useModalityProgress } from '@/hooks/useModalityProgress';
 import { matchesSearch } from '@/lib/text';
@@ -66,33 +66,19 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
   );
 }
 
-interface ModalityRow {
+interface ModalityItem {
   modality: EventModality;
   progress?: ModalityProgress;
 }
 
-const ModalityList = ({ rows, onChoose }: { rows: ModalityRow[]; onChoose: (modalityId: number) => void }) => (
-  <ul className="grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-2 [&>li:last-child:nth-child(odd)]:md:col-span-2 [&>li]:bg-card">
+const ModalityList = ({ rows, onChoose }: { rows: ModalityItem[]; onChoose: (modalityId: number) => void }) => (
+  <RowBox twoColumns>
     {rows.map(({ modality, progress }) => (
-      <li key={modality.id}>
-        <button
-          type="button"
-          onClick={() => onChoose(modality.id)}
-          className="flex h-full min-h-20 w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
-          <ModalityMini modality={modality} fields={progress?.fields} />
-          <span className="min-w-0 flex-1 space-y-1">
-            <span className="block break-words text-lg font-bold leading-6">{modality.nome}</span>
-            {modality.categoria && (
-              <span className="block w-fit rounded-md bg-accent px-2 font-semibold text-accent-foreground first-letter:uppercase">{modality.categoria}</span>
-            )}
-            <Progress isTeam={isTeamModality(modality)} {...progress} />
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-        </button>
-      </li>
+      <ModalityRow key={modality.id} modality={modality} fields={progress?.fields} onClick={() => onChoose(modality.id)}>
+        <Progress isTeam={isTeamModality(modality)} {...progress} />
+      </ModalityRow>
     ))}
-  </ul>
+  </RowBox>
 );
 
 function Progress({ isTeam, scored = 0, total, isRunning }: Partial<ModalityProgress> & { isTeam: boolean }) {

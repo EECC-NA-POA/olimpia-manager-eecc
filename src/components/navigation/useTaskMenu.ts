@@ -55,9 +55,12 @@ export function useTaskMenu() {
   const branchId = new URLSearchParams(search).get(BRANCH_PARAM);
   const isDenied = !isProfileLoading && !!place?.area && !canAccessArea(user, place.area);
 
-  // Quem abriu pelo endereço uma área que não está no próprio menu ainda anda pelas seções dela
-  const canOpen = ({ area, needs = [] }: Place) =>
-    needs.every(need => met[need]) && (!area || showsInMenu(user, area) || (area === place?.area && canAccessArea(user, area)));
+  const canOpen = ({ area, needs = [] }: Place) => {
+    // Quem já está na área, mesmo aberta pelo endereço, anda por todas as seções dela: o módulo desligado só a tira do menu
+    const isHere = !!area && area === place?.area && !isDenied;
+    return (!area || isHere || showsInMenu(user, area))
+      && needs.every(need => met[need] || (isHere && (need === 'scores' || need === 'attendance')));
+  };
 
   const getUrl = (target: Place) => getPlaceUrl(target, target.area && target.area === place?.area ? branchId : null);
 

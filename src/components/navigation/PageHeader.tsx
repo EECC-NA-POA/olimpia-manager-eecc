@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { switchItemClass, switchListClass } from '@/components/ui/tabs';
+import { useMediaQuery } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { FOCUS_RING, RefreshButton } from './parts';
 import type { TaskMenu } from './useTaskMenu';
@@ -17,6 +18,8 @@ export interface Detail {
 
 interface PageContextValue {
   actionsSlot: HTMLElement | null;
+  /** Fim da barra do alto do celular, na tela de dentro */
+  barSlot: HTMLElement | null;
   setDetail: (detail: Detail | null) => void;
 }
 
@@ -26,6 +29,14 @@ export const PageProvider = PageContext.Provider;
 /** Botões da seção no alto da página, ao lado do título */
 export function PageActions({ children }: { children: ReactNode }) {
   const slot = useContext(PageContext)?.actionsSlot;
+  return slot ? createPortal(children, slot) : null;
+}
+
+/** Botão curto de uma tela de dentro. No celular fica na barra do alto: sempre à vista, sem tirar altura da tela. */
+export function DetailActions({ children }: { children: ReactNode }) {
+  const page = useContext(PageContext);
+  const isWide = useMediaQuery('(min-width: 1024px)');
+  const slot = isWide ? page?.actionsSlot : page?.barSlot;
   return slot ? createPortal(children, slot) : null;
 }
 
@@ -57,7 +68,7 @@ export interface Heading {
   back?: { label?: string; onClick: () => void; disabled?: boolean };
 }
 
-interface PageHeaderProps extends Heading {
+export interface PageHeaderProps extends Heading {
   menu: TaskMenu;
   actionsRef: (slot: HTMLElement | null) => void;
 }

@@ -34,9 +34,11 @@ function AccountList({ accounts }: { accounts: Account[] }) {
   const creation = useUrlPanel(NEW_ACCOUNT_PARAM);
   const details = useUrlPanel('conta');
   const [search, setSearch] = useState('');
-  const [onlyProblems, setOnlyProblems] = useState(false);
+  const [wantsProblems, setWantsProblems] = useState(false);
 
   const withProblem = accounts.filter(getAccountProblem);
+  // Resolvida a última, a lista volta a mostrar todas
+  const onlyProblems = wantsProblems && withProblem.length > 0;
   const found = (onlyProblems ? withProblem : accounts).filter(account => matchesAccount(account, search));
   const openAccount = accounts.find(({ id }) => id === details.value);
 
@@ -62,7 +64,7 @@ function AccountList({ accounts }: { accounts: Account[] }) {
             variant="outline"
             aria-pressed={onlyProblems}
             className="justify-between text-base"
-            onClick={() => setOnlyProblems(!onlyProblems)}
+            onClick={() => setWantsProblems(!onlyProblems)}
           >
             {onlyProblems
               ? 'Ver todas as contas'

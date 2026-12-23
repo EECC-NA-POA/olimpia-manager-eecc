@@ -9,6 +9,7 @@ import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 import { CREATE_EVENT_ROUTE } from '@/constants/routes';
 
@@ -19,14 +20,16 @@ export function EventSelectionContainer() {
   const { data: needsBranch, isLoading: isCheckingBranch, refetch: recheckBranch } = useNeedsBranch(user?.id);
 
   if (!user) return null;
-  // Sem saber a sede, a lista mostraria os eventos de todas como se fossem dela
-  if (isCheckingBranch) return <LoadingState />;
-  if (needsBranch === undefined) return <ErrorState message="Não foi possível carregar os eventos" onRetry={() => recheckBranch()} />;
 
   // Recarrega tudo: o perfil guardado ainda está sem a sede
   const finishBranchChoice = () => {
     if (hasPendingEventPage()) window.location.assign(takeReturnTo()!);
     else window.location.reload();
+  };
+
+  const handleExit = async () => {
+    await signOut();
+    toast.success('Você saiu da sua conta.');
   };
 
   if (needsBranch) return <WelcomePolicyBranchModal onSignOut={signOut} onComplete={finishBranchChoice} />;
@@ -53,7 +56,11 @@ export function EventSelectionContainer() {
 
       <main className="mx-auto max-w-4xl space-y-8 px-4 pb-12 pt-6">
         <h1 className="font-display text-4xl font-bold leading-none text-olimpics-green-deep">Escolha o evento</h1>
-        <EventSelection />
+        {/* Sem saber a sede, a lista mostraria os eventos de todas como se fossem dela */}
+        {isCheckingBranch ? <LoadingState />
+          : needsBranch === undefined ? <ErrorState message="Não foi possível carregar os eventos" onRetry={() => recheckBranch()} />
+          : <EventSelection />}
+        <Button onClick={handleExit} variant="ghost" className="-ml-4 h-12 text-base">Sair da conta</Button>
       </main>
     </div>
   );

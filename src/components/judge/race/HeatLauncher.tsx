@@ -113,10 +113,10 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const clock = step === 'running' && <ArrivedButton {...timer} />;
   const backButton = (onClick = back) => <Button variant="outline" className="h-14 shrink-0 text-base" onClick={onClick}>Voltar</Button>;
 
-  /** "11,9" e o lugar na bateria, ou o motivo */
+  /** "11,9" e a ordem de chegada na bateria, ou o motivo */
   const showMark = (id: string, mark: Mark): PieceData => 'situation' in mark
     ? { tone: 'muted', detail: mark.situation }
-    : { result: race.describeMark(mark).replace(' s', ''), detail: isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º lugar` };
+    : { result: race.describeMark(mark).replace(' s', ''), detail: isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º a chegar` };
   const drawBoard = (getPiece: (person: RacePerson) => PieceData, onPickFree?: (lane: number) => void) => (
     <BoardArea draft={draft}>
       <HeatBoard
@@ -318,7 +318,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
             : drawBoard(({ id }) => {
               const mark = getMark(draft, id);
               const position = timed.indexOf(id);
-              if (mark && 'ms' in mark) return { result: showTime(mark.ms), detail: position === -1 ? undefined : `${position + 1}º lugar` };
+              if (mark && 'ms' in mark) return { result: showTime(mark.ms), detail: position === -1 ? undefined : `${position + 1}º a chegar` };
               if (mark && !draft.manual[id]) return { tone: 'muted', detail: race.describeMark(mark) };
               return { onPick: () => nameArrival(id), badge: pending > 0 ? `${timed.length + 1}º` : undefined, ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
             })}

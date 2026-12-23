@@ -15,8 +15,8 @@ export const Section = ({ title, children }: { title: string; children: ReactNod
 );
 
 /** O que interessa a pouca gente: uma linha fechada, que abre com um toque */
-export const Fold = ({ title, className, children }: { title: string; className?: string; children: ReactNode }) => (
-  <details className={cn('group border-y', className)}>
+export const Fold = ({ title, isOpen, className, children }: { title: string; isOpen?: boolean; className?: string; children: ReactNode }) => (
+  <details open={isOpen} className={cn('group border-y', className)}>
     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
       {title}
       <ChevronDown aria-hidden className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />

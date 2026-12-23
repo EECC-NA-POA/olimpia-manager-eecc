@@ -1,12 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from "react-hook-form";
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
+import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
+import { ConfirmEmailNotice } from './ConfirmEmailNotice';
 import { EmailField } from './form-sections/EmailField';
 import { LocationSelector } from './form-sections/location/LocationSelector';
 import { PasswordField } from './form-sections/password/PasswordField';
@@ -18,25 +20,37 @@ import { PrivacyPolicySection } from './form-sections/PrivacyPolicySection';
 import { createRegisterSchema, RegisterFormData } from './types/form-types';
 import { useRegisterForm } from './hooks/useRegisterForm';
 import { useFormSteps } from './hooks/useFormSteps';
+import { SIGN_UP_DRAFT } from './pendingConfirmation';
 import { type FormStep, StepForm } from './StepForm';
 
 interface SignUpFormProps {
-  /** Abre a aba "Entrar", com o e-mail já preenchido quando houver */
-  onGoToLogin: (email?: string) => void;
+  /** Conta criada, falta abrir o link que foi para este e-mail */
+  emailToConfirm: string | null;
+  /** `null` quando o e-mail estava errado */
+  onEmailToConfirmChange: (email: string | null) => void;
+  /** O link do e-mail já foi aberto */
+  onFinish: () => void;
+  /** Este e-mail já tem cadastro */
+  onGoToLogin: (email: string) => void;
   /** Avisa quando a pessoa passa do primeiro passo (ou volta a ele) */
   onStartedChange: (started: boolean) => void;
-  /** Conta criada, falta abrir o link que foi por e-mail */
-  onConfirmEmail: (email: string) => void;
+}
+
+/** Sem a senha e sem o aceite, que se dão de novo */
+interface SignUpDraft {
+  furthestStep: number;
+  answers: Omit<RegisterFormData, 'password' | 'acceptPrivacyPolicy'>;
 }
 
 const FINISH_MESSAGE = 'Não foi possível concluir o cadastro. Tente de novo em alguns minutos.';
 
 /** Cadastro com uma pergunta por tela. Quem tira a pessoa daqui quando ela já fica logada é o RedirectIfLoggedIn. */
-export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: SignUpFormProps) => {
+export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, onGoToLogin, onStartedChange }: SignUpFormProps) => {
   const { t } = useTranslation();
   const { isSubmitting, register } = useRegisterForm();
-  const navigation = useFormSteps();
-  const { step, correct } = navigation;
+  const [draft, setDraft] = useSessionDraft<SignUpDraft | null>(SIGN_UP_DRAFT, null);
+  const navigation = useFormSteps(draft?.furthestStep);
+  const { step, furthestStep, correct } = navigation;
   const formRef = useRef<HTMLFormElement>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -58,8 +72,17 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
       state: '',
       branchId: '',
       acceptPrivacyPolicy: false,
+      ...draft?.answers,
     },
   });
+
+  // O celular fecha a página de quem sai para procurar o CPF ou olhar o e-mail
+  const { password, acceptPrivacyPolicy, ...answers } = form.watch();
+  useEffect(() => {
+    setDraft({ furthestStep, answers });
+    // `setDraft` e `answers` são novos a cada desenho
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [furthestStep, JSON.stringify(answers)]);
 
   const emailAlreadyUsed = form.formState.errors.email?.type === 'user_exists';
 
@@ -119,7 +142,7 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
           form={form}
           hint={emailAlreadyUsed && (
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="outline" onClick={() => onGoToLogin(form.getValues('email').trim())}>
+              <Button type="button" variant="outline" onClick={() => { navigation.rewind(); onGoToLogin(form.getValues('email').trim()); }}>
                 Entrar
               </Button>
               <Button asChild variant="outline">
@@ -181,7 +204,7 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
       if (result?.status === 'confirm_email') {
         // Sem isto, o "voltar" do celular passaria pelas perguntas escondidas atrás do aviso
         navigation.rewind();
-        onConfirmEmail(values.email);
+        onEmailToConfirmChange(values.email);
       } else if (result?.status === 'user_exists') {
         showFieldError('email', 'user_exists', 'Este e-mail já tem cadastro.');
       }
@@ -194,6 +217,16 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: Sig
       else setSubmitError(message);
     }
   };
+
+  if (emailToConfirm) {
+    return (
+      <ConfirmEmailNotice
+        email={emailToConfirm}
+        onGoToLogin={onFinish}
+        onChangeEmail={() => { onEmailToConfirmChange(null); navigation.goNext(emailStep); }}
+      />
+    );
+  }
 
   return (
     <StepForm

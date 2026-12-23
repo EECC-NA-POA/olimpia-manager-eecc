@@ -47,7 +47,7 @@ const getDayTitle = (date: string, isToday: boolean) => {
 
 /** Sem horário vai para o fim */
 const byTime = (a: Item, b: Item) =>
-  (a.start || '~').localeCompare(b.start || '~') || a.end.localeCompare(b.end) || a.name.localeCompare(b.name);
+  Number(!a.start) - Number(!b.start) || a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.name.localeCompare(b.name);
 
 const ActivityItem = ({ name, place, audience, isMine, repeatUntil }: Item) => (
   <li className={cn('min-w-0 break-words', isMine && 'border-l-4 border-primary bg-primary/5 py-2 pl-3 pr-2')}>

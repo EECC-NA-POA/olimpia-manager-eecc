@@ -95,9 +95,9 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
 - **Avisos**: um único `<Toaster />`, em `src/App.tsx`. Usar `toast` do `sonner`.
 - **Diálogos**: `DialogContent` já limita a altura e rola. Não repetir `max-h`/`overflow` sem motivo.
-- **Menu e seções**: cada seção de uma área é uma tarefa em `src/components/navigation/tasks.ts`, de onde saem o menu, a barra do celular, o título, a ajuda e o `?secao=`. Tela nova: uma linha ali. O papel continua só em `AREAS`. Dentro da área, `useSection()` diz qual mostrar. Partes da mesma seção: `Tabs`.
+- **Menu e seções**: cada seção de uma área é uma tarefa em `src/components/navigation/tasks.ts`, de onde saem o menu, a barra do celular, o título, a ajuda e o `?secao=`. Tela nova: uma linha ali e o `case` na tela da área (sem o `case`, aparece o aviso de erro). O papel continua só em `AREAS`. Dentro da área, `useSection()` diz qual mostrar. Partes da mesma seção: `Tabs`.
 - **Alto da tela** (`navigation/PageHeader.tsx`): o título é da moldura, a tela não repete. Botão principal: `<PageActions>`. Tela de dentro (uma chamada, uma modalidade): `<DetailHeader title={...} />`, que põe o nome e a volta no alto. O que gruda no alto usa `top: calc(var(--shell-top) + ...)`.
-- **Aberto por cima de uma lista** (ficha, janela, tela de dentro): `useUrlPanel('parametro')`. Fica no endereço, e o voltar do celular fecha só ele.
+- **Aberto por cima de uma lista** (ficha, janela, tela de dentro): `useUrlPanel('parametro')`. Fica no endereço, e o voltar do celular fecha só ele. Toque duplo em fechar vale por um.
 - **Tabelas**: `ResponsiveTable` (`src/components/ui/responsive-table.tsx`). As colunas são descritas uma vez; no celular vira um cartão por linha.
 - **Navegação no celular**: abaixo de 1024 px, `TopBar` (título e sino) e `BottomBar` (as três telas que a pessoa mais usa, em `BAR_TASKS`, e o Menu, com todo o resto).
 - **Carregando, erro e vazio**: usar os de `src/components/dashboard/components/`. Falha de consulta mostra `ErrorState` com "Tentar novamente", nunca "nenhum registro".
@@ -149,7 +149,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 ## Painéis da organização e da delegação (2026-12)
 
-- **Cada seção carrega e falha sozinha**: `QuerySection` (`src/components/dashboard/components/QuerySection.tsx`). Se só a atualização falhar, a lista continua na tela com aviso.
+- **Cada seção carrega e falha sozinha**: `QuerySection` (`src/components/dashboard/components/QuerySection.tsx`). Se só a atualização falhar, a lista continua na tela com aviso. Quem junta duas consultas passa também `fetchStatus`: sem internet, a consulta fica parada sem acusar erro.
 - **Listas do evento inteiro**: `fetchAllPages` e `fetchByIds` (`src/lib/api/fetchAllPages.ts`), sempre com `order` por chave única. O servidor corta respostas grandes sem avisar. Erro de consulta sobe, nunca vira lista vazia ou incompleta.
 - **Mudar pagamento, isenção ou inscrição**: `src/components/athlete-card/hooks/useAthleteUpdates.ts`. Depois de gravar, `invalidateEnrollments` (`src/lib/api/enrollmentQueries.ts`). Motivo do erro: `getActionErrorDescription`.
 - **Aprovar e reprovar inscrição**: `useReviewEnrollments` e `ReviewButtons` (`src/components/dashboard/enrollments/`), em Inscrições e na janela da pessoa. Sem pagamento em dia, a tela pergunta antes.
@@ -179,7 +179,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Tentativa sem medida** é gravada com valor 0 e texto `X` (queimou) ou `-` (passou a vez). Vale o texto: comparar sempre com `FOUL` e `PASS`, nunca somar o número. Tentativa que ainda não foi feita não tem registro.
 - **Fila de envio**: `useScoreQueue` guarda cada marca no aparelho (`src/lib/scoreQueue.ts`) e envia uma modalidade por vez, com `saveChanges`, que muda só os campos informados. A marca só sai da fila depois que a lista já veio do banco com ela. Tela nova que lance nota na hora da prova deve usar a mesma fila.
 - **Conversão de valores**: `src/lib/scoring.ts`. Tempo vai em milissegundos, distância em metros. As casas do texto do tempo dizem a precisão ("00:12.4" é décimo); na tela sai por `formatSaved` ("12,4 s"). Valor inválido é erro na tela, nunca 0. Distância sem vírgula pergunta antes de gravar e, sem limite configurado, vai até 100 m. Os números antigos de tempo com menos de 3 casas estão errados no banco: comparar pelo texto (`getPlacements`).
-- **Colocação** é calculada na hora, só para mostrar. Não aparece quando dois juízes deram nota para a mesma pessoa (nas tentativas, só quando os valores são diferentes) ou quando a configuração não diz qual resultado é melhor.
+- **Classificação** (`/classificacao` e `/classificacao/:modalityId`, área `provas`): só a organização vê, calculada na hora e nunca gravada. A conta é uma função pura, `getRanking` (`src/lib/ranking/`), com um arquivo por jeito de ganhar. Cada um que compete sai em uma lista só: com colocação, conferir com os juízes (valores diferentes), falta resultado ou sem colocação. A tela é `src/components/ranking/`, e o atalho para ela fica no `PlanHeader`. As listas do juiz não mostram colocação: só o árbitro do xadrez vê a ordem, ao encerrar.
 
 ## Monitor: chamada, frequência e cronograma (2026-12)
 
@@ -187,10 +187,10 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Falta é só da sede do monitor**: ao salvar, vira ausente quem é da sede da representação e não foi marcado, e o botão diz quantos. Quem é de outra sede fica em "Outras sedes" e só entra se for marcado.
 - **Chamada de outro monitor** abre só para ler. A organização muda as presenças; data, descrição e observação, só quem criou (regra do banco).
 - **Ler e gravar**: `src/lib/api/attendance.ts`. O id da chamada nasce no celular, então repetir o envio não duplica. Editar grava só as marcações que mudaram: a regra do banco pode recusar as feitas por outro monitor.
-- **Chamada não salva** fica guardada no aparelho (`src/lib/rollCallDraft.ts`) até salvar ou descartar, e a lista avisa. A atividade do cronograma também, só nesta aba (`activityDraft.ts`).
+- **Chamada não salva** fica guardada no aparelho (`src/lib/rollCallDraft.ts`) até salvar ou descartar, e a lista avisa. Se a internet cair entre criar a chamada e gravar as presenças, a chamada já está na lista e abre com o que a pessoa marcou (`getDraftTarget`). A atividade do cronograma também, só nesta aba (`activityDraft.ts`).
 - **Campo `datetime-local`**: ler com `toDateTimeInput` e gravar com `fromDateTimeInput` (`src/lib/dates.ts`). Sem o fuso a hora pode andar 3 horas.
 - **Excluir chamada** tenta primeiro a chamada e só depois as presenças. O botão aparece para a organização e para quem criou.
-- **Frequência**: `AttendanceReport` (`src/components/attendance/`), a mesma para monitor e organização. Atrasado conta como quem veio. Quem não foi marcado em uma chamada não entra na conta dela.
+- **Frequência**: `AttendanceReport` (`src/components/attendance/`), a mesma para monitor e organização. Atrasado conta como quem veio. Quem não foi marcado em uma chamada não entra na conta dela. 100% só se todos vieram. A modalidade escolhida fica no endereço.
 - **Atletas confirmados com número**: `useNumberedAthletes`, para juiz e monitor. O número é o de `pagamentos.numero_identificador`, nunca o documento.
 - **Cronograma**: `ScheduleSection` (`src/components/event-management/schedule/`), a mesma tela para a organização e para o monitor, que só vê e muda o que é das modalidades dele. No celular a atividade é uma pergunta por tela (`ActivitySteps`); no computador, uma janela (`ActivityWindow`), com os mesmos campos (`ActivityFields`). Fim menor que o início pergunta se termina no dia seguinte. Gravação em `src/lib/api/schedule.ts`.
 
@@ -201,9 +201,9 @@ Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → p
 - **ADM** Administrador · **ORG** Organizador (variante legada `ORE`) · **RDD** Representante de Delegação (escopo por `get_user_delegacao_filiais`) · **ATL** Atleta · **PGR** Responsável/Guardião · **JUZ** Juiz · **MST/MSTR** Master · **FMON/FMO** Filósofo Monitor.
 - Detalhes e permissões em `docs/PAPEIS_E_PERMISSOES.md`.
 
-## Documentação do sistema (aba Documentações)
+## Documentação do sistema (tela Documentações)
 
-A página Administração (`src/pages/Administration.tsx`, só ADM) tem uma aba **Documentações** que renderiza markdown de `docs/`. Para **adicionar um novo documento**:
+A tela **Documentações** (menu Configurar o evento, só ADM) mostra o markdown de `docs/`. Para **adicionar um novo documento**:
 
 1. Criar o arquivo em `docs/NOME.md`.
 2. Adicionar uma entrada em `src/lib/docs/registry.ts`: `import x from '../../../docs/NOME.md?raw'` + `{ slug, title, description, category, updatedAt, content: x }`. Categorias: `Referência | Atualização | Melhoria | Correção`.

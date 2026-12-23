@@ -7,6 +7,7 @@ import { HeightResult } from './HeightResult';
 import { TargetResult } from './TargetResult';
 import { CriteriaResult } from './CriteriaResult';
 import { ChessResult } from './ChessResult';
+import { GameResult } from './GameResult';
 
 /** `scores` traz a nota de cada juiz e, à parte, a da final: o desenho decide como juntar */
 export interface ResultArtProps extends Pick<ModalityResults, 'modality' | 'fields' | 'scores' | 'isWoman'> {
@@ -22,4 +23,5 @@ export const RESULT_ART: Partial<Record<TemplateKind, ComponentType<ResultArtPro
   rounds: TargetResult,
   criteria: CriteriaResult,
   chess: ChessResult,
+  games: GameResult,
 };

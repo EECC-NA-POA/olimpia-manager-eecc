@@ -20,6 +20,7 @@ export function ExemptionDialog({ athleteName, amount, isExempt, onConfirm, ...p
   if (isExempt) {
     return (
       <ConfirmDialog
+        closesOnBack
         title="Tirar a isenção?"
         description={`${athleteName} volta a ter o pagamento${amount ? ` de ${formatToCurrency(amount)}` : ''} em aberto.`}
         confirmLabel="Tirar isenção"
@@ -32,6 +33,7 @@ export function ExemptionDialog({ athleteName, amount, isExempt, onConfirm, ...p
 
   return (
     <ConfirmDialog
+      closesOnBack
       title="Dar isenção?"
       description={`${athleteName} não vai precisar pagar a taxa. Fica registrado que foi você quem deu a isenção.`}
       confirmLabel="Dar isenção"

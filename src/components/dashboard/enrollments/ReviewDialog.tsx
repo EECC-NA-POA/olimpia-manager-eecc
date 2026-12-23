@@ -19,6 +19,7 @@ export function ReviewDialog({ review, onConfirm, ...props }: ReviewDialogProps)
   if (status === 'confirmado') {
     return (
       <ConfirmDialog
+        closesOnBack
         title="Aprovar sem pagamento confirmado?"
         description={`O pagamento de ${athleteName} ainda não foi confirmado. Vai aprovar: ${modalities}.`}
         confirmLabel="Aprovar mesmo assim"
@@ -30,6 +31,7 @@ export function ReviewDialog({ review, onConfirm, ...props }: ReviewDialogProps)
 
   return (
     <ConfirmDialog
+      closesOnBack
       title={enrollments.length === 1 ? 'Reprovar a inscrição?' : `Reprovar ${enrollments.length} inscrições?`}
       description={`${athleteName} não vai participar de: ${modalities}.`}
       confirmLabel="Reprovar"

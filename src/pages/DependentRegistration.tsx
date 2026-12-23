@@ -17,6 +17,7 @@ export default function DependentRegistration() {
   const navigate = useNavigate();
   const { data: event, isLoading, refetch } = useEventData(currentEventId);
   const [registeredName, setRegisteredName] = useState<string | null>(null);
+  const [formKey, setFormKey] = useState(0);
 
   if (!user || !currentEventId || isLoading) return <LoadingState />;
   if (!event) return <ErrorState message="Não foi possível abrir a inscrição" onRetry={() => refetch()} />;
@@ -52,10 +53,12 @@ export default function DependentRegistration() {
             </div>
           ) : (
             <DependentForm
+              key={formKey}
               guardianId={user.id}
               eventId={currentEventId}
               exitButton={exitButton}
               onRegistered={setRegisteredName}
+              onRestart={() => setFormKey(key => key + 1)}
             />
           )}
         </CardContent>

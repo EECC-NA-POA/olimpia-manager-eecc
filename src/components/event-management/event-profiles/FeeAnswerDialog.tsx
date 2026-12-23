@@ -13,8 +13,7 @@ import { AnswerDialog } from '../AnswerDialog';
 import type { Profile, RegistrationFee } from './types';
 import { useSaveFee } from './useSaveFee';
 
-export const FEE_QUESTION_IDS = ['amount', 'pix', 'contact', 'form', 'deadline'] as const;
-type FeeQuestionId = typeof FEE_QUESTION_IDS[number];
+export type FeeQuestionId = 'amount' | 'pix' | 'contact' | 'form' | 'deadline';
 
 interface FeeValues {
   kind: 'free' | 'paid' | null;
@@ -98,7 +97,8 @@ const QUESTIONS: Record<FeeQuestionId, FeeQuestion> = {
       return {
         valor: amount,
         isento: !amount,
-        ...(isCodeOutdated(fee, amount) && { qr_code_codigo: textOrNull(values.newCode), qr_code_image: null }),
+        // Gratuito não mostra código nenhum: o de hoje fica guardado, para o caso de a taxa voltar
+        ...(!!amount && isCodeOutdated(fee, amount) && { qr_code_codigo: textOrNull(values.newCode), qr_code_image: null }),
       };
     },
     render: (form, fee) => <AmountQuestion form={form} fee={fee} />,
@@ -114,7 +114,7 @@ const QUESTIONS: Record<FeeQuestionId, FeeQuestion> = {
     },
     render: form => (
       <>
-        <TextField form={form} name="pix_key" label="Chave PIX" />
+        <TextField data-autofocus form={form} name="pix_key" label="Chave PIX" />
         <TextField form={form} name="qr_code_codigo" label="Código PIX copia e cola, se tiver" description="Com ele, a pessoa paga sem digitar o valor." />
       </>
     ),
@@ -127,7 +127,7 @@ const QUESTIONS: Record<FeeQuestionId, FeeQuestion> = {
     getChanges: values => ({ contato_nome: textOrNull(values.contato_nome), contato_telefone: onlyDigits(values.contato_telefone) || null }),
     render: form => (
       <>
-        <TextField form={form} name="contato_nome" label="Nome" />
+        <TextField data-autofocus form={form} name="contato_nome" label="Nome" />
         <TextField form={form} name="contato_telefone" type="tel" label="WhatsApp" placeholder="(51) 99999-9999" />
       </>
     ),
@@ -139,7 +139,7 @@ const QUESTIONS: Record<FeeQuestionId, FeeQuestion> = {
     hideLabels: true,
     successText: 'Link salvo',
     getChanges: values => ({ link_formulario: textOrNull(values.link_formulario) }),
-    render: form => <TextField form={form} name="link_formulario" type="url" label="Link do formulário de comprovante" placeholder="https://" />,
+    render: form => <TextField data-autofocus form={form} name="link_formulario" type="url" label="Link do formulário de comprovante" placeholder="https://" />,
   },
   deadline: {
     title: () => 'Até que dia dá para pagar?',
@@ -175,7 +175,7 @@ function AmountQuestion({ form, fee }: { form: UseFormReturn<FeeValues>; fee: Re
         )}
       />
       {values.kind === 'paid' && (
-        <TextField form={form} name="valor" label="Valor (R$)" inputMode="decimal" placeholder="149,90" />
+        <TextField data-autofocus form={form} name="valor" label="Valor (R$)" inputMode="decimal" placeholder="149,90" />
       )}
       {!!amount && isCodeOutdated(fee, amount) && (
         <div className="space-y-3 rounded-lg border border-olimpics-orange-primary bg-olimpics-orange-primary/10 p-3">

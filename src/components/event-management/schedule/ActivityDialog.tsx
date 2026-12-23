@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
@@ -26,8 +25,6 @@ interface ActivityDialogProps {
 
 export function ActivityDialog({ eventId, draftTarget, activity, options, canBeForEveryone, onClose }: ActivityDialogProps) {
   const isMobile = useIsMobile();
-  const navigate = useNavigate();
-  const { state } = useLocation();
   const [initial] = useState(() => toForm(activity, options));
   const [recovered, setRecovered] = useState(() => readActivityDraft(draftTarget));
   const [question, setQuestion] = useState<'leave' | 'delete' | null>(null);
@@ -48,11 +45,9 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
     if (!isDone.current) writeActivityDraft(draftTarget, isDirty ? JSON.parse(answers) : null);
   }, [draftTarget, answers, isDirty]);
 
-  /** Sai de uma vez, com as perguntas que ficaram no histórico: dois "voltar" seguidos o navegador não garante */
   const close = () => {
     discardDraft();
-    if (state?.fromList && state.formDepth) navigate(-state.formDepth - 1);
-    else onClose();
+    onClose();
   };
   // No efeito, e não no retorno do `mutate`: enquanto salvava, a pessoa pode ter voltado uma pergunta
   useEffect(() => {

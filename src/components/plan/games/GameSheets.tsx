@@ -1,0 +1,83 @@
+import type { PlayedGame, TournamentGame } from '@/lib/games';
+import { countNoun, toSentence } from '@/lib/planText';
+import { getPart } from '@/lib/sports';
+import { cn } from '@/lib/utils';
+import { Paper, PaperPage } from '../PlanSheets';
+import type { GamesPlan } from './useGamesPlan';
+import { describeOpenSlot, REASONS } from './words';
+
+/** Linhas a mais, para o jogo que não estava marcado */
+const EXTRA_ROWS = 2;
+const cellClass = 'border border-gray-500 px-2';
+
+interface GameSheetsProps {
+  games: GamesPlan;
+  title: string;
+  printedAt: Date;
+}
+
+/** Para anotar à mão: na quadra, uma linha por jogo; na mesa e no tatame, uma folha para cada um, na ordem dos jogos */
+export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
+  const { rules, noun, tournament, plan, byId, getName, getLabel, describeGroup } = games;
+  const { sport: { family, place, unit, moves, tie, tieLabel }, format: { melhor_de, tempos } } = rules;
+  const isCourt = family === 'court';
+  const courts = plan!.size / 2;
+  /** Com um grupo só, todo jogo é dele */
+  const hasStage = plan!.groups?.length !== 1;
+  const part = getPart(rules);
+  /** Um placar por jogo. A puxada do cabo não tem pontos: anota quantas cada equipe ganhou. */
+  const hasOneScore = !!tempos || part === unit;
+  const hasTie = tie === 'penalties' && tournament.games.some(({ phase }) => phase);
+  const columns = moves ? ['Quem ganhou', 'Como ganhou']
+    : hasOneScore ? [tempos ? 'Placar' : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
+    : Array.from({ length: melhor_de }, (_, index) => `${index + 1}${part.isMasculine ? 'º' : 'ª'} ${part.one}`);
+  const sideHeaders = moves ? [rules.venue === 'judo' ? 'De branco' : 'De vermelho', 'De azul'] : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
+  const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
+  const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(courts, place)}`, own: tournament.games }]
+    : Array.from({ length: courts }, (_, index) => ({ heading: `${toSentence(place.one)} ${index + 1}`, own: tournament.games.filter(({ court }) => court === index + 1) }));
+
+  const describeSide = ({ sides, result }: TournamentGame, index: number) => {
+    const { id, slot } = sides[index];
+    if (!id) return <span className="text-xs">{describeOpenSlot(rules, slot)}:</span>;
+    const { number, members, branchName } = byId.get(id) ?? {};
+    return (
+      <span className={cn(result?.winner === index && 'font-bold')}>
+        {number && `Nº ${number} `}{members ? getLabel(id) : getName(id)}{!members && branchName && <span className="block text-xs">{branchName}</span>}
+      </span>
+    );
+  };
+  const listScores = (result?: PlayedGame): string[] => {
+    const reason = result?.reason && REASONS[result.reason];
+    if (moves) return [result && result.winner !== null ? getLabel(result.ids[result.winner]) : '', reason ?? result?.move ?? ''];
+    const score = result?.score.join(' x ') ?? 'x';
+    if (hasOneScore) return [[score, reason].filter(Boolean).join(', '), ...(hasTie ? [result?.penalties?.join(' x ') ?? ''] : [])];
+    // O juiz pode não ter tido os pontos de cada set
+    const sets = reason ? [reason] : result?.sets?.map(set => set.join(' x ')) ?? [`${score} em ${part.many}`];
+    return columns.map((_, index) => result ? sets[index] ?? '' : 'x');
+  };
+
+  return (
+    <Paper isLandscape={columns.length > 3}>
+      {pages.filter(({ own }) => own.length > 0).map(({ heading, own }) => (
+        <PaperPage key={heading} title={title} heading={heading} printedAt={printedAt}>
+          <table className="w-full border-collapse text-left text-[15px] leading-tight">
+            <thead><tr>{headers.map((header, index) => <th key={index} className={cn(cellClass, 'py-1', columns.includes(header) && 'text-center')}>{header}</th>)}</tr></thead>
+            <tbody>
+              {[...own, ...Array.from({ length: EXTRA_ROWS }, () => null)].map((game, row) => {
+                const cells = [game?.number, ...(isCourt ? [game?.court] : []), ...(hasStage ? [game && (game.phase ?? toSentence(describeGroup(game.group)))] : [])];
+                return (
+                  <tr key={row} style={{ breakInside: 'avoid' }}>
+                    {cells.map((cell, index) => <td key={index} className={cn(cellClass, 'h-12', index === 0 && 'text-lg font-bold')}>{cell}</td>)}
+                    <td className={cn(cellClass, 'min-w-32')}>{game && describeSide(game, 0)}</td>
+                    {listScores(game?.result).map((score, index) => <td key={index} className={cn(cellClass, 'min-w-20 text-center')}>{score}</td>)}
+                    <td className={cn(cellClass, 'min-w-32')}>{game && describeSide(game, 1)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </PaperPage>
+      ))}
+    </Paper>
+  );
+}

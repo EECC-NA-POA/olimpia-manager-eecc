@@ -89,6 +89,8 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   const notTaken = (available.data ?? []).filter(modality => isListedModality(modality) && !takenIds.includes(modality.id));
   const forAthlete = notTaken.filter(modality => matchesAthlete(modality, profile.data ?? {}));
 
+  // Evento que passou não cobra, mas quem pagou ainda vê que está pago
+  const showsPayment = !isReadOnly || !!payment.data?.isento || payment.data?.status_pagamento === 'confirmado';
   const showsResults = event.data.has_scores !== false && (!isAudience || !!dependents.data?.length);
 
   const name = profile.data?.nome_completo ?? user?.nome_completo ?? '';
@@ -113,7 +115,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         {needsModality && (
           <FirstModality query={available} notTaken={notTaken} forAthlete={forAthlete} onChoose={() => chooser.open('1')} />
         )}
-        {!isReadOnly && (
+        {showsPayment && (
           <div className="empty:hidden lg:col-start-2 lg:row-start-1">
             {payment.data === undefined
               ? <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
@@ -147,7 +149,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
           />
         </div>
 
-        <div className={cn('lg:col-start-2', isReadOnly && 'lg:row-span-2 lg:row-start-1')}>
+        <div className={cn('lg:col-start-2', !showsPayment && 'lg:row-span-2 lg:row-start-1')}>
           <EventSection event={event.data} />
         </div>
       </div>

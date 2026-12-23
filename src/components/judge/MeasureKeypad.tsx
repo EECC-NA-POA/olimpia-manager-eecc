@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { Delete } from 'lucide-react';
+import { useKeys } from '@/hooks/useKeys';
 import { cn } from '@/lib/utils';
 
 const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -21,18 +21,13 @@ export function MeasureKeypad({ digits, onChange, onEnter, isPaused, maxDigits =
   const press = (key: string) => onChange((digits + key).replace(allowsZero ? /^0+(?=\d)/ : /^0+/, '').slice(0, maxDigits));
   const erase = () => onChange(digits.slice(0, -1));
 
-  useEffect(() => {
-    if (isPaused) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (/^\d$/.test(event.key)) press(event.key);
-      else if (event.key === 'Backspace') erase();
-      else if (event.key === 'Enter' && digits) onEnter();
-      else return;
-      // Senão o Enter apertaria também o botão que está com o foco
-      event.preventDefault();
-    };
-    window.addEventListener('keydown', handleKey, true);
-    return () => window.removeEventListener('keydown', handleKey, true);
+  useKeys(key => {
+    if (isPaused) return false;
+    if (/^\d$/.test(key)) press(key);
+    else if (key === 'Backspace') erase();
+    else if (key === 'Enter' && digits) onEnter();
+    else return false;
+    return true;
   });
 
   return (

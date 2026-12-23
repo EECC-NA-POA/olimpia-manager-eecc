@@ -11,7 +11,6 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { useUnsavedNotice } from '@/hooks/useUnsavedNotice';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { fetchBranches } from '@/lib/api/branches';
 import type { Branch } from '@/types/api';
 import { type BranchChanges, fetchEventBranchIds, saveEventBranches } from './event-branches/eventBranchesApi';
@@ -37,7 +36,7 @@ const listNames = (names: string[]) => names.length > 3 ? `${names.length} sedes
 
 function EventBranchPicker({ eventId, branches, linkedIds }: { eventId: string; branches: Branch[]; linkedIds: string[] }) {
   const [draft, setDraft] = useSessionDraft<BranchChanges>(`sedes-${eventId}`, {});
-  const creation = useUrlPanel('nova-sede');
+  const [isCreating, setIsCreating] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [newBranchState, setNewBranchState] = useState<string | null>(null);
 
@@ -67,7 +66,7 @@ function EventBranchPicker({ eventId, branches, linkedIds }: { eventId: string; 
   return (
     <div className="flex flex-col gap-4">
       <PageActions>
-        <Button size="lg" variant="outline" onClick={() => creation.open('1')}><Plus />Nova sede</Button>
+        <Button size="lg" variant="outline" onClick={() => setIsCreating(true)}><Plus />Nova sede</Button>
       </PageActions>
       <p className="text-base" aria-live="polite">
         {selectedIds.length === 0
@@ -94,13 +93,13 @@ function EventBranchPicker({ eventId, branches, linkedIds }: { eventId: string; 
         </ActionBar>
       )}
 
-      {creation.value && (
+      {isCreating && (
         <NewBranchDialog
           onCreated={(branchId, state) => {
             setDraft({ ...changes, [branchId]: true });
             setNewBranchState(state);
           }}
-          onClose={creation.close}
+          onClose={() => setIsCreating(false)}
         />
       )}
       {isConfirming && (

@@ -1,0 +1,63 @@
+import { Copy, ListChecks, SlidersHorizontal, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { getPlanPath } from '@/components/plan/planLinks';
+import { getPlanner } from '@/components/plan/planners';
+import { Button } from '@/components/ui/button';
+import { DoneTitle } from '@/components/ui/done-title';
+import { VenueMini } from '@/components/venue/VenueMini';
+import { getModalityVenue, readAnswers } from '@/lib/scoringTemplates';
+import { RulesArt } from './RulesArt';
+import { RulesSummary } from './RulesSummary';
+import { isReady, type ModalityRules } from './useModalityRules';
+
+const ACTION = 'h-auto min-h-[var(--tap-field)] whitespace-normal py-2 text-base';
+
+interface RulesOverviewProps {
+  rules: ModalityRules;
+  others: ModalityRules[];
+  /** Acabou de salvar: confirma e oferece a próxima que falta */
+  isSaved: boolean;
+  onAnswer: () => void;
+  onCopy: () => void;
+  onAdjust: () => void;
+  onNext: (modalityId: number) => void;
+  onLeave: () => void;
+}
+
+/** A modalidade pronta: o desenho, a regra em poucas linhas e o que dá para fazer com ela */
+export function RulesOverview({ rules, others, isSaved, onAnswer, onCopy, onAdjust, onNext, onLeave }: RulesOverviewProps) {
+  // Nulo quando as regras foram montadas campo por campo
+  const answers = readAnswers(rules.modality, rules.fields);
+  const venue = getModalityVenue(rules.modality, rules.fields);
+  const missing = others.filter(item => !isReady(item));
+  const next = isSaved ? missing[0] : undefined;
+
+  return (
+    <div className="mx-auto max-w-lg space-y-5 lg:mx-0 lg:max-w-5xl">
+      {isSaved && (
+        <DoneTitle title="A ficha do juiz está pronta">
+          <p>{!next ? 'Todas as modalidades já podem receber nota.' : missing.length === 1 ? 'Falta 1 modalidade.' : `Faltam ${missing.length} modalidades.`}</p>
+        </DoneTitle>
+      )}
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
+        {answers ? <RulesArt answers={answers} rules={rules} others={others} />
+          : venue && <VenueMini venue={venue} isWide className="h-40 w-full rounded-xl" />}
+        <div className="space-y-5">
+          <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
+          <div className="grid gap-3">
+            {next && <Button size="lg" className={ACTION} onClick={() => onNext(next.modalityId)}>Configurar {next.name}</Button>}
+            {getPlanner(rules.fields) && (
+              <Button asChild size="lg" variant={next ? 'outline' : 'default'} className={ACTION}>
+                <Link to={getPlanPath(rules.modalityId)}><Users />Dizer quem vai em cada lugar</Link>
+              </Button>
+            )}
+            {!isSaved && <Button size="lg" variant="outline" className={ACTION} onClick={onAnswer}><ListChecks />{answers ? 'Mudar as respostas' : 'Responder as perguntas'}</Button>}
+            {others.length > 0 && <Button size="lg" variant="outline" className={ACTION} onClick={onCopy}><Copy />Usar a mesma regra em outras</Button>}
+            {isSaved ? <Button size="lg" variant="ghost" className={ACTION} onClick={onLeave}>Voltar para a lista</Button>
+              : <Button size="lg" variant="ghost" className={ACTION} onClick={onAdjust}><SlidersHorizontal />Ajustar campo por campo</Button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

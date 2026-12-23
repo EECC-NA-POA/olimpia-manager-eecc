@@ -27,6 +27,7 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
   const query = {
     data: athletes.data && savedMarks && { athletes: athletes.data, marks: savedMarks },
     isError: athletes.isError || marks.isError,
+    fetchStatus: athletes.data ? marks.fetchStatus : athletes.fetchStatus,
     refetch: () => { athletes.refetch(); if (rollCall) marks.refetch(); },
   };
   // Presença: o monitor daquela sede e a organização. Data e observação: só quem fez a chamada, nem a organização.

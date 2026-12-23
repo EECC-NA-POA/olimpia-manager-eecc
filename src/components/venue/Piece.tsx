@@ -17,7 +17,7 @@ export interface PieceData {
   /** Selo na ponta da placa, com o que a pessoa ganha ao ser tocada: "3º" */
   badge?: string;
   /** A mesma para todos da sede (`getTeamColors`) */
-  color?: number;
+  color?: Tint;
   isWoman?: boolean;
   onPick?: () => void;
   /** Além do toque, também dá para arrastar */
@@ -25,8 +25,13 @@ export interface PieceData {
 }
 
 /** Clara e escura de cada peça. O laranja fica de fora: é a cor da peça que está na mão. */
-const COLORS = [['#CF3430', '#8C1C1A'], ['#F7B500', '#A97700'], ['#2446A0', '#142A66'], ['#0B7A37', '#05481F'], ['#DE5A92', '#992C5E'], ['#3A464D', '#161D21']];
-export const paint = (color = 0) => ({ '--front': COLORS[color % COLORS.length][0], '--back': COLORS[color % COLORS.length][1] }) as CSSProperties;
+const COLORS: [string, string][] = [['#CF3430', '#8C1C1A'], ['#F7B500', '#A97700'], ['#2446A0', '#142A66'], ['#0B7A37', '#05481F'], ['#DE5A92', '#992C5E'], ['#3A464D', '#161D21']];
+/** O número da cor da sede, ou a clara e a escura já prontas */
+export type Tint = number | [front: string, back: string];
+export function paint(color: Tint = 0) {
+  const [front, back] = typeof color === 'number' ? COLORS[color % COLORS.length] : color;
+  return { '--front': front, '--back': back } as CSSProperties & Record<'--front' | '--back', string>;
+}
 
 /** A mesma sede com a mesma cor em toda tela */
 export function getTeamColors(teams: string[]) {

@@ -1,18 +1,11 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChessPiece, type Shape } from '@/components/venue/ChessPiece';
-import { type Criterion, describePoints, rankPlayers } from '@/lib/boardGames';
+import { describePoints, rankPlayers } from '@/lib/boardGames';
+import { CRITERION_TEXT } from '@/lib/chessText';
 import { abbreviateName } from '@/lib/names';
 import { QueueNotice } from '../QueueNotice';
 import { type Desk, Extra, Footer, Main, Side, Top } from './parts';
-
-const REASONS: Record<Criterion, string> = {
-  direct: 'Perdeu no confronto direto',
-  cut: 'Enfrentou gente com menos pontos',
-  strength: 'Enfrentou gente com menos pontos',
-  beaten: 'Ganhou de gente com menos pontos',
-  wins: 'Teve menos vitórias',
-};
 
 /** Do 1º ao 3º lugar */
 const SHAPES: Shape[] = ['king', 'queen', 'rook'];
@@ -58,7 +51,7 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
             <strong className="w-9 shrink-0 font-display text-[28px] leading-8">{place}º</strong>
             <span className="min-w-0 flex-1">
               <span className="block break-words font-semibold leading-5">{getName(id)}</span>
-              {decidedBy && <span className="block text-sm">{REASONS[decidedBy]}</span>}
+              {decidedBy && <span className="block text-sm">{CRITERION_TEXT[decidedBy]}</span>}
             </span>
             <span className="shrink-0 font-semibold">{describePoints(points)}</span>
           </li>

@@ -34,6 +34,8 @@ export interface MyPlace {
   place: Place;
   /** As notas que a pessoa já tem nesta modalidade, de todos os juízes */
   scores: Score[];
+  /** Nos jogos de equipe, o nome de cada uma pelo id. Vazio quando o banco não deixa o atleta ler as outras. */
+  teamNames: Record<string, string>;
 }
 
 /**
@@ -102,8 +104,11 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
   if (mounted.length === 0) return [];
 
   const queueIds = mounted.filter(({ kind }) => CLOSED_QUEUES.includes(kind)).map(({ modalityId }) => String(modalityId));
+  const teamGameIds = mounted
+    .filter(({ kind, modalityId }) => kind === 'games' && enrollments.some(({ modalidades: { id, tipo_modalidade } }) => id === modalityId && tipo_modalidade === 'coletivo'))
+    .map(({ modalityId }) => String(modalityId));
   const hasOpenStart = mounted.some(({ fields }) => ['single', 'heats'].includes(getAskedStart(fields) ?? ''));
-  const [memberships, scores, queues, numbers] = await Promise.all([
+  const [memberships, scores, queues, numbers, teams] = await Promise.all([
     fetchAllPages<any>((from, to) =>
       supabase
         .from('atletas_equipes')
@@ -124,7 +129,11 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
         .range(from, to)
     ).catch(() => []),
     hasOpenStart ? fetchAthleteNumbers(eventId, athleteIds) : new Map<string, string>(),
+    fetchByIds<{ id: number; nome: string }>(teamGameIds, (ids, from, to) =>
+      supabase.from('equipes').select('id, nome').eq('evento_id', eventId).in('modalidade_id', ids).order('id').range(from, to)
+    ).catch(() => []),
   ]);
+  const teamNames = Object.fromEntries(teams.map(({ id, nome }) => [id, nome]));
 
   return people.flatMap(({ id: athleteId, childName }) => mounted.flatMap(({ modalityId, fields, plan: saved, kind }): MyPlace[] => {
     const enrollment = enrollments.find(row => row.atleta_id === athleteId && row.modalidades.id === modalityId);
@@ -143,6 +152,7 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
       number: numbers.get(athleteId),
       team: team && { id: team.id, name: team.nome },
       scores: own,
+      teamNames,
     }] : [];
   }));
 }
