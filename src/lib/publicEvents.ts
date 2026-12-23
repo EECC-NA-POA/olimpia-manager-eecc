@@ -86,11 +86,14 @@ export function getPublicSituation(event: Event, now = new Date()): PublicSituat
   if (status === 'suspended') return blocked('suspended', 'Evento suspenso pela organização');
   if (status === 'event_closed' || (end ? now > end : status === 'closed')) return blocked('finished', 'Este evento já terminou');
   if (status === 'upcoming') {
-    const describe = (pattern: string, onlyStart: string) => {
-      const opening = formatDateOnly(event.data_inicio_inscricao, pattern);
-      return event.data_fim_inscricao ? `Inscrições de ${opening} a ${formatDateOnly(event.data_fim_inscricao, pattern)}` : `Inscrições ${onlyStart} ${opening}`;
-    };
-    return blocked('upcoming', describe(LONG_DATE, 'abrem em'), describe('dd/MM', 'a partir de'));
+    const { data_inicio_inscricao: opens, data_fim_inscricao: closes } = event;
+    if (!closes) return blocked('upcoming', `Inscrições abrem em ${formatDateOnly(opens, LONG_DATE)}`, `Inscrições a partir de ${formatDateOnly(opens, 'dd/MM')}`);
+    const isSameMonth = formatDateOnly(opens, 'MM/yyyy') === formatDateOnly(closes, 'MM/yyyy');
+    return blocked(
+      'upcoming',
+      `Inscrições de ${formatDateOnly(opens, isSameMonth ? 'd' : LONG_DATE)} a ${formatDateOnly(closes, LONG_DATE)}`,
+      `Inscrições de ${formatDateOnly(opens, 'dd/MM')} a ${formatDateOnly(closes, 'dd/MM')}`,
+    );
   }
 
   const deadline = describeDeadline(event, now);
