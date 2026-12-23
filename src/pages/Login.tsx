@@ -3,9 +3,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import eeccLogo from '@/assets/brand/eecc.webp';
 import novaAcropoleLogo from '@/assets/brand/nova-acropole.webp';
 import { AuthLayout } from '@/components/auth/AuthLayout';
-import { ConfirmEmailNotice } from '@/components/auth/ConfirmEmailNotice';
 import { LoginForm } from '@/components/auth/LoginForm';
-import { clearPendingEmail, readPendingEmail, savePendingEmail } from '@/components/auth/pendingConfirmation';
+import { clearPendingEmail, forgetSignUp, readPendingEmail, savePendingEmail } from '@/components/auth/pendingConfirmation';
 import { SignUpForm } from '@/components/auth/SignUpForm';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { readConfirmation } from '@/lib/access/recoveryLink';
@@ -23,7 +22,7 @@ const LinkNotice = ({ result }: { result: 'confirmed' | 'expired' }) => (
   >
     {result === 'confirmed'
       ? 'E-mail confirmado. Agora é só entrar.'
-      : 'Este link já foi usado ou venceu. Tente entrar com a sua senha: se ainda faltar confirmar o e-mail, mandamos outro.'}
+      : 'Este link já foi usado ou venceu. Entre com a sua senha: se ainda faltar confirmar o e-mail, você pede outro aqui mesmo.'}
   </p>
 );
 
@@ -60,29 +59,32 @@ export default function Login() {
   useEffect(() => {
     const result = readConfirmation(location.search, location.hash);
     if (!result) return;
-    clearPendingEmail();
+    forgetSignUp();
     setEmailToConfirm(null);
     setLinkResult(result);
     setActiveTab('login');
     navigate(location.pathname, { replace: true, state: location.state });
   }, [location, navigate]);
 
-  const forgetPendingEmail = () => {
-    clearPendingEmail();
-    setEmailToConfirm(null);
-  };
-
-  const goToLogin = (email = '') => {
-    forgetPendingEmail();
+  const goToLogin = (email: string) => {
     setLoginEmail(email);
     setActiveTab('login');
     window.scrollTo({ top: 0 });
   };
 
-  const waitForConfirmation = (email: string) => {
-    savePendingEmail(email);
+  const changeEmailToConfirm = (email: string | null) => {
+    if (email) savePendingEmail(email);
+    else clearPendingEmail();
     setEmailToConfirm(email);
     window.scrollTo({ top: 0 });
+  };
+
+  /** Quem tocar em "Criar conta" depois disto começa do zero */
+  const finishSignUp = () => {
+    forgetSignUp();
+    setEmailToConfirm(null);
+    setRegisterOpened(false);
+    goToLogin(emailToConfirm!);
   };
 
   return (
@@ -113,12 +115,13 @@ export default function Login() {
         </TabsContent>
 
         <TabsContent value="register" forceMount={registerOpened || undefined} className="mt-0 data-[state=inactive]:hidden">
-          {emailToConfirm && (
-            <ConfirmEmailNotice email={emailToConfirm} onGoToLogin={() => goToLogin(emailToConfirm)} onChangeEmail={forgetPendingEmail} />
-          )}
-          <div hidden={!!emailToConfirm}>
-            <SignUpForm onGoToLogin={goToLogin} onStartedChange={setSignUpStarted} onConfirmEmail={waitForConfirmation} />
-          </div>
+          <SignUpForm
+            emailToConfirm={emailToConfirm}
+            onEmailToConfirmChange={changeEmailToConfirm}
+            onFinish={finishSignUp}
+            onGoToLogin={goToLogin}
+            onStartedChange={setSignUpStarted}
+          />
         </TabsContent>
       </Tabs>
     </AuthLayout>

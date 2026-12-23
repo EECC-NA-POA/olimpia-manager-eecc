@@ -54,7 +54,8 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
         </div>
       );
     }
-    if (isLoadingError) {
+    // Sempre há alguma sede: lista vazia é leitura que não deu certo
+    if (isLoadingError || branches.length === 0) {
       return (
         <div role="alert" className="space-y-4 py-6">
           <p className="text-lg">Não conseguimos carregar as sedes.</p>
