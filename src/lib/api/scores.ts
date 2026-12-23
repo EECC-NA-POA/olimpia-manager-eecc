@@ -75,6 +75,29 @@ export async function fetchScores(eventId: string, modalityId: number, judgeId?:
   return rows.flatMap(toScores);
 }
 
+/** A nota de uma pessoa, de qualquer modalidade do evento */
+export interface AthleteScore extends Score {
+  modalityId: number;
+  modelId: number | null;
+}
+
+/** As notas de algumas pessoas em todas as modalidades, da mais antiga para a mais nova. A observação do juiz não vem: não é para o atleta. */
+export async function fetchAthleteScores(eventId: string, athleteIds: string[]): Promise<AthleteScore[]> {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('pontuacoes')
+      .select('id, atleta_id, equipe_id, juiz_id, modalidade_id, modelo_id, tentativas_pontuacao(*)')
+      .in('atleta_id', athleteIds)
+      .eq('evento_id', eventId)
+      .order('id')
+      .range(from, to)
+  );
+  return rows
+    .flatMap(row => toScores(row).map(score => ({ ...score, modalityId: row.modalidade_id, modelId: row.modelo_id })))
+    // Linha sem nenhum campo sobrou de um envio que caiu no meio
+    .filter(({ values }) => Object.keys(values).length > 0);
+}
+
 export interface ScoredModality {
   /** Quem já tem nota: a pessoa ou, na prova de equipe, a equipe (`getTeamKey`) */
   targets: Set<string>;
