@@ -22,9 +22,9 @@ import { HomeQuestions, HowItWorks, SchoolClosing, SchoolFooter } from './HomeSe
 import { HomeBand, HomeCover } from './HomeTop';
 import { PAGE_WIDTH } from './pageWidth';
 
-const COVER_BUTTON = 'h-auto min-h-[3.25rem] w-full whitespace-normal bg-olimpics-orange-primary py-2 text-lg font-semibold text-foreground hover:bg-olimpics-orange-primary/90 sm:w-auto lg:min-h-14';
+const COVER_BUTTON = 'h-auto min-h-[3.25rem] w-full whitespace-normal bg-olimpics-orange-primary py-2 text-center text-lg font-semibold text-foreground hover:bg-olimpics-orange-primary/90 sm:w-auto lg:min-h-14';
 const BAND_BUTTON = 'h-11 shrink-0 border-white/60 bg-transparent px-4 text-base font-semibold text-white hover:bg-white/10 hover:text-white';
-const LIST_BUTTON = 'h-auto min-h-12 whitespace-normal border-primary py-2 text-base font-semibold text-primary';
+const LIST_BUTTON = 'h-auto min-h-12 whitespace-normal border-primary py-2 text-center text-base font-semibold text-primary';
 
 /** Quanto a lista espera pelas sedes e pela situação da pessoa, para já abrir certa. Depois disso mostra o que tem. */
 const COMPLETE_WAIT_MS = 2_500;
