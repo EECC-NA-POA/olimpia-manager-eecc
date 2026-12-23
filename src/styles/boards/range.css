@@ -240,12 +240,14 @@ button.range-target:active .range-face { translate: 0 2px; }
 }
 /* O teclado de números é mais alto do que as teclas dos anéis */
 @media (max-height: 720px) {
+  /* Sempre o lugar de um nome em duas linhas: de uma pessoa para outra as teclas não saem do lugar */
+  .range-name { min-height: 4.25rem; }
   .range-stage.is-tight { display: none; }
   .range-name .range-sums.is-tight { display: flex; }
 }
 @media (max-height: 500px) {
   .range-letters button { height: 44px; }
-  .range-name { min-height: 28px; }
+  .range-name { min-height: 3rem; }
   .range-name p + p { display: none; }
   .range-squares > * { height: 44px; }
   .range-keys button { height: clamp(56px, calc(168px / var(--rows)), 84px); }
