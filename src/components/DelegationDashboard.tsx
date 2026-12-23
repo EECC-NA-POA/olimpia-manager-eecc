@@ -125,15 +125,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
       return <TeamsTab eventId={currentEventId} filialIds={filialIds} />;
 
     case "notifications":
-      return (
-        <NotificationManager
-          eventId={currentEventId}
-          userId={user?.id || ''}
-          userBranchIds={filialIds}
-          isRepresentanteDelegacao={hasRole(user, 'delegacao')}
-          isDelegationDashboard
-        />
-      );
+      return <NotificationManager eventId={currentEventId} userId={user?.id || ''} filialIds={filialIds} />;
 
     default:
       return null;

@@ -11,7 +11,10 @@ interface TeamScoresProps {
   eventId: string;
   judgeId: string;
   modalityId: number;
+  /** Todas as equipes da modalidade: a colocação sai delas */
   teams: Team[];
+  /** Quais aparecem, quando a tela filtra */
+  shownIds?: number[];
   canEdit: boolean;
 }
 
@@ -37,7 +40,7 @@ const getWarning = (team: Team, mine: Score[], fields: ScoringContext['fields'])
   if (mine.length > 0 && isIncomplete(team, mine, fields)) return 'Nem todos os atletas da equipe estão com esta nota. Abra a nota e salve de novo.';
 };
 
-function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, modelFields, fields, scores }: TeamScoresProps & ScoringContext) {
+function TeamScoreList({ eventId, judgeId, modalityId, teams, shownIds, canEdit, modelId, modelFields, fields, scores }: TeamScoresProps & ScoringContext) {
   const teamScores = scores.filter(({ teamId }) => teamId !== null);
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: teamScores, canEdit });
   const context = heatLabel ? `Nota da equipe, ${heatLabel}` : 'Nota da equipe';
@@ -54,6 +57,7 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, 
   const placements = rule && entries.every(({ all }) => all.length <= 1)
     ? getPlacements(entries.map(({ team, all }) => ({ id: team.id.toString(), saved: all[0]?.values[rule.key] })), rule)
     : null;
+  const shown = shownIds ? entries.filter(({ team }) => shownIds.includes(team.id)) : entries;
 
   return (
     <div className="space-y-4">
@@ -65,11 +69,11 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, 
           judgeId={judgeId}
           context={context}
           fields={fields}
-          entries={entries.map(({ team, memberScores }) => ({ id: team.id.toString(), name: team.name, scores: memberScores }))}
+          entries={shown.map(({ team, memberScores }) => ({ id: team.id.toString(), name: team.name, scores: memberScores }))}
         />
       )}
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {entries.map(({ team, target, memberScores, mine, others }) => {
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {shown.map(({ team, target, memberScores, mine, others }) => {
           const otherHeats = getOtherHeats(teamScores.filter(({ teamId }) => teamId === team.id));
           return (
             <ScoreCard

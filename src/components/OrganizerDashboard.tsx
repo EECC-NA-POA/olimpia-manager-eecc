@@ -13,7 +13,7 @@ import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
 import { RepresentativesTab } from "./dashboard/tabs/RepresentativesTab";
 import { TeamsTab } from "./dashboard/tabs/TeamsTab";
 import { NotificationManager } from "./notifications/NotificationManager";
-import { DelegationsManager } from "./event-management/DelegationsManager";
+import { DelegationsManager } from "./event-management/delegations/DelegationsManager";
 import { getAthleteBranches } from "@/hooks/useBranchOptions";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { hasRole } from "@/lib/access/roles";
@@ -103,7 +103,7 @@ function OrganizerDashboardContent() {
       return <EventAttendance eventId={currentEventId} userId={user?.id || ''} />;
 
     case "notifications":
-      return <NotificationManager eventId={currentEventId} userId={user?.id || ''} isOrganizer={true} />;
+      return <NotificationManager eventId={currentEventId} userId={user?.id || ''} />;
 
     default:
       return null;

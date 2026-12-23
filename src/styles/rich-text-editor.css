@@ -101,3 +101,92 @@
 .rich-text-editor .ql-toolbar.ql-snow .ql-picker {
   height: auto;
 }
+
+.rich-text-editor .ql-toolbar.ql-snow,
+.rich-text-editor .ql-container.ql-snow {
+  font-family: inherit;
+}
+
+.rich-text-editor .ql-toolbar.ql-snow button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rich-text-editor .ql-editor.ql-blank::before {
+  font-style: normal;
+  color: hsl(var(--muted-foreground));
+}
+
+.rich-text-editor .ql-snow.ql-toolbar button:is(:hover, :focus, .ql-active) .ql-stroke {
+  stroke: hsl(var(--primary));
+}
+
+.rich-text-editor .ql-snow.ql-toolbar button:is(:hover, :focus, .ql-active) .ql-fill {
+  fill: hsl(var(--primary));
+}
+
+.rich-text-editor .ql-snow .ql-editor a {
+  color: hsl(var(--primary));
+}
+
+/* Janelinha do link: em português e sem sair da tela do celular */
+.rich-text-editor .ql-snow .ql-tooltip {
+  left: 8px !important;
+  right: 8px;
+  z-index: 3;
+  border-radius: 0.5rem;
+  padding: 8px;
+}
+
+.rich-text-editor .ql-snow .ql-tooltip:not(.ql-hidden) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rich-text-editor .ql-snow .ql-tooltip::before,
+.rich-text-editor .ql-snow .ql-tooltip[data-mode="link"]::before {
+  content: none;
+}
+
+.rich-text-editor .ql-snow .ql-tooltip a.ql-preview {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+.rich-text-editor .ql-snow .ql-tooltip.ql-editing input[type="text"] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 44px;
+  border-radius: 0.375rem;
+  font-size: 16px;
+}
+
+.rich-text-editor .ql-snow .ql-tooltip a {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 44px;
+  color: hsl(var(--primary));
+}
+
+.rich-text-editor .ql-snow .ql-tooltip a.ql-action::after {
+  content: "Mudar";
+}
+
+.rich-text-editor .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
+  content: "Salvar";
+}
+
+.rich-text-editor .ql-snow .ql-tooltip a.ql-remove::before {
+  content: "Tirar";
+}
+
+/* O aviso cresce com o texto: quem rola é a janela, não um quadro dentro dela */
+.notice-editor .ql-container.ql-snow,
+.notice-editor .ql-editor {
+  min-height: 160px;
+  max-height: none;
+  overflow-y: visible;
+}
