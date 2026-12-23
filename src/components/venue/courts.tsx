@@ -81,6 +81,13 @@ const Sand = () => (
   </>
 );
 
+/** Um cone de treino, visto de cima */
+const Cone = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x} ${y})`}><circle cx="1" cy="2.500" r="6" fill="#00000040" /><circle r="6" fill="#F2C84B" stroke={M.ink} /><circle r="3.200" fill="#fff" stroke="#C99A1E" /></g>
+);
+const Flag = ({ x, y, color }: { x: number; y: number; color: string }) =>
+  <><path d={`M${x} ${y}V${y - 11}`} stroke={M.ink} strokeWidth="1.500" strokeLinecap="round" /><path d={`M${x} ${y - 11}l10 3.500-10 3.500z`} fill={color} stroke={M.ink} strokeWidth=".8" strokeLinejoin="round" /></>;
+
 /** As bochas que um lado já jogou */
 const Bowls = ({ at }: { at: [number, number][] }) => (
   <>{at.map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><ellipse cx="1" cy="2.500" rx="6" ry="5.500" fill="#00000038" /><circle r="6" fill="var(--front)" stroke="var(--back)" strokeWidth="1.500" /><path d="M-3-2.500a4 4 0 0 1 4-1.500" fill="none" stroke="#ffffffb3" strokeWidth="1.300" strokeLinecap="round" /></g>)}</>
@@ -144,8 +151,9 @@ export const COURTS: Record<SportVenue, CourtArt> = {
   },
   beachSoccer: {
     floor: M.sand, rim: '#B4955A', hole: '#8A6A2E', scale: 1.35, isLight: true,
-    half: <><Sand /><Goal stripes={M.red} /></>,
-    middle: <><ellipse cx="165" cy="95" rx="7" ry="6" fill="#00000030" /><circle cx="164" cy="92" r="6" fill="#fff" stroke={M.ink} strokeWidth="1.500" /><path d="M164 89l2.900 2.100-1.100 3.400h-3.600l-1.100-3.400z" fill={M.ink} /></>,
+    // Na areia não se risca o campo: as bandeiras de fora dizem onde é a área e onde é o meio
+    half: <><Sand /><Goal stripes={M.red} /><Flag x={88} y={14} color="#F2C84B" /><Flag x={88} y={180} color="#F2C84B" /></>,
+    middle: <><Flag x={164} y={14} color={M.red} /><Flag x={164} y={180} color={M.red} /><ellipse cx="165" cy="95" rx="7" ry="6" fill="#00000030" /><circle cx="164" cy="92" r="6" fill="#fff" stroke={M.ink} strokeWidth="1.500" /><path d="M164 89l2.900 2.100-1.100 3.400h-3.600l-1.100-3.400z" fill={M.ink} /></>,
     players: [[31, 92], [80, 44], [80, 104], [128, 54], [124, 98]],
   },
   basket: {
@@ -194,17 +202,29 @@ export const COURTS: Record<SportVenue, CourtArt> = {
   },
   bocce: {
     floor: M.grassB, rim: '#174A24', hole: '#1F5A2C', scale: 1.7, zoom: 1.05, isLight: true, pose: HOLDING, gear: <circle cx="8.500" cy="1" r="3" fill="var(--front)" stroke={M.ink} strokeWidth=".8" />,
-    ground: id => <Grass id={id} width={328} height={184} stripe={20.5} />,
-    half: <><path d="M164 30H10V106H164Z" fill="#00000033" /><path d="M164 26H10V102H164Z" fill="#8A5A2C" /><path d="M164 33H17V95H164Z" fill="#DDB07A" /><path d="M84 33V95" {...LINE} /></>,
-    middle: <><ellipse cx="165" cy="66" rx="4.500" ry="4" fill="#00000038" /><circle cx="164" cy="64" r="4" fill="#fff" stroke={M.ink} /></>,
-    players: [[44, 64]], pair: [[44, 64], [60, 16, 90], [96, 16, 90]],
-    pieces: [<Bowls key="a" at={[[146, 52], [152, 78], [122, 70]]} />, <Bowls key="b" at={[[150, 60], [138, 44], [108, 82]]} />],
+    ground: id => <Grass id={id} width={328} height={240} y={-40} stripe={20.5} />,
+    half: (
+      <>
+        <path d="M164 32H9V112H164Z" fill="#00000033" /><path d="M164 28H9V108H164Z" fill="#6E4520" /><path d="M164 28H9V103H164Z" fill="#A56E38" /><path d="M164 36H17V95H164Z" fill="#DDA66A" />
+        <path d="M164 36H17V95" fill="none" stroke="#00000030" strokeWidth="5" /><path d="M57 28V36M111 28V36M57 95V108M111 95V108M9 65H17" stroke="#6E4520" strokeWidth="1.500" />
+        <path d="M28 46h.01M40 87h.01M54 50h.01M71 44h.01M78 84h.01M95 56h.01M102 90h.01M113 45h.01M126 84h.01M133 62h.01M143 90h.01M155 43h.01M24 78h.01M97 73h.01" stroke="#BE8549" strokeWidth="2.200" strokeLinecap="round" />
+        <path d="M88 38.500V95" {...LINE} />
+      </>
+    ),
+    middle: <><ellipse cx="165.500" cy="67.500" rx="4.500" ry="4" fill="#00000045" /><circle cx="164" cy="65" r="4.300" fill="#fff" stroke={M.ink} /></>,
+    players: [[58, 65]], pair: [[58, 65], [38, 19, 90], [76, 19, 90]],
+    pieces: [<Bowls key="a" at={[[145, 52], [150, 79], [118, 71]]} />, <Bowls key="b" at={[[149, 61], [136, 46], [108, 82]]} />],
   },
   field: {
-    floor: '#5F7D97', rim: '#3B5266', hole: '#33495C', scale: 1.45,
-    half: <><Court color="#48657F" /><path d="M164 20H20V164H164" {...EDGE} /></>,
-    middle: <path d="M164 20V164" {...LINE} strokeDasharray="8 7" />,
-    players: [[62, 40], [118, 48], [70, 94], [126, 100]], drop: 22,
+    floor: '#4A5A6B', rim: '#2A3642', hole: '#2A3642', scale: 1.55,
+    half: (
+      <>
+        <Court color="#5B6E82" /><path d="M164 20H20V164H164" {...EDGE} />
+        {[[20, 20], [20, 164], [92, 20], [92, 164]].map(([x, y]) => <Cone key={`${x} ${y}`} x={x} y={y} />)}
+      </>
+    ),
+    middle: <><path d="M164 32V152" {...LINE} strokeDasharray="9 8" strokeLinecap="round" /><Cone x={164} y={20} /><Cone x={164} y={164} /></>,
+    players: [[58, 44], [118, 40], [84, 82], [134, 92]], drop: 26,
   },
   tug: {
     floor: M.grassB, rim: '#174A24', hole: '#1F5A2C', scale: 1.4, isLight: true,

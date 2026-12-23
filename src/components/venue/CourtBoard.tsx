@@ -10,29 +10,29 @@ export interface CourtSide extends PieceData {
   isPair?: boolean;
 }
 
-/** A mesa fica no alto do quadro. Sem placa nem placar embaixo, ela chega mais perto e aparece inteira. */
+/** A mesa fica no alto do quadro. Sem placa nem placar embaixo, ela chega mais perto e vai para o meio. */
 function getFrame(venue: SportVenue, isWhole?: boolean) {
   const { zoom } = COURTS[venue];
-  const part = isWhole ? 1 : zoom ?? 1;
-  return { left: 164 - 164 / part, width: 164 / part, height: 184 / part, fit: zoom ? 'meet' : 'slice' };
+  if (!zoom || isWhole) return { left: 0, top: 0, width: 164, height: 184, fit: zoom ? 'meet' : 'slice' };
+  return { left: 164 - 164 / zoom, top: 60 - 92 / zoom, width: 164 / zoom, height: 184 / zoom, fit: 'meet' };
 }
 
 interface CourtGroundProps {
   venue: SportVenue;
   /** O quadro inteiro, com as placas ou o placar em cima */
   isWhole?: boolean;
-  /** `stretch` deforma para caber, como na mesa do grupo */
-  isStretched?: boolean;
+  /** Na faixa da mesa do grupo: `stretch` deforma para caber, e `slice` corta as pontas */
+  fit?: 'stretch' | 'slice';
   className?: string;
 }
 
 /** O lugar visto de cima, sem ninguém */
-export function CourtGround({ venue, isWhole, isStretched, className = '' }: CourtGroundProps) {
+export function CourtGround({ venue, isWhole, fit, className = '' }: CourtGroundProps) {
   const id = useId().replace(/:/g, '');
   const { floor, ground, half, middle } = COURTS[venue];
-  const { left, width, height, fit } = getFrame(venue, isWhole);
+  const { left, top, width, height, fit: ownFit } = getFrame(venue, isWhole);
   return (
-    <svg viewBox={`${left} 0 ${2 * width} ${height}`} preserveAspectRatio={isStretched ? 'none' : `xMidYMid ${fit}`} className={`court-ground ${className}`} aria-hidden>
+    <svg viewBox={`${left} ${top} ${2 * width} ${height}`} preserveAspectRatio={fit === 'stretch' ? 'none' : `xMidYMid ${fit ?? ownFit}`} className={`court-ground ${className}`} aria-hidden>
       <rect x="-328" y="-184" width="984" height="552" fill={floor} />
       {ground?.(`${id}g`)}
       <g id={id}>{half}</g>
@@ -55,19 +55,19 @@ interface CourtPlayersProps extends Pick<CourtSide, 'isPair' | 'isWoman'>, Pick<
 /** Quem está em uma metade. Sem dizer quem é, uma mulher e um homem, em sequência. */
 export function CourtPlayers({ venue, isRight, isPair, isWoman, color, isUnnamed, isWhole }: CourtPlayersProps) {
   const { players, pair, scale, isLight, gear, pose, pieces, drop = 0 } = COURTS[venue];
-  const { left, width, height, fit } = getFrame(venue, isWhole);
+  const { left, top, width, height, fit } = getFrame(venue, isWhole);
   // Na queda de braço os dois usam o braço direito: a direita é a esquerda girada, e não o espelho dela
-  const turned = venue === 'arm' ? 'rotate(180 82 58)' : 'translate(164 0) scale(-1 1)';
+  const isTurned = isRight && venue === 'arm';
   return (
-    <svg viewBox={`${isRight ? 0 : left} 0 ${width} ${height}`} preserveAspectRatio={`${isRight ? 'xMinYMid' : 'xMaxYMid'} ${fit}`} className={`court-players ${isLight ? 'is-light' : ''}`} style={paint(color)} aria-hidden>
-      <g className="court-pull"><g transform={isRight ? turned : undefined}>
+    <svg viewBox={`${isRight ? 0 : left} ${top} ${width} ${height}`} preserveAspectRatio={`${isRight ? 'xMinYMid' : 'xMaxYMid'} ${fit}`} className={`court-players ${isLight ? 'is-light' : ''}`} style={paint(color)} aria-hidden>
+      <g className="court-pull"><g transform={isTurned ? 'rotate(180 82 58)' : isRight ? 'translate(164 0) scale(-1 1)' : undefined}>
         {pieces?.[isRight ? 1 : 0]}
-        {(isPair && pair ? pair : players).map(([x, y, turn], index) => {
+        {(isPair && pair ? pair : players).map(([x, y, turn = 0], index) => {
           const order = isRight ? index + 1 : index;
           const look = { isWoman: isWoman ?? order % 2 === 0, skin: SKIN[order % 3 === 1 ? 1 : 0] };
           return (
-            <g key={index} transform={`translate(${x} ${isUnnamed ? y + drop : y}) ${turn ? `rotate(${turn}) ` : ''}scale(${scale})`}>
-              {SUITS[venue] || venue === 'tug' ? <Fighter {...look} hasSleeves={venue === 'judo' || venue === 'tatami'} /> : <Player {...look} racket={gear} pose={pose} />}
+            <g key={index} transform={`translate(${x} ${isUnnamed ? y + drop : y}) rotate(${turn}) scale(${scale})`}>
+              {SUITS[venue] || venue === 'tug' ? <Fighter {...look} hasSleeves={venue === 'judo' || venue === 'tatami'} /> : <Player {...look} racket={gear} pose={pose} turn={isTurned ? 180 : turn} />}
             </g>
           );
         })}

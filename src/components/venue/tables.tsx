@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { HOLDING, SEATED } from './CourtPlayer';
+import { AIMING, GRIPPING, SEATED } from './CourtPlayer';
 import type { CourtArt } from './courts';
 import { MATERIALS as M } from './materials';
 
 interface TopProps {
+  /** Onde começa, em cima e à esquerda. O outro canto é igual, em volta do meio. */
   x: number;
   y: number;
   /** Canto redondo */
@@ -11,23 +12,37 @@ interface TopProps {
   color: string;
   /** A grossura do tampo, embaixo */
   side: string;
+  children?: ReactNode;
 }
 
-/** O tampo visto de cima, no meio do quadro, com a grossura e a sombra dele */
-const Top = ({ x, y, r = 8, color, side }: TopProps) => {
+/** O tampo visto de cima, com a sombra, a grossura e a luz na beira */
+const Top = ({ x, y, r = 8, color, side, children }: TopProps) => {
   const size = { x, width: 328 - 2 * x, height: 116 - 2 * y, rx: r };
-  return <><rect {...size} y={y + 9} fill="#00000040" /><rect {...size} y={y + 5} fill={side} /><rect {...size} y={y} fill={color} /></>;
+  return (
+    <>
+      <rect {...size} y={y + 10} fill="#00000040" /><rect {...size} y={y + 5} fill={side} /><rect {...size} y={y} fill={color} />
+      {children}
+      <rect {...size} x={x + 1} y={y + 1} width={size.width - 2} height={size.height - 2} rx={r - 1} fill="none" stroke="#ffffff38" strokeWidth="1.500" />
+    </>
+  );
 };
+/** Os veios da madeira */
+const GRAIN = <path d="M96 37H150M168 37H214M110 79H128M146 79H232M92 58H104M222 58H236" stroke="#8F5A28" strokeWidth="1.300" strokeLinecap="round" opacity=".6" />;
 
-const PIPS: string[] = ['', 'M0 0h.01', 'M-3-3h.01M3 3h.01', 'M-3-3h.01M0 0h.01M3 3h.01', 'M-3-3h.01M3-3h.01M-3 3h.01M3 3h.01', 'M-3-3h.01M3-3h.01M0 0h.01M-3 3h.01M3 3h.01', 'M-3-3h.01M0-3h.01M3-3h.01M-3 3h.01M0 3h.01M3 3h.01'];
+const PIPS: string[] = ['', 'M0 0h.01', 'M-3-3h.01M3 3h.01', 'M-3-3h.01M0 0h.01M3 3h.01', 'M-3-3h.01M3-3h.01M-3 3h.01M3 3h.01', 'M-3-3h.01M3-3h.01M0 0h.01M-3 3h.01M3 3h.01', 'M-3.200-3h.01M0-3h.01M3.200-3h.01M-3.200 3h.01M0 3h.01M3.200 3h.01'];
 /** Uma pedra de dominó: onde está o meio dela, quanto está virada e os dois números */
 const Tile = ({ at: [x, y, turn = 0], ends }: { at: [number, number, number?]; ends: [number, number] }) => (
-  <g transform={`translate(${x} ${y}) rotate(${turn})`}>
-    <rect x="-13" y="-6.500" width="26" height="13" rx="2.500" fill="#FFFBEF" stroke={M.ink} strokeWidth="1" />
-    <path d="M0-5V5" stroke={M.ink} strokeWidth="1" />
-    {ends.map((count, index) => <path key={index} d={PIPS[count]} transform={`translate(${index === 0 ? -6.5 : 6.5} 0)`} stroke={M.ink} strokeWidth="2.700" strokeLinecap="round" />)}
-  </g>
+  <>
+    <rect x="-13" y="-6.500" width="26" height="13" rx="2.500" fill="#00000045" transform={`translate(${x + 1} ${y + 2.5}) rotate(${turn})`} />
+    <g transform={`translate(${x} ${y}) rotate(${turn})`} stroke={M.ink}>
+      <rect x="-13" y="-6.500" width="26" height="13" rx="2.500" fill="#FFFBEF" />
+      <path d="M0-4.500V4.500" />
+      {ends.map((count, index) => <path key={index} d={PIPS[count]} transform={`translate(${index === 0 ? -6.5 : 6.5} 0)`} strokeWidth="2.600" strokeLinecap="round" />)}
+    </g>
+  </>
 );
+/** As pedras em pé na frente de cada um, vistas de cima */
+const Rack = () => <>{[-7.2, -3.6, 0, 3.6, 7.2].map(y => <rect key={y} x={13 - Math.abs(y) / 6} y={y - 1.6} width="2.800" height="3.200" rx=".6" fill="#FFFBEF" stroke={M.ink} strokeWidth=".6" />)}</>;
 
 const SHAPES = {
   heart: 'M0 5.500C-10-.5-5.500-8 0-3.500C5.500-8 10-.5 0 5.500Z',
@@ -37,42 +52,58 @@ const SHAPES = {
 };
 /** Uma carta de frente, com o naipe desenhado */
 const Card = ({ at: [x, y, turn], suit }: { at: [number, number, number]; suit: keyof typeof SHAPES }) => (
-  <g transform={`translate(${x} ${y}) rotate(${turn})`}>
-    <rect x="-9.500" y="-13" width="19" height="26" rx="2.500" fill="#fff" stroke={M.ink} strokeWidth=".8" />
-    <path d={SHAPES[suit]} fill={suit === 'heart' || suit === 'diamond' ? M.red : M.ink} />
-  </g>
+  <>
+    <rect x="-9.500" y="-13" width="19" height="26" rx="2.500" fill="#00000050" transform={`translate(${x + 1} ${y + 2.5}) rotate(${turn})`} />
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <rect x="-9.500" y="-13" width="19" height="26" rx="2.500" fill="#fff" stroke={M.ink} strokeWidth=".8" />
+      <path d={SHAPES[suit]} fill={suit === 'heart' || suit === 'diamond' ? '#CF2027' : M.ink} transform="scale(1.150)" />
+    </g>
+  </>
 );
 /** As cartas na mão, de costas para quem vê */
-const Fan = () => <>{[-24, 0, 24].map(turn => <rect key={turn} x="10" y="-2.500" width="7.500" height="5" rx=".8" fill="#1F5FA6" stroke="#fff" strokeWidth=".7" transform={`rotate(${turn})`} />)}</>;
-
-const BALLS: [number, number, string][] = [[112, 44, '#CF3430'], [131, 76, '#F2C84B'], [152, 52, '#7A4B22'], [178, 70, '#2446A0'], [196, 42, '#DE5A92'], [214, 78, M.ink], [98, 72, '#fff']];
-const Ball = ({ x, y, color }: { x: number; y: number; color: string }) => (
-  <><ellipse cx={x + 1} cy={y + 2} rx="5" ry="4.500" fill="#00000045" /><circle cx={x} cy={y} r="5" fill={color} /><circle cx={x - 1.5} cy={y - 1.8} r="1.300" fill="#ffffffb3" /></>
+const Fan = () => (
+  <>
+    {[-36, -12, 12, 36].map(turn => (
+      <g key={turn} transform={`translate(5 0) rotate(${turn})`}>
+        <rect x="4.500" y="-2.900" width="8.500" height="5.800" rx="1" fill="#fff" stroke={M.ink} strokeWidth=".5" /><rect x="5.500" y="-1.900" width="6.500" height="3.800" rx=".5" fill="#1F5FA6" />
+      </g>
+    ))}
+  </>
 );
-const Cue = () => <><path d="M-3 12L24 0" stroke={M.ink} strokeWidth="2.200" strokeLinecap="round" /><path d="M-3 12L24 0" stroke="#E2B97C" strokeWidth="1.300" strokeLinecap="round" /></>;
 
-const AROUND = { players: [[70, 58]], pair: [[122, 17, 90], [122, 99, -90]], zoom: 1.5, scale: 1.7, half: null } satisfies Partial<CourtArt>;
+const BALLS: [number, number, string][] = [[134, 36, '#CF3430'], [146, 78, '#F2C84B'], [160, 54, '#7A4B22'], [184, 72, '#2446A0'], [198, 40, '#DE5A92'], [218, 80, M.ink], [103, 60, '#fff']];
+const Ball = ({ x, y, color }: { x: number; y: number; color: string }) => (
+  <><ellipse cx={x + 1.5} cy={y + 2.5} rx="5.800" ry="5.200" fill="#00000050" /><circle cx={x} cy={y} r="5.800" fill={color} /><circle cx={x - 1.8} cy={y - 2} r="1.500" fill="#ffffffb3" /></>
+);
+/** O taco, apontado para a mesa */
+const Cue = () => (
+  <>
+    <path d="M-11 8.200L25 2.400" stroke={M.ink} strokeWidth="2.400" strokeLinecap="round" /><path d="M-11 8.200L2 6.100" stroke="#7A2E1D" strokeWidth="1.500" strokeLinecap="round" /><path d="M2 6.100L25 2.400" stroke="#EBCB94" strokeWidth="1.300" strokeLinecap="round" />
+  </>
+);
+
+const AROUND = { players: [[74, 58]], pair: [[109, 17, 90], [109, 99, -90]], zoom: 1.45, scale: 1.7, half: null } satisfies Partial<CourtArt>;
 
 /** As mesas vistas de cima. Tudo fica nos primeiros 112 do quadro: embaixo vão as placas. */
 export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', CourtArt> = {
   snooker: {
-    ...AROUND, floor: '#39424E', rim: '#1D242C', hole: '#1D242C', pose: HOLDING, gear: <Cue />,
+    ...AROUND, zoom: 1.18, floor: '#39424E', rim: '#1D242C', hole: '#1D242C', pose: AIMING, gear: <Cue />,
     middle: (
       <>
-        <Top x={72} y={10} color="#8A4B22" side="#4F2A12" />
-        <rect x="80" y="18" width="168" height="80" rx="3" fill="#17804F" />
-        {[84, 164, 244].flatMap(x => [22, 94].map(y => <circle key={`${x} ${y}`} cx={x} cy={x === 164 ? y - (58 - y) / 18 : y} r="6.500" fill={M.ink} />))}
+        <Top x={70} y={8} color="#8A4B22" side="#4F2A12"><path d="M92 12.500h.01M116 12.500h.01M140 12.500h.01M188 12.500h.01M212 12.500h.01M236 12.500h.01M92 103.500h.01M116 103.500h.01M140 103.500h.01M188 103.500h.01M212 103.500h.01M236 103.500h.01" stroke="#F3E7C9" strokeWidth="2" strokeLinecap="round" /></Top>
+        <rect x="79" y="17" width="170" height="82" rx="2" fill="#0F6A40" /><rect x="84" y="22" width="160" height="72" fill="#17804F" /><path d="M122 22V94M122 44A14 14 0 0 0 122 72" fill="none" stroke="#ffffff59" strokeWidth="1.500" />
+        {[82, 164, 246].flatMap(x => [20, 96].map(y => <circle key={`${x} ${y}`} cx={x} cy={x === 164 ? (y === 20 ? 17 : 99) : y} r="6.500" fill={M.ink} />))}
         {BALLS.map(([x, y, color]) => <Ball key={`${x} ${y}`} x={x} y={y} color={color} />)}
       </>
     ),
-    players: [[52, 58]], pair: [[52, 34], [52, 82]],
+    players: [[50, 58]], pair: [[50, 32], [50, 84]],
   },
   domino: {
-    ...AROUND, floor: '#1F5560', rim: '#123740', hole: '#123740', pose: SEATED,
+    ...AROUND, floor: '#1F5560', rim: '#123740', hole: '#123740', pose: SEATED, gear: <Rack />,
     middle: (
       <>
-        <Top x={86} y={28} color={M.plank} side={M.leg} />
-        <Tile at={[116, 48]} ends={[1, 4]} /><Tile at={[136, 48, 90]} ends={[4, 4]} /><Tile at={[156, 48]} ends={[4, 2]} /><Tile at={[183, 48]} ends={[2, 6]} /><Tile at={[203, 54.5, 90]} ends={[6, 3]} /><Tile at={[183, 71]} ends={[5, 3]} />
+        <Top x={86} y={28} color={M.plank} side={M.leg}>{GRAIN}</Top>
+        <Tile at={[117, 52]} ends={[1, 4]} /><Tile at={[137, 52, 90]} ends={[4, 4]} /><Tile at={[157, 52]} ends={[4, 2]} /><Tile at={[184, 52]} ends={[2, 6]} /><Tile at={[204, 58.5, 90]} ends={[6, 3]} /><Tile at={[184, 72]} ends={[5, 3]} />
       </>
     ),
   },
@@ -81,18 +112,25 @@ export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', Cou
     middle: (
       <>
         <Top x={84} y={26} r={32} color="#8A5A2C" side="#573514" />
-        <rect x="90" y="32" width="148" height="52" rx="26" fill="#7D1F3B" />
-        <Card at={[122, 58, -12]} suit="spade" /><Card at={[146, 56, 8]} suit="heart" /><Card at={[178, 60, -7]} suit="club" /><Card at={[203, 57, 14]} suit="diamond" />
+        <rect x="90" y="32" width="148" height="52" rx="26" fill="#6B1730" /><rect x="91.500" y="34" width="145" height="49" rx="24.500" fill="#8A2342" />
+        <Card at={[133, 59, -10]} suit="spade" /><Card at={[153, 56, 7]} suit="heart" /><Card at={[175, 60, -6]} suit="club" /><Card at={[196, 57, 12]} suit="diamond" />
       </>
     ),
   },
   arm: {
-    ...AROUND, floor: '#30465C', rim: '#1A2938', hole: '#1A2938', scale: 3, pose: { arms: 'M1 6Q7 9 9 7M9 7L17.500 0M1-6Q5-9 9-6.500' },
-    middle: <><Top x={130} y={24} color={M.plank} side={M.leg} /><rect x="138" y="72" width="20" height="16" rx="3" fill={M.red} /><rect x="170" y="28" width="20" height="16" rx="3" fill={M.red} /></>,
-    players: [[112, 58]], pair: undefined,
+    ...AROUND, floor: '#30465C', rim: '#1A2938', hole: '#1A2938', scale: 3.1, pose: GRIPPING,
+    middle: (
+      <>
+        <Top x={121} y={15} color={M.plank} side={M.leg} />
+        {[0, 180].map(turn => (
+          <g key={turn} transform={`rotate(${turn} 164 58)`}><rect x="126" y="72" width="32" height="24" rx="5" fill={M.red} stroke="#6E1212" strokeWidth="2" /><path d="M131 32H152" stroke={M.leg} strokeWidth="8" strokeLinecap="round" /><path d="M131 31H152" stroke={M.sandDark} strokeWidth="4" strokeLinecap="round" /></g>
+        ))}
+      </>
+    ),
+    players: [[110, 58]], pair: undefined,
   },
   desk: {
     ...AROUND, floor: '#5B6470', rim: '#383F48', hole: '#383F48', pose: SEATED,
-    middle: <><Top x={86} y={28} r={14} color="#EFE3CB" side="#B9A27A" /><rect x="93" y="34" width="142" height="48" rx="10" fill="none" stroke="#D9C8A6" strokeWidth="2" /></>,
+    middle: <Top x={86} y={28} r={14} color="#E8CE9E" side="#A9834A"><path d="M87 43.500H241M87 58H241M87 72.500H241" stroke="#CFAE74" strokeWidth="1.500" /></Top>,
   },
 };
