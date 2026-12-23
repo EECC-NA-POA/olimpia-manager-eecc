@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { notifyManager, useQueryClient } from '@tanstack/react-query';
 import { ActionError, getActionErrorDescription } from '@/lib/api/actionErrors';
 import { fetchScores, saveChanges, type ScoreChanges } from '@/lib/api/scores';
 import { addToQueue, listQueue, type QueuedScore, readQueue, removeFromQueue, type ScoreQueue, writeQueue } from '@/lib/scoreQueue';
@@ -106,6 +106,8 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
       // Uma leitura começada antes da gravação seria aproveitada, e a marca sumiria da lista
       await queryClient.cancelQueries({ queryKey });
       await withTimeout(queryClient.fetchQuery({ queryKey, queryFn: () => fetchScores(eventId, modalityId), staleTime: 0, retry: false }));
+      // A tela só recebe a leitura no passo seguinte. Sem esperar, a marca some por um instante e a próxima vai para a pessoa errada.
+      await new Promise<void>(resolve => { notifyManager.schedule(() => resolve()); });
       change(current => sent.reduce(removeFromQueue, current));
     };
     await takeTurn(`envio-de-marcas:${judgeId}`, async () => {
