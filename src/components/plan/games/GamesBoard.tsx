@@ -125,6 +125,8 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const isGrouped = !!plan.groups;
   const everyone = isTeam ? 'Toda equipe tem' : 'Todo mundo tem';
   const benchLimit = showsAll ? Infinity : BENCH_SIZE;
+  /** Quem já chegou à vaga: a pergunta diz o mesmo nome que está na placa */
+  const inHand = tournament.games.find(({ number }) => number === hand?.heat)?.sides.find(({ slot }) => slot === hand?.id)?.id;
   const benchPeople = unplaced.filter(({ id }, index) => index < benchLimit || hand?.id === id);
   const benchWord = isGrouped && family !== 'court' ? 'grupo' : noun.one;
   // No computador, enquanto dá para tirar alguém, a faixa fica sempre no alto: se aparecesse só com alguém na mão, o desenho andaria
@@ -143,7 +145,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       question={!hand ? null
         : hand.id === undefined ? ['Quem vai para', `o ${games.describeGroup(hand.heat!)}?`]
         : games.isHandHeld ? [`Já ${getPastVerb(rules)}: só troca`, `de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${hand.heat}.`]
-        : ['Para onde vai', `${toSentence(games.getCall(hand.id))}?`]}
+        : ['Para onde vai', `${toSentence(games.getCall(inHand ?? hand.id))}?`]}
       text={editor.lastText ?? (isOver ? `${noun.isMasculine ? 'Todos os' : 'Todas as'} ${noun.many} já têm resultado.` : `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.`)}
       status={editor.status}
       onRetry={editor.retry}
