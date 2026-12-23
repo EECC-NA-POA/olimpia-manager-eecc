@@ -40,7 +40,7 @@ Checklist do organizador antes de todos começarem:
   - *Pessoas e inscrições → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.
   - *Pessoas e inscrições → Representantes*: cadastre o **Filósofo Monitor** como **representante de uma modalidade** (o atleta precisa estar **confirmado** naquela modalidade).
 
-> Sugestão: escolha **2–3 modalidades** para focar o teste: uma individual com modelo (ex.: **Corrida 100m** ou **Natação - Crawl 50m**), uma subjetiva (ex.: **Poesia Declamada**) e uma coletiva (ex.: **Vôlei**, testa a tela Equipes).
+> Sugestão: escolha **2 ou 3 modalidades** para focar o teste: uma individual com modelo (ex.: **Corrida 100m** ou **Natação - Crawl 50m**), uma subjetiva (ex.: **Poesia Declamada**) e uma coletiva (ex.: **Vôlei**, testa a tela Equipes).
 
 ---
 
@@ -64,7 +64,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 |---|---|---|---|---|
 | 1.1 | Confirmar pagamento dos atletas de teste | Dashboard → **Atletas** → abrir atleta → **Confirmado** | Status vira Confirmado; entra no "Total Pago" | Só 1 pagamento por atleta; valor = taxa do perfil |
 | 1.2 | Confirmar inscrições em modalidades | Dashboard → **Inscrições** | Inscrições ficam **confirmadas** | **Crítico:** o juiz só vê atletas com inscrição **confirmado** |
-| 1.3 | Atribuir papéis que faltarem | *Master → Papéis no evento* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
+| 1.3 | Atribuir papéis que faltarem | *Usuários → Papéis no evento* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
 | 1.4 | (Opcional) Isentar um atleta | Card do atleta → **Marcar como isento** | Pede **justificativa**; registra quem concedeu | Só ADM/ORG/RDD; isento não zera o valor da taxa |
 
 ### Rodada 2: Atleta completa o cadastro

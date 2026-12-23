@@ -52,7 +52,7 @@ export const markdownComponents: Components = {
       return <code className={`font-mono ${className ?? ''}`}>{children}</code>;
     }
     return (
-      <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-[0.85em]">{children}</code>
+      <code className="break-words bg-muted rounded px-1.5 py-0.5 font-mono text-[0.85em]">{children}</code>
     );
   },
   pre: ({ children }) => (
