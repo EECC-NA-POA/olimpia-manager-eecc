@@ -188,7 +188,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
           className={cn('pt-1.5 md:pb-10 lg:pb-14 lg:pt-4', hasPoster ? COVER_CLASS : 'pb-6')}
         >
           <Link to="/events" className="-ml-1 inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-md px-1 hover:underline md:col-span-2 lg:mb-3">
-            <ArrowLeft className="h-5 w-5" aria-hidden />Todos os eventos
+            <ArrowLeft className="h-5 w-5" aria-hidden />Eventos
           </Link>
           <div className={cn(!hasPoster && 'md:w-1/2 md:pr-10')}>
             <h1

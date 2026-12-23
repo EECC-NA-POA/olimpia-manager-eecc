@@ -169,12 +169,11 @@ export function EventsHome() {
         />
       );
     }
-    const isUnnamed = !branch?.nome && !isLoading;
-    const unnamedLabel = branchesQuery.isLoading ? 'Carregando as sedes' : 'Não conseguimos carregar as sedes';
+    const isUnnamed = !branch?.nome && !isLoading && !branchesQuery.isLoading;
     return (
       <HomeBand
         titleRef={titleRef}
-        label={isUnnamed ? unnamedLabel : isUncertain ? 'Sua sede' : user ? 'Eventos da sua sede' : 'Eventos da sede'}
+        label={isUnnamed ? 'Não conseguimos carregar as sedes' : isUncertain ? 'Sua sede' : user ? 'Eventos da sua sede' : 'Eventos da sede'}
         title={branch?.nome ? keepHyphen(branch.nome) : isUnnamed ? 'Eventos da sua sede' : undefined}
         action={!user && <Button variant="outline" className={BAND_BUTTON} onClick={openPicker}>Trocar</Button>}
       />
