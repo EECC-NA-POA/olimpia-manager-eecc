@@ -20,6 +20,8 @@ interface NextRoundProps {
   number: number;
   round: Round;
   draft: Draft;
+  /** Quem cancelou a inscrição */
+  left: string[];
   /** Em todos contra todos, só entra alguém no lugar da folga */
   canAdd: boolean;
   onChange: (change: Partial<Draft>) => void;
@@ -29,7 +31,7 @@ interface NextRoundProps {
 }
 
 /** 5. A próxima rodada, já montada: o juiz troca quem quiser e mostra */
-export function NextRound({ desk, number, round, draft, canAdd, onChange, onBack, onStop, onPublish }: NextRoundProps) {
+export function NextRound({ desk, number, round, draft, left, canAdd, onChange, onBack, onStop, onPublish }: NextRoundProps) {
   const { tournament: { players }, getName, people } = desk;
   const [page, setPage] = useState(0);
   const [inHand, setInHand] = useState<string | null>(null);
@@ -97,7 +99,8 @@ export function NextRound({ desk, number, round, draft, canAdd, onChange, onBack
         <Outside
           text={canAdd ? 'Toque na pessoa e ela entra. Os pares são feitos de novo.' : 'Aqui todos jogam contra todos, e já não há vaga para mais ninguém.'}
           people={canAdd ? outside.map(({ id, name, number: tag, branchName }) => ({
-            id, label: name, number: tag, hint: draft.removed.includes(id) ? 'Você tirou desta rodada' : [tag && `Nº ${tag}`, branchName].filter(Boolean).join(', '),
+            id, label: name, number: tag,
+            hint: draft.removed.includes(id) ? 'Você tirou desta rodada' : left.includes(id) ? 'Saiu da modalidade' : [tag && `Nº ${tag}`, branchName].filter(Boolean).join(', '),
           })) : []}
           onPick={add}
           onClose={() => setDialog(null)}
