@@ -103,6 +103,7 @@ export function NotificationManager({ eventId, userId, filialIds }: Notification
       {showingReadersOf && <NotificationReadersDialog notice={showingReadersOf} onClose={() => setShowingReadersOf(null)} />}
       {hiding && (
         <ConfirmDialog
+          closesOnBack
           title="Esconder este aviso?"
           description={<><strong className="break-words">{hiding.title}</strong> some da tela dos atletas. Você pode mostrar de novo depois.</>}
           confirmLabel="Esconder aviso"

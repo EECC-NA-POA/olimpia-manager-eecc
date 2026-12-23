@@ -66,7 +66,8 @@ export function EnrollList({
     if (!user) return;
     enroll.mutate(
       { athleteIds: selected.map(({ id }) => id), modalityId: modality.id, eventId, enrolledBy: user.id, enrollmentType },
-      { onSuccess: ({ failures }) => { if (failures.length === 0) onChosenIdsChange([]); }, onSettled: () => setIsAsking(false) }
+      // Quem não entrou continua marcado, para tentar de novo
+      { onSuccess: ({ failedIds }) => onChosenIdsChange(failedIds), onSettled: () => setIsAsking(false) }
     );
   };
 
@@ -95,6 +96,7 @@ export function EnrollList({
 
       {isAsking && (
         <ConfirmDialog
+          closesOnBack
           title="Confira antes de inscrever"
           description={exceedsLimit
             ? `Você marcou ${selectedText}, e ${freeSpots === 0 ? 'não há mais vagas' : freeSpots === 1 ? 'só resta 1 vaga' : `só restam ${freeSpots} vagas`} em ${getModalityLabel(modality)}.`

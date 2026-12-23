@@ -61,7 +61,9 @@ export function PaymentSection({ athlete, eventId, readOnly, canManageExemption 
   // Sem o registro (nem todo representante lê o de todas as suas sedes), vale a situação da lista
   const status = payment?.isento ? 'isento' : payment?.status || athlete.status_pagamento;
   const isExempt = status === 'isento';
-  const amount = Number(payment?.valor) || 0;
+  // Sem valor gravado, vale a taxa. A pergunta diz o mesmo valor que está na tela.
+  const fee = payment?.taxas_inscricao;
+  const amount = Number(payment?.valor ?? (fee?.isento ? 0 : fee?.valor)) || 0;
 
   const actions = readOnly ? [] : (TEXT_ACTIONS[status] ?? []).filter(option =>
     option === 'valor' ? payment : option === 'isencao' ? canManageExemption : true
@@ -78,7 +80,7 @@ export function PaymentSection({ athlete, eventId, readOnly, canManageExemption 
       ));
     }
     if (!payment) return <p className="text-sm text-muted-foreground">O valor deste pagamento não está disponível para você.</p>;
-    const { text, note } = getAmountText(amount, payment.taxas_inscricao);
+    const { text, note } = getAmountText(amount, fee);
     return (
       <p className="font-semibold tabular-nums">
         {text} {note && <span className="text-sm font-normal text-muted-foreground">{note}</span>}
@@ -140,7 +142,7 @@ export function PaymentSection({ athlete, eventId, readOnly, canManageExemption 
         <PaymentStatusDialog
           athleteName={athlete.nome_atleta}
           status={action}
-          amount={amount || Number(payment?.taxas_inscricao?.valor) || undefined}
+          amount={payment ? amount : undefined}
           isSaving={updateStatus.isPending}
           onConfirm={() => updateStatus.mutate(action, { onSettled: close })}
           onClose={close}

@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { useBackButton } from "@/hooks/useBackButton"
 
 interface ConfirmDialogProps {
   title: string
@@ -23,6 +24,8 @@ interface ConfirmDialogProps {
   confirmDisabled?: boolean
   onConfirm: () => void
   onClose: () => void
+  /** O voltar do celular fecha só a pergunta. Sem isto quando confirmar leva para outra tela. */
+  closesOnBack?: boolean
   /** Campos extras, como o motivo */
   children?: React.ReactNode
 }
@@ -38,8 +41,11 @@ export function ConfirmDialog({
   confirmDisabled,
   onConfirm,
   onClose,
+  closesOnBack,
   children,
 }: ConfirmDialogProps) {
+  useBackButton(closesOnBack ? 1 : 0, () => { if (!isSaving) onClose() })
+
   return (
     <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose() }}>
       <AlertDialogContent>

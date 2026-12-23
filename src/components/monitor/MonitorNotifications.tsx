@@ -155,6 +155,7 @@ export function MonitorNotifications({ eventId, userId, options }: MonitorNotifi
 
       {isAsking && (
         <ConfirmDialog
+          closesOnBack
           title="Enviar este aviso?"
           description={`Vai para ${target}. Não dá para apagar depois.`}
           confirmLabel="Enviar"
