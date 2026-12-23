@@ -232,7 +232,7 @@ async function createScore(params: WriteParams, parts: ScorePart[]) {
     .select('id')
     .single();
   if (error?.code === '23505') {
-    throw new RepeatedScoreError('Você já tem uma nota para esta pessoa nesta modalidade, e o sistema não aceitou outra. Avise a organização.');
+    throw new RepeatedScoreError('Esta pessoa já tem uma nota nesta modalidade, e o sistema não aceitou outra. Avise a organização.');
   }
   if (error) throw error;
 
