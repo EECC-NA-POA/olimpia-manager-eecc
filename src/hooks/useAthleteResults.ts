@@ -1,22 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
+import { type AthleteScore, fetchAthleteScores } from '@/lib/api/scores';
+import { chooseScore, isFinal } from '@/lib/heats';
+import { describePlace, getPlanText, toSentence } from '@/lib/planText';
+import { formatSaved, getTimeField, isConfirmed, isHiddenFromAthlete, LANE_KEY, SITUATION_KEY } from '@/lib/scoring';
 import { supabase } from '@/lib/supabase';
-import {
-  FINAL_HEAT, type FieldValue, formatSaved, getHeatLabel, isConfirmed, isHeatKey, isHiddenFromAthlete, LANE_KEY, parseHeat, SITUATION_KEY, splitFinal,
-} from '@/lib/scoring';
-import { getModalityLabel } from './useEventModalities';
+import type { CampoModelo } from '@/types/dynamicScoring';
+import { type EventModality, getModalityLabel } from './useEventModalities';
 
 export interface AthleteResult {
   id: string;
   /** "Bateria 2, raia 4" */
-  bateria: string | null;
+  lugar: string;
   /** O juiz já conferiu. Até lá, o resultado pode mudar. */
   conferido: boolean;
   valores: { chave: string; rotulo: string; valor: string }[];
 }
 
 export interface ModalityResults {
-  modalidadeId: number;
-  nome: string;
+  modality: Pick<EventModality, 'id' | 'nome' | 'categoria' | 'tipo_pontuacao' | 'faixa_etaria'>;
+  /** Vazio quando o cadastro não diz */
+  isWoman?: boolean;
+  /** As regras da pontuação, com a montagem, na ordem da ficha */
+  fields: CampoModelo[];
+  /** As notas que valem, da mais antiga para a mais nova */
+  scores: AthleteScore[];
+  /** O que a pessoa lê quando a modalidade não tem desenho próprio */
   resultados: AthleteResult[];
 }
 
@@ -28,85 +36,66 @@ const labelFromKey = (key: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+/** Dois juízes na mesma prova de tempo: vale uma nota na bateria e uma na final. Nas outras, a nota de cada um conta. */
+const pickScores = (scores: AthleteScore[], fields: CampoModelo[]) =>
+  getTimeField(fields)
+    ? [scores.filter(score => !isFinal(score)), scores.filter(isFinal)].filter(({ length }) => length > 0).map(chooseScore)
+    : scores;
+
+function toResult({ id, prefix, heat, values }: AthleteScore, fields: CampoModelo[]): AthleteResult {
+  const order = (key: string) => {
+    const index = fields.findIndex(field => field.chave_campo === key);
+    return index === -1 ? fields.length : index;
+  };
+  return {
+    id: `${id}${prefix}`,
+    // A nota não sabe quantas vezes houve: diz sempre qual foi
+    lugar: toSentence(describePlace(getPlanText(fields), { heat, lane: Number(values[LANE_KEY]?.text) || null }, Infinity)),
+    conferido: isConfirmed(values),
+    valores: Object.entries(values)
+      .map(([key, { text }]) => ({ key, text, field: fields.find(current => current.chave_campo === key) }))
+      .filter(({ key, text, field }) => text !== '' && !isHiddenFromAthlete(key, field))
+      .sort((a, b) => order(a.key) - order(b.key))
+      .map(({ key, text, field }) => ({
+        chave: key,
+        rotulo: key === SITUATION_KEY ? 'Situação' : field?.rotulo_campo ?? labelFromKey(key),
+        valor: field ? formatSaved(field, text) : text,
+      })),
+  };
+}
+
 /** Resultados lançados para cada pessoa, lidos das mesmas tabelas da tela do juiz */
 async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<string, ModalityResults[]>> {
-  const { data: scores, error } = await supabase
-    .from('pontuacoes')
-    .select('id, atleta_id, modalidade_id, modelo_id, tentativas_pontuacao(*)')
-    .in('atleta_id', athleteIds)
-    .eq('evento_id', eventId)
-    .order('id');
-  if (error) throw error;
+  const scores = await fetchAthleteScores(eventId, athleteIds);
   if (scores.length === 0) return new Map();
+  const modalityIds = [...new Set(scores.map(({ modalityId }) => modalityId))];
 
-  const rows = scores as any[];
-  const modalityIds = [...new Set(rows.map(row => row.modalidade_id as number))];
-  const modelIds = [...new Set(rows.map(row => row.modelo_id).filter(Boolean))];
-
-  const [modalities, fields] = await Promise.all([
-    supabase.from('modalidades').select('id, nome, categoria').in('id', modalityIds),
-    supabase
-      .from('campos_modelo')
-      .select('modelo_id, chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados')
-      .in('modelo_id', modelIds)
-      .order('ordem_exibicao'),
+  const [modalities, fields, people] = await Promise.all([
+    supabase.from('modalidades').select('id, nome, categoria, tipo_pontuacao, faixa_etaria').in('id', modalityIds),
+    supabase.from('campos_modelo').select('*').in('modelo_id', [...new Set(scores.map(({ modelId }) => modelId).filter(Boolean))]).order('ordem_exibicao'),
+    supabase.from('usuarios').select('id, genero').in('id', athleteIds),
   ]);
   if (modalities.error) throw modalities.error;
   if (fields.error) throw fields.error;
 
-  /** A final mora na mesma linha da bateria, mas é outro resultado */
-  const toResults = (row: any): AthleteResult[] => {
-    const modelFields = fields.data.filter(field => field.modelo_id === row.modelo_id);
-    const order = (key: string) => {
-      const index = modelFields.findIndex(field => field.chave_campo === key);
-      return index === -1 ? modelFields.length : index;
-    };
-    // Edições antigas repetiam o campo em vez de trocar o valor: vale o mais novo
-    const saved = Object.fromEntries((row.tentativas_pontuacao as any[])
-      .sort((a, b) => a.id - b.id)
-      .map((attempt): [string, FieldValue] => [attempt.chave_campo, {
-        value: Number(attempt.valor),
-        text: String(attempt.valor_formatado ?? attempt.valor ?? ''),
-      }])
-    );
-
-    return splitFinal(saved).map(({ prefix, values }) => {
-      const heatKey = Object.keys(values).find(isHeatKey);
-      const heat = prefix ? FINAL_HEAT : parseHeat(heatKey && values[heatKey].text);
-      const lane = values[LANE_KEY]?.text;
-      return {
-        id: `${row.id}${prefix}`,
-        bateria: heat ? getHeatLabel(heat, lane) : lane ? `Raia ${lane}` : null,
-        conferido: isConfirmed(values),
-        valores: Object.entries(values)
-          .map(([key, { text }]) => ({ key, text, field: modelFields.find(current => current.chave_campo === key) }))
-          .filter(({ key, text, field }) => text !== '' && !isHiddenFromAthlete(key, field?.tipo_input))
-          .sort((a, b) => order(a.key) - order(b.key))
-          .map(({ key, text, field }) => ({
-            chave: key,
-            rotulo: key === SITUATION_KEY ? 'Situação' : field?.rotulo_campo ?? labelFromKey(key),
-            valor: field ? formatSaved(field, text) : text,
-          })),
-      };
-    });
-  };
-
   return new Map(athleteIds.map(athleteId => {
-    const ownRows = rows.filter(row => row.atleta_id === athleteId);
+    const gender = people.data?.find(({ id }) => id === athleteId)?.genero;
     return [athleteId, modalityIds
-      .map(modalidadeId => {
-        const modality = modalities.data.find(({ id }) => id === modalidadeId);
+      .map((id): ModalityResults => {
+        const getFields = (modelId?: number | null): CampoModelo[] => fields.data.filter(field => field.modelo_id === modelId);
+        const own = scores.filter(score => score.athleteId === athleteId && score.modalityId === id);
+        const ownFields = getFields(own.at(-1)?.modelId);
+        const valid = pickScores(own, ownFields);
         return {
-          modalidadeId,
-          nome: modality ? getModalityLabel(modality) : 'Modalidade',
-          resultados: ownRows
-            .filter(row => row.modalidade_id === modalidadeId)
-            .flatMap(toResults)
-            .filter(result => result.valores.length > 0),
+          modality: modalities.data.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_pontuacao: null, faixa_etaria: null },
+          isWoman: gender ? /^fem/i.test(gender) : undefined,
+          fields: ownFields,
+          scores: valid,
+          resultados: valid.map(score => toResult(score, getFields(score.modelId))).filter(({ valores }) => valores.length > 0),
         };
       })
-      .filter(({ resultados }) => resultados.length > 0)
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))];
+      .filter(({ scores: { length } }) => length > 0)
+      .sort((a, b) => getModalityLabel(a.modality).localeCompare(getModalityLabel(b.modality), 'pt-BR'))];
   }));
 }
 

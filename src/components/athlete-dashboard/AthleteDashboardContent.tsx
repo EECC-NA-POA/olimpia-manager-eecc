@@ -23,6 +23,7 @@ import { QuickSummaryCard } from './components/QuickSummaryCard';
 import { useAthletePaymentStatus } from './hooks/useAthletePaymentStatus';
 import { useAvailableModalities } from './hooks/useAvailableModalities';
 import { useModalitySchedules } from './hooks/useModalitySchedules';
+import { MyPlaces } from './places/MyPlaces';
 
 const AVAILABLE_MODALITIES_ID = 'modalidades-disponiveis';
 
@@ -124,6 +125,8 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
           ))}
         </div>
       </div>
+
+      {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} />}
 
       {isReadOnly && (
         <Alert className="border-warning bg-warning/10">
