@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { scrollToFirstError } from "@/lib/utils/scrollToFirstError"
 import { Button } from "./button"
 import { ConfirmDialog } from "./confirm-dialog"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DOUBLE_TAP_MS } from "./dialog"
 
 interface QuestionDialogProps {
   title: string
@@ -38,7 +38,7 @@ export function QuestionDialog({
   const [isLeaving, setIsLeaving] = useState(false)
 
   // O segundo toque de um toque duplo cairia no botão desta pergunta, ou da seguinte
-  const isDoubleTap = () => performance.now() - lastSubmit.current < 400
+  const isDoubleTap = () => performance.now() - lastSubmit.current < DOUBLE_TAP_MS
 
   const leave = () => {
     if (isSaving) return

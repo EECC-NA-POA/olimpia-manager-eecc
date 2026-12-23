@@ -30,7 +30,7 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 /** Quem toca duas vezes no botão que abre a janela não pode fechar nem confirmar com o segundo toque */
-export const DOUBLE_TAP_MS = 300
+export const DOUBLE_TAP_MS = 400
 let lastOpenedAt = 0
 
 const DialogContent = React.forwardRef<
