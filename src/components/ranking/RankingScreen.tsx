@@ -49,7 +49,7 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
         <p className="font-medium text-gray-700 lg:hidden">Classificação</p>
         <ReadNotice readAt={reading.data} isLate={!!data && (reading.isError || reading.isPaused)} />
       </div>
-      <QuerySection query={{ data, isError: !data && reading.isError, refetch: reading.refetch }} errorMessage="Não foi possível carregar a classificação">
+      <QuerySection query={{ data, isError: !data && (reading.isError || reading.isPaused), refetch: reading.refetch }} errorMessage="Não foi possível carregar a classificação">
         {shown => <RankingContent item={item} {...shown} />}
       </QuerySection>
     </div>
