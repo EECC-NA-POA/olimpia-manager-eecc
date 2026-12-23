@@ -36,10 +36,6 @@ function JudgeDashboardContent() {
 
   if (!user || !currentEventId) return null;
 
-  const choose = (id: number) => setParams({ [MODALITY_PARAM]: id.toString() }, { state: { fromList: true } });
-  /** Volta de verdade: empilhar a lista faria o voltar do celular passar de novo por cada modalidade aberta */
-  const leave = () => state?.fromList ? navigate(-1) : setParams({}, { replace: true });
-
   return (
     <ScoreQueueProvider key={`${user.id}:${currentEventId}`} eventId={currentEventId} judgeId={user.id}>
       <div className="space-y-4 md:space-y-6">
