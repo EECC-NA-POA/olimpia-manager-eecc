@@ -2,7 +2,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import { Loader2 } from "lucide-react"
 
 import { useBackButton } from "@/hooks/useBackButton"
-import { DOUBLE_TAP_MS } from "@/hooks/useSingleTap"
+import { DOUBLE_TAP_MS, ignoreSecondTap } from "@/hooks/useSingleTap"
 import { cn } from "@/lib/utils"
 import { scrollToFirstError } from "@/lib/utils/scrollToFirstError"
 import { Button } from "./button"
@@ -62,6 +62,7 @@ export function QuestionDialog({
   useEffect(() => {
     if (focusedStep.current === step) return
     focusedStep.current = step
+    ignoreSecondTap()
     focusQuestion()
   }, [step])
 
