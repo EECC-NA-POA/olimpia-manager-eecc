@@ -155,7 +155,7 @@ export function listTabs(games: GamesPlan, isWide: boolean, onOpenGroup: (group:
       id: 'table', label: 'Tabela',
       pages: [
         ...pack(all, group => groups[group].length, isWide ? Infinity : 8).map(own => toGroupPage(own, () => toTables(own))),
-        ...pack(phases, phase => phase.games.length, isWide ? 8 : 4).map(own => toPage(joinNames(own.map(({ name }) => name)), own.flatMap(({ games: list }) => open(list)), () => toFinals(own))),
+        ...pack(phases, phase => phase.games.length, isWide ? 8 : 4).map(own => toPage(toSentence(joinNames(own.map(({ name }) => name)).toLowerCase()), own.flatMap(({ games: list }) => open(list)), () => toFinals(own))),
       ],
     }];
   }

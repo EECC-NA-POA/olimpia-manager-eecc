@@ -25,12 +25,12 @@ export function Standings({ games, group, title, isReadOnly, onAsk }: StandingsP
   const headers = [points[0] === 1 ? 'Vitórias' : 'Pontos', toSentence(noun.many), moves ? 'Golpes' : tempos ? 'Saldo' : toSentence(getPart(rules).many)];
   const describeScored = ([own, other]: Pair) => moves ? own : tempos ? `${own > other ? '+' : ''}${own - other}` : `${own} x ${other}`;
   return (
-    <section className={`games-standings ${hasGames ? 'has-position' : ''} ${moves || tempos ? '' : 'has-pairs'}`} aria-label={title}>
+    <section className={`games-standings ${hasGames ? 'has-position' : ''} ${moves || tempos ? '' : 'has-pairs'} ${noun.many.length > 6 ? 'has-long-noun' : ''}`} aria-label={title}>
       <div className="games-standings-head"><h3>{title}</h3>{headers.map(header => <span key={header}>{header}</span>)}</div>
       {rows.map(({ id, position, points: total, played, scored, reason, isOut }, index) => {
         const { name, color, drag, onPick, tone, action } = toEntrantPiece(id);
         const isPassing = passers.includes(id);
-        const second = toSentence([isPassing && 'passa', isOut && 'não veio', reason && played > 0 && rows[index + 1].played > 0 && `na frente ${reason}`].filter(Boolean).join(', '));
+        const second = toSentence([isPassing && 'passa', isOut && 'não veio', reason && played > 0 && rows[index + 1].played > 0 && rows[index + 1].position > position && `na frente ${reason}`].filter(Boolean).join(', '));
         const cells = (
           <>
             {hasGames && <i>{position}º</i>}
