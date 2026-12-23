@@ -1,6 +1,7 @@
 /* O pódio da classificação, na mesma linguagem dos tabuleiros: cor chapada e sombra dura.
    Tudo cresce com a largura da caixa. O primeiro tamanho é para navegador que não conhece `cqi`.
-   A letra já é grande e encolhe pela conta de `Podium.tsx`: o aumento de letra do celular a partiria. */
+   A letra já é grande e encolhe pela conta de `Podium.tsx`: o aumento de letra do celular a partiria.
+   A Reserva (index.css) tem a mesma largura: com a internet ruim, os degraus não passam da cena. */
 .podium { container-type: inline-size; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .podium-scene {
   --face: #FFFDF6; --side: #0A2A1A;
@@ -41,10 +42,10 @@
 
 .podium-number {
   display: block; padding: 8px 0 var(--step); border-top: 9px solid var(--lid); border-radius: 7px 7px 0 0;
-  background: var(--medal); box-shadow: inset -4px 0 0 var(--edge); font: 700 46px/.9 'Barlow Condensed', sans-serif;
+  background: var(--medal); box-shadow: inset -4px 0 0 var(--edge); font: 700 46px/.9 'Barlow Condensed', 'Barlow Reserva', sans-serif;
 }
 .is-1 .podium-number { font-size: 60px; }
-.podium-names { grid-row: 2; align-self: stretch; padding: 0 6px 9px 2px; background: var(--medal); box-shadow: inset -4px 0 0 var(--edge); font: 600 calc(14px * var(--branch-fit))/1.1 'Barlow Condensed', sans-serif; }
+.podium-names { grid-row: 2; align-self: stretch; padding: 0 6px 9px 2px; background: var(--medal); box-shadow: inset -4px 0 0 var(--edge); font: 600 calc(14px * var(--branch-fit))/1.1 'Barlow Condensed', 'Barlow Reserva', sans-serif; }
 /* O degrau tem no mínimo a largura da palavra maior. O limite é para uma palavra absurda não empurrar os outros para fora. */
 .podium-names > * { display: block; max-width: 45cqi; margin: 0 auto; letter-spacing: -.01em; overflow-wrap: break-word; }
 .podium-names span span, .podium-names b { display: block; }
@@ -53,7 +54,7 @@
 .podium-names > *, .podium-result { text-wrap: balance; }
 .podium-names strong { display: block; margin-bottom: 3px; padding: 0 max(0px, 2cqi - 2px); font-size: calc(16px * var(--name-fit)); line-height: 1.02; }
 /* A placa verde do resultado, como a de quem já chegou */
-.podium-result { grid-row: 3; align-self: stretch; min-height: 54px; padding: 12px 4px 13px; background: #12402A; color: #fff; font: 600 14px/1.1 'Barlow Condensed', sans-serif; }
+.podium-result { grid-row: 3; align-self: stretch; min-height: 54px; padding: 12px 4px 13px; background: #12402A; color: #fff; font: 600 14px/1.1 'Barlow Condensed', 'Barlow Reserva', sans-serif; }
 .podium-result strong { display: block; font-size: calc(21px * var(--result-fit)); }
 .podium-result span { display: block; margin-top: 3px; color: #FFD27A; }
 /* `vh`: no notebook, a janela baixa também manda, para os nomes e os resultados aparecerem sem rolar */
@@ -73,7 +74,7 @@
 /* Falta alguma coisa: pode mudar. Fica em cima do degrau mais baixo, onde não cobre ninguém. */
 .podium-partial {
   position: absolute; z-index: 2; left: 10px; top: 34px; padding: 4px 10px 6px; border-radius: 8px; rotate: -7deg;
-  background: #EE7E01; color: #201400; box-shadow: 0 0 0 2px #FFFDF6, 0 4px 0 2px #994F00; font: 700 18px/1 'Barlow Condensed', sans-serif;
+  background: #EE7E01; color: #201400; box-shadow: 0 0 0 2px #FFFDF6, 0 4px 0 2px #994F00; font: 700 18px/1 'Barlow Condensed', 'Barlow Reserva', sans-serif;
 }
 .podium-scene:has(.is-3) .podium-partial { left: auto; right: 10px; rotate: 7deg; }
 @keyframes podium-rise { from { translate: 0 40px; opacity: 0; } }
