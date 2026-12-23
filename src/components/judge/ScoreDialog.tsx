@@ -31,7 +31,9 @@ const MAX_TIME = 3 * 60 * 60 * 1000;
 /** Um tempo possível, mas estranho. Minutos no lugar dos segundos é o erro mais fácil de cometer. */
 function getTimeDoubt(field: CampoModelo, text: string, time: number, peers: Score['values'][]): string | null {
   const others = peers
-    .flatMap(values => { const saved = values[field.chave_campo]; const ms = saved ? parseTime(saved.text) : null; return ms ? [{ ms, text: formatSaved(field, saved.text) }] : []; })
+    .flatMap(values => values[field.chave_campo] ?? [])
+    .map(({ text: saved }) => ({ ms: parseTime(saved) ?? 0, text: formatSaved(field, saved) }))
+    .filter(({ ms }) => ms > 0)
     .sort((a, b) => a.ms - b.ms);
   if (isOdd(time, others.map(({ ms }) => ms))) {
     return others.length === 1 ? `O outro tempo desta prova é ${others[0].text}.` : `Os outros tempos desta prova vão de ${others[0].text} a ${others.at(-1)!.text}.`;

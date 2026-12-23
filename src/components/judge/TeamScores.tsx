@@ -1,7 +1,7 @@
 import { useQueuedScores } from '@/hooks/useScoreQueue';
 import { applyQueued, isScoreOf, type Score } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
-import { getSavedTeamSize } from '@/lib/relay';
+import { getTeamSize } from '@/lib/relay';
 import { summarizeScore } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { latestByJudge } from './latestByJudge';
@@ -40,7 +40,8 @@ const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick
   });
   // No revezamento com gente a mais, a reserva fica mesmo sem nota
   const scored = signatures.filter(Boolean);
-  return new Set(scored.length === getSavedTeamSize(modelFields) ? scored : signatures).size > 1;
+  const isWholeRelay = getRulesKind(modelFields) === 'race' && scored.length === getTeamSize(modelFields);
+  return new Set(isWholeRelay ? scored : signatures).size > 1;
 };
 
 function TeamScoreList({
