@@ -50,7 +50,7 @@ function AccountList({ accounts }: { accounts: Account[] }) {
           Criar conta
         </Button>
       </div>
-      <SearchInput value={search} onChange={setSearch} label="Buscar por nome, e-mail, documento ou sede" />
+      <SearchInput value={search} onChange={setSearch} label="Nome, e-mail, CPF ou sede" />
       {withProblem.length > 0 && (
         <Button
           variant="outline"
@@ -70,7 +70,7 @@ function AccountList({ accounts }: { accounts: Account[] }) {
       ) : (
         <RowList
           key={`${search} ${onlyProblems}`}
-          pageSize={20}
+          pageSize={10}
           label="Contas"
           gridClassName="md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)]"
           rows={found}

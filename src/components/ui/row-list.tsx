@@ -40,7 +40,7 @@ export function RowList<T>({ columns, gridClassName, rows, rowKey, onPick, label
     <div ref={listRef} className="scroll-mt-20 space-y-4">
       <div>
         <div aria-hidden className={cn("hidden gap-4 pb-2 pl-4 pr-12 text-sm font-medium text-muted-foreground md:grid", gridClassName)}>
-          {columns.map(({ header, className }) => <span key={header} className={className}>{header}</span>)}
+          {columns.map(({ header }) => <span key={header}>{header}</span>)}
         </div>
         <ul aria-label={label} className={listClass}>
           {rows.slice((page - 1) * pageSize, page * pageSize).map(row => (

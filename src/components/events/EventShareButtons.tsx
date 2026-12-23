@@ -17,7 +17,7 @@ interface EventShareButtonsProps {
 export function EventShareButtons({ event, isMain, className }: EventShareButtonsProps) {
   const url = getEventUrl(event);
   return (
-    <div className={cn('grid grid-cols-2 gap-2', className)}>
+    <div className={cn('grid grid-cols-2 gap-2 max-[359px]:[&_svg]:hidden', className)}>
       <Button asChild size="lg" variant={isMain ? 'default' : 'outline'} className="col-span-2 text-base">
         <a href={getWhatsAppShareUrl(getShareMessage(event, url))} target="_blank" rel="noopener noreferrer">
           <MessageCircle />

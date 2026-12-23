@@ -61,7 +61,7 @@ function PeopleList({ eventId, people, roles }: { eventId: string; people: Event
           <strong>{people.length}</strong> {people.length === 1 ? 'pessoa' : 'pessoas'} neste evento. Toque em uma para mudar os papéis.
         </p>
         <div className="md:w-96">
-          <SearchInput value={search} onChange={setSearch} label="Buscar por nome, e-mail ou papel" />
+          <SearchInput value={search} onChange={setSearch} label="Nome, e-mail ou papel" />
         </div>
       </div>
 

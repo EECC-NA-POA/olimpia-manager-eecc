@@ -61,14 +61,14 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
           key={search}
           pageSize={20}
           label="Modalidades"
-          gridClassName="grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+          gridClassName="max-md:flex max-md:flex-wrap md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           rows={found}
           rowKey={({ modalityId }) => String(modalityId)}
           onPick={({ modalityId }) => setOpenId(modalityId)}
           columns={[
             {
               header: 'Modalidade',
-              className: 'col-span-2 md:col-span-1',
+              className: 'w-full',
               cell: ({ modality }) => (
                 <>
                   {modality.nome}
