@@ -16,6 +16,8 @@ interface AskPairProps {
   venue: SportVenue;
   pieces: (CourtSide | null)[];
   names: [string, string];
+  /** Quais dos dois são uma dupla */
+  pairs?: [boolean, boolean];
   /** "gols", "pontos", "pênaltis" */
   noun: string;
   intro?: string;
@@ -30,7 +32,7 @@ interface AskPairProps {
 }
 
 /** Um número de cada lado, um por vez, com o teclado grande. Tocar em um lado volta para ele. */
-export function AskPair({ id, title, venue, pieces, names, noun, intro = '', known, isDraw, onDone, onBack, extra }: AskPairProps) {
+export function AskPair({ id, title, venue, pieces, names, pairs, noun, intro = '', known, isDraw, onDone, onBack, extra }: AskPairProps) {
   const [digits, setDigits] = useState<[string, string]>(() => (!known && unfinished.get(id)) || ['', '']);
   const [side, setSide] = useState<Side>(0);
   useBackButton(side, () => setSide(0));
@@ -56,7 +58,7 @@ export function AskPair({ id, title, venue, pieces, names, noun, intro = '', kno
     onDone(pair);
   };
   return (
-    <Screen id={id} title={title} question={askHowMany(names[side], noun)} onBack={side === 1 ? () => setSide(0) : onBack}>
+    <Screen id={id} title={title} question={askHowMany(names[side], noun, pairs?.[side])} onBack={side === 1 ? () => setSide(0) : onBack}>
       <p role="status" className={`min-h-6 shrink-0 text-base leading-6 ${problem ? 'font-bold text-red-700' : ''}`}>{problem ? `${problem} Confira.` : `${intro}Digite e toque em OK.`}</p>
       <CourtBoard
         venue={venue} label={title} className="game-board"

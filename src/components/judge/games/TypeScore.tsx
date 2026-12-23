@@ -48,7 +48,7 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
   const extra = list.length === 0
     ? { label: desk.isTeam ? 'Faltou uma equipe' : 'Alguém não veio', onClick: () => launch.open({ view: { name: 'missing', number: game.number, ids } }) }
     : { label: 'Mais opções', onClick: () => launch.open({ game: opened, view: { name: 'options' } }) };
-  const common = { title, venue, pieces, names, extra: correction ? undefined : extra };
+  const common = { title, venue, pieces, names, pairs: desk.getPairs(ids), extra: correction ? undefined : extra };
 
   if (format.tempos) {
     if (live.step === 'tied') {
@@ -99,6 +99,7 @@ interface TypeSetProps extends Pick<GameScreenProps['desk'], 'rules'> {
   index: number;
   pieces: (CourtSide | null)[];
   names: [string, string];
+  pairs: [boolean, boolean];
   boxes: ReactNode;
   /** Sem os pontos no papel, basta quem ganhou */
   asksPoints: boolean;
@@ -112,7 +113,7 @@ interface TypeSetProps extends Pick<GameScreenProps['desk'], 'rules'> {
 type Scale = 'long' | 'keypad';
 
 /** Um set: quem ganhou e quantos pontos o outro fez */
-function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, onNoPoints, onBack, onDone, extra }: TypeSetProps) {
+function TypeSet({ rules, id, title, index, pieces, names, pairs, boxes, asksPoints, onNoPoints, onBack, onDone, extra }: TypeSetProps) {
   const [winner, setWinner] = useState<Side | null>(null);
   /** Cada uma é um passo para voltar */
   const [scales, setScales] = useState<Scale[]>([]);
@@ -154,7 +155,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   const numbers = Array.from({ length: goal.to! - 1 }, (_, lost) => lost);
   const typed = digits === '' || Number(digits) >= (goal.limit ?? Infinity) ? null : toSetScore(goal, winner, Number(digits));
   return (
-    <Screen id={`${id}:${winner}:${scale}`} title={title} question={scale === 'long' ? `Como acabou ${setLabel}?` : askHowMany(names[loser], unit.many)} onBack={back}>
+    <Screen id={`${id}:${winner}:${scale}`} title={title} question={scale === 'long' ? `Como acabou ${setLabel}?` : askHowMany(names[loser], unit.many, pairs[loser])} onBack={back}>
       {boxes}
       <CourtBoard
         venue={venue} label={title} className="game-board"
@@ -162,7 +163,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
       />
       <div className="mt-auto grid shrink-0 gap-2 pt-1">
         {scale === 'grid' && (
-          <div className={`score-grid ${numbers.length > 10 ? 'is-long' : ''}`} role="group" aria-label={askHowMany(names[loser], unit.many)}>
+          <div className={`score-grid ${numbers.length > 10 ? 'is-long' : ''}`} role="group" aria-label={askHowMany(names[loser], unit.many, pairs[loser])}>
             {numbers.map(lost => <button key={lost} type="button" className="score-key" onClick={() => finish(lost)}>{lost}</button>)}
             <button type="button" className="score-key" style={{ gridColumn: `span ${5 - (numbers.length % 5)}`, fontSize: 22 }} onClick={() => open('long')}>{goal.to! - 1} ou mais</button>
           </div>

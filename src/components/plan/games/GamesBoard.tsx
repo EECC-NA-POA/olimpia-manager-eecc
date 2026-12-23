@@ -12,6 +12,7 @@ import { COURTS } from '@/components/venue/courts';
 import { Figure, Piece } from '@/components/venue/Piece';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { getModalityLabel } from '@/hooks/useEventModalities';
+import { describeOpenSlot } from '@/lib/gameText';
 import type { Seat } from '@/lib/heats';
 import { countEntrants, countNoun, ofNoun, toSentence } from '@/lib/planText';
 import { matchesSearch } from '@/lib/text';
@@ -24,7 +25,7 @@ import { type GameTab, getGroupTitle, listTabs } from './gamePages';
 import { CourtsDialog, GroupDialog, TieDialog } from './GamesDialogs';
 import { GameSheets } from './GameSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { describeBypassed, describeOpenSlot, getPastVerb } from './words';
+import { describeBypassed, getPastVerb } from './words';
 
 const SEARCH_FROM = 8;
 /** Quantos aparecem na espera antes de "Ver mais" */
@@ -169,7 +170,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   /** Só a organização resolve: aqui ela fica sabendo em qual jogo, e embaixo dele lê as duas versões */
   const doubts = tournament.games.flatMap(({ number, conflicts, bypassed }) => [
     conflicts.length > 0 && `${number}: dois juízes marcaram diferente. Combine com eles qual vale.`,
-    bypassed.length > 0 && `${number}. ${describeBypassed(rules, bypassed.map(games.getCall))}. Para refazer, o juiz apaga o resultado.`,
+    bypassed.length > 0 && `${number}. ${describeBypassed(games, bypassed)}. Para refazer, o juiz apaga o resultado.`,
   ]).filter(Boolean);
   const notices = canEdit && (
     <>

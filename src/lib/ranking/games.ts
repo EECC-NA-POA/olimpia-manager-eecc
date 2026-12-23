@@ -1,10 +1,10 @@
 import {
   flipOutcome, getPendingGames, getPodium, getTournament, isPending, listPhases, type PlayedGame, rankGroup, readGames, readSeats, type Reason, type TournamentGame,
 } from '../games';
-import { getGameLabel, getGameNoun, getGameVerb } from '../gameText';
+import { getGameLabel, getGameVerb } from '../gameText';
 import { readHeatPlan } from '../heats';
 import { joinNames } from '../text';
-import { countEntrants, countNoun } from '../planText';
+import { countEntrants, countNoun, getGameNoun } from '../planText';
 import { DISQUALIFIED, MISSED } from '../scoring';
 import { type GameRules, readGameRules } from '../sports';
 import { rankPlain } from './plain';

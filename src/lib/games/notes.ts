@@ -127,6 +127,9 @@ export function readGames(rules: GameRules, scores: Pick<Score, 'athleteId' | 'j
 /** Em cima, a que vale: a conferida e, entre iguais, a do toque mais novo */
 export const byWeight = (a: PlayedGame, b: PlayedGame) => Number(b.isConfirmed) - Number(a.isConfirmed) || b.time.localeCompare(a.time);
 
+/** A dupla de raquete aparece pelos nomes dos dois, e pede o verbo no plural */
+export const isNamedPair = ({ sport }: GameRules, { members }: Player) => sport.family !== 'court' && members?.length === 2;
+
 /** "Ana L.", "Ana L. e Bia R." na dupla de raquete, ou o nome da equipe */
 export const getPlayerName = ({ sport }: GameRules, { name, members }: Player) =>
   !members ? abbreviateName(name)

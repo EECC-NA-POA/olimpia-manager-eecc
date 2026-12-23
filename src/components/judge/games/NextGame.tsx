@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { CourtBoard } from '@/components/venue/CourtBoard';
-import { capitalize, describeOpenSlot, describeProgress, endSentence, getGameLabel, getGameNoun, getGameVerb, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
+import { describeOpenSlot, describeProgress, endSentence, getGameLabel, getGameVerb, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
 import { FIRST_EXTRA, getGroupLetter, isReady as isGameReady, type TournamentGame } from '@/lib/games';
 import { getLiveGame, type Touch } from '@/lib/liveGame';
+import { getGameNoun, toSentence } from '@/lib/planText';
 import { joinNames } from '@/lib/text';
 import type { Side } from '@/lib/sports';
 import { type GameRef, getDraftMode } from './gameDraft';
@@ -80,7 +81,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
 
   const [question, hint] = !isKnown ? [`Quem ${getGameVerb(rules)} aqui?`, `${describeWait(desk, game)} Se você já sabe, toque no lado vazio.`]
     : !isReady ? ['Falta gente', 'As duas equipes estão sem atletas. Quem organiza precisa colocar antes.']
-    : draft ? [`${capitalize(one)} pela metade`, endSentence(describeProgress(rules, getLiveGame(rules, draft.touches, !!game.phase), names))]
+    : draft ? [`${toSentence(one)} pela metade`, endSentence(describeProgress(rules, getLiveGame(rules, draft.touches, !!game.phase), names))]
     : sport.moves ? ['Quem ganhou?', 'Toque em quem ganhou.']
     : asksServer ? ['Quem saca primeiro?', 'Toque em quem saca, e o jogo começa.']
     : [`${isMasculine ? 'Próximo' : 'Próxima'} ${one}`, endSentence(`${names[0]} contra ${names[1]}`)];

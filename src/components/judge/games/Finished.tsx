@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { FlipWord, ScoreFlips } from '@/components/venue/ScoreFlips';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { describeResult, describeSets, endSentence, formatTouchTime, getGameLabel } from '@/lib/gameText';
+import { describeSets, endSentence, formatTouchTime, getGameLabel } from '@/lib/gameText';
 import type { PlayedGame, Tournament, TournamentGame } from '@/lib/games';
 import type { Side } from '@/lib/sports';
 import { useSendStatus } from '../LastSaved';
@@ -41,7 +41,6 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, undo, o
   if (!shown) return null;
 
   const { ids, winner, score, sets, isConfirmed, time, reason } = shown;
-  const names = desk.getNames(ids);
   const pieces = desk.getPieces(ids);
   const order: Side[] = left === 0 ? [0, 1] : [1, 0];
   const save = (outcome: PlayedGame | null) => {
@@ -56,7 +55,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, undo, o
     launch.open({ view: { name: 'again', number, ids } });
   };
 
-  const question = describeResult(rules, shown, names);
+  const question = desk.describeResult(shown);
   /** Só diz que os outros veem depois que chegou lá */
   const isSent = status === 'Enviado';
   const hint = isConfirmed
@@ -76,7 +75,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, undo, o
         <p>{hint} <strong className="whitespace-nowrap">{status}</strong></p>
         {others.map(other => (
           <p key={other.judgeId} className="rounded-lg bg-amber-100 p-2 text-amber-950">
-            {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {endSentence(describeResult(rules, other, desk.getNames(other.ids)))}
+            {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {endSentence(desk.describeResult(other))}
           </p>
         ))}
         <QueueNotice onlyProblems />
@@ -89,7 +88,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, undo, o
       {isErasing && (
         <ConfirmDialog
           title={`Apagar o resultado: ${getGameLabel(rules, number).toLowerCase()}?`}
-          description={`${endSentence(describeResult(rules, shown, names))} Volta para a lista do que falta.`}
+          description={`${endSentence(question)} Volta para a lista do que falta.`}
           confirmLabel="Apagar" destructive onConfirm={() => save(null)} onClose={() => setIsErasing(false)}
         />
       )}

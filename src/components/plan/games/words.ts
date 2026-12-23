@@ -1,20 +1,14 @@
 import type { Entrant } from '@/hooks/useEntrants';
-import { describeSlot, type DrawOption, type Game, getPlayerName, type PlayedGame } from '@/lib/games';
+import { getGameVerb } from '@/lib/gameText';
+import { type DrawOption, type Game, getPlayerName, type PlayedGame } from '@/lib/games';
 import { shortenName, shortenTeam, trimMiddle } from '@/lib/names';
-import { countNoun, getGameNoun, ofNoun, toSentence } from '@/lib/planText';
+import { countNoun, getGameNoun, toSentence } from '@/lib/planText';
 import type { GameRules, Pair } from '@/lib/sports';
 import { joinNames } from '@/lib/text';
+import type { GamesPlan } from './useGamesPlan';
 
-/** "joga", "luta" ou "disputa" */
-export function getVerb(rules: GameRules) {
-  const { one, isMasculine } = getGameNoun(rules);
-  return isMasculine ? 'joga' : one;
-}
 /** "jogou", "lutou" ou "disputou" */
-export const getPastVerb = (rules: GameRules) => getVerb(rules).replace(/a$/, 'ou');
-
-/** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
-export const describeOpenSlot = (rules: GameRules, slot: string) => describeSlot(slot).replace('do jogo', ofNoun(getGameNoun(rules)));
+export const getPastVerb = (rules: GameRules) => getGameVerb(rules).replace(/a$/, 'ou');
 
 /** Até aqui o nome da pessoa cabe inteiro nas duas linhas da placa. O da equipe pode encolher, mas o fim some no celular estreito. */
 const PERSON_ROOM = 14;
@@ -43,7 +37,7 @@ export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, 
   const { family, place } = rules.sport;
   const total = `${countNoun(games, getGameNoun(rules))}${courts > 1 ? `, até ${mostPerCourt} por ${place.one}` : ''}.`;
   if (groupCount === 0) return { label: 'Só mata-mata', hint: `${total} Quem perde sai.` };
-  const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${getVerb(rules)}`;
+  const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${getGameVerb(rules)}`;
   if (groupCount === 1) return { label: 'Todos contra todos', hint: `${total} ${each}\u00a0${leastEach}.` };
   return {
     label: `${groupCount} grupos e ${family === 'court' ? 'finais' : 'mata-mata'}`,
@@ -65,8 +59,8 @@ export const describeResult = ({ sport }: GameRules, { sets, penalties, move, re
 ].filter(Boolean).join('. ');
 
 /** Depois do jogo, uma troca ou a correção de outro mudou quem devia estar nele */
-export const describeBypassed = (rules: GameRules, names: string[]) =>
-  `O lugar agora é de ${joinNames(names)}, que não ${names.length === 1 ? getPastVerb(rules) : `${getVerb(rules)}ram`}`;
+export const describeBypassed = ({ rules, getCall, isPair }: GamesPlan, ids: string[]) =>
+  `O lugar agora é de ${joinNames(ids.map(getCall))}, que não ${ids.length === 1 && !isPair(ids[0]) ? getPastVerb(rules) : `${getGameVerb(rules)}ram`}`;
 
 /** "Outro juiz marcou 2 x 1: 11 x 5, 8 x 11, 11 x 9" ou "Outro juiz marcou Ippon a favor de Ana" */
 export function describeConflict(rules: GameRules, game: PlayedGame, getCall: (id: string) => string) {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useBackButton } from '@/hooks/useBackButton';
-import { describeResult, getGameLabel, getGameNoun, getGameVerb } from '@/lib/gameText';
+import { getGameLabel, getGameVerb } from '@/lib/gameText';
 import { getPendingGames, type TournamentGame } from '@/lib/games';
+import { getGameNoun } from '@/lib/planText';
 import { PersonPicker } from '../PersonPicker';
 import { SCROLL_AREA } from '../LauncherShell';
 import type { GameRef } from './gameDraft';
@@ -36,7 +37,7 @@ export function PickPair({ desk, launch, last = null }: { desk: Desk; launch: Ga
   };
   const describeRival = (id: string) => {
     const game = desk.getGameBetween([first!, id]);
-    if (game.result) return `${getGameLabel(rules, game.number)}: ${describeResult(rules, game.result, desk.getNames(game.result.ids))}`;
+    if (game.result) return `${getGameLabel(rules, game.number)}: ${desk.describeResult(game.result)}`;
     return game.court > 0 ? describeGame(desk, game) : courts > 0 ? `${noun.isMasculine ? 'Não está marcado: vira um' : 'Não está marcada: vira uma'} ${noun.one} extra` : describeOrigin(desk, id);
   };
   /** Primeiro quem tem jogo marcado com a pessoa */

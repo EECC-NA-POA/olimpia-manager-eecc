@@ -6,9 +6,9 @@ import type { Entrant } from '@/hooks/useEntrants';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { applyQueued, type Score } from '@/lib/api/scores';
-import type { Names } from '@/lib/gameText';
+import { describeResult, type Names } from '@/lib/gameText';
 import {
-  describeSlot, FIRST_EXTRA, type GameNote, getGameOf, getPlayerName, getTournament, type PlayedGame, readGames, readSeats, toChanges, type Tournament, type TournamentGame,
+  describeSlot, FIRST_EXTRA, type GameNote, getGameOf, getPlayerName, getTournament, isNamedPair, type PlayedGame, readGames, readSeats, toChanges, type Tournament, type TournamentGame,
 } from '@/lib/games';
 import { isWomenOnly } from '@/lib/gender';
 import { readHeatPlan } from '@/lib/heats';
@@ -50,6 +50,9 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
       .map(write => ids.map(id => getName(id, write)) as Names);
     return names.find(([first, second]) => first !== second) ?? names[0];
   };
+  const getNames = (ids: OpenIds) => nameBoth(ids, toShort);
+  /** Quais dos dois são uma dupla chamada pelos nomes, que pede o verbo no plural */
+  const getPairs = (ids: OpenIds) => ids.map(id => { const entrant = id && people.get(id); return !!entrant && isNamedPair(rules, entrant); }) as [boolean, boolean];
 
   /** O jogo aberto neste aparelho */
   const findDraft = ({ number, sides }: TournamentGame): GameDraft | null =>
@@ -98,7 +101,10 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     /** Quantas quadras foram montadas. Nenhuma quando ninguém montou. */
     courts: plan ? plan.size / 2 : 0,
     getName: (id: string) => getName(id),
-    getNames: (ids: OpenIds) => nameBoth(ids, toShort),
+    getNames,
+    getPairs,
+    /** "Norte ganhou, 2 x 1" ou, em dupla, "Ana L. e Bia R. ganharam, 2 x 1" */
+    describeResult: (result: PlayedGame) => describeResult(rules, result, getNames(result.ids), result.winner !== null && getPairs(result.ids)[result.winner]),
 
     /** Quem está de cada lado do desenho, na ordem do jogo. Nulo é a vaga que ainda não abriu. */
     getPieces(ids: OpenIds): (CourtSide | null)[] {

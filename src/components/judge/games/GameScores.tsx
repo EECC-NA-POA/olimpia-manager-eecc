@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { paint } from '@/components/venue/Piece';
 import { isGameKey } from '@/lib/gameKeys';
-import { describeOpenSlot, describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getGameVerb, getPlaceLabel } from '@/lib/gameText';
+import { describeOpenSlot, describeSets, endSentence, formatTouchTime, getGameLabel, getGameVerb, getPlaceLabel } from '@/lib/gameText';
 import { isPending, isReady, type TournamentGame } from '@/lib/games';
+import { getGameNoun } from '@/lib/planText';
 import { type GameRules, readGameRules, type Side } from '@/lib/sports';
 import { DefaultScores } from '../DefaultScores';
 import { LauncherWindow } from '../LauncherShell';
@@ -134,7 +135,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
         {!result && !isReady(game) && <span className="block text-sm text-gray-700">{describeWait(desk, game)}</span>}
         {result && other && (
           <span className="mt-1 block rounded bg-amber-100 px-2 py-1 text-sm text-amber-950">
-            Vale esse, das {formatTouchTime(result.time)}. Outro juiz marcou: {endSentence(describeResult(rules, other, desk.getNames(other.ids)))}
+            Vale esse, das {formatTouchTime(result.time)}. Outro juiz marcou: {endSentence(desk.describeResult(other))}
           </span>
         )}
       </span>

@@ -81,12 +81,12 @@ function GroupSeats({ games, group, onOpen }: { games: GamesPlan; group: number;
 }
 
 /** Embaixo do jogo, o que as placas não dizem */
-export function describeNote({ rules, getCall }: GamesPlan, { result, sides, conflicts, bypassed }: TournamentGame) {
+export function describeNote(games: GamesPlan, { result, sides, conflicts, bypassed }: TournamentGame) {
   if (!result) return sides.some(({ isProvisional }) => isProvisional) ? 'Falta conferir quem passou' : undefined;
   return [
-    describeResult(rules, result),
-    ...conflicts.map(other => describeConflict(rules, other, getCall)),
-    bypassed.length > 0 && describeBypassed(rules, bypassed.map(getCall)),
+    describeResult(games.rules, result),
+    ...conflicts.map(other => describeConflict(games.rules, other, games.getCall)),
+    bypassed.length > 0 && describeBypassed(games, bypassed),
   ].filter(Boolean).join('. ') || undefined;
 }
 

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { FlipWord } from '@/components/venue/ScoreFlips';
 import { useBackButton } from '@/hooks/useBackButton';
-import { getGameNoun } from '@/lib/gameText';
 import { type GameNote, getPendingGames, isReady, type Tournament, type TournamentGame } from '@/lib/games';
 import { getLiveGame } from '@/lib/liveGame';
+import { getGameNoun } from '@/lib/planText';
 import type { Side } from '@/lib/sports';
 import { markMissing, markWinner } from './Finished';
 import { type GameRef, writeDraft } from './gameDraft';
@@ -28,6 +28,7 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
   const { rules, tournament } = desk;
   const { number } = game;
   const names = desk.getNames(ids);
+  const pairs = desk.getPairs(ids);
   const title = describeGame(desk, game);
   const noun = getGameNoun(rules);
 
@@ -57,8 +58,8 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
   const later = getPendingGames(tournament, absent).filter(other => isReady(other) && other.number !== number);
   const laterNotes = later.map(other => toNote({ number: other.number, ids: other.sides.map(({ id }) => id) as Ids }, other.sides[0].id === absent ? 1 : 0));
   return (
-    <Screen id={`falta:${number}:${missing}`} title={title} question={`${names[missing]} não veio`} onBack={() => setMissing(null)}>
-      <p className="text-base">{names[present]} ganha por W.O.</p>
+    <Screen id={`falta:${number}:${missing}`} title={title} question={`${names[missing]} não ${pairs[missing] ? 'vieram' : 'veio'}`} onBack={() => setMissing(null)}>
+      <p className="text-base">{names[present]} {pairs[present] ? 'ganham' : 'ganha'} por W.O.</p>
       <CourtBoard
         venue={rules.venue} label={title} className="game-board"
         sides={desk.getPieces(ids).map((piece, side) => side === missing ? markMissing(piece) : markWinner(piece)) as [CourtSide, CourtSide]}
@@ -66,13 +67,13 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
         <FlipWord side={missing}>W.O.</FlipWord>
       </CourtBoard>
       <Footer>
-        <Main onClick={() => save([toNote({ number, ids }, present)])}>{later.length > 0 ? `Perde só ${noun.isMasculine ? 'este' : 'esta'} ${noun.one}` : 'Confirmar o W.O.'}</Main>
+        <Main onClick={() => save([toNote({ number, ids }, present)])}>{later.length > 0 ? `${pairs[missing] ? 'Perdem' : 'Perde'} só ${noun.isMasculine ? 'este' : 'esta'} ${noun.one}` : 'Confirmar o W.O.'}</Main>
         {later.length > 0 && (
           <Second className="min-h-16 text-lg" onClick={() => save([toNote({ number, ids }, present), ...laterNotes])}>
-            Não vem mais: perde {noun.isMasculine ? 'os' : 'as'} {later.length + 1} {noun.many} que faltam
+            {pairs[missing] ? 'Não vêm mais: perdem' : 'Não vem mais: perde'} {noun.isMasculine ? 'os' : 'as'} {later.length + 1} {noun.many} que faltam
           </Second>
         )}
-        <Third onClick={() => save([toNote({ number, ids }, null)])}>{names[present]} também não veio</Third>
+        <Third onClick={() => save([toNote({ number, ids }, null)])}>{names[present]} também não {pairs[present] ? 'vieram' : 'veio'}</Third>
       </Footer>
     </Screen>
   );
