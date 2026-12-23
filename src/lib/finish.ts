@@ -18,6 +18,8 @@ export interface Racer {
   saved?: string;
   /** No lugar do tempo, já está no sistema por que ele não tem um */
   isOut?: boolean;
+  /** Com a prova andando, o juiz escreveu ou apagou a nota dele na ficha */
+  isCorrected?: boolean;
 }
 
 /** Um toque no CHEGOU, ou uma linha da folha. O tempo vem antes do dono. */
@@ -69,11 +71,13 @@ export interface FinishDraft {
   ran: Record<string, string[]>;
   /** Quem já tinha tempo ou motivo antes desta chegada */
   before: string[];
+  /** O tempo ou o motivo que esta chegada mandou de cada um. Falta no rascunho de versão antiga: nele nada conta como corrigido. */
+  sent?: Record<string, string | null>;
   isFinished: boolean;
 }
 
 export const newFinish = (races: number[]): FinishDraft => ({
-  races, apart: [], start: null, hasLeft: false, starts: [], arrivals: [], count: 0, waves: {}, absent: [], stopped: [], ran: {}, before: [], isFinished: false,
+  races, apart: [], start: null, hasLeft: false, starts: [], arrivals: [], count: 0, waves: {}, absent: [], stopped: [], ran: {}, before: [], sent: {}, isFinished: false,
 });
 
 /** A prova é longa: até um segundo, a diferença entre os dois relógios do celular não quer dizer que ele dormiu */

@@ -106,7 +106,7 @@ function showDigits(digits: string, decimals: number): string {
 
 /** Uma linha da folha por vez: de quem é e o tempo, na ordem em que estão */
 function PaperLine({ finish, onClosing }: PaperStepProps) {
-  const { draft, change, racers, races, raceNames, text, decimals, results } = finish;
+  const { draft, change, racers, races, raceNames, text, decimals } = finish;
   const [digits, setDigits] = useState('');
   /** De quem é a linha: a pessoa, ou o número que não é de ninguém */
   const [owner, setOwner] = useState<{ racer: Racer } | { number: string } | null>(null);
@@ -139,7 +139,7 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
     const getLabel = () => {
       if (line.kind === 'several') return `Mais de uma pessoa com o ${digits}`;
       if (line.kind === 'unknown') return `Ninguém com o ${digits}. Guardar assim`;
-      if (line.kind === 'arrived') return `${nameRacer(line.racer)} já tem ${line.arrival ? showTime(results.get(line.racer.key)?.ms ?? 0, decimals) : line.racer.saved}. Trocar`;
+      if (line.kind === 'arrived') return `${nameRacer(line.racer)} já tem ${finish.showResult(line.racer) ?? line.racer.saved ?? showTime(0, decimals)}. Trocar`;
       return 'racer' in line ? `OK, ${nameRacer(line.racer)}` : 'Digite o número';
     };
     if (view) {

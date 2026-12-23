@@ -56,7 +56,7 @@ interface ArrivalStepProps {
 
 /** O CHEGOU só guarda a hora. O número vem depois, e vai para o tempo mais antigo que espera. */
 export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) {
-  const { draft, change, racers, races, raceNames, venue, text, isTeam, decimals, results, isOneByOne, usesNames } = finish;
+  const { draft, change, racers, races, raceNames, venue, text, isTeam, decimals, isOneByOne, usesNames } = finish;
   const [digits, setDigits] = useState('');
   const [targetId, setTargetId] = useState<number | null>(null);
   const [history, setHistory] = useState<Undo[]>([]);
@@ -75,8 +75,8 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const format = (ms: number) => showTime(roundTime(Math.max(0, ms), decimals), decimals);
   const showRaw = ({ at }: Arrival) => format(at - finish.getTurnStart(at));
   const showArrival = (arrival: Arrival) => {
-    const result = arrival.owner ? results.get(arrival.owner) : undefined;
-    return result ? showTime(result.ms, decimals) : showRaw(arrival);
+    const racer = getRacer(arrival.owner);
+    return (racer && finish.showResult(racer)) ?? showRaw(arrival);
   };
   const describeRacer = (racer: Racer) => [races.length > 1 && raceNames.get(racer.raceId)!.name, finish.getEntrant(racer).branchName].filter(Boolean).join(', ');
 
