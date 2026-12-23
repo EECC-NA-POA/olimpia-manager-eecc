@@ -1,4 +1,4 @@
-import type { SituationKind } from './publicEvents';
+import type { PublicSituation } from './publicEvents';
 
 export interface EventViewer {
   isLoggedIn: boolean;
@@ -6,39 +6,71 @@ export interface EventViewer {
   isRegistered: boolean;
   /** Inscrito, com papel no evento ou Master */
   canAccess: boolean;
-  /** Indefinido quando o evento não está na lista da pessoa */
+  /** Indefinido quando não dá para saber se a sede da pessoa participa */
   hasBranchPermission?: boolean;
+  /** Nome da sede da pessoa, ou da que ela escolheu nas páginas públicas */
+  branchName?: string;
   hasOptions: boolean;
 }
 
-export type EventActionKind = 'open' | 'enroll' | 'sign-in' | 'choose-branch' | 'share' | 'my-events' | 'all-events';
+/** O evento com a situação de quem entrou */
+interface PersonalEvent {
+  isRegistered: boolean;
+  canAccess: boolean;
+  hasBranchPermission: boolean;
+  enrollmentOptions: unknown[];
+}
+
+/** Sem a situação da pessoa, ninguém é dado como inscrito nem como liberado */
+export const getViewer = (isLoggedIn: boolean, needsBranch: boolean, personal: PersonalEvent | undefined): EventViewer => ({
+  isLoggedIn,
+  needsBranch,
+  isRegistered: !!personal?.isRegistered,
+  canAccess: !!personal?.canAccess,
+  hasBranchPermission: personal?.hasBranchPermission,
+  hasOptions: !!personal?.enrollmentOptions.length,
+});
+
+export type EventActionKind = 'open' | 'enroll' | 'sign-in' | 'choose-branch' | 'share' | 'own-events' | 'all-events';
 
 export interface EventAction {
   /** Por que o botão é este. Vazio quando não há o que explicar. */
   note: string;
   action?: EventActionKind;
   label?: string;
+  /** O caminho de quem quer inscrever uma criança */
+  childHint?: string;
 }
 
 const OTHER_EVENTS: EventAction = { note: '', action: 'all-events', label: 'Ver outros eventos' };
+const CHILD_RULE = 'Criança de até 12 anos é inscrita por um adulto:';
 
 /** O que a pessoa pode fazer neste evento agora */
-export function getEventAction(situation: { kind: SituationKind; text: string; canEnroll: boolean }, viewer: EventViewer): EventAction {
-  const { kind, text, canEnroll } = situation;
-
+export function getEventAction({ kind, text, canEnroll }: PublicSituation, viewer: EventViewer): EventAction {
   if (viewer.canAccess) {
-    return { note: viewer.isRegistered ? 'Você está inscrito neste evento' : 'Você faz parte da equipe deste evento', action: 'open', label: 'Abrir o evento' };
+    return {
+      note: viewer.isRegistered ? 'Sua inscrição está feita' : 'Você faz parte da equipe deste evento',
+      action: 'open',
+      label: 'Abrir o evento',
+      childHint: canEnroll ? `${CHILD_RULE} abra o evento e, no seu perfil, toque em “Cadastrar dependente”.` : undefined,
+    };
   }
   if (kind === 'testing') return { note: 'A organização ainda está preparando esta página' };
-  if (kind === 'upcoming') return { note: text, action: 'share', label: 'Enviar no WhatsApp' };
-  if (kind === 'happening' && !canEnroll) return { ...OTHER_EVENTS, note: 'Acontecendo agora. As inscrições já terminaram' };
-  if (!canEnroll) return { ...OTHER_EVENTS, note: text };
-
-  if (!viewer.isLoggedIn) return { note: text, action: 'sign-in', label: 'Quero me inscrever' };
-  if (viewer.needsBranch) return { note: 'Escolha a sua sede para continuar', action: 'choose-branch', label: 'Escolher minha sede' };
+  if (kind === 'happening' && !canEnroll) return { ...OTHER_EVENTS, note: 'As inscrições já terminaram' };
+  if (!canEnroll && kind !== 'upcoming') return { ...OTHER_EVENTS, note: text };
   if (viewer.hasBranchPermission === false) {
-    return { note: 'Este evento não está liberado para a sua sede', action: 'my-events', label: 'Ver eventos da minha sede' };
+    return {
+      note: `A sua sede${viewer.branchName ? `, ${viewer.branchName},` : ''} não participa deste evento`,
+      action: 'own-events',
+      label: 'Ver eventos da minha sede',
+    };
   }
+  if (kind === 'upcoming') return { note: 'Guarde este link e volte quando as inscrições abrirem', action: 'share', label: 'Enviar no WhatsApp' };
+
+  if (!viewer.isLoggedIn) {
+    return { note: text, action: 'sign-in', label: 'Quero me inscrever', childHint: `${CHILD_RULE} primeiro a sua conta, depois o cadastro dela.` };
+  }
+  if (viewer.needsBranch) return { note: 'Escolha a sua sede para continuar', action: 'choose-branch', label: 'Escolher minha sede' };
   if (!viewer.hasOptions) return { ...OTHER_EVENTS, note: 'A organização ainda não liberou as inscrições' };
-  return { note: text, action: 'enroll', label: 'Quero me inscrever' };
+  return { note: text, action: 'enroll', label: 'Quero me inscrever', childHint: `${CHILD_RULE} primeiro a sua inscrição e depois, no seu perfil, “Cadastrar dependente”.` };
 }
