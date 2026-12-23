@@ -10,7 +10,7 @@ const WhatsAppButton = ({ label, phone }: { label: string; phone: string }) => (
   <Button asChild variant="outline" className="h-auto w-full whitespace-normal sm:w-auto">
     <a href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer">
       <MessageCircle className="text-primary" />
-      {label} <span className="whitespace-nowrap">{formatPhone(phone)}</span>
+      <span>{label} <span className="whitespace-nowrap">{formatPhone(phone)}</span></span>
     </a>
   </Button>
 );

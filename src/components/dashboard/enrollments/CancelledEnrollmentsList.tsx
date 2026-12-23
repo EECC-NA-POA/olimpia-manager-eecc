@@ -38,7 +38,7 @@ export function CancelledEnrollmentsList({ enrollments }: { enrollments: Cancell
                 <p className="min-w-0 break-words font-semibold leading-snug">{nome_atleta}</p>
                 <StatusBadge {...getModalityStatusDisplay(status)} />
               </div>
-              <p className="text-sm text-muted-foreground">{modalidade_nome} · {filial}</p>
+              <p className="break-words text-sm text-muted-foreground">{modalidade_nome} · {filial}</p>
               {justificativa && <p className="break-words text-sm">Motivo: {justificativa}</p>}
             </li>
           ))}

@@ -48,7 +48,7 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
 
         const modality = options.find(({ id }) => id.toString() === modalityPanel.value);
         return modality ? (
-          <div className="max-w-4xl space-y-4">
+          <div className="max-w-5xl space-y-4">
             <div className="flex items-center justify-between gap-2 rounded-xl border bg-card py-2 pl-4 pr-2">
               <div className="min-w-0">
                 <h2 className="break-words font-semibold leading-snug">{getModalityLabel(modality)}</h2>
@@ -61,7 +61,7 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
             <ModalityPeople key={modality.id} modality={modality} {...props} />
           </div>
         ) : (
-          <div className="max-w-4xl space-y-3">
+          <div className="max-w-5xl space-y-3">
             <h2 className="text-lg font-semibold leading-snug">Em qual modalidade?</h2>
             <p className="!mt-0 text-muted-foreground">A inscrição já entra confirmada.</p>
             <ChoiceList

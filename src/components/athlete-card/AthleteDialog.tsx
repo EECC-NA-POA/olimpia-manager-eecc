@@ -49,7 +49,7 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
           // Toque fora da janela apagaria o motivo ou o valor que já foi escrito
           onInteractOutside={event => { if (contentRef.current?.querySelector('textarea, input')) event.preventDefault(); }}
         >
-          <DialogHeader className="space-y-0.5 pr-9 text-left max-sm:px-0">
+          <DialogHeader className="space-y-0.5 pr-9 text-left max-sm:pl-0 max-sm:pr-9">
             <DialogTitle className="break-words text-xl leading-snug">{athlete.nome_atleta}</DialogTitle>
             <DialogDescription>{getAthleteLine(athlete, athlete.id === user?.id)}</DialogDescription>
           </DialogHeader>
