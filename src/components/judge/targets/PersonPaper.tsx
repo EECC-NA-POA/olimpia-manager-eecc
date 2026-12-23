@@ -71,7 +71,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
   const name = (total?: number, sum?: number) => (
     <div className="range-name" aria-live="polite">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xl font-bold leading-6">{shooter.name}</p>
+        <p className="line-clamp-2 break-words text-xl font-bold leading-6">{shooter.name}</p>
         <p className="truncate text-sm text-gray-700">
           {shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.` : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
         </p>

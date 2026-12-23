@@ -214,7 +214,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
                 <button type="button" className="range-check" onClick={() => pickSeat(current)} aria-label={`${person.name}, ${series ? series.sum : 'sem nota'}. Corrigir`}>
                   <Letter rules={rules} lane={own} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{person.name}</span>
+                    <span className="line-clamp-2 break-words leading-tight">{person.name}</span>
                     {series ? <ShotStrip venue={rules.venue} series={series} /> : <span className="block text-sm text-gray-700">{person.situation ?? 'Não está aqui'}</span>}
                   </span>
                   <strong className="shrink-0 font-display text-4xl tabular-nums">{series && !series.isSkipped ? series.sum : ''}</strong>
@@ -237,7 +237,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     );
   }
 
-  const letters = (
+  const letters = seats.length > 1 && (
     <LetterRow
       rules={rules}
       seats={seats}
@@ -286,7 +286,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
       {letters}
       <div key={shooter.id} className="range-name" aria-live="polite">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xl font-bold leading-6">{shooter.name}</p>
+          <p className="line-clamp-2 break-words text-xl font-bold leading-6">{shooter.name}</p>
           <p className="truncate text-sm text-gray-700">{note}</p>
         </div>
         <Sums sum={entry.sum} total={entry.total} className={keys ? 'is-small' : 'is-small is-tight'} />
@@ -299,7 +299,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
         <Button type="button" variant="outline" className="h-12 px-1" data-instant disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
         {entry.isDone || isAbsent || shooter.situation
           ? <Button type="button" className="h-12 px-1" onClick={() => goTo(findNext(state, lane))}>Pronto</Button>
-          : <Button type="button" variant="outline" className="h-12 whitespace-normal px-1 leading-tight" onClick={markAbsent}>Não está aqui</Button>}
+          : <Button type="button" variant="outline" className="h-12 whitespace-normal px-0.5 leading-tight" onClick={markAbsent}>Não está aqui</Button>}
         <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setQuestion('more')}>Mais</Button>
       </div>
 

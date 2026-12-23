@@ -62,7 +62,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
                     <table className="mt-1.5 w-full table-fixed border-collapse text-sm">
                       <thead>
                         <tr>
-                          <th className={`${cell} w-[4.5rem] text-left`}>{toSentence(words.round.one)}</th>
+                          <th className={`${cell} w-[4.5rem]`}>{toSentence(words.round.one)}</th>
                           {columns.map(column => <th key={column} className={cell}>{column}</th>)}
                           <th className={`${cell} ${hasShots ? 'w-14' : ''}`}>{hasShots ? 'Soma' : 'Pontos'}</th>
                         </tr>
@@ -70,7 +70,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
                       <tbody>
                         {listLanes(rules.rounds).map(round => (
                           <tr key={round} style={{ height: rowHeight }}>
-                            <td className={`${cell} text-left`}>{round}ª</td>
+                            <td className={cell}>{round}ª</td>
                             {columns.map((column, index) => (
                               <td key={column} className={`${cell} ${isBowling(rules) && index === 2 && round < rules.rounds ? 'bg-gray-200' : ''}`} />
                             ))}
@@ -78,7 +78,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
                           </tr>
                         ))}
                         <tr style={{ height: rowHeight }}>
-                          <td className={`${cell} text-left font-bold`} colSpan={columns.length + 1}>Total</td>
+                          <td className={`${cell} font-bold`} colSpan={columns.length + 1}>Total</td>
                           <td className={cell} />
                         </tr>
                       </tbody>
