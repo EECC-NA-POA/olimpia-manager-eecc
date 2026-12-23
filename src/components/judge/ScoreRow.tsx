@@ -19,6 +19,8 @@ export interface ListedEntry {
   /** Conferida, com as notas de todos os juízes */
   isConfirmed: boolean;
   isWaiting: boolean;
+  /** O que este juiz digitou ainda não está no banco */
+  isUnsaved?: boolean;
   /** Uma frase só, a mais importante */
   note?: string | null;
   /** Chegou com a lista aberta: fica por cima da sede, para a linha não mudar de altura */
@@ -78,7 +80,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
         type="button"
         aria-label={[
           `${!canEdit ? 'Ver a nota' : isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, score && describeScore(score),
-          isConfirmed && 'conferido', isWaiting ? 'falta enviar' : news ?? note,
+          isConfirmed && 'conferido', news, isWaiting ? 'falta enviar' : note,
         ].filter(Boolean).join(', ')}
         className={cn(row, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
         onClick={() => { clearSavedNotices(); onOpen(); }}

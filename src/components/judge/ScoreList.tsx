@@ -153,7 +153,7 @@ function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
   const inPlace = entries.flatMap((entry): ScoreListEntry[] => {
     if (isHere(entry)) return isLate(entry) ? [] : [entry];
     const isNews = side === 'missing' && !entry.isMine && firstIds.has(entry.id);
-    return isNews ? [{ ...entry, score: null, note: null, news: `Outro juiz: ${describeScore(entry.score!)}` }] : [];
+    return isNews ? [{ ...entry, score: null, note: entry.isUnsaved ? entry.note : null, news: `Outro juiz: ${describeScore(entry.score!)}` }] : [];
   });
   const shown = [...inPlace, ...entries.filter(isLate)];
   const hasNumbers = entries.some(({ number }) => number);
