@@ -165,7 +165,7 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
   };
   const isGroup = groups.length > 1 && !!current;
   const shared = {
-    title: isGroup ? `${name}, grupo ${current.number}` : isFinal ? `${name}, final` : name,
+    title: isGroup ? `Grupo ${current.number}, ${name}` : isFinal ? `Final, ${name}` : name,
     marks,
     entries: current ? getEntries(current) : marks.entries,
     next: getNextStep(),

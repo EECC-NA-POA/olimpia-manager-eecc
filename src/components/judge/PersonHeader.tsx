@@ -1,6 +1,13 @@
 import { SITUATION_KEY } from '@/lib/scoring';
 import type { MarkEntry } from './useMarks';
 
+export const getPersonLabel = ({ person: { number, name } }: MarkEntry) => number ? `Nº ${number}, ${name}` : name;
+
+/** Em que ponto está a chamada e quem já pode se preparar. Uma linha só: em duas, empurraria os botões. */
+export const TurnLine = ({ text, after }: { text: string; after?: MarkEntry }) => (
+  <span className="block truncate">{text}{after && `. Depois: ${getPersonLabel(after)}`}</span>
+);
+
 /** Quem é chamado agora, em letra grande */
 export const PersonHeader = ({ entry: { person, values, isChecked } }: { entry: MarkEntry }) => (
   <>

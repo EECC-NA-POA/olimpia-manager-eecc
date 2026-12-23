@@ -23,18 +23,20 @@
 button.field-plate::after { content: ''; position: absolute; inset: -8px -10px; }
 button.field-plate:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* Na tela do juiz o desenho encolhe para caber na sobra, sem cortar */
-.field-slot { display: flex; flex: 1 1 auto; min-height: 72px; max-height: 172px; justify-content: center; }
-.field-slot .field-bar { height: calc(100% - 5px); max-width: 100%; aspect-ratio: 328 / 136; }
+.field-slot { display: grid; flex: 1 1 0; min-height: 72px; max-height: 180px; place-items: center; container-type: size; }
+.field-slot .field-bar { width: min(100cqw, (100cqh - 5px) * 2.41); }
 
 /* A régua embaixo do campo */
 .field-ruler { position: absolute; inset: auto 0 0; height: 13.333%; font: 700 13px/1 'Barlow Condensed', sans-serif; color: #fff; }
 .field-ruler span { position: absolute; top: 50%; translate: -50% -46%; white-space: nowrap; }
 
 /* Na tela do juiz: usa só a sobra da altura, cortada em cima e embaixo. O chão continua embaixo da régua. */
-.field-strip { height: 100%; margin: 0; border-radius: 8px; box-shadow: none; container-type: size; }
+.field-strip { height: 100%; margin: 0; background: none; border-radius: 8px; box-shadow: none; container-type: size; }
 .field-strip > svg { position: absolute; top: 50%; translate: 0 -50%; }
 .field-strip .field-ruler { display: none; height: 15px; background: #12402A; }
 @container (min-height: 44px) { .field-strip .field-ruler { display: block; } }
+/* Sobrou quase nada: um risco colorido só confunde */
+@container (max-height: 13px) { .field-strip > svg { display: none; } }
 
 .field-moving { transition: transform .3s ease-out, top .3s ease-out; }
 @keyframes field-drop { from { scale: .6; } }

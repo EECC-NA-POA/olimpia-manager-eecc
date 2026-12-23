@@ -18,7 +18,7 @@ import { FinalistPicker } from './FinalistPicker';
 import { LastSaved } from './LastSaved';
 import { LauncherShell } from './LauncherShell';
 import { MeasureKeypad } from './MeasureKeypad';
-import { PersonHeader } from './PersonHeader';
+import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
 import { PersonPicker } from './PersonPicker';
 import { QueueNotice } from './QueueNotice';
 import type { MarkEntry, Marks } from './useMarks';
@@ -44,8 +44,6 @@ interface AttemptLauncherProps {
   next?: NextStep;
   onClose: () => void;
 }
-
-const getPersonLabel = ({ person: { number, name } }: MarkEntry) => number ? `Nº ${number}, ${name}` : name;
 
 /** Escolha de quem faz a final, guardada no aparelho até a prova acabar */
 const readFinalists = (key: string): string[] | null => {
@@ -133,11 +131,12 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
   const { [key]: _current, ...otherMarks } = entry.values;
   const others = listMarks(otherMarks, parts);
   const doubt = getDoubt(meters, otherMarks, parts);
-  const doneCount = entries.filter(({ values }) => values[key] || values[SITUATION_KEY]).length;
+  const called = part.metadados?.final && finalists ? entries.filter(({ id }) => finalists.includes(id)) : entries;
+  const doneCount = called.filter(({ values }) => values[key] || values[SITUATION_KEY]).length;
   const hasMarks = parts.some(({ chave_campo }) => entry.values[chave_campo]);
   /** Quem vem depois desta pessoa, para ela já se preparar */
   const following = chosen ? next : getNextTurn({ ...order, entries: entries.map(item => item === entry ? { ...item, values: { ...item.values, [key]: PASS } } : item) });
-  const after = following && following !== 'final' && following.athleteId !== entry.id && entries.find(({ id }) => id === following.athleteId);
+  const after = following && following !== 'final' && following.athleteId !== entry.id ? entries.find(({ id }) => id === following.athleteId) : undefined;
   const isDrawn = place !== null && place !== 'bar' && place !== 'pole';
 
   const saveMeasure = () => save({ [key]: { value: meters, text: formatMeters(meters) }, [SITUATION_KEY]: null }, formatMeters(meters));
@@ -173,7 +172,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
     // De uma pessoa para outra é a mesma tela: digitar já para a próxima não espera, e quem segura o toque duplo é `save`
     <LauncherShell
       title={title}
-      description={`${part.rotulo_campo}, ${doneCount + (marked ? 0 : 1)} de ${entries.length}${after ? `. Depois: ${getPersonLabel(after)}` : ''}`}
+      description={<TurnLine text={`${part.rotulo_campo}, ${Math.min(doneCount + (marked ? 0 : 1), called.length)} de ${called.length}`} after={after} />}
       screen="tentativas"
       onClose={onClose}
     >

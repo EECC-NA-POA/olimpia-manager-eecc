@@ -18,7 +18,7 @@ import { Finished, type NextStep } from './Finished';
 import { HeightSheet } from './HeightSheet';
 import { LastSaved } from './LastSaved';
 import { LauncherShell } from './LauncherShell';
-import { PersonHeader } from './PersonHeader';
+import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
 import { PersonPicker } from './PersonPicker';
 import { QueueNotice } from './QueueNotice';
 import type { MarkEntry, Marks } from './useMarks';
@@ -104,6 +104,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   };
   const undo = () => {
     marks.undo();
+    calledKey.current = undefined;
     changeBar(barBefore.current);
     open({ chosen: null });
   };
@@ -184,7 +185,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
             {question === 'options' && <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />}
             {question === 'people' && (
               <PersonPicker
-                people={marks.entries.map(({ id, person: { number, name }, values }) => ({ id, number, label: number ? `Nº ${number}, ${name}` : name, hint: describeRow(values) }))}
+                people={marks.entries.map(entry => ({ id: entry.id, number: entry.person.number, label: getPersonLabel(entry), hint: describeRow(entry.values) }))}
                 onPick={pickPerson}
               />
             )}
@@ -293,7 +294,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   return (
     <LauncherShell
       title={title}
-      description={`${formatBar(bar)}, ${jumpers.length === 1 ? 'falta 1' : `faltam ${jumpers.length}`}${after ? `. Depois: ${after.person.number ? `Nº ${after.person.number}, ` : ''}${after.person.name}` : ''}`}
+      description={<TurnLine text={`${formatBar(bar)}, ${jumpers.length === 1 ? 'falta 1' : `faltam ${jumpers.length}`}`} after={after} />}
       screen="altura"
       onClose={onClose}
     >
