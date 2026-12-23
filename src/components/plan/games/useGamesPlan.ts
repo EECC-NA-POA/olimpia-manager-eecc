@@ -23,11 +23,19 @@ const keepEnd = (name: string) => name.replace(/(^|\s)(\S{1,8}) (\S{1,3})$/, '$1
  */
 const toLoose = (id: string): Seat => ({ id, heat: null, lane: null });
 
+/** A vaga por decidir ou quem a tomou por escolha da organização, com os que podem ficar com ela */
+interface Tie {
+  slot: string;
+  tied: string[];
+}
+
 /** O plano dos jogos, os resultados e quem está na mão. Cada toque muda o torneio inteiro e se salva sozinho. */
 export function useGamesPlan({ modality, modelId, fields, entrants, scores, canEdit }: PlannerProps) {
   const rules = useMemo(() => readGameRules(fields)!, [fields]);
   const editor = usePlanEditor(modelId, useMemo(() => readHeatPlan(fields), [fields]));
   const [picked, setPicked] = useState<Seat | null>(null);
+  /** A vaga da pergunta aberta */
+  const [askedSlot, askTie] = useState<string | null>(null);
   // Desfeito o primeiro sorteio, não há montagem nenhuma: voltam as perguntas
   const plan = editor.plan?.places.length ? editor.plan : null;
   const { family, place } = rules.sport;
@@ -193,6 +201,17 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     });
   };
 
+  /** As vagas que a conta não resolveu */
+  const ties: Tie[] = tournament.games.flatMap(({ sides }) => sides.flatMap(({ slot, tied }) => tied ? [{ slot, tied }] : [])).sort((a, b) => a.slot.localeCompare(b.slot));
+  /** Em cada grupo, quem passou por escolha da organização e ainda pode dar o lugar a outro */
+  const choices: Tie[][] = tournament.tables.map(rows => {
+    const listChosen = (games: TournamentGame[]) => games.filter(({ phase }) => phase).flatMap(({ slots }) => slots).filter(slot => rows.some(({ id }) => id === slot));
+    const chosen = listChosen(tournament.games);
+    const tied = rows.filter(({ id, isOut }) => !isOut && !chosen.includes(id)).map(({ id }) => id);
+    return canEdit && tied.length > 0 ? listChosen(tournament.games.filter(({ result }) => !result)).map(slot => ({ slot, tied })) : [];
+  });
+  const describePass = (slot: string) => `passa ${parseSlot(slot) ? `em ${describeOpenSlot(rules, slot)}` : `no lugar de ${getCall(slot)}`}`;
+
   /** Com um jogo só, tirar alguém apagaria a montagem inteira */
   const canTakeOut = !!hand?.id && !isOut(hand.id) && !!plan?.groups && plan.places.length > 2 && !hasStarted && !parseSlot(hand.id);
   const takeOut = (ids: string[], message: string) => save(ids.reduce((next, id) => moveToGroup(rules, next, id, null, played), plan!), message);
@@ -217,15 +236,9 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     pick, hold: setPicked, drop: () => setPicked(null),
     undo: editor.lastText && canUndo() ? editor.undo : undefined,
     toEntrantPiece, toSidePieces, getChair, listPassers,
-    /** As vagas que a conta não resolveu, com quem empatou */
-    ties: tournament.games.flatMap(({ sides }) => sides.flatMap(({ slot, tied }) => tied ? [{ slot, tied }] : [])).sort((a, b) => a.slot.localeCompare(b.slot)),
-    /** A escolha do desempate que ainda dá para refazer: a vaga que ela tomou e quem ficou nela */
-    getChoice: (group: number) => {
-      const knockout = tournament.games.filter(({ phase }) => phase);
-      const missing = [1, 2].map(position => `${getGroupLetter(group)}${position}`).filter(slot => !knockout.some(({ slots }) => slots.includes(slot)));
-      const chosen = knockout.filter(({ result }) => !result).flatMap(({ slots }) => slots).filter(id => plan!.groups![group].includes(id));
-      return missing.length === 1 && chosen.length === 1 ? { slot: missing[0], id: chosen[0] } : undefined;
-    },
+    ties, choices, askTie, describePass,
+    /** A pergunta aberta, com quem pode passar agora */
+    tie: [...ties, ...choices.flat()].find(({ slot }) => slot === askedSlot),
     /** Na luta a cor é a da roupa: só dá para saber a dos dois que entram primeiro */
     getSuits: () => family === 'fight' ? SUITS[rules.venue] ?? [] : undefined,
     getWins: (id: string) => tournament.games.filter(({ group, result }) => group >= 0 && result && result.winner !== null && result.ids[result.winner] === id).length,
@@ -237,8 +250,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     fillMissing: canEdit && unplaced.length > 0 && openGroups.length > 0 ? fillMissing : undefined,
     draw,
     setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), `Agora ${courts === 1 ? 'é' : 'são'} ${countNoun(courts, place)}.`),
-    choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} passa em ${describeOpenSlot(rules, slot)}.`),
-    undoChoice: canEdit ? ({ slot, id }: { slot: string; id: string }) => save(fillSlot(plan!, id, slot), `Falta escolher quem passa em ${describeOpenSlot(rules, slot)}.`) : undefined,
+    choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} ${describePass(slot)}.`),
   };
 }
 
