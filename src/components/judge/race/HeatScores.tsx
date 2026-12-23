@@ -129,7 +129,7 @@ export function HeatScores(props: LauncherProps) {
     if (race.getRefusal(id)) return { onPick, tone: 'you', action: 'Não foi aceito. Toque aqui' };
     if (!mark) return { onPick, ...(!race.canSave(id) && { detail: 'Sem atletas na equipe' }) };
     if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
-    return { onPick, result: race.describeMark(mark).replace(' s', ''), detail: `${places.findIndex(place => place.id === id) + 1}º lugar` };
+    return { onPick, result: race.describeMark(mark).replace(' s', '') };
   };
 
   // Quem marca uma raia só confere de uma vez, e quem marca todas, uma bateria por vez
