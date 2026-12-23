@@ -10,12 +10,11 @@ export function FieldPlaceCard(props: PlaceCardProps) {
   const { modality, fields, plan, place: { heat, lane }, isWoman } = props.item;
   const count = getHeatRunners(plan.places, heat).length;
   const hasGroups = getHeatNumbers(plan.places).length > 1;
-  // Sem saber o lugar, o mesmo campo que quem montou viu
-  const venue = (getModalityVenue(modality, fields) as MarkPlace | null) ?? 'sector';
+  const venue = getModalityVenue(modality, fields) as MarkPlace | null;
   const turn = lane === null ? countEntrants(count, false) : `vez ${lane} de ${count}`;
   return (
     <PlaceFrame {...props} phrase={hasGroups ? `Grupo ${heat}, ${turn}` : lane === null ? `Fila com ${turn}` : `Vez ${lane} de ${count}`}>
-      {lane !== null && <QueueMini place={venue} count={count} you={lane} isWoman={isWoman ?? lane % 2 === 1} />}
+      {lane !== null && venue && <QueueMini place={venue} count={count} you={lane} isWoman={isWoman ?? lane % 2 === 1} />}
     </PlaceFrame>
   );
 }

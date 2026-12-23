@@ -26,9 +26,8 @@ export function RacePlaceCard(props: PlaceCardProps) {
         {start !== 'lanes' && number && <p className="text-lg">{childName ? 'O número dela é' : 'Seu número é'} <strong>{number}</strong>.</p>}
         {start !== 'lanes' && <StartMini venue={venue} number={number} isWoman={isWoman} />}
         {start !== 'lanes' && together.length > 0 && <Together modality={modality} ids={together} />}
-        {/* Sem saber o lugar, a pista: a mesma que quem montou viu */}
-        {lane !== null && start === 'lanes' && (
-          <LaneMini place={venue === 'pool' ? 'pool' : 'track'} lanes={Math.max(plan.size, lane)} you={lane} isWoman={isWoman ?? lane % 2 === 1} />
+        {lane !== null && (venue === 'pool' || venue === 'track') && (
+          <LaneMini place={venue} lanes={Math.max(plan.size, lane)} you={lane} isWoman={isWoman ?? lane % 2 === 1} />
         )}
         {leg > 0 && (
           <div className="space-y-2">

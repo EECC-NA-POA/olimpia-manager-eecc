@@ -36,6 +36,11 @@ export const toBrazilianPhoneDigits = (value: string) => {
   return digits.slice(0, 11);
 };
 
+/** O documento como vai para o banco, que guarda até 11 letras e números */
+export const cleanDocument = (type: string, number: string) => type === 'CPF'
+  ? onlyDigits(number)
+  : number.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, type === 'PASSAPORTE' ? 9 : 11);
+
 export const isValidCpf = (value: string) => {
   const digits = onlyDigits(value);
   if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;

@@ -17,7 +17,6 @@ import { AREAS, canAccessArea } from '@/lib/access/roles';
 import { isPendingEnrollment } from '@/lib/athleteStatus';
 import { parseDateOnly } from '@/lib/dates';
 import { countNoun } from '@/lib/planText';
-import { getRulesKind } from '@/lib/scoringTemplates';
 import { OrganizerLink } from './OrganizerLink';
 import { PlanHeader } from './PlanHeader';
 import { getPlanner } from './planners';
@@ -52,16 +51,12 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
 
   if (!Planner || modelId === null) {
     const canSetUp = canAccessArea(user, 'administracao');
-    // Jogo com regra de antes: o juiz ainda anota só um número no fim
-    const isOldGame = getRulesKind(fields) === 'games';
     return (
       <>
         {header}
         <EmptyState
-          title={isOldGame ? 'Faltam respostas novas nas regras' : 'Antes, as regras desta prova'}
-          description={isOldGame
-            ? `As regras deste jogo são de antes, e nelas o juiz só anota um número no fim. ${canSetUp ? 'Responda' : 'Quem administra o evento precisa responder'} as perguntas novas, e os jogos se montam aqui.`
-            : canSetUp ? 'São poucas perguntas. Com elas, o desenho da prova aparece aqui.' : 'Quem administra o evento responde as perguntas da pontuação. Com elas, o desenho da prova aparece aqui.'}
+          title="Antes, as regras desta prova"
+          description={canSetUp ? 'São poucas perguntas. Com elas, o desenho da prova aparece aqui.' : 'Quem administra o evento responde as perguntas da pontuação. Com elas, o desenho da prova aparece aqui.'}
           action={canSetUp && <Button asChild size="lg" className="text-base"><Link to={`${AREAS.administracao.path}${getSetupSearch(modality.id)}`}>Responder as perguntas</Link></Button>}
         />
       </>

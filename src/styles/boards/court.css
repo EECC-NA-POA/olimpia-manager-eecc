@@ -47,8 +47,7 @@
 /* O placar de virar: um número de cada lado da linha do meio, ou uma palavra */
 .score-flips { position: absolute; z-index: 2; left: 50%; top: 50%; display: flex; gap: 14px; translate: -50% -50%; pointer-events: none; }
 .flip-word { position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; padding: 4px 16px; font-size: 26px; line-height: 32px; white-space: nowrap; pointer-events: none; }
-/* Com a letra do aparelho maior, o número já é grande e não pode sair da placa dele */
-.score-flip { --w: 38px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.score-flip { --w: 38px; }
 .score-flip.is-long { --w: 30px; }
 .score-flip, .score-flip .board-digit { font-size: calc(var(--w) * 1.58); }
 .score-flip .board-digit { width: var(--w); height: calc(var(--w) * 1.63); line-height: calc(var(--w) * 1.63); }
@@ -67,6 +66,3 @@
 @media (max-width: 352px) { .is-mini .court-side .board-name { font-size: 14px; } }
 .is-mini.has-two-lines .court-side .board-name { -webkit-line-clamp: 2; font-size: 13px; line-height: 13px; }
 .is-mini .court-side.is-right .board-piece { justify-content: flex-end; }
-/* A mesa aparece inteira, com quem está em volta, e os nomes ficam embaixo dela */
-.is-mini.is-table { aspect-ratio: 328 / 160; }
-.is-mini.is-table :is(.court-ground, .court-players) { top: 0; }

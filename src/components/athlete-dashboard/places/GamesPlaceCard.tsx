@@ -15,7 +15,7 @@ export function GamesPlaceCard(props: PlaceCardProps) {
 
   const { phrase, lines, next, rival } = describeMyGames(props.item, rules);
   const teams = plan.places.flatMap(({ id }) => teamNames[id] ? [{ name: teamNames[id] }] : []);
-  const look = { isWoman: team ? isWomenOnly(modality.categoria) : isOwnerWoman, people: team ? Infinity : 1 };
+  const look = { isWoman: team ? isWomenOnly(modality.categoria) : isOwnerWoman, isPair: !!team && rules.sport.family === 'racket' };
   const me = { ...look, name: team ? shortenTeam(team.name, teams, ONE_LINE) : childName?.split(' ')[0] ?? 'Você', tone: 'you' as const, color: next && SUITS[rules.venue]?.[next.side] };
   const other = rival ? { ...look, name: shortenTeam(rival, teams, ONE_LINE), color: 2 } : null;
   return (

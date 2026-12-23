@@ -16,14 +16,12 @@ interface ScreenProps {
   children: ReactNode;
 }
 
-/** Duas linhas, duas linhas menores e três linhas */
-const SMALLER = ['is-long', 'is-longer', 'is-longest'];
-/** Nome comprido não cabe em uma linha com a letra grande: encolhe até caber, sem mudar a altura do alto. Mede de novo quando o celular gira. */
+/** Nome comprido não cabe em uma linha com a letra grande: passa para duas menores, sem mudar a altura do alto. Mede de novo quando o celular gira. */
 const fitQuestion = (text: HTMLParagraphElement | null) => {
   if (!text) return;
   const fit = () => {
-    text.classList.remove(...SMALLER);
-    for (const size of SMALLER) if (text.scrollHeight > text.clientHeight) text.classList.add(size);
+    text.classList.remove('is-long', 'is-longest');
+    for (const size of ['is-long', 'is-longest']) if (text.scrollHeight > text.clientHeight) text.classList.add(size);
   };
   fit();
   new ResizeObserver(fit).observe(text);
@@ -65,7 +63,7 @@ interface ActionProps {
 // Alturas em px: com a letra do aparelho maior, o botão só cresce se o texto passar de linha, e a tela não rola
 /** O que quase sempre vem a seguir: um por tela */
 export const Main = ({ children, onClick, isDisabled, className }: ActionProps) => (
-  <Button type="button" className={cn('h-auto min-h-[64px] [@media(max-height:600px)]:min-h-[56px] whitespace-normal px-3 py-1 text-[min(1.125rem,5.7vw)] font-bold leading-6 [text-wrap:balance] [&_svg]:size-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
+  <Button type="button" className={cn('h-auto min-h-[64px] [@media(max-height:600px)]:min-h-[56px] whitespace-normal px-3 py-1 text-lg font-bold leading-6 [text-wrap:balance] [&_svg]:size-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 export const Second = ({ children, onClick, isDisabled, className }: ActionProps) => (
   <Button type="button" variant="outline" className={cn('h-auto min-h-[56px] whitespace-normal border-2 px-3 py-1 text-base font-semibold leading-5 [text-wrap:balance]', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>

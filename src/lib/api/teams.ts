@@ -1,7 +1,7 @@
 import { isWoman } from '@/lib/gender';
 import { supabase } from '@/lib/supabase';
 import { ActionError } from './actionErrors';
-import { fetchAllPages, fetchByIds, fetchWithGender } from './fetchAllPages';
+import { fetchAllPages, fetchByIds, fetchWithGender, withoutRefused } from './fetchAllPages';
 
 export interface TeamMember {
   /** Linha que liga a pessoa à equipe */
@@ -44,7 +44,7 @@ export async function fetchTeams(eventId: string): Promise<Team[]> {
     fetchByIds<any>(rows.map(({ created_by }) => created_by), (ids, from, to) =>
       supabase.from('usuarios').select('id, filial_id').in('id', ids).order('id').range(from, to)
     ),
-    fetchByIds<any>(rows.flatMap(({ atletas_equipes }) => atletas_equipes.map(({ atleta_id }: any) => atleta_id)), (ids, from, to) =>
+    withoutRefused(fetchByIds<any>(rows.flatMap(({ atletas_equipes }) => atletas_equipes.map(({ atleta_id }: any) => atleta_id)), (ids, from, to) =>
       supabase
         .from('pagamentos')
         .select('id, atleta_id, numero_identificador')
@@ -52,7 +52,7 @@ export async function fetchTeams(eventId: string): Promise<Team[]> {
         .in('atleta_id', ids)
         .order('id')
         .range(from, to)
-    ),
+    )),
   ]);
   const creatorBranches = new Map(creators.map(({ id, filial_id }) => [id, filial_id]));
   const numbers = new Map(payments.map(({ atleta_id, numero_identificador }) => [atleta_id, numero_identificador]));

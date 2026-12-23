@@ -140,7 +140,7 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
     return (
       <LauncherShell title={name} description={`${countNoun(groups.length, GROUP_TEXT.turn)}, ${marks.entries.length} pessoas`} screen="grupos" onClose={onClose}>
         <GroupPicker
-          title={isPaper ? 'Qual folha você vai passar?' : `Qual grupo vai ${!place ? '' : isJump(place) ? 'saltar ' : 'lançar '}agora?`}
+          title={isPaper ? 'Qual folha você vai passar?' : `Qual grupo vai ${!place || isJump(place) ? 'saltar' : 'lançar'} agora?`}
           groups={options}
           onPick={onGroup}
           onPickFinal={hasFinal && options.every(({ left }) => left === 0) ? () => onGroup(FINAL) : undefined}
@@ -187,8 +187,7 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
     <AttemptLauncher
       key={key}
       {...shared}
-      // Sem saber o lugar, o mesmo campo que quem montou viu
-      place={place ?? 'sector'}
+      place={place}
       calculation={calculation!}
       isGroup={isGroup}
       finalKey={`finalistas:${judgeId}:${modality.id}`}

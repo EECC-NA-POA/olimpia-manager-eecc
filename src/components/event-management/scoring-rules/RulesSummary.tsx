@@ -32,11 +32,11 @@ function getTargetsText(fields: CampoModelo[]) {
 }
 
 function GameSummary({ rules }: { rules: GameRules }) {
-  const { moves, points: [win, draw] } = rules.sport;
+  const { family, points: [win, draw] } = rules.sport;
   return (
     <span className="block space-y-1">
       <span className="block font-medium">Ganha quem vence mais {getGameNoun(rules).many}</span>
-      {!moves && <span className="block text-sm text-muted-foreground">{describeFormat(rules)}</span>}
+      {family !== 'fight' && <span className="block text-sm text-muted-foreground">{describeFormat(rules)}</span>}
       <span className="block text-sm text-muted-foreground">
         {draw > 0 && `Vitória vale ${win} pontos e empate vale ${draw}. `}Com grupos, passam os 2 primeiros de cada um.
       </span>

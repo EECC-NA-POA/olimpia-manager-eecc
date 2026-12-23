@@ -24,7 +24,7 @@
 
 /* Uma mesa: o título no chão, a faixa vista de cima e as cadeiras */
 .games-title { display: flex; width: 100%; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 8px; font: 700 21px/24px 'Barlow Condensed', sans-serif; }
-button.games-title { min-height: 44px; margin-bottom: -4px; padding-block: 4px; text-wrap: balance; }
+button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-title small { display: inline-flex; flex: none; align-items: center; font: 500 14px/18px Inter, sans-serif; }
 .games-title svg { width: 18px; height: 18px; margin-right: -4px; }
 .games-band { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: center; height: 92px; padding: 0 14px; border-radius: 12px; box-shadow: 0 4px 0 var(--rim); }
@@ -59,8 +59,6 @@ button.games-title { min-height: 44px; margin-bottom: -4px; padding-block: 4px; 
 .games-seat.is-ranked .board-plate { padding: 0 8px 0 15px; }
 .games-seat.is-ranked.is-right .board-plate { padding: 0 12px 0 13px; }
 .games-seat.is-ranked .board-piece .board-name { font-size: 15px; }
-/* "Cristiane O. e Guilherme C." do lado do placar, sem deixar o "C." sozinho embaixo */
-.games-seat.has-long-name .board-piece .board-name { -webkit-line-clamp: 3; text-wrap: balance; }
 .is-courts .court-side .board-seal { left: -21px; }
 .is-courts .court-side.is-right .board-seal { right: -21px; left: auto; }
 .is-courts .court-side.is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
@@ -106,8 +104,6 @@ button.games-title { min-height: 44px; margin-bottom: -4px; padding-block: 4px; 
 .games-standing > i { font: 700 21px/24px 'Barlow Condensed', sans-serif; font-style: normal; }
 .games-standing > b { font: 700 22px/24px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .games-standing strong { display: block; overflow-wrap: anywhere; font-size: 16px; line-height: 19px; }
-/* Do lado das três contas, a dupla caía em quatro linhas */
-@media (max-width: 380px) { .games-standing .is-long { font-size: 13px; line-height: 16px; } }
 .games-standing small { display: block; font-size: 13px; line-height: 16px; color: #45524A; }
 .games-standing.is-passing { background: #E8F3EB; }
 .games-standing.is-muted::before { background: #CFD6D2; }

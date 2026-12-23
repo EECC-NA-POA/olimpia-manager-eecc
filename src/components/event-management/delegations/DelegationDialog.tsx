@@ -121,16 +121,16 @@ export function DelegationDialog({ eventId, delegations, delegation, question: f
       {question === 'people' && (
         <QuerySection query={candidates} errorMessage="Não foi possível carregar as pessoas">
           {data => {
-            // Quem perdeu o perfil e continua na delegação também aparece, para poder sair
+            // Quem não veio na lista e continua na delegação também aparece, para poder sair
             const formerPeople = (delegation?.representatives ?? []).filter(({ id }) => !data.some(person => person.id === id));
             const people = [
               ...data.map(({ branchName, ...person }) => ({ ...person, detail: branchName })),
-              ...formerPeople.map(person => ({ ...person, detail: 'Não tem mais o perfil Representante de Delegação' })),
+              ...formerPeople.map(person => ({ ...person, detail: 'Confira se ainda tem o papel Representante de Delegação' })),
             ];
             if (people.length === 0) {
               return (
                 <p className="py-2">
-                  Ninguém tem o perfil Representante de Delegação neste evento. Peça a quem tem o acesso Master para dar esse perfil à pessoa.
+                  Não encontramos ninguém com o papel Representante de Delegação. Se o evento já tem representantes, o seu acesso não consegue ver quem são. Se não tem, peça a quem tem o acesso Master para dar esse papel à pessoa.
                 </p>
               );
             }

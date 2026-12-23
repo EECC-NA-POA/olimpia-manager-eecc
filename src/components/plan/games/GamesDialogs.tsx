@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getMaxCourts, parseSlot } from '@/lib/games';
-import { toFinalScore } from '@/lib/gameText';
 import { countNoun, toSentence } from '@/lib/planText';
 import { cn } from '@/lib/utils';
 import { askCourts, CourtsPicker } from './CourtsPicker';
@@ -31,7 +30,7 @@ const GamesDialog = ({ title, description, onClose, children }: { title: string;
 
 /** Perdeu ou ganhou uma mesa: com jogo já lançado, só os que faltam mudam de lugar */
 export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { count: number }) {
-  const { rules, plan, noun, isTeam, isWoman, hasStarted, setCourts } = games;
+  const { rules, plan, noun, isWoman, hasStarted, setCourts } = games;
   const { place } = rules.sport;
   const current = plan!.size / 2;
   // Quem saiu pode deixar mesas demais
@@ -45,7 +44,7 @@ export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { cou
         : `${all} ${noun.many} vão ser ${noun.isMasculine ? 'feitos' : 'feitas'} de novo com os mesmos adversários.${plan!.isDraft ? '' : ' Os atletas já veem onde estão hoje.'}`}
       onClose={onClose}
     >
-      <CourtsPicker rules={rules} count={count} isTeam={isTeam} courts={courts} isWoman={isWoman} onChange={setValue} />
+      <CourtsPicker rules={rules} count={count} courts={courts} isWoman={isWoman} onChange={setValue} />
       <Button size="lg" className="w-full text-base" disabled={courts === current} onClick={() => { setCourts(courts); onClose(); }}>Usar {countNoun(courts, place)}</Button>
     </GamesDialog>
   );
@@ -82,7 +81,7 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
         {own.map(game => {
           const { number, sides, result } = game;
           const names = sides.map(({ id, slot }) => getLabel(id ?? slot));
-          const score = !result || rules.sport.moves ? 'x' : toText(toFinalScore(rules, result).score);
+          const score = !result || rules.sport.moves ? 'x' : toText(result.score);
           const note = describeNote(games, game);
           return (
             <li key={number} className="px-2 py-2 sm:px-3">

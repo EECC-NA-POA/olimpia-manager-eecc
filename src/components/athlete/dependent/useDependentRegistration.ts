@@ -5,7 +5,7 @@ import type { DependentRegisterFormData } from '@/components/auth/types/form-typ
 import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
-import { onlyDigits } from '@/lib/masks';
+import { cleanDocument } from '@/lib/masks';
 
 const EVENT_NOT_READY =
   'Este evento ainda não está pronto para inscrever crianças. Avise a organização.';
@@ -32,8 +32,9 @@ async function createDependent(values: DependentRegisterFormData, guardianId: st
       nome_completo: values.nome.trim().replace(/\s+/g, ' '),
       telefone: guardian.telefone,
       filial_id: guardian.filial_id,
-      tipo_documento: values.tipo_documento,
-      numero_documento: values.tipo_documento === 'CPF' ? onlyDigits(values.numero_documento) : values.numero_documento,
+      // Sem documento não vai como CPF: o banco recusa CPF vazio
+      tipo_documento: values.numero_documento ? values.tipo_documento : 'OUTRO',
+      numero_documento: cleanDocument(values.tipo_documento, values.numero_documento),
       genero: values.genero,
       data_nascimento: birthDate,
       usuario_registrador_id: guardianId,

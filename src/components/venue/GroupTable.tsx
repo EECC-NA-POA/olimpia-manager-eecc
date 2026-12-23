@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { SportVenue } from '@/lib/sports';
 import '@/styles/boards/games.css';
-import { CourtGround, isLongName } from './CourtBoard';
-import { COURTS, SUITS } from './courts';
+import { CourtGround } from './CourtBoard';
 import { type PieceData, Spot } from './Piece';
 
 export interface GameSeat extends PieceData {
@@ -14,7 +13,7 @@ export interface GameSeat extends PieceData {
 
 /** A placa de uma pessoa, com a faixa da cor dela */
 const Seat = ({ id, tag, className = '', ...piece }: GameSeat & { className?: string }) => (
-  <Spot {...piece} figure={null} hole={null} className={`games-seat ${piece.color === undefined ? 'is-plain' : ''} ${piece.badge ? 'is-ranked' : ''} ${/\S{11}/.test(piece.name ?? '') || isLongName(piece.name) ? 'has-long-name' : ''} ${className}`}>
+  <Spot {...piece} figure={null} hole={null} className={`games-seat ${piece.color === undefined ? 'is-plain' : ''} ${piece.badge ? 'is-ranked' : ''} ${/\S{11}/.test(piece.name ?? '') ? 'has-long-name' : ''} ${className}`}>
     {tag && <span className="games-tag">{tag}</span>}
   </Spot>
 );
@@ -33,9 +32,7 @@ interface MatchTableProps {
 /** A mesa, a quadra ou o tatame de cima, com um de cada lado da rede */
 const TableBand = ({ venue, sides }: Pick<MatchTableProps, 'venue' | 'sides'>) => (
   <div className={`games-band is-${venue}`}>
-    {COURTS[venue].band
-      ? <svg viewBox="-500 0 1000 92" preserveAspectRatio="xMidYMid slice" className="court-ground" aria-hidden>{COURTS[venue].band}</svg>
-      : <CourtGround venue={venue} isStretched={!SUITS[venue]} />}
+    <CourtGround venue={venue} isStretched={!['judo', 'tatami', 'wrestling'].includes(venue)} />
     {sides.map((side, index) => <Seat key={side.id} {...side} className={index === 1 ? 'is-right' : ''} />)}
   </div>
 );

@@ -78,7 +78,7 @@ const fetchProfileDirectly = async (userId: string, eventId: string): Promise<Us
     fetchBasicProfile(userId),
     supabase
       .from('papeis_usuarios')
-      .select('perfis!inner(perfis_tipo!inner(codigo, nome, descricao))')
+      .select('perfis!inner(nome, perfis_tipo!inner(codigo, descricao))')
       .eq('usuario_id', userId)
       .eq('evento_id', eventId),
   ]);
@@ -86,9 +86,7 @@ const fetchProfileDirectly = async (userId: string, eventId: string): Promise<Us
   if (roles.error) throw roles.error;
 
   const papeis: UserRole[] = (roles.data || [])
-    .map((row: any) => row.perfis?.perfis_tipo)
-    .filter(Boolean)
-    .map((tipo: any) => ({ nome: tipo.nome, codigo: tipo.codigo, descricao: tipo.descricao ?? null }));
+    .map(({ perfis: { nome, perfis_tipo: tipo } }: any) => ({ nome, codigo: tipo.codigo, descricao: tipo.descricao ?? null }));
 
   return { ...basic, papeis };
 };

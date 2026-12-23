@@ -95,7 +95,7 @@ function closeSet(rules: GameRules, state: State, winner: Side, score: Pair | nu
   return isTyped ? startSet(rules, closed) : { ...closed, step: 'break', isSwitchDue: rules.sport.switchesAfter?.(score!) ?? true };
 }
 
-/** Só o jogo que se decide nos pênaltis acaba empatado, e só em jogo de grupo */
+/** Só futsal, futebol e handebol acabam empatados, e só em jogo de grupo */
 function closeTime({ sport }: GameRules, state: State, isKnockout: boolean): State {
   const winner = getLeader(state.points);
   if (winner === null && (isKnockout || sport.tie !== 'penalties')) return { ...state, step: 'tied' };
@@ -126,9 +126,8 @@ function play(rules: GameRules, state: State, touch: Touch, isKnockout: boolean)
       return sport.serve && isPlaying && state.sets.length === 0 && sum(points) === 0 ? { ...state, starter: touch.side } : state;
     case 'point': {
       if (!isPlaying || sport.moves) return state;
-      const { side, value = 1 } = touch;
-      // Na bocha, a rodada que passa do fim só vale até ele
-      const score = addTo(points, side, Math.min(value, (goal?.limit ?? Infinity) - points[side]));
+      const { side, value } = touch;
+      const score = addTo(points, side, tempos ? value : 1);
       const scored: State = { ...state, points: score, scorer: side };
       if (!goal) return sport.tie === 'golden' && index >= tempos! ? closeTime(rules, scored, isKnockout) : scored;
       if (isSetOver(goal, score)) return closeSet(rules, state, side, score, false);
@@ -136,7 +135,7 @@ function play(rules: GameRules, state: State, touch: Touch, isKnockout: boolean)
     }
     case 'close': {
       if (!isPlaying || sport.moves) return state;
-      if (!goal) return index < tempos! - 1 ? { ...state, step: 'break', isSwitchDue: tempos === 3 || (index + 1) * 2 === tempos } : closeTime(rules, state, isKnockout);
+      if (!goal) return index < tempos! - 1 ? { ...state, step: 'break', isSwitchDue: (index + 1) * 2 === tempos } : closeTime(rules, state, isKnockout);
       const leader = getLeader(points);
       return goal.to || leader === null ? state : closeSet(rules, state, leader, points, false);
     }

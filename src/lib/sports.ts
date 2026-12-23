@@ -38,8 +38,6 @@ interface Sport {
   /** Quantos lugares ao mesmo tempo a montagem sugere */
   courts: number;
   unit: Noun;
-  /** O que dá para somar de uma vez, quando não é sempre 1 */
-  steps?: number[];
   /** Quando não é "set" */
   part?: Noun;
   /** Quando não é "jogo" */
@@ -74,9 +72,6 @@ interface Sport {
 
   /** Só nas lutas, do que vale mais para o que vale menos */
   moves?: Move[];
-
-  /** O que muda quando se divide em partidas, e não em tempos */
-  inParts?: Partial<Sport>;
 }
 
 const QUADRA: Noun = { one: 'quadra', many: 'quadras' };
@@ -86,9 +81,6 @@ const GAME: Noun = { one: 'game', many: 'games', isMasculine: true };
 const SET: Noun = { one: 'set', many: 'sets', isMasculine: true };
 const PUXADA: Noun = { one: 'puxada', many: 'puxadas' };
 const LUTA: Noun = { one: 'luta', many: 'lutas' };
-const PARTIDA: Noun = { one: 'partida', many: 'partidas' };
-const DISPUTA: Noun = { one: 'disputa', many: 'disputas' };
-const MESA: Noun = { one: 'mesa', many: 'mesas' };
 
 const sum = ([a, b]: Pair) => a + b;
 /** O primeiro a chegar na metade do set */
@@ -106,15 +98,6 @@ const TENNIS: Sport = {
   family: 'racket', place: QUADRA, courts: 2, unit: GAME, points: WINS,
   usual: { melhor_de: 1, ate: 6 }, options: { melhor_de: [1, 3], ate: [6, 4] }, isGoalKnown: true,
   decider: 10, limits: { 6: 7, 4: 5 }, serve: 'games', switchesAfter: score => sum(score) % 2 === 1,
-};
-/** Cada partida vale 1, e ninguém troca de cadeira */
-const TABLETOP: Sport = {
-  family: 'racket', place: MESA, courts: 4, unit: PARTIDA, part: PARTIDA, usual: { melhor_de: 3 }, options: { melhor_de: [1, 3, 5] }, points: WINS, switchesAfter: () => false,
-};
-/** O jogo que não está na lista: em tempos, com o placar, ou em partidas que valem 1. Só o mata-mata em tempos desempata. */
-const OTHER: Omit<Sport, 'usual'> = {
-  ...COURT, unit: PONTO, part: PARTIDA, options: { ...TIMED, melhor_de: [1, 3, 5] }, points: [3, 1, 0], walkover: 1, tie: 'penalties', tieLabel: 'Pontos do desempate',
-  inParts: { unit: PARTIDA, points: WINS, tie: undefined },
 };
 const FIGHT: Sport = {
   family: 'fight', place: { one: 'tatame', many: 'tatames', isMasculine: true }, courts: 1, unit: PONTO, part: LUTA, match: LUTA, usual: { melhor_de: 1 }, options: {}, points: WINS,
@@ -136,27 +119,18 @@ export const SPORTS: Record<SportVenue, Sport> = {
     ...COURT, place: { one: 'campo', many: 'campos', isMasculine: true }, unit: GOL, usual: { tempos: 2, minutos: 25 }, options: TIMED, points: [3, 1, 0],
     walkover: 3, tie: 'penalties', tieLabel: 'Pênaltis',
   },
-  beachSoccer: {
-    ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: { ...TIMED, tempos: [1, 2, 3] }, points: [3, 1, 0], walkover: 3, tie: 'penalties', tieLabel: 'Pênaltis',
-  },
-  basket: { ...COURT, unit: PONTO, steps: [1, 2, 3], usual: { tempos: 4, minutos: 8 }, options: TIMED, points: WINS, walkover: 20, tie: 'overtime', tieLabel: 'Prorrogação' },
+  basket: { ...COURT, unit: PONTO, usual: { tempos: 4, minutos: 8 }, options: TIMED, points: WINS, walkover: 20, tie: 'overtime', tieLabel: 'Prorrogação' },
   handball: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: TIMED, points: [2, 1, 0], walkover: 10, tie: 'penalties', tieLabel: 'Tiros de 7 metros' },
   dodgeball: {
-    ...COURT, unit: { one: 'queimado', many: 'queimados', isMasculine: true }, part: PARTIDA,
+    ...COURT, unit: { one: 'queimado', many: 'queimados', isMasculine: true }, part: { one: 'partida', many: 'partidas' },
     usual: { tempos: 2, minutos: 10 }, options: { ...TIMED, melhor_de: [3] }, points: WINS, walkover: 1, tie: 'golden', tieLabel: 'Ganha quem queimar primeiro',
   },
-  bocce: {
-    ...COURT, place: { one: 'cancha', many: 'canchas' }, unit: PONTO, part: PARTIDA, usual: { melhor_de: 1, ate: 12 }, options: { ate: [12, 15, 18, 24] }, points: WINS,
-    // No fim de cada rodada, um ponto por bocha mais perto do bolim. Quem chega primeiro ganha, sem diferença de 2.
-    steps: [1, 2, 3, 4], limits: { 12: 12, 15: 15, 18: 18, 24: 24 },
-  },
   tug: {
-    ...COURT, place: { one: 'cabo', many: 'cabos', isMasculine: true }, unit: PUXADA, part: PUXADA, match: DISPUTA,
+    ...COURT, place: { one: 'cabo', many: 'cabos', isMasculine: true }, unit: PUXADA, part: PUXADA, match: { one: 'disputa', many: 'disputas' },
     usual: { melhor_de: 3 }, options: { melhor_de: [1, 3, 5] }, points: WINS,
   },
-  field: { ...OTHER, usual: { tempos: 2, minutos: 10 } },
   table: {
-    family: 'racket', place: MESA, courts: 4, unit: PONTO, usual: { melhor_de: 3, ate: 11 }, options: { melhor_de: [1, 3, 5], ate: [11, 21] },
+    family: 'racket', place: { one: 'mesa', many: 'mesas' }, courts: 4, unit: PONTO, usual: { melhor_de: 3, ate: 11 }, options: { melhor_de: [1, 3, 5], ate: [11, 21] },
     isGoalKnown: true, points: [2, 0, 1], serve: 'turns', switchesAt: inLastSet(atHalf(Math.floor)),
   },
   tennis: { ...TENNIS, switchesAt: atOddGame(total => total % 6 === 0) },
@@ -169,15 +143,9 @@ export const SPORTS: Record<SportVenue, Sport> = {
     family: 'racket', place: QUADRA, courts: 1, unit: PONTO, usual: { melhor_de: 3, ate: 21 }, options: { melhor_de: [1, 3, 5] }, isGoalKnown: true, points: WINS,
     decider: 15, limits: { 21: 25, 15: 18 }, serve: 'scorer', switchesAt: atHalf(Math.ceil), switchesAfter: () => false,
   },
-  snooker: { ...TABLETOP, courts: 2 },
-  domino: TABLETOP,
-  cards: TABLETOP,
   judo: { ...FIGHT, moves: [{ label: 'Ippon', value: 100 }, { label: 'Waza-ari', value: 10 }, { label: 'Yuko', value: 1 }, { label: 'Decisão', value: 0 }] },
   tatami: { ...FIGHT, moves: [{ label: 'Finalização', value: 1 }, { label: 'Por pontos', value: 1 }, { label: 'Decisão', value: 1 }] },
   wrestling: { ...FIGHT, moves: [{ label: 'Encostamento', value: 5 }, { label: 'Superioridade técnica', value: 4 }, { label: 'Por pontos', value: 3 }] },
-  arm: { ...TABLETOP, family: 'fight', courts: 1, unit: LUTA, part: LUTA, match: DISPUTA },
-  // Em tempos, cada jogo dura o mesmo, e eles se espalham pelas mesas como nas quadras
-  desk: { ...OTHER, place: MESA, courts: 2, usual: { melhor_de: 3 }, inParts: { ...OTHER.inParts, family: 'racket', switchesAfter: TABLETOP.switchesAfter } },
 };
 
 export const isSport = (venue: Venue | string | null | undefined): venue is SportVenue => !!venue && venue in SPORTS;
@@ -193,16 +161,10 @@ export function fitFormat(venue: SportVenue, answer: GameFormat = {}): GameForma
   const { usual, options } = SPORTS[venue];
   // Queimada em partidas, e não em tempos
   if (usual.tempos && !answer.tempos && options.melhor_de?.includes(answer.melhor_de)) return { melhor_de: answer.melhor_de };
-  // E o contrário, na mesa sem esporte certo: aí os tempos começam como os da quadra
-  const base = usual.tempos || !options.tempos?.includes(answer.tempos) ? usual : SPORTS.field.usual;
-  return Object.fromEntries(Object.entries(base).map(([key, value]) => [key, options[key]?.includes(answer[key]) ? answer[key] : value]));
+  return Object.fromEntries(Object.entries(usual).map(([key, value]) => [key, options[key]?.includes(answer[key]) ? answer[key] : value]));
 }
 
-export function toGameRules(venue: SportVenue, answer?: GameFormat): GameRules {
-  const sport = SPORTS[venue];
-  const format = fitFormat(venue, answer);
-  return { venue, sport: format.tempos ? sport : { ...sport, ...sport.inParts }, format };
-}
+export const toGameRules = (venue: SportVenue, answer?: GameFormat): GameRules => ({ venue, sport: SPORTS[venue], format: fitFormat(venue, answer) });
 
 /** Nulo na regra antiga, sem `jogo`, e no jogo que não está na tabela: esses seguem na ficha de sempre */
 export function readGameRules(fields: Pick<CampoModelo, 'metadados'>[]): GameRules | null {

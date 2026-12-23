@@ -5,16 +5,6 @@
 .own-game .court-players { aspect-ratio: 164 / 184; animation: none; }
 .own-game-side { position: absolute; inset: 0 50% 0 0; }
 .own-game-side.is-right { inset: 0 0 0 50%; }
-/* A mesa aparece inteira, com o placar embaixo dela */
-.own-game.is-table { max-width: 328px; max-height: none; margin-inline: auto; aspect-ratio: 328 / 184; }
-.own-game.is-table :is(.court-ground, .court-players) { top: 0; translate: none; }
-.own-game.is-table .score-flips { top: auto; bottom: 8px; translate: -50% 0; }
-/* A pequena, entre os dois números */
-.own-game.is-close { max-width: 465px; aspect-ratio: 328 / 124; }
-.own-game.is-close .score-flips { top: 50%; bottom: auto; translate: -50% -50%; }
-.own-game.is-close .score-flips.is-short { left: 4px; right: 4px; justify-content: space-between; translate: 0 -50%; }
-/* No celular estreito o número encolhe, para não cobrir quem está na ponta da mesa */
-.own-game.is-close .score-flip { --w: min(38px, 14.3vw - 18px); }
 /* Na luta os dois estão no meio, e a palavra fica embaixo deles */
 .own-game.is-fight :is(.court-ground, .court-players) { top: 57%; }
 .own-game.is-fight .flip-word { top: auto; bottom: 9px; translate: -50% 0; }

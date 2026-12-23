@@ -1,4 +1,4 @@
-import { CourtGround, CourtPlayers, getTableClass } from '@/components/venue/CourtBoard';
+import { CourtGround, CourtPlayers } from '@/components/venue/CourtBoard';
 import { getGameLabel, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
 import { getNextOnCourt, isPending, isReady, type TournamentGame } from '@/lib/games';
 import { getGameNoun } from '@/lib/planText';
@@ -58,14 +58,14 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
             const pieces = isOn ? desk.getPieces(ids!) : [];
             return (
               <button key={court} type="button" className={cn('court-card', !isOn && 'is-off')} disabled={!next} onClick={() => pick(court, next!)}>
-                <span className={cn('court-card-art', getTableClass(rules.venue))}>
+                <span className="court-card-art">
                   <CourtGround venue={rules.venue} />
                   {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} /></span>)}
                 </span>
                 <strong className="font-display text-xl font-bold leading-6">{getPlaceLabel(rules, court)}</strong>
                 {next && isOn ? (
                   <>
-                    <span className={cn('game-small font-semibold leading-tight', courts > 6 && 'line-clamp-2')}>{desk.getNames(ids!).join(' x ')}</span>
+                    <span className="line-clamp-2 text-sm font-semibold leading-tight">{desk.getNames(ids!).join(' x ')}</span>
                     <span className="text-xs">{open.includes(next.number) ? 'Em jogo agora' : `${getGameLabel(rules, next.number)}, ${list.indexOf(next) + 1}${noun.isMasculine ? 'º' : 'ª'} de ${list.length}`}</span>
                   </>
                 ) : <span className="text-sm leading-tight">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}
