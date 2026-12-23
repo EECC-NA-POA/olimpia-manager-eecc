@@ -1,5 +1,6 @@
 import { CheckCheck, ChevronRight, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { clearSavedNotices } from './clearSavedNotices';
 import type { ReadScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
 
@@ -80,7 +81,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
           isConfirmed && 'conferido', isWaiting ? 'falta enviar' : news ?? note,
         ].filter(Boolean).join(', ')}
         className={cn(row, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
-        onClick={onOpen}
+        onClick={() => { clearSavedNotices(); onOpen(); }}
       >
         {content}
       </button>

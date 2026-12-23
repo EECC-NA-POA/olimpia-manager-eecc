@@ -11,6 +11,7 @@ import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { clearSavedNotices } from './clearSavedNotices';
 import { readScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
 
@@ -96,7 +97,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
             variant={isAllScored && waitingCount === 0 ? 'default' : 'outline'}
             className={cn('min-h-12 text-base', progress && !isAllScored ? 'shrink-0' : 'h-auto w-full whitespace-normal sm:w-auto')}
             disabled={waitingCount > 0}
-            onClick={() => panel.open(id)}
+            onClick={() => { clearSavedNotices(); panel.open(id); }}
           >
             <CheckCheck aria-hidden className="mr-2 h-5 w-5" />
             {progress && !isAllScored ? `Conferir ${pending.length}` : count}
