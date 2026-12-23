@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { paint } from '@/components/venue/Piece';
 import { isGameKey } from '@/lib/gameKeys';
-import { describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getPlaceLabel } from '@/lib/gameText';
-import { describeSlot, isPending, isReady, type TournamentGame } from '@/lib/games';
+import { describeOpenSlot, describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getPlaceLabel } from '@/lib/gameText';
+import { isPending, isReady, type TournamentGame } from '@/lib/games';
 import { type GameRules, readGameRules, type Side } from '@/lib/sports';
 import { DefaultScores } from '../DefaultScores';
+import { LauncherWindow } from '../LauncherShell';
 import type { LauncherProps } from '../launchers';
 import { getPlateResult } from './Finished';
 import { GameLauncher } from './GameLauncher';
@@ -15,6 +16,8 @@ import { describeWait } from './NextGame';
 import { type OpenIds, useGameLaunch } from './useGameLaunch';
 import { type Desk, useGames } from './useGames';
 
+/** O caminho são os dois botões de cima: a lista mostra o começo, e o resto quando pedem */
+const FIRST_SHOWN = 5;
 const PAGE_SIZE = 30;
 
 /** Jogos, lutas e puxadas para o juiz. Regra antiga, que só guarda quem ganhou, fica na tela que serve para todas. */
@@ -77,7 +80,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
       <GameList {...list} title={isMasculine ? 'Conferidos' : 'Conferidas'} games={played.filter(({ result }) => result!.isConfirmed)} />
       {/* Nota lançada antes de a regra ter o formato do jogo */}
       {scores.some(({ values }) => Object.keys(values).some(key => !isGameKey(key))) && <DefaultScores {...props} />}
-      {canEdit && launch.mode && <GameLauncher desk={desk} launch={launch} />}
+      {canEdit && launch.mode && <LauncherWindow onClose={launch.close}><GameLauncher desk={desk} launch={launch} /></LauncherWindow>}
     </div>
   );
 }
@@ -91,7 +94,7 @@ interface GameListProps {
 }
 
 function GameList({ desk, title, games, onOpen }: GameListProps) {
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(FIRST_SHOWN);
   if (games.length === 0) return null;
   return (
     <section className="mx-auto max-w-xl space-y-2">
@@ -121,7 +124,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
         {([0, 1] as Side[]).map(side => (
           <span key={side} className="flex items-center gap-2 leading-6">
             <span aria-hidden className="h-4 w-1.5 shrink-0 rounded-sm bg-[var(--front)]" style={pieces[side] ? paint(pieces[side]!.color) : undefined} />
-            <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? desk.getName(ids[side]) : describeSlot(sides[side].slot) || 'Ninguém ainda'}</span>
+            <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? desk.getName(ids[side]) : describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda'}</span>
             {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{getPlateResult(rules, result, side)}</span>}
           </span>
         ))}

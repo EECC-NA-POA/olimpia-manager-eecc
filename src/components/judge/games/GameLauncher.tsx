@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getNextOnCourt, isReady, type Tournament } from '@/lib/games';
 import { CourtPicker, NoGames } from './CourtPicker';
 import { Finished } from './Finished';
-import { readCourt, writeCourt } from './gameDraft';
+import { ALL_COURTS, readCourt, writeCourt } from './gameDraft';
 import { Missing } from './Missing';
 import { NextGame } from './NextGame';
 import { OpenGame } from './OpenGame';
@@ -15,16 +15,19 @@ import type { Desk } from './useGames';
 export function GameLauncher({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
   const { judgeId, modality, tournament, courts, rules } = desk;
   const { game: number, view, mode, depth } = launch;
-  const [chosen, setChosen] = useState(() => readCourt(judgeId, modality.id));
+  /** A quadra do juiz fica guardada no aparelho */
+  const [own, setOwn] = useState(() => readCourt(judgeId, modality.id));
+  /** A da folha se pergunta toda vez: pode ser a de outro juiz */
+  const [sheet, setSheet] = useState<number | null>(null);
   /** O último que este juiz fechou, para rever */
   const [last, setLast] = useState<number | null>(null);
-  const court = courts === 1 ? 1 : chosen && chosen <= courts ? chosen : null;
   const shared = { desk, launch };
 
   const onConfirmed = (done: number, after: Tournament) => {
     setLast(done);
-    // Uma folha atrás da outra. Corrigir e jogo fora da ordem voltam para o próximo jogo.
-    const next = mode === 'papel' && courts === 1 && depth === 1 && !rules.sport.moves ? getNextOnCourt(after, 1) : undefined;
+    // Digitando, abre o seguinte da mesma quadra. Corrigir, jogo fora da ordem e quem marca todas voltam para a tela de onde vieram.
+    const isInOrder = mode === 'papel' && depth === 1 && (courts === 1 || sheet !== null || own !== ALL_COURTS);
+    const next = isInOrder && !rules.sport.moves ? getNextOnCourt(after, desk.findGame(done).court) : undefined;
     if (!next || !isReady(next)) return launch.finish();
     desk.begin(next, next.sides.map(({ id }) => id) as Ids, []);
     launch.finish({ game: next.number });
@@ -52,12 +55,18 @@ export function GameLauncher({ desk, launch }: { desk: Desk; launch: GameLaunch 
   }
 
   if (courts === 0) return <PickPair {...shared} />;
-  if (courts > 1 && (court === null || mode === 'papel')) {
-    return <CourtPicker {...shared} last={last} onPick={picked => { writeCourt(judgeId, modality.id, picked); setChosen(picked); }} />;
+  const isPaper = mode === 'papel';
+  const court = courts === 1 ? 1 : isPaper ? sheet : own !== null && own <= courts ? own : null;
+  const setCourt = isPaper ? setSheet : setOwn;
+  const onBack = courts > 1 ? () => setCourt(null) : undefined;
+  if (court === null || court === ALL_COURTS) {
+    const pick = (picked: number) => { if (!isPaper) writeCourt(judgeId, modality.id, picked); setCourt(picked); };
+    return court === null
+      ? <CourtPicker {...shared} last={last} kind={isPaper ? 'sheet' : 'own'} onPick={pick} />
+      : <CourtPicker {...shared} last={last} kind="all" onPick={pick} onBack={onBack} />;
   }
-  const next = getNextOnCourt(tournament, court!);
-  const onBack = courts > 1 ? () => setChosen(null) : undefined;
+  const next = getNextOnCourt(tournament, court);
   return next
     ? <NextGame key={next.number} {...shared} game={next} last={last} onBack={onBack} />
-    : <NoGames {...shared} court={court!} last={last} onBack={onBack} />;
+    : <NoGames {...shared} court={court} last={last} onBack={onBack} />;
 }

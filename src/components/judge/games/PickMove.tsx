@@ -24,7 +24,7 @@ export function PickMove({ desk, launch, game, ids, winner }: PickMoveProps) {
     launch.change({ game: game.number });
   };
   return (
-    <Screen id={`golpe:${game.number}:${winner}`} title={title} question={`Como ${names[winner]} ganhou?`} onBack={launch.back} onClose={launch.close}>
+    <Screen id={`golpe:${game.number}:${winner}`} title={title} question={`Como ${names[winner]} ganhou?`} onBack={launch.back}>
       <CourtBoard
         venue={rules.venue} label={title} className="game-board"
         sides={desk.getPieces(ids).map((piece, side) => side === winner ? { ...piece, tone: 'selected' as const } : piece) as [CourtSide, CourtSide]}

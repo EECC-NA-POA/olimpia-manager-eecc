@@ -1,8 +1,9 @@
 import { CourtGround, CourtPlayers } from '@/components/venue/CourtBoard';
-import { getGameLabel, getGameNoun, getPlaceLabel } from '@/lib/gameText';
+import { getGameLabel, getGameNoun, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
 import { getNextOnCourt, isPending, isReady, type TournamentGame } from '@/lib/games';
 import { cn } from '@/lib/utils';
 import { SCROLL_AREA } from '../LauncherShell';
+import { ALL_COURTS } from './gameDraft';
 import { describeWait } from './NextGame';
 import { Notice } from './Notice';
 import { Footer, Main, Screen, Second } from './parts';
@@ -13,33 +14,37 @@ interface CourtPickerProps {
   desk: Desk;
   launch: GameLaunch;
   last: number | null;
+  /** A quadra do juiz, a da folha que ele vai passar ou, para quem marca todas sozinho, a que acabou agora */
+  kind: 'own' | 'sheet' | 'all';
   onPick: (court: number) => void;
+  onBack?: () => void;
 }
 
-/** Com mais de uma quadra ou mesa: a do juiz ou, para quem marca todas sozinho, a que acabou agora */
-export function CourtPicker({ desk, launch, last, onPick }: CourtPickerProps) {
+/** Com mais de uma quadra ou mesa, qual é */
+export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtPickerProps) {
   const { rules, modality, tournament: { games }, courts } = desk;
   const { one, many, isMasculine } = rules.sport.place;
-  const isPaper = launch.mode === 'papel';
   const open = desk.listOpen().map(({ game }) => game.number);
   const count = games.filter(isPending).length;
   const noun = getGameNoun(rules);
 
-  /** Do papel, direto no placar. Luta e jogo sem os dois passam pela tela do próximo. */
+  /** Com o jogo já jogado, direto no placar. Luta e jogo sem os dois passam pela tela do próximo. */
   const pick = (court: number, next: TournamentGame) => {
-    if (!isPaper) return onPick(court);
+    if (kind !== 'all') onPick(court);
+    if (kind === 'own') return;
     const ids = next.sides.map(({ id }) => id) as OpenIds;
-    if (!isReady(next) || rules.sport.moves || desk.getDraft(next) || !desk.canSave(ids)) return launch.open({ view: { name: 'game', number: next.number } });
-    desk.begin(next, ids as Ids, []);
-    launch.open({ game: next.number });
+    if (isReady(next) && !rules.sport.moves && !desk.getDraft(next) && desk.canSave(ids)) {
+      desk.begin(next, ids as Ids, []);
+      launch.open({ mode: 'papel', game: next.number });
+    } else if (kind === 'all') launch.open({ view: { name: 'game', number: next.number } });
   };
 
   return (
     <Screen
-      id={`quadras:${isPaper}`}
+      id={`quadras:${kind}`}
       title={modality.nome}
-      question={isPaper ? `Qual ${one} acabou?` : `Qual é ${isMasculine ? 'o seu' : 'a sua'} ${one}?`}
-      onClose={launch.close}
+      question={kind === 'all' ? `Qual ${one} acabou?` : kind === 'sheet' ? `De qual ${one} é a folha?` : `Qual é ${isMasculine ? 'o seu' : 'a sua'} ${one}?`}
+      onBack={onBack}
     >
       <Notice desk={desk} launch={launch} last={last} hint={count === 0 ? 'Todos os resultados já foram lançados.' : `${count === 1 ? 'Falta' : 'Faltam'} ${count} ${count === 1 ? noun.one : noun.many}. Toque ${isMasculine ? 'no' : 'na'} ${one}.`} />
       <div className={SCROLL_AREA}>
@@ -69,27 +74,27 @@ export function CourtPicker({ desk, launch, last, onPick }: CourtPickerProps) {
         </div>
       </div>
       <Footer>
-        {isPaper
-          ? <Second onClick={() => launch.open({ view: { name: 'other' } })}>{noun.isMasculine ? 'Outro' : 'Outra'} {noun.one}</Second>
-          : <Second onClick={() => launch.change({ mode: 'papel' })}>Marco {isMasculine ? 'todos os' : 'todas as'} {many}</Second>}
+        {kind === 'own'
+          ? <Second onClick={() => onPick(ALL_COURTS)}>Marco {isMasculine ? 'todos os' : 'todas as'} {many}</Second>
+          : <Second onClick={() => launch.open({ view: { name: 'other' } })}>{getOtherLabel(rules)}</Second>}
       </Footer>
     </Screen>
   );
 }
 
 /** Não falta nada nesta quadra */
-export function NoGames({ desk, launch, court, last, onBack }: Pick<CourtPickerProps, 'desk' | 'launch' | 'last'> & { court: number; onBack?: () => void }) {
+export function NoGames({ desk, launch, court, last, onBack }: Pick<CourtPickerProps, 'desk' | 'launch' | 'last' | 'onBack'> & { court: number }) {
   const { rules, tournament } = desk;
   const { one, isMasculine } = rules.sport.place;
   const count = tournament.games.filter(isPending).length;
   const noun = getGameNoun(rules);
   return (
-    <Screen id={`acabaram:${court}`} title={getPlaceLabel(rules, court)} question={`Acabaram ${noun.isMasculine ? 'os' : 'as'} ${noun.many}`} onBack={onBack} onClose={launch.close}>
+    <Screen id={`acabaram:${court}`} title={getPlaceLabel(rules, court)} question={`Acabaram ${noun.isMasculine ? 'os' : 'as'} ${noun.many}`} onBack={onBack}>
       <Notice desk={desk} launch={launch} last={last} hint={count > 0 ? `${count === 1 ? 'Falta 1' : `Faltam ${count}`} em ${isMasculine ? 'outro' : 'outra'} ${one}.` : 'Está tudo lançado.'} />
       <span className="court-card-art is-large"><CourtGround venue={rules.venue} /></span>
       <Footer>
         {onBack && count > 0 ? <Main onClick={onBack}>Ir para {isMasculine ? 'outro' : 'outra'} {one}</Main> : <Main onClick={launch.close}>Fechar</Main>}
-        <Second onClick={() => launch.open({ view: { name: 'other' } })}>{noun.isMasculine ? 'Outro' : 'Outra'} {noun.one}</Second>
+        <Second onClick={() => launch.open({ view: { name: 'other' } })}>{getOtherLabel(rules)}</Second>
       </Footer>
     </Screen>
   );

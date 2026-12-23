@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeft, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { LauncherShell } from '../LauncherShell';
+import { LauncherScreen } from '../LauncherShell';
 
 interface ScreenProps {
   /** Muda a cada tela: o toque que sobrou da anterior não vale na nova */
@@ -12,7 +12,6 @@ interface ScreenProps {
   /** O que a tela pergunta ou diz, em letra grande */
   question: string;
   onBack?: () => void;
-  onClose: () => void;
   children: ReactNode;
 }
 
@@ -20,12 +19,11 @@ interface ScreenProps {
 const ONE_LINE = 23;
 
 /** Uma tela do jogo. O alto tem sempre a mesma altura, longe do X de fechar. */
-export const Screen = ({ id, title, question, onBack, onClose, children }: ScreenProps) => (
-  <LauncherShell
+export const Screen = ({ id, title, question, onBack, children }: ScreenProps) => (
+  <LauncherScreen
     title={title}
     description={question}
     screen={id}
-    onClose={onClose}
     header={
       <div className="-my-1 flex h-16 items-center gap-1">
         {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-12 w-11 shrink-0" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Button>}
@@ -37,7 +35,7 @@ export const Screen = ({ id, title, question, onBack, onClose, children }: Scree
     }
   >
     {children}
-  </LauncherShell>
+  </LauncherScreen>
 );
 
 /** Os botões ficam sempre embaixo, perto do dedo, e no mesmo lugar de uma tela para outra */

@@ -26,12 +26,12 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   }
   const [unchecked] = desk.listUnchecked().filter(({ number }) => number !== current);
   if (unchecked) {
-    return <Strip isWarning action="Conferir" onAction={() => launch.open({ view: { name: 'game', number: unchecked.number } })}>Falta conferir: {getGameLabel(rules, unchecked.number).toLowerCase()}.</Strip>;
+    return <Strip isWarning action="Conferir" onAction={() => launch.open({ view: { name: 'game', number: unchecked.number, ids: unchecked.result!.ids } })}>Falta conferir: {getGameLabel(rules, unchecked.number).toLowerCase()}.</Strip>;
   }
   const game = last !== null && last !== current ? desk.findGame(last) : null;
   if (game?.result) {
     return (
-      <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number } })}>
+      <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>
         {endSentence(describeResult(rules, game.result, desk.getNames(game.result.ids)))} <strong className="whitespace-nowrap">{status}</strong>
       </Strip>
     );

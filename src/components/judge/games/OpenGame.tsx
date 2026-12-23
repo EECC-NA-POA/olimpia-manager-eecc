@@ -54,8 +54,9 @@ export function OpenGame({ desk, launch, game, onConfirmed }: OpenGameProps) {
   const shared = { desk, launch, game, ids, live, touches, setTouches };
   if (launch.view?.name === 'options') return <MoreOptions {...shared} clock={clock} onClock={next => write({ clock: next })} />;
   if (live.step === 'over' && launch.view?.name !== 'fix') {
-    const isLive = launch.mode === 'ao-vivo';
-    return <Finished desk={desk} launch={launch} game={game} isMine left={live.left} onUndo={isLive ? () => setTouches(touches.slice(0, -1)) : undefined} onConfirmed={onConfirmed} />;
+    // A luta é um toque só: não há jogo para continuar
+    const canUndo = launch.mode === 'ao-vivo' && !rules.sport.moves;
+    return <Finished desk={desk} launch={launch} game={game} isMine left={live.left} onUndo={canUndo ? () => setTouches(touches.slice(0, -1)) : undefined} onConfirmed={onConfirmed} />;
   }
   return launch.mode === 'papel' ? <TypeScore {...shared} /> : <LiveScreen {...shared} clock={clock} onClock={next => write({ clock: next })} />;
 }
@@ -104,7 +105,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
     return (
       <AskPair
         key="penaltis" id={screen} title={title} venue={rules.venue} pieces={pieces} names={names} noun={sport.tieLabel!.toLowerCase()}
-        intro={`Empate, ${formatPair(live.points)}. `} isDraw={() => 'Alguém tem de ganhar.'} onBack={undo} onClose={launch.close}
+        intro={`Empate, ${formatPair(live.points)}. `} isDraw={() => 'Alguém tem de ganhar.'} onBack={undo}
         onDone={pair => press({ type: 'penalties', score: pair })}
       />
     );
@@ -122,7 +123,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
       : winner !== null ? `${names[winner]} ganhou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`
       : `Acabou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`;
     return (
-      <Screen id={screen} title={title} question={question} onClose={launch.close}>
+      <Screen id={screen} title={title} question={question}>
         {format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.step === 'switch' ? live.index : live.index + 1} names={names} />}
         <CourtBoard
           venue={rules.venue} label={question} className="game-board" pulledTo={isPull && winner !== null ? (order[0] === winner ? 0 : 1) : undefined}
@@ -145,7 +146,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
   const goal = format.tempos ? null : getGoal(rules, live.index);
   const closes = !goal?.to;
   return (
-    <Screen id={screen} title={title} question={`${part}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back} onClose={launch.close}>
+    <Screen id={screen} title={title} question={`${part}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back}>
       {format.tempos ? <GameClock clock={clock} length={getPeriodMs(format, live.index)} onChange={onClock} />
         : format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.index} names={names} />}
       <LiveBoard rules={rules} pieces={pieces} live={live} onPoint={score} />

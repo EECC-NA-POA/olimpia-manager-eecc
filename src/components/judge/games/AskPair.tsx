@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { askHowMany } from '@/lib/gameText';
 import type { Pair, Side, SportVenue } from '@/lib/sports';
 import { MeasureKeypad } from '../MeasureKeypad';
 import { Main, Screen, Third } from './parts';
@@ -17,13 +18,12 @@ interface AskPairProps {
   isDraw?: (pair: Pair) => string | undefined;
   onDone: (pair: Pair) => void;
   onBack?: () => void;
-  onClose: () => void;
   /** Embaixo do teclado, enquanto nada foi digitado */
   extra?: { label: string; onClick: () => void };
 }
 
 /** Um número de cada lado, um por vez, com o teclado grande. Tocar em um lado volta para ele. */
-export function AskPair({ id, title, venue, pieces, names, noun, intro = '', isDraw, onDone, onBack, onClose, extra }: AskPairProps) {
+export function AskPair({ id, title, venue, pieces, names, noun, intro = '', isDraw, onDone, onBack, extra }: AskPairProps) {
   const [digits, setDigits] = useState<[string, string]>(['', '']);
   const [side, setSide] = useState<Side>(0);
   const [problem, setProblem] = useState<string>();
@@ -38,7 +38,7 @@ export function AskPair({ id, title, venue, pieces, names, noun, intro = '', isD
     else onDone(pair);
   };
   return (
-    <Screen id={id} title={title} question={`${names[side]}: quantos ${noun}?`} onBack={onBack} onClose={onClose}>
+    <Screen id={id} title={title} question={askHowMany(names[side], noun)} onBack={onBack}>
       <p role="status" className={`h-6 shrink-0 truncate text-base leading-6 ${problem ? 'font-bold text-red-700' : ''}`}>{problem ? `${problem} Confira.` : `${intro}Digite e toque em OK.`}</p>
       <CourtBoard
         venue={venue} label={title} className="game-board"

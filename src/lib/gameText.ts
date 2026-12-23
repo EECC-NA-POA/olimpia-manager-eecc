@@ -1,5 +1,5 @@
 import type { Outcome } from './games/notes';
-import { FIRST_EXTRA } from './games/plan';
+import { describeSlot, FIRST_EXTRA } from './games/plan';
 import type { LiveGame, Touch } from './liveGame';
 import { joinNames } from './names';
 import { type GameRules, getPart, type Noun, type Pair, type Side } from './sports';
@@ -16,8 +16,13 @@ export const getGameNoun = ({ sport }: GameRules): Noun => sport.moves ? { one: 
 /** "Jogo 3", ou "Jogo extra 1" quando não estava marcado */
 export const getGameLabel = (rules: GameRules, number: number) =>
   `${capitalize(getGameNoun(rules).one)} ${number < FIRST_EXTRA ? number : `extra ${number - FIRST_EXTRA + 1}`}`;
+export const getOtherLabel = (rules: GameRules) => getGameNoun(rules).isMasculine ? 'Outro jogo' : 'Outra luta';
 /** "Quadra 1", "Mesa 2" ou "Tatame 1" */
 export const getPlaceLabel = ({ sport }: GameRules, court: number) => `${capitalize(sport.place.one)} ${court}`;
+
+/** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
+export const describeOpenSlot = ({ sport }: GameRules, slot: string) =>
+  sport.moves ? describeSlot(slot).replace('do jogo', 'da luta') : describeSlot(slot);
 
 /** "2º set", "1ª puxada" ou "3º quarto". Depois do último tempo é o desempate. */
 export function getPartLabel(rules: GameRules, index: number) {
@@ -52,6 +57,9 @@ export function describeResult({ sport }: GameRules, { winner, score, penalties,
     reason && `, ${ENDINGS[reason]}`,
   ].filter(Boolean).join('');
 }
+
+/** "Norte fez quantos gols?" ou "Norte queimou quantos?" */
+export const askHowMany = (name: string, many: string) => many === 'queimados' ? `${name} queimou quantos?` : `${name} fez quantos ${many}?`;
 
 /** "ponto de Ana L.", "3 pontos de Norte" ou "Norte queimou 1" */
 export const describePoint = ({ one, many }: Noun, name: string, value = 1) =>

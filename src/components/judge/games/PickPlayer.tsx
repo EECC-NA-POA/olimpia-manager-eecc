@@ -46,7 +46,7 @@ export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
       title={first ? desk.getName(first) : courts > 0 ? `Procurar ${noun.isMasculine ? 'um' : 'uma'} ${noun.one}` : 'Ninguém montou os jogos: escolha quem joga'}
       question={first ? 'Contra quem?' : 'Quem vai jogar?'}
       onBack={first ? () => setFirst(null) : launch.view ? launch.back : undefined}
-      onClose={launch.close}
+     
     >
       <div className={SCROLL_AREA}>
         <PersonPicker key={first} people={first ? listRivals() : listPeople(desk, describePerson)} onPick={first ? open : setFirst} />
@@ -70,7 +70,7 @@ export function PickSide({ desk, launch, game, ids, side }: PickSideProps) {
   const people = listPeople(desk, id => likely.has(id) ? 'Pode ser' : 'Outro grupo').filter(({ id }) => !ids.includes(id));
   const pick = (id: string) => launch.change({ view: { name: 'game', number: game.number, ids: side === 0 ? [id, ids[1]] : [ids[0], id] } });
   return (
-    <Screen id={`vaga:${game.number}:${side}`} title={describeGame(desk, game)} question="Quem está aqui?" onBack={launch.back} onClose={launch.close}>
+    <Screen id={`vaga:${game.number}:${side}`} title={describeGame(desk, game)} question="Quem está aqui?" onBack={launch.back}>
       <p className="text-sm">{describeWait(desk, game)}</p>
       <div className={SCROLL_AREA}>
         <PersonPicker people={people.sort((a, b) => Number(likely.has(b.id)) - Number(likely.has(a.id)))} onPick={pick} />

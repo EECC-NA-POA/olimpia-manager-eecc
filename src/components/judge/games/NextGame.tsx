@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { CourtBoard } from '@/components/venue/CourtBoard';
-import { describeProgress, endSentence, getGameLabel, getGameNoun, getPlaceLabel } from '@/lib/gameText';
-import { describeSlot, FIRST_EXTRA, getGroupLetter, isReady as isGameReady, type TournamentGame } from '@/lib/games';
+import { describeOpenSlot, describeProgress, endSentence, getGameLabel, getGameNoun, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
+import { FIRST_EXTRA, getGroupLetter, isReady as isGameReady, type TournamentGame } from '@/lib/games';
 import { getLiveGame, type Touch } from '@/lib/liveGame';
 import { joinNames } from '@/lib/names';
 import type { Side } from '@/lib/sports';
@@ -67,7 +67,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
   const board = (left === 0 ? [0, 1] as const : [1, 0] as const).map(side => {
     if (!pieces[side]) {
       const onPick = () => launch.open({ view: { name: 'slot', number, ids, side } });
-      return { name: describeSlot(sides[side].slot) || 'Ninguém ainda', tone: 'muted' as const, action: 'Dizer quem é', onPick };
+      return { name: describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda', tone: 'muted' as const, action: 'Dizer quem é', onPick };
     }
     const onPick = !isReady || draft ? undefined
       : sport.moves ? () => launch.open({ view: { name: 'move', number, ids: ids as Ids, winner: side } })
@@ -91,7 +91,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
   const following = others.slice(position + 1).find(isGameReady);
 
   return (
-    <Screen id={`proximo:${number}`} title={describeGame(desk, game)} question={question} onBack={onBack} onClose={launch.close}>
+    <Screen id={`proximo:${number}`} title={describeGame(desk, game)} question={question} onBack={onBack}>
       <Notice desk={desk} launch={launch} current={number} last={last} hint={hint} />
       <CourtBoard venue={rules.venue} sides={[board[0], board[1]]} label={names.join(' contra ')} className="game-board">
         {isReady && !draft && !sport.moves && !isPaper && (
@@ -104,7 +104,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
         {isReady && !draft && !sport.moves && (isPaper ? (
           <>
             <Main onClick={() => begin('papel', [])}>Digitar o placar</Main>
-            <Second onClick={() => launch.change({ mode: 'ao-vivo', view: { name: 'game', number, ids } })}>Marcar na hora do jogo</Second>
+            <Second onClick={() => launch.open({ mode: 'ao-vivo', view: { name: 'game', number, ids } })}>Marcar na hora do jogo</Second>
           </>
         ) : (
           <>
@@ -117,7 +117,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
         )}
         <div className="grid grid-cols-[1fr_1.3fr_1fr] gap-1">
           {before ? <Third className="px-0 no-underline" onClick={() => goTo(before)}><ChevronLeft />{getGameLabel(rules, before.number)}</Third> : <span />}
-          <Third className="px-0" onClick={() => launch.open({ view: { name: 'other' } })}>Outro jogo</Third>
+          <Third className="px-0" onClick={() => launch.open({ view: { name: 'other' } })}>{getOtherLabel(rules)}</Third>
           {after ? <Third className="px-0 no-underline" onClick={() => goTo(after)}>{getGameLabel(rules, after.number)}<ChevronRight /></Third> : <span />}
         </div>
       </Footer>

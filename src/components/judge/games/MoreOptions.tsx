@@ -23,7 +23,7 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
   const isLive = launch.mode === 'ao-vivo';
   const title = describeGame(desk, game);
   const press = (touch: Touch) => { setTouches(addTouch(rules, touches, touch, !!game.phase)); launch.back(); };
-  const shell = { title, onClose: launch.close, onBack: step === 'menu' ? launch.back : () => setStep('menu') };
+  const shell = { title, onBack: step === 'menu' ? launch.back : () => setStep('menu') };
 
   if (step === 'gaveUp' || step === 'disqualified') {
     const leave = (side: Side) => press({ type: 'finish', winner: side === 0 ? 1 : 0, reason: step });
@@ -78,8 +78,8 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
     ...(isLive && !(format.ate || sport.unit === sport.part) ? [{ value: 'sides', label: 'Trocar lados', run: () => press({ type: 'swapSides' }) }] : []),
     ...(isLive && format.tempos ? [{ value: 'clock', label: 'Acertar o relógio', run: () => setStep('clock') }] : []),
     ...(isLive ? [{ value: 'type', label: 'Só digitar o placar', hint: format.tempos ? 'Você digita o placar final' : 'O que já acabou fica, e você digita o resto', run: typeRest }] : []),
-    { value: 'gaveUp', label: `${who} desistiu`, hint: 'Quem fica ganha', run: () => setStep('gaveUp') },
-    { value: 'disqualified', label: 'Desclassificar', hint: 'Quem fica ganha', run: () => setStep('disqualified') },
+    { value: 'gaveUp', label: `${who} desistiu`, run: () => setStep('gaveUp') },
+    { value: 'disqualified', label: 'Desclassificar', run: () => setStep('disqualified') },
     { value: 'leave', label: 'Sair e continuar depois', hint: 'O jogo fica guardado neste aparelho', run: launch.close },
     { value: 'erase', label: 'Apagar e começar do zero', run: () => setStep('erase') },
   ];

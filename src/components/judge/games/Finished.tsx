@@ -58,7 +58,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
   };
 
   return (
-    <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={describeResult(rules, shown, names)} onBack={onBack} onClose={launch.close}>
+    <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={describeResult(rules, shown, names)} onBack={onBack}>
       <CourtBoard
         venue={rules.venue} label={names.join(' contra ')} className="game-board"
         sides={order.map(side => pieces[side] && { ...pieces[side], result: getPlateResult(rules, shown, side) }) as [CourtSide, CourtSide]}

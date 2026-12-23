@@ -37,7 +37,7 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
 
   if (missing === null) {
     return (
-      <Screen id={`falta:${number}`} title={title} question={desk.isTeam ? 'Quem faltou?' : 'Quem não veio?'} onBack={launch.back} onClose={launch.close}>
+      <Screen id={`falta:${number}`} title={title} question={desk.isTeam ? 'Quem faltou?' : 'Quem não veio?'} onBack={launch.back}>
         <p className="text-base">Toque em quem não veio.</p>
         <CourtBoard
           venue={rules.venue} label={title} className="game-board"
@@ -53,7 +53,7 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
   const later = getPendingGames(tournament, absent).filter(other => isReady(other) && other.number !== number);
   const laterNotes = later.map(other => toNote({ number: other.number, ids: other.sides.map(({ id }) => id) as Ids }, other.sides[0].id === absent ? 1 : 0));
   return (
-    <Screen id={`falta:${number}:${missing}`} title={title} question={`${names[missing]} não veio`} onBack={() => setMissing(null)} onClose={launch.close}>
+    <Screen id={`falta:${number}:${missing}`} title={title} question={`${names[missing]} não veio`} onBack={() => setMissing(null)}>
       <p className="text-base">{names[present]} ganha por W.O.</p>
       <CourtBoard
         venue={rules.venue} label={title} className="game-board"

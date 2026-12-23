@@ -51,9 +51,11 @@ export function listDrafts(judgeId: string, modalityId: number): number[] {
   }
 }
 
+/** No lugar da quadra do juiz: marca todas sozinho e, a cada jogo, diz qual acabou */
+export const ALL_COURTS = 0;
 const getCourtKey = (judgeId: string, modalityId: number) => `quadra:${judgeId}:${modalityId}`;
 export function readCourt(judgeId: string, modalityId: number): number | null {
-  try { return Number(localStorage.getItem(getCourtKey(judgeId, modalityId))) || null; } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(getCourtKey(judgeId, modalityId)) ?? 'null'); } catch { return null; }
 }
 export function writeCourt(judgeId: string, modalityId: number, court: number) {
   try { localStorage.setItem(getCourtKey(judgeId, modalityId), String(court)); } catch { /* Só vai perguntar de novo */ }
