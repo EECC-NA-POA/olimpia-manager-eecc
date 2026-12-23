@@ -102,7 +102,7 @@ function CourtGame({ games: { rules, plan, toSidePieces, describeGroup }, game }
   return (
     <section aria-label={label}>
       <div className="games-title"><span>{label}</span>{hint && <small>{hint}</small>}</div>
-      <CourtBoard venue={rules.venue} sides={[onCourt(first), onCourt(second)]} label={label} pulledTo={game.result?.winner ?? undefined} />
+      <CourtBoard venue={rules.venue} sides={[onCourt(first), onCourt(second)]} label={label} pulledTo={rules.venue === 'tug' ? game.result?.winner ?? undefined : undefined} />
       {note && <p className="games-note pt-3">{note}</p>}
     </section>
   );

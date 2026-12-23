@@ -64,7 +64,7 @@ const ORANGE: Tint = ['#EE7E01', '#994F00'];
 
 export interface CourtBoardProps {
   venue: SportVenue;
-  /** Esquerda e direita. Nulo é só o chão, e sem `name` o lado está livre. `muted` é a vaga, sem ninguém em quadra. */
+  /** Esquerda e direita. Nulo é só o chão, e sem `name` o lado está livre. `muted` é a vaga, sem ninguém em quadra. `you` com cor veste a cor. */
   sides: [CourtSide | null, CourtSide | null];
   /** "Jogo 3, quadra 1" */
   label: string;
@@ -89,7 +89,7 @@ export function CourtBoard({ venue, sides, label, pulledTo, className = '', chil
       {sides.map((side, index) => side && (
         <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'}`}>
           {side.name && side.tone !== 'muted' && (
-            <CourtPlayers venue={venue} isRight={index === 1} isPair={side.isPair} isWoman={side.isWoman} color={side.tone === 'selected' || side.tone === 'you' ? ORANGE : side.color} />
+            <CourtPlayers venue={venue} isRight={index === 1} isPair={side.isPair} isWoman={side.isWoman} color={side.tone === 'selected' ? ORANGE : side.color ?? (side.tone === 'you' ? ORANGE : undefined)} />
           )}
         </Spot>
       ))}

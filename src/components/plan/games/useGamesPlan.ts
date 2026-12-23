@@ -201,7 +201,14 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     pick, hold: setPicked, drop: () => setPicked(null),
     toEntrantPiece, toSidePieces, getChair, listPassers,
     /** As vagas que a conta não resolveu, com quem empatou */
-    ties: tournament.games.flatMap(({ sides }) => sides.flatMap(({ slot, tied }) => tied ? [{ slot, tied }] : [])),
+    ties: tournament.games.flatMap(({ sides }) => sides.flatMap(({ slot, tied }) => tied ? [{ slot, tied }] : [])).sort((a, b) => a.slot.localeCompare(b.slot)),
+    /** A escolha do desempate que ainda dá para refazer: a vaga que ela tomou e quem ficou nela */
+    getChoice: (group: number) => {
+      const knockout = tournament.games.filter(({ phase }) => phase);
+      const missing = [1, 2].map(position => `${getGroupLetter(group)}${position}`).filter(slot => !knockout.some(({ slots }) => slots.includes(slot)));
+      const chosen = knockout.filter(({ result }) => !result).flatMap(({ slots }) => slots).filter(id => plan!.groups![group].includes(id));
+      return missing.length === 1 && chosen.length === 1 ? { slot: missing[0], id: chosen[0] } : undefined;
+    },
     /** Na luta a cor é a da roupa: só dá para saber a dos dois que entram primeiro */
     getSuits: () => family === 'fight' ? SUITS[rules.venue] ?? [] : undefined,
     getWins: (id: string) => tournament.games.filter(({ group, result }) => group >= 0 && result && result.winner !== null && result.ids[result.winner] === id).length,
@@ -212,6 +219,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     draw,
     setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), `Agora são ${countNoun(courts, place)}.`),
     choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} passa em ${describeOpenSlot(rules, slot)}.`),
+    undoChoice: canEdit ? ({ slot, id }: { slot: string; id: string }) => save(fillSlot(plan!, id, slot), `Falta escolher quem passa em ${describeOpenSlot(rules, slot)}.`) : undefined,
   };
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Shuffle } from 'lucide-react';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
   const [courts, setCourts] = useState(Math.min(current?.courts ?? usual, max));
   const [groupCount, setGroupCount] = useState(current?.groupCount);
   const [step, setStep] = useState<'courts' | 'draw'>(max > 1 ? 'courts' : 'draw');
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
   const draws = useMemo(() => listDraws(rules, count, courts), [rules, count, courts]);
   const colors = useMemo(() => [...entrants].sort((a, b) => a.branchName.localeCompare(b.branchName, 'pt-BR')).map(({ id }) => paint(getColor(id))['--front']), [entrants, getColor]);
 

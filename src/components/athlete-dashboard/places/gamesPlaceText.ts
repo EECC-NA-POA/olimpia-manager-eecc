@@ -78,11 +78,11 @@ export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGame
   };
   return {
     next, rival,
-    phrase: next.phase ? `${next.phase}: ${noun} ${next.number}, ${place} ${next.court}`
-      : isFight ? `${toSentence(place)} ${next.court}, luta ${next.number}` : `Jogo ${next.number}, ${place} ${next.court}`,
+    phrase: isFight ? `${toSentence(place)} ${next.court}, luta ${next.number}`
+      : `${next.phase ? `${next.phase}: jogo` : 'Jogo'} ${next.number}, ${place} ${next.court}`,
     lines: [
       isFight ? `${childName ? 'Entra' : 'Você entra'} de ${suits[next.side]}.` : family === 'court' && describeRival(),
-      `${turn}${isFight ? 'ª' : 'º'} ${noun} ${isMasculine ? 'do' : 'da'} ${place} ${next.court}`,
+      `${isFight && next.phase ? `${next.phase}, ` : ''}${turn}${isFight ? 'ª' : 'º'} ${noun} ${isMasculine ? 'do' : 'da'} ${place} ${next.court}`,
       others.length > 0 && `Depois: ${joinNames(others.map(inPlace))}`,
     ].filter((line): line is string => !!line),
   };

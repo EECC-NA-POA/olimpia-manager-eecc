@@ -11,15 +11,18 @@ interface StandingsProps {
   title: string;
   /** Na janela só se lê; na aba, a linha também se toca e se arrasta */
   isReadOnly?: boolean;
+  /** Depois de desfazer a escolha de quem passa */
+  onUndoChoice?: () => void;
 }
 
 /** A tabela de um grupo, na ordem da conta, com o motivo de quem desempatou. Só para a organização. */
-export function Standings({ games, group, title, isReadOnly }: StandingsProps) {
-  const { rules, noun, tournament, toEntrantPiece, listPassers } = games;
+export function Standings({ games, group, title, isReadOnly, onUndoChoice }: StandingsProps) {
+  const { rules, noun, tournament, toEntrantPiece, listPassers, getLabel, getChoice, undoChoice } = games;
   const { sport: { points, moves }, format: { tempos } } = rules;
   const rows = tournament.tables[group];
   const hasGames = rows.some(({ played }) => played > 0);
   const passers = listPassers(group);
+  const choice = undoChoice && getChoice(group);
   const headers = [points[0] === 1 ? 'Vitórias' : 'Pontos', toSentence(noun.many), moves ? 'Golpes' : tempos ? 'Saldo' : toSentence(getPart(rules).many)];
   const describeScored = ([own, other]: Pair) => moves ? own : tempos ? `${own > other ? '+' : ''}${own - other}` : `${own} x ${other}`;
   return (
@@ -41,6 +44,11 @@ export function Standings({ games, group, title, isReadOnly }: StandingsProps) {
           ? <DragRow key={id} seat={drag} onClick={onPick} aria-pressed={tone === 'selected'} {...look}>{cells}</DragRow>
           : <div key={id} {...look}>{cells}</div>;
       })}
+      {choice && (
+        <button type="button" className="games-redo" onClick={() => { undoChoice(choice); onUndoChoice?.(); }}>
+          {getLabel(choice.id)} passa por escolha da organização. <u>Escolher de novo</u>
+        </button>
+      )}
     </section>
   );
 }

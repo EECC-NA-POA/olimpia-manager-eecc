@@ -38,7 +38,7 @@ export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { cou
       title={askCourts(rules)}
       description={hasStarted
         ? `Só mudam ${all.toLowerCase()} ${noun.many} que faltam. O número de cada ${noun.one} continua o mesmo.`
-        : `${all} ${noun.many} vão ser feitos de novo com os mesmos adversários.${plan!.isDraft ? '' : ' Os atletas já veem onde estão hoje.'}`}
+        : `${all} ${noun.many} vão ser ${noun.isMasculine ? 'feitos' : 'feitas'} de novo com os mesmos adversários.${plan!.isDraft ? '' : ' Os atletas já veem onde estão hoje.'}`}
       onClose={onClose}
     >
       <CourtsPicker rules={rules} count={count} courts={courts} onChange={setValue} />
@@ -73,7 +73,7 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
   const own = tournament.games.filter(game => game.group === group);
   return (
     <GamesDialog title={title} description="Só a organização e os juízes veem esta tabela." onClose={onClose}>
-      <Standings games={games} group={group} title="Tabela" isReadOnly />
+      <Standings games={games} group={group} title="Tabela" isReadOnly onUndoChoice={onClose} />
       <ol className="divide-y rounded-lg border bg-white">
         {own.map(({ number, sides, result }) => {
           const names = sides.map(({ id, slot }) => getLabel(id ?? slot));
