@@ -1,11 +1,10 @@
-import { describePoints } from '../boardGames';
 import { getCalculation, getScoringFields } from '../scoring';
 import { getModalityVenue } from '../scoringTemplates';
 import { INNER, readSeries, type TargetRules, readTargetRules } from '../targets';
 import type { RoundVenue } from '../venues';
 import { listParts } from './parts';
 import { rankPlain } from './plain';
-import { placeBy, type Ranker, type Values } from './ranker';
+import { formatPoints, placeBy, type Ranker, type Values } from './ranker';
 
 /** "3 X e 5 dez": quem decide o empate é a organização. Nada quando alguma série veio só com a soma. */
 function describeShots(rules: TargetRules, keys: string[], values: Values): string | undefined {
@@ -29,7 +28,7 @@ export const rankRounds: Ranker = input => {
     ...findings,
     ranked: sorted.map(({ id, place, values, total, isConfirmed, isOpen }) => ({
       id, place, isConfirmed, isOpen,
-      result: describePoints(total.value),
+      result: formatPoints(total.value),
       detail: sorted.some(other => other.id !== id && other.place === place) ? describeShots(rules, keys, values) : undefined,
     })),
   };

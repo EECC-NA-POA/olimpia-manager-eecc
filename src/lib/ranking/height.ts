@@ -1,5 +1,4 @@
 import { countMisses, formatBar, getBestBar, getHeightMarks, hasHeightConflict, isOut, mergeHeights, rankHeights, toJump } from '../heights';
-import { joinNames } from '../text';
 import { getMainField } from '../scoringTemplates';
 import { NO_MARK } from './parts';
 import { describeDoubt, findNext, type Findings, groupScores, type Note, type Ranker, readNotes, type Values } from './ranker';
@@ -11,7 +10,7 @@ function listDoubts(notes: Note[], merged: Values): string[] {
   return getHeightMarks(merged).flatMap(({ bar }) => {
     const texts = [...new Set(notes.flatMap(({ values }) => getHeightMarks(values).filter(mark => mark.bar === bar).map(({ text }) => text)))];
     const longest = texts.reduce((best, text) => text.length > best.length ? text : best, '');
-    return texts.every(text => longest.startsWith(text)) ? [] : [`${formatBar(bar)}: ${joinNames(texts)}`];
+    return texts.every(text => longest.startsWith(text)) ? [] : [describeDoubt(texts, formatBar(bar))];
   });
 }
 
