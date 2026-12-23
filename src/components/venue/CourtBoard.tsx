@@ -60,6 +60,23 @@ export function CourtPlayers({ venue, isRight, isPair, isWoman, color }: CourtPl
   );
 }
 
+interface CourtSceneProps extends Pick<CourtSide, 'isWoman'> {
+  venue: SportVenue;
+  className?: string;
+}
+
+/** A quadra com gente dos dois lados, sem dizer quem é */
+export const CourtScene = ({ venue, isWoman, className = '' }: CourtSceneProps) => (
+  <div className={`relative aspect-[328/184] overflow-hidden ${className}`} aria-hidden>
+    <CourtGround venue={venue} />
+    {[0, 1].map(side => (
+      <span key={side} className={`absolute inset-y-0 w-1/2 ${side === 1 ? 'right-0' : 'left-0'}`}>
+        <CourtPlayers venue={venue} isRight={side === 1} isWoman={isWoman} color={(SUITS[venue] ?? [0, 2])[side]} />
+      </span>
+    ))}
+  </div>
+);
+
 const ORANGE: Tint = ['#EE7E01', '#994F00'];
 /** Em tela estreita não cabe em duas linhas: vai em três, menores */
 export const isLongName = (name = '') => name.length > 20;

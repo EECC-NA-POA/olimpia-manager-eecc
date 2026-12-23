@@ -4,10 +4,9 @@ import { getPlanPath } from '@/components/plan/planLinks';
 import { getPlanner } from '@/components/plan/planners';
 import { Button } from '@/components/ui/button';
 import { DoneTitle } from '@/components/ui/done-title';
-import { VenueMini } from '@/components/venue/VenueMini';
 import { isMassStart } from '@/lib/raceStart';
 import { getModalityVenue, readAnswers } from '@/lib/scoringTemplates';
-import { RulesArt } from './RulesArt';
+import { PlaceArt, RulesArt } from './RulesArt';
 import { RulesSummary } from './RulesSummary';
 import { isReady, type ModalityRules } from './useModalityRules';
 
@@ -44,7 +43,7 @@ export function RulesOverview({ rules, others, isSaved, onAnswer, onCopy, onAdju
       )}
       <div className="grid gap-4 lg:grid-cols-[6fr_5fr] lg:items-start lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_28rem]">
         {answers ? <RulesArt answers={answers} rules={rules} others={others} isLarge />
-          : venue && <VenueMini venue={venue} isWide className="h-44 w-full rounded-xl lg:h-72" />}
+          : venue && <PlaceArt venue={venue} modality={rules.modality} className="h-44 rounded-xl lg:h-72" />}
         <div className="space-y-4">
           <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
           <div className="grid gap-3">
