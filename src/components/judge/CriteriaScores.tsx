@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { ClipboardPen, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getTeamColors } from '@/components/venue/Piece';
 import { StageScene, StageSign } from '@/components/venue/StageScene';
@@ -19,6 +18,7 @@ import { describeEntry, getCriteriaEntries, isSheetDone, toCast } from './criter
 import { CriteriaLauncher } from './CriteriaLauncher';
 import { CriteriaPicker } from './CriteriaPicker';
 import { DefaultScores } from './DefaultScores';
+import { LaunchButtons } from './LaunchButtons';
 import type { LauncherProps } from './launchers';
 import { SheetMarks } from './SheetMarks';
 import { useCriteriaDrafts } from './useCriteriaDrafts';
@@ -96,21 +96,10 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
           <StageScene place={place} cast={current ? toCast(current, getColor) : []} queue={next && toCast(next, getColor).slice(0, 1)} hasDone={open.length < ready.length} />
           {current && <StageSign place={place} number={current.number} name={current.name} next={next && `Depois: ${describeEntry(next)}`} />}
         </div>
-        <p className="mt-4 text-lg font-semibold">
+        <p className="my-3 text-lg font-semibold">
           {open.length === 0 ? 'Você avaliou todos' : `Você avaliou ${ready.length - open.length} de ${ready.length}`}
         </p>
-        {canEdit && (
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <Button size="lg" className="h-14 text-base" onClick={() => openLauncher(LIVE)}>
-              <PlayCircle className="mr-2 h-5 w-5" />
-              Dar nota agora
-            </Button>
-            <Button size="lg" variant="outline" className="h-14 text-base" onClick={() => openLauncher(PAPER)}>
-              <ClipboardPen className="mr-2 h-5 w-5" />
-              Passar do papel
-            </Button>
-          </div>
-        )}
+        {canEdit && <LaunchButtons live="Dar nota agora" onLive={() => openLauncher(LIVE)} onPaper={() => openLauncher(PAPER)} />}
       </div>
       {withoutNumber > 0 && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{withoutNumber === 1 ? '1 trabalho está' : `${withoutNumber} trabalhos estão`} sem número. Avise a organização.</p>}
       {withoutPeople > 0 && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{countEntrants(withoutPeople, isTeam)} sem atletas. Avise a organização.</p>}

@@ -46,15 +46,16 @@ export function CriteriaPicker({ entries, sheet, modelFields, isWork, drafts, on
       </ul>
     );
   }
+  const rows = [...people].sort((a, b) => Number(a.isDone) - Number(b.isDone)).map(({ entrant, number, name, text }) => ({
+    id: entrant.id,
+    label: name,
+    hint: [number !== null ? `Vez ${number}` : entrant.number && `Nº ${entrant.number}`, text].filter(Boolean).join(', '),
+    number: number === null ? entrant.number : String(number),
+  }));
+  if (onPick) return <PersonPicker people={rows} onPick={onPick} />;
   return (
-    <PersonPicker
-      people={[...people].sort((a, b) => Number(a.isDone) - Number(b.isDone)).map(({ entrant, number, name, text }) => ({
-        id: entrant.id,
-        label: name,
-        hint: [number !== null ? `Vez ${number}` : entrant.number && `Nº ${entrant.number}`, text].filter(Boolean).join(', '),
-        number: number === null ? entrant.number : String(number),
-      }))}
-      onPick={id => onPick?.(id)}
-    />
+    <ul className="divide-y rounded-xl border">
+      {rows.map(({ id, label, hint }) => <li key={id} className="break-words px-4 py-3"><strong className="block">{label}</strong>{hint}</li>)}
+    </ul>
   );
 }

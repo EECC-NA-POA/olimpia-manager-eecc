@@ -166,7 +166,7 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
   };
 
   const hint = !drafts[draftId] && hasSaved && entry.athleteIds.length > 1 && !isSheetDone(entry, sheet, modelFields) ? 'Entrou gente nova na equipe. Envie de novo.'
-    : isConfirmed(entry.values) ? 'Já conferida. Se mudar, confira de novo.'
+    : hasSaved && isConfirmed(entry.values) ? 'Já conferida. Se mudar, confira de novo.'
     : 'Para mudar, toque em um critério.';
 
   const other = isWork ? 'Outro trabalho' : entry.entrant.members ? 'Outra equipe' : 'Outra pessoa';
@@ -193,7 +193,7 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
     <LauncherShell title={title} description={description} screen={`${draftId}:${criterion ? 'notas' : 'enviar'}`} onClose={onClose}>
       <SavedSlot
         last={lastSaved}
-        hint={<>Toque na nota de cada critério. No fim, confira e envie.<span className="hidden [@media(hover:hover)]:inline"> No teclado, digite a nota e aperte Enter.</span></>}
+        hint={<>Toque na nota de cada critério, confira e envie.<span className="hidden [@media(hover:hover)]:inline"> No teclado, digite a nota e aperte Enter.</span></>}
         {...lastAction}
       />
 
