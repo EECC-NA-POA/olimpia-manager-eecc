@@ -103,7 +103,7 @@ export function ScoreSheets({
       isMine: !!mine,
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       hasTwoAnswers: isDoubtful,
-      isUnsaved: isSending(entry) || isUnsaved(entry),
+      isUnsaved: isSending(entry) || isUnsaved(entry) || entry.isIncomplete,
       note: getNote(entry, isDoubtful),
       onOpen: canOpen ? () => canEdit && onEdit ? onEdit(id) : panel.open(target) : undefined,
     };
