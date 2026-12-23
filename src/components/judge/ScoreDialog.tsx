@@ -59,13 +59,14 @@ interface ScoreDialogProps {
   peers: Score['values'][];
   target: Omit<SaveScoreParams, 'values' | 'notes'>;
   isSending: boolean;
-  draft: ScoreDraft;
+  /** O que ficou escrito sem salvar da outra vez */
+  unsaved: ScoreDraft | null;
   /** Nulo: não sobrou nada por salvar */
   onDraft: (draft: ScoreDraft | null) => void;
   onClose: () => void;
 }
 
-export function ScoreDialog({ title, name, context, members, fields, score, hints, warning, peers, target, isSending, draft, onDraft, onClose }: ScoreDialogProps) {
+export function ScoreDialog({ title, name, context, members, fields, score, hints, warning, peers, target, isSending, unsaved, onDraft, onClose }: ScoreDialogProps) {
   // Na lista de quem está sem nota, a nota de outro juiz mudaria a tela com a ficha aberta
   usePauseRefresh();
   const notesId = useId();
@@ -78,13 +79,21 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
   const typedFields = getTypedFields(fields);
   /** A final mora na linha da bateria, que tem uma observação só: escrever aqui apagaria a de lá */
   const hasNotes = target.target.heat !== FINAL_HEAT || score?.prefix === '';
-  const [showsNotes, setShowsNotes] = useState(!!draft.notes);
+  /** Nulo: nada digitado ainda, a ficha mostra a nota gravada */
+  const [typed, setTyped] = useState(unsaved);
+  const savedDraft = toDraft(fields, score);
+  const draft = typed ?? savedDraft;
+  const { texts, notes, situation } = draft;
+  const [showsNotes, setShowsNotes] = useState(!!notes);
   const [showErrors, setShowErrors] = useState(false);
   const [question, setQuestion] = useState<'delete' | 'leave' | 'doubt' | null>(null);
 
-  const { texts, notes, situation } = draft;
-  const change = (changes: Partial<ScoreDraft>) => onDraft({ ...draft, ...changes });
-  const isDirty = !isSameDraft(fields, draft, toDraft(fields, score));
+  const change = (changes: Partial<ScoreDraft>) => {
+    const next = { ...draft, ...changes };
+    setTyped(next);
+    onDraft(next);
+  };
+  const isDirty = !isSameDraft(fields, draft, savedDraft);
   const hasResult = situation === null;
 
   const parsed = typedFields.map(field => ({ field, text: texts[field.chave_campo] ?? '', result: parseField(field, texts[field.chave_campo] ?? '') }));
@@ -203,7 +212,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
               {hasNotes && showsNotes && (
                 <div className="space-y-2">
                   <Label htmlFor={notesId}>Observação</Label>
-                  <Textarea id={notesId} className="text-base" rows={2} value={notes} onChange={event => change({ notes: event.target.value })} />
+                  <Textarea id={notesId} autoFocus={!notes} className="text-base" rows={2} value={notes} onChange={event => change({ notes: event.target.value })} />
                 </div>
               )}
               <div className="-mx-2 flex flex-wrap gap-x-2">

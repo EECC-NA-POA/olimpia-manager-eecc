@@ -36,6 +36,9 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
   const format = getFieldFormat(field);
   const { min, max, placeholder, decide } = field.metadados ?? {};
   const hint = placeholder || (decide ? GAME_HINT : !isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
+  /** O tempo e a distância mostram embaixo como vão ficar. O lugar já existe, para nada pular na primeira tecla. */
+  const hasPreview = format === 'tempo' || format === 'distancia';
+  const missed = MISSES.find(({ text }) => text === value.trim().toUpperCase());
   const described = { 'aria-invalid': !!error, 'aria-describedby': `${id}-help` };
   const label = (
     <>
@@ -44,9 +47,9 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
     </>
   );
   const help = (
-    <div id={`${id}-help`} className="text-sm">
+    <div id={`${id}-help`} className={cn('text-sm', hasPreview && 'min-h-5')}>
       {error ? <p role="alert" className="text-red-700">{error}</p>
-        : preview && (format === 'tempo' || format === 'distancia') ? <p>Vai ficar <strong className="whitespace-nowrap">{preview}</strong></p>
+        : preview && hasPreview && !missed ? <p>Vai ficar <strong className="whitespace-nowrap">{preview}</strong></p>
         : hint && <p className="text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -110,23 +113,20 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
             onChange={event => onChange(event.target.value)}
             {...described}
           />
-          {isPart && format === 'distancia' && MISSES.map(({ text, label: name }) => {
-            const isOn = value.trim().toUpperCase() === text;
-            return (
-              <Button
-                key={text}
-                type="button"
-                variant="outline"
-                tabIndex={-1}
-                aria-pressed={isOn}
-                aria-label={`${name}: ${field.rotulo_campo}`}
-                className={cn('min-h-[var(--tap-field)] px-2', isOn && 'border-primary bg-primary/10')}
-                onClick={() => onChange(isOn ? '' : text)}
-              >
-                {name}
-              </Button>
-            );
-          })}
+          {isPart && format === 'distancia' && MISSES.map(miss => (
+            <Button
+              key={miss.text}
+              type="button"
+              variant="outline"
+              tabIndex={-1}
+              aria-pressed={miss === missed}
+              aria-label={`${miss.label}: ${field.rotulo_campo}`}
+              className={cn('min-h-[var(--tap-field)] px-2', miss === missed && 'border-primary bg-primary/10')}
+              onClick={() => onChange(miss === missed ? '' : miss.text)}
+            >
+              {miss.label}
+            </Button>
+          ))}
         </div>
       )}
       {help}
