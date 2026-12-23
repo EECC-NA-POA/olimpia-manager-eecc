@@ -10,6 +10,7 @@ import { joinNames } from '@/lib/names';
 import { getTogether, isOpenStart, nameRaces } from '@/lib/raceStart';
 import { getRaceStart, hasLanes, type RaceStart, RELAY_SIZE } from '@/lib/templates/race';
 import type { RaceVenue, Venue } from '@/lib/venues';
+import type { ModalityRules } from '../useModalityRules';
 import type { GetQuestions } from './question';
 
 const getStarts = (venue: Venue | null, isTeam: boolean): Choice<RaceStart>[] => {
@@ -55,7 +56,9 @@ export const getRaceQuestions: GetQuestions = ({ values, set, venue, rules, othe
   const starts = getStarts(venue, isTeam);
   const start = getRaceStart({ start: values.start, venue });
   const place = venue === 'pool' ? 'pool' : 'track';
-  const candidates = others.filter(isOpenStart);
+  const isSameName = ({ modality }: ModalityRules) => modality.nome === rules.modality.nome;
+  // A mesma prova em outra categoria vem primeiro: quase sempre é ela
+  const candidates = others.filter(isOpenStart).sort((a, b) => Number(isSameName(b)) - Number(isSameName(a)));
   const together = getTogether({ ...values, kind: 'race', venue }, others);
   const asksTogether = start !== 'lanes' && candidates.length > 0;
   const asksFinal = start !== 'single' && hasLanes(venue);

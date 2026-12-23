@@ -159,7 +159,7 @@ interface StartPreviewProps {
 
 /** A largada sem nomes, nas perguntas: todos juntos ou uma onda atrás da outra */
 export function StartPreview({ venue, isInWaves, races = [] }: StartPreviewProps) {
-  const crowd = createCrowd(18).map((person, index): BibPiece => {
+  const crowd = createCrowd(14).map((person, index): BibPiece => {
     const race = index % Math.max(1, races.length);
     return { ...person, race, isWoman: races[race]?.isWoman ?? person.isWoman };
   });

@@ -116,14 +116,14 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
       <p className="text-center">
         {!next ? 'Todas as modalidades já podem receber nota.' : missing.length === 1 ? 'Falta 1 modalidade.' : `Faltam ${missing.length} modalidades.`}
       </p>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {next && (
           <Button size="lg" className="h-auto min-h-[var(--tap-field)] whitespace-normal py-2 text-base" onClick={() => onNext(next.modalityId)}>
             Configurar {next.name}
           </Button>
         )}
         {kind && PLANNERS[kind] && (
-          <Button asChild size="lg" variant="outline" className="text-base">
+          <Button asChild size="lg" variant="outline" className="px-3 text-base">
             <Link to={getPlanPath(rules.modalityId)}>
               <Users className="mr-2 h-4 w-4 shrink-0" />
               Dizer quem vai em cada lugar

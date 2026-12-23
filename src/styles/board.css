@@ -177,8 +177,8 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .board-tabs button.is-target { background: #FFD79A; color: #7A3600; }
 .board-tabs button.is-over { box-shadow: inset 0 0 0 3px #EE7E01; }
 .board-tabs button[aria-pressed=true] { background: #F4ECDC; color: #12402A; font-weight: 700; }
-.board-tabs.is-track button { background: #CFE0D3; color: #12402A; }
-.board-tabs.is-track button[aria-pressed=true] { background: #2F7B3E; color: #fff; }
+.board-tabs.is-track button:not(.is-target) { background: #CFE0D3; color: #12402A; }
+.board-tabs.is-track button[aria-pressed=true]:not(.is-target) { background: #2F7B3E; color: #fff; }
 
 /* Sem nomes: o tabuleiro cresce a cada raia, até a altura que cabe. Daí em diante elas afinam. */
 .is-preview { --num: 36px; display: flex; flex-direction: column; min-height: 0; }
