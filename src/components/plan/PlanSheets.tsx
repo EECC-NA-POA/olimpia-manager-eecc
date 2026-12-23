@@ -19,6 +19,7 @@ interface PlanSheetsProps extends SheetsProps {
   lanes?: number[];
   /** Colunas em branco, para o juiz escrever */
   columns: string[];
+  hint?: string;
   /** Muitas colunas pedem a folha deitada, com letra e linhas menores para caber em uma página */
   isLandscape?: boolean;
 }
@@ -59,7 +60,7 @@ export const PaperPage = ({ title, heading, hint, printedAt, children }: PaperPa
 );
 
 /** Uma folha por vez, para anotar à mão */
-export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TEXT, laneHeader, lanes = [], columns, isLandscape, plan }: PlanSheetsProps) {
+export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TEXT, laneHeader, lanes = [], columns, hint, isLandscape, plan }: PlanSheetsProps) {
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const isTeam = entrants.some(({ members }) => members);
   const numbers = getHeatNumbers(runners);
@@ -85,6 +86,7 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
           title={title}
           // Com uma vez só, ela não tem nome, como nas telas
           heading={heat === FINAL_HEAT ? toSentence(describeTurn(text, heat)) : numbers.length > 1 ? `${toSentence(describeTurn(text, heat))} de ${numbers.length}` : ''}
+          hint={hint}
           printedAt={printedAt}
         >
           <table className={cn('w-full border-collapse text-left', isLandscape && 'text-sm leading-tight')}>
