@@ -1,6 +1,10 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { getCalculation } from '@/lib/scoring';
+import { countEntrants, countNoun } from '@/lib/planText';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
+import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
+import { getTargetWords, readTargetRules } from '@/lib/targets';
+import type { RoundVenue } from '@/lib/venues';
 
 const CALCULATIONS = { maior: 'vale a melhor', soma: 'o sistema soma', media: 'o sistema faz a média' };
 
@@ -19,9 +23,16 @@ function joinLabels(labels: string[]) {
   return `${numbered[0]![1]} a ${numbered.at(-1)![1]} ${numbered[0]![2]}`;
 }
 
+/** "3 alvos, com 4 pessoas em cada um" */
+function getTargetsText(fields: CampoModelo[]) {
+  const { targets, perTarget, venue, shots } = readTargetRules(fields, (getSavedVenue(fields) as RoundVenue | undefined) ?? null);
+  const { place } = getTargetWords(venue, shots);
+  return `${countNoun(targets, place)}, com ${countEntrants(perTarget, false)} em cada ${place.isMasculine ? 'um' : 'uma'}`;
+}
+
 export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
   const form = toForm(fields);
-  const heats = getHeatsText(form);
+  const heats = getRulesKind(fields) === 'rounds' ? getTargetsText(fields) : getHeatsText(form);
   const calculation = getCalculation(fields);
   const partKeys = calculation?.parts.map(({ chave_campo: key }) => key) ?? [];
   const typed = form.fields.filter(({ source }) => !calculation || ![calculation.result.chave_campo, ...partKeys].includes(source?.chave_campo ?? ''));

@@ -4,6 +4,7 @@ import { AttemptsPreview } from '@/components/venue/MarksVenue';
 import { SeriesSheet } from '@/components/venue/SeriesSheet';
 import { VenueMini } from '@/components/venue/VenueMini';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
+import { toTargetRules } from '@/lib/templates/rounds';
 import type { AttemptVenue, RoundVenue } from '@/lib/venues';
 
 type DrawRules = (answers: TemplateAnswers) => ReactNode;
@@ -16,7 +17,7 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
     ? <div className="flex h-36 flex-col justify-center"><LanePreview place={answers.venue === 'pool' ? 'pool' : 'track'} lanes={answers.lanes} /></div>
     : drawPlace(answers),
   attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as AttemptVenue | null} attempts={Math.min(6, attempts + extraAttempts)} />,
-  rounds: ({ venue, rounds, shots }) => <SeriesSheet venue={venue as RoundVenue | null} rounds={rounds} shots={shots} />,
+  rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: drawPlace,
   games: drawPlace,
 };
