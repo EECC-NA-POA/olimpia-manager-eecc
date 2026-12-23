@@ -34,7 +34,7 @@ interface Section {
 
 const WEEKLY = 'weekly';
 const UNDATED = 'undated';
-const COLUMNS_CLASS = 'grid gap-8 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]';
+const COLUMNS_CLASS = 'grid gap-4 md:gap-8 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -48,7 +48,7 @@ const byTime = (a: Item, b: Item) =>
   (a.start || '~').localeCompare(b.start || '~') || a.end.localeCompare(b.end) || a.name.localeCompare(b.name);
 
 const ActivityItem = ({ name, place, audience, isMine, repeatUntil }: Item) => (
-  <li className={cn('min-w-0 break-words', isMine && 'border-l-4 border-primary bg-primary/5 py-2 pl-3')}>
+  <li className={cn('min-w-0 break-words', isMine && 'border-l-4 border-primary bg-primary/5 py-2 pl-3 pr-2')}>
     {isMine && <p className="text-sm font-semibold text-primary">Sua modalidade</p>}
     <p className="font-semibold">{name}</p>
     {place && (
@@ -235,7 +235,7 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
   }
 
   const chosen = (sections.find(({ key }) => key === chosenKey) ?? days.find(({ key }) => key >= today) ?? sections[0]).key;
-  const visibility = (key: string) => (key === chosen ? undefined : 'max-md:hidden');
+  const visibility = (...keys: string[]) => (keys.includes(chosen) ? undefined : 'max-md:hidden');
 
   return (
     <div className="space-y-5">
@@ -248,7 +248,7 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
       )}
       {sections.length > 1 && <DayBar sections={sections} chosen={chosen} onChoose={setChosenKey} />}
       {days.length > 0 && (
-        <div className={cn(COLUMNS_CLASS, days.length === 1 && 'max-w-2xl')}>
+        <div className={cn(COLUMNS_CLASS, days.length === 1 && 'max-w-2xl', visibility(...dates))}>
           {days.map(({ key, content }) => <section key={key} className={visibility(key)}>{content}</section>)}
         </div>
       )}

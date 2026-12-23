@@ -64,7 +64,7 @@ export const createRegisterSchema = (t: (key: string) => string) => z.object({
   const fail = (path: string, message: string) =>
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message: t(message) });
 
-  if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', 'validation.phoneMin');
+  if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', data.ddi === '+55' ? 'validation.phoneMin' : 'validation.foreignPhoneMin');
   if (!data.numero_documento) fail('numero_documento', 'validation.docRequired');
   else if (!isValidDocument(data.tipo_documento, data.numero_documento)) {
     fail('numero_documento', data.tipo_documento === 'CPF' ? 'validation.cpfInvalid' : 'validation.passportInvalid');

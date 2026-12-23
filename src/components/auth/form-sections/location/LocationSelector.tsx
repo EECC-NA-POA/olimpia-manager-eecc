@@ -55,7 +55,7 @@ export const LocationSelector = ({ form, disabled, startsWithRemembered }: Locat
               type="button"
               disabled={disabled}
               onClick={() => setIsOpen(true)}
-              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md border border-input bg-background px-4 py-2 text-left text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md border border-input bg-white px-4 py-2 text-left text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
             >
               <span className="min-w-0 break-words font-medium">{chosen ? chosen.nome : 'Escolher a sede'}</span>
               {chosen

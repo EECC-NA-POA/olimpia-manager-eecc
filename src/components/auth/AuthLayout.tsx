@@ -24,7 +24,7 @@ export const AuthLayout = ({ children, showsArt }: AuthLayoutProps) => (
         <p className="mt-2 text-base">Píndaro, poeta dos Jogos</p>
       </figcaption>
     </figure>
-    <div className="mx-auto w-full max-w-md px-4 py-6 lg:self-center [&_input]:text-base [&_label]:text-base">{children}</div>
+    <div className="mx-auto w-full max-w-md px-4 py-6 lg:self-center [&_input]:bg-white [&_input]:text-base [&_label]:text-base">{children}</div>
   </div>
 );
 

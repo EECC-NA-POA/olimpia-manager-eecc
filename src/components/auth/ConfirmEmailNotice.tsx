@@ -22,7 +22,7 @@ export const ConfirmEmailNotice = ({ email, onGoToLogin, onChangeEmail }: Confir
   return (
     <div className="space-y-4" role="status">
       <MailCheck className="h-12 w-12 text-primary" />
-      <h2 className="font-display text-[2rem] font-bold leading-tight">Falta só confirmar o seu e-mail</h2>
+      <h2 className="font-display text-[2rem] font-bold leading-tight">Falta só confirmar o seu <span className="whitespace-nowrap">e-mail</span></h2>
       <p>
         Enviamos uma mensagem para <strong className="break-words">{email}</strong>. Abra o seu e-mail, toque no link e
         entre com a sua senha.

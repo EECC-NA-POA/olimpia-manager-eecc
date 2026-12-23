@@ -90,7 +90,7 @@ export default function Login() {
   return (
     <AuthLayout showsArt={isLogin}>
       <h1 className="sr-only">{isLogin ? 'Entrar' : 'Criar conta'}</h1>
-      <Tabs value={activeTab} onValueChange={value => openTab(value as AuthTab)} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={value => openTab(value as AuthTab)} className={cn(showsTop && "space-y-4")}>
         {showsTop && (
           <>
             {eventName ? (
@@ -114,7 +114,7 @@ export default function Login() {
           </div>
         </TabsContent>
 
-        <TabsContent value="register" forceMount={registerOpened || undefined} className="data-[state=inactive]:hidden">
+        <TabsContent value="register" forceMount={registerOpened || undefined} className="mt-0 data-[state=inactive]:hidden">
           {emailToConfirm && (
             <ConfirmEmailNotice email={emailToConfirm} onGoToLogin={() => goToLogin(emailToConfirm)} onChangeEmail={forgetPendingEmail} />
           )}

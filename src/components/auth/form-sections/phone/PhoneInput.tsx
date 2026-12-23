@@ -39,6 +39,8 @@ export const PhoneInput = ({ form }: PhoneInputProps) => {
                 <Input
                   {...field}
                   onChange={event => field.onChange(`+${onlyDigits(event.target.value).slice(0, 3)}`)}
+                  // Só aparece depois do toque: já abre com o teclado
+                  autoFocus
                   type="tel"
                   autoComplete="tel-country-code"
                   placeholder="+351"
