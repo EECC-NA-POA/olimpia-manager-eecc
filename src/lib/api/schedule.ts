@@ -132,6 +132,12 @@ export async function saveActivity({ eventId, id, activity }: { eventId: string;
     return replaceModalities(id, modalityIds);
   }
 
+  // A internet pode ter caído no meio da tentativa anterior: continua na atividade que ficou, sem criar outra igual
+  const columns = JSON.stringify(toColumns(activity));
+  const interrupted = (await fetchActivities(eventId)).find(other =>
+    JSON.stringify(toColumns(other)) === columns && other.modalityIds.every(modalityId => modalityIds.includes(modalityId)));
+  if (interrupted) return replaceModalities(interrupted.id, modalityIds);
+
   const { data, error } = await supabase
     .from('cronograma_atividades')
     .insert({ cronograma_id: await getScheduleId(eventId), evento_id: eventId, ...toColumns(activity) })
@@ -141,7 +147,7 @@ export async function saveActivity({ eventId, id, activity }: { eventId: string;
   try {
     await addModalities(data.id, modalityIds);
   } catch (linkError) {
-    // Sem isto, tentar de novo criaria uma segunda atividade
+    // Sem modalidade ela ficaria solta no cronograma
     await supabase.from('cronograma_atividades').delete().eq('id', data.id);
     throw linkError;
   }

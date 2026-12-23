@@ -11,6 +11,7 @@ import { useBirthDates } from '@/hooks/useBirthDates';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useEnrollAthletes } from '@/hooks/useModalityEnrollments';
 import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import type { AthleteManagement } from '@/lib/api';
 import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
@@ -30,6 +31,7 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
   const enrollments = useRegisteredModalities(athlete.id, eventId);
   const { data: birthDates } = useBirthDates([athlete.id]);
   const enroll = useEnrollAthletes();
+  const tapOnce = useSingleTap();
   const close = () => { if (!enroll.isPending) onClose(); };
   useBackButton(1, close);
 
@@ -90,7 +92,7 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
         <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t bg-background px-6 pb-6 pt-3">
           <Button variant="outline" disabled={enroll.isPending} onClick={onClose}>Voltar</Button>
           {available?.length !== 0 && (
-            <Button className="h-auto whitespace-normal" disabled={!chosen || enroll.isPending} onClick={handleEnroll}>
+            <Button className="h-auto whitespace-normal" disabled={!chosen || enroll.isPending} onClick={() => tapOnce(handleEnroll)}>
               {enroll.isPending && <Loader2 className="animate-spin" />}
               {chosen ? `Inscrever em ${getModalityLabel(chosen)}` : 'Escolha a modalidade'}
             </Button>

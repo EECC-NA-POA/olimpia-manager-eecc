@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useBirthDates } from '@/hooks/useBirthDates';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
 import { useEnrollAthletes } from '@/hooks/useModalityEnrollments';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import type { EnrollmentType, ModalityEnrollment } from '@/lib/api/modalityEnrollments';
 import { getPaymentStatusDisplay, isCancelledEnrollment, isPaymentSettled } from '@/lib/athleteStatus';
 import { getModalityMismatch } from '@/lib/modalityEligibility';
@@ -33,6 +34,7 @@ export function EnrollList({
   const { user } = useAuth();
   const [isAsking, setIsAsking] = useState(false);
   const enroll = useEnrollAthletes();
+  const tapOnce = useSingleTap();
 
   const athleteIds = useMemo(() => athletes.map(({ id }) => id).sort(), [athletes]);
   const { data: birthDates = {} } = useBirthDates(athleteIds);
@@ -43,22 +45,21 @@ export function EnrollList({
       const status = previousStatus.get(athlete.id);
       const mismatch = getModalityMismatch(modality, { genero: athlete.genero, data_nascimento: birthDates[athlete.id] });
       const history = status && (isCancelledEnrollment(status) ? 'Tinha cancelado a inscrição' : 'A inscrição tinha sido reprovada');
-      const concern = [mismatch, history].filter(Boolean).join(' · ');
-      const paymentWarning = !isPaymentSettled(athlete.status_pagamento) && getPaymentStatusDisplay(athlete.status_pagamento).tag;
+      const payment = !isPaymentSettled(athlete.status_pagamento) && getPaymentStatusDisplay(athlete.status_pagamento).tag;
       return {
         id: athlete.id,
         name: athlete.nome_atleta,
-        detail: athlete.filial_nome,
-        warning: [paymentWarning, concern].filter(Boolean).join(' · '),
+        number: athlete.numero_identificador,
+        detail: [athlete.filial_nome, payment].filter(Boolean).join(' · '),
         /** Pede confirmação antes de inscrever. O pagamento só avisa. */
-        concern,
+        warning: [mismatch, history].filter(Boolean).join(' · '),
       };
     });
   }, [athletes, previous, modality, birthDates]);
 
   // A lista pode mudar com pessoas marcadas: vale só quem continua nela
   const selected = people.filter(({ id }) => chosenIds.includes(id));
-  const withConcern = selected.filter(({ concern }) => concern);
+  const withWarning = selected.filter(({ warning }) => warning);
   const freeSpots = modality.limite_vagas ? Math.max(0, modality.limite_vagas - (modality.vagas_ocupadas ?? 0)) : null;
   const exceedsLimit = freeSpots !== null && selected.length > freeSpots;
 
@@ -86,7 +87,7 @@ export function EnrollList({
           <Button
             className="w-full md:ml-auto md:flex md:w-fit"
             disabled={enroll.isPending}
-            onClick={() => withConcern.length > 0 || exceedsLimit ? setIsAsking(true) : save()}
+            onClick={() => tapOnce(() => withWarning.length > 0 || exceedsLimit ? setIsAsking(true) : save())}
           >
             {enroll.isPending ? <Loader2 className="animate-spin" /> : <UserPlus />}
             Inscrever {selectedText}
@@ -106,7 +107,7 @@ export function EnrollList({
           onConfirm={save}
           onClose={() => setIsAsking(false)}
         >
-          {withConcern.length > 0 && <NameList items={withConcern.map(({ name, concern }) => `${name}: ${concern}`)} />}
+          {withWarning.length > 0 && <NameList items={withWarning.map(({ name, warning }) => `${name}: ${warning}`)} />}
         </ConfirmDialog>
       )}
     </div>

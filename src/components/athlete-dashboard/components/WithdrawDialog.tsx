@@ -32,12 +32,13 @@ interface WithdrawDialogProps {
 export function WithdrawDialog({ modalityName, isSaving, onConfirm, onClose }: WithdrawDialogProps) {
   const [option, setOption] = useState('');
   const [otherReason, setOtherReason] = useState('');
-  useBackButton(1, () => { if (!isSaving) onClose(); });
 
   const reason = option === OTHER_REASON ? otherReason.trim() : option;
+  const close = () => { if (!isSaving) onClose(); };
+  useBackButton(1, close);
 
   return (
-    <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose(); }}>
+    <AlertDialog open onOpenChange={open => { if (!open) close(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Desistir de {modalityName}?</AlertDialogTitle>

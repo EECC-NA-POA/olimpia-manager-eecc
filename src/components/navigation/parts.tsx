@@ -14,7 +14,8 @@ export function useLogout() {
   const { signOut } = useAuth();
   return async () => {
     await signOut();
-    toast.success('Você saiu da sua conta.');
+    // Com o nome, o toque duplo não mostra o aviso duas vezes
+    toast.success('Você saiu da sua conta.', { id: 'logout' });
   };
 }
 

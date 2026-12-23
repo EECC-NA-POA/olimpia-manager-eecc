@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import type { ReviewStatus } from './useReviewEnrollments';
 
 interface ReviewButtonsProps {
@@ -13,6 +14,7 @@ interface ReviewButtonsProps {
 
 export function ReviewButtons({ name, count, isSaving, onReview }: ReviewButtonsProps) {
   const suffix = count ? ` as ${count}` : '';
+  const tapOnce = useSingleTap();
 
   return (
     <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:justify-end">
@@ -21,7 +23,7 @@ export function ReviewButtons({ name, count, isSaving, onReview }: ReviewButtons
         className="px-3 text-red-700 hover:text-red-700"
         disabled={isSaving}
         aria-label={`Reprovar ${name}`}
-        onClick={() => onReview('rejeitado')}
+        onClick={() => tapOnce(() => onReview('rejeitado'))}
       >
         Reprovar{suffix}
       </Button>
@@ -30,7 +32,7 @@ export function ReviewButtons({ name, count, isSaving, onReview }: ReviewButtons
         className="px-3"
         disabled={isSaving}
         aria-label={`Aprovar ${name}`}
-        onClick={() => onReview('confirmado')}
+        onClick={() => tapOnce(() => onReview('confirmado'))}
       >
         {isSaving && <Loader2 className="animate-spin" />}
         Aprovar{suffix}
