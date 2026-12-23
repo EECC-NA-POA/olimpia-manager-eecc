@@ -76,7 +76,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
         )}
       </div>
       <GameList {...list} title="Falta conferir" games={played.filter(({ result }) => !result!.isConfirmed)} />
-      <GameList {...list} title={isMasculine ? 'Faltam jogar' : 'Faltam lutar'} games={games.filter(isPending)} />
+      <GameList {...list} title={isMasculine ? 'Falta jogar' : 'Falta lutar'} games={games.filter(isPending)} />
       <GameList {...list} title={isMasculine ? 'Conferidos' : 'Conferidas'} games={played.filter(({ result }) => result!.isConfirmed)} />
       {/* Nota lançada antes de a regra ter o formato do jogo */}
       {scores.some(({ values }) => Object.keys(values).some(key => !isGameKey(key))) && <DefaultScores {...props} />}
