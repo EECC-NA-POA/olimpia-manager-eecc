@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import {
   calculateResult, CONFIRMED, CONFIRMED_KEY, type FieldValue, FINAL_HEAT, FINAL_PREFIX, getCalculation, isConfirmed, isHeatKey, LANE_KEY,
-  NOT_CONFIRMED, parseHeat, SITUATION_KEY, splitFinal,
+  NOT_CONFIRMED, parseHeat, POSITION_KEY, SITUATION_KEY, splitFinal,
 } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
@@ -260,7 +260,7 @@ export async function saveScore({ target, values, heatKey, ...params }: SaveScor
 }
 
 /** Só com estes campos não há resultado nenhum: a nota apareceria como lançada */
-const isDetail = (key: string) => isHeatKey(key) || [LANE_KEY, CONFIRMED_KEY].includes(key);
+const isDetail = (key: string) => isHeatKey(key) || [LANE_KEY, POSITION_KEY, CONFIRMED_KEY].includes(key);
 
 export interface SaveChangesParams extends Omit<WriteParams, 'notes'> {
   fields: CampoModelo[];
