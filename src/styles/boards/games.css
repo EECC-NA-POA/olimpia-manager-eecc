@@ -1,0 +1,118 @@
+/* O salão dos jogos: as mesas, quadras ou tatames no mesmo chão, com a espera no fim.
+   As cores do chão vêm do desenho do esporte; as quadras têm chão próprio e ficam em um piso neutro. */
+.games-room {
+  --floor: #DDE8E1; --rim: #AFC2B7; --hole: #5C7468; --hole-side: #0004; --shade: #00000038; --floor-ink: #15241C;
+  --face: #FFFDF6; --side: #CDBE9F; --ink: #15241C; --ink-soft: #45524A; --fig: 44px; --lane: 54px;
+}
+.games-room.is-dark { --floor-ink: #fff; --hole: #0000004d; }
+.games-hall { position: relative; padding: 6px 0 14px; border-radius: 16px; color: var(--floor-ink); background: var(--floor); box-shadow: 0 6px 0 var(--rim), 0 16px 18px -10px #1b2a2266; }
+.games-hall .board-row { color: var(--ink); }
+.board-tabs.is-games button { flex: 1 1 0; }
+.board-tabs.is-games button[aria-pressed=true] { background: var(--floor); color: var(--floor-ink); }
+
+/* As setas, com o que está na tela no meio */
+.games-pager { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; min-height: 52px; padding: 0 8px; text-align: center; }
+.games-pager p { font: 700 20px/22px 'Barlow Condensed', sans-serif; }
+.games-pager button { display: grid; place-items: center; width: 48px; height: 44px; border-radius: 12px; color: #15241C; background: #fff; box-shadow: 0 0 0 1.5px #0003, 0 3px 0 1px #0003; }
+.games-pager button:last-child { justify-self: end; }
+.games-pager button:disabled { visibility: hidden; }
+.games-pager button:focus-visible, .games-title:focus-visible { outline: 3px solid var(--floor-ink); outline-offset: 2px; }
+
+.games-list { display: grid; gap: 14px 18px; padding: 0 12px; }
+.games-list.is-courts { gap: 16px; padding: 0 6px; }
+
+/* Uma mesa: o título no chão, a faixa vista de cima e as cadeiras */
+.games-title { display: flex; width: 100%; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 8px; font: 700 21px/24px 'Barlow Condensed', sans-serif; }
+button.games-title { min-height: 44px; margin-bottom: -4px; }
+.games-title small { display: inline-flex; flex: none; align-items: center; font: 500 14px/18px Inter, sans-serif; }
+.games-title svg { width: 18px; height: 18px; margin-right: -4px; }
+.games-band { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: center; height: 92px; padding: 0 14px; border-radius: 12px; box-shadow: 0 4px 0 var(--rim); }
+.games-band .court-ground { border-radius: 12px; }
+.games-band .court-ground path { vector-effect: non-scaling-stroke; }
+.games-note { padding: 7px 2px 0; font-size: 14px; line-height: 18px; text-align: center; }
+.games-chairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; padding: 14px 14px 10px; }
+
+.games-seat.board-row { height: 46px; }
+.games-seat .board-spot { height: 46px; margin: 0; }
+.games-seat .board-plate { margin: 0; padding: 0 8px 0 15px; border-radius: 8px; }
+.games-seat .board-piece:not(.is-hole) .board-plate::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 8px 0 0 8px; background: var(--front); box-shadow: inset -1px 0 #0003; }
+.games-seat.is-plain .board-plate, .games-seat.is-muted .board-plate, .games-seat.is-selected .board-plate { padding-left: 10px; }
+.games-seat.is-plain .board-plate::before, .games-seat.is-muted .board-plate::before, .games-seat.is-selected .board-plate::before { display: none; }
+/* O nome vem primeiro: o que o toque faz fica no selo, e em palavras para o leitor de tela */
+.games-seat .board-piece .board-name, .is-courts .board-piece .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; overflow-wrap: anywhere; }
+.games-seat .board-second, .is-courts .board-second { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.games-seat.is-muted .board-name { font-size: 15px; font-weight: 600; }
+.games-seat.is-done .board-piece .board-plate { margin: 0; padding: 0 9px 0 15px; }
+.games-seat.is-done.is-muted .board-piece .board-plate { --face: #ECE7DB; padding-left: 10px; color: var(--ink); }
+/* O selo fica do lado de fora, para não encostar na placa do outro lado da rede. O laranja é só de quem está na mão. */
+.games-seat .board-seal { right: auto; left: -20px; }
+.games-seat .board-seal.is-text { background: #12402A; color: #fff; box-shadow: 0 0 0 2px #FFFDF6, 0 3px 0 2px #06351A; }
+.games-seat.is-right .board-seal { right: -20px; left: auto; }
+.is-courts .court-side .board-seal { left: -21px; }
+.is-courts .court-side.is-right .board-seal { right: -21px; left: auto; }
+.is-courts .court-side.is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
+
+/* A cadeira de quem espera: o encosto, visto de cima */
+.games-chair::before { content: ""; position: absolute; inset: auto 10px -9px; height: 7px; border-radius: 3px 3px 6px 6px; background: #A56E38; box-shadow: 0 3px 0 #6E4520; }
+.games-chair::after { content: ""; position: absolute; z-index: 0; inset: auto 22px -4px; height: 6px; background: linear-gradient(90deg, #6E4520 5px, #0000 0 calc(100% - 5px), #6E4520 0); }
+.games-tag { position: absolute; z-index: 4; right: 6px; bottom: -13px; padding: 0 7px; border-radius: 9px; background: #12402A; color: #fff; font-size: 12px; line-height: 17px; font-weight: 700; pointer-events: none; }
+
+/* A espera no fim do salão */
+.games-hall .board-bench { margin: 16px 12px 0; padding: 36px 0 4px; }
+.games-hall .board-bench-floor { inset: 0 -4px -6px; padding: 7px 8px 0; border-radius: 12px; background: #0000001a; color: var(--floor-ink); }
+.games-hall .board-bench.is-empty { margin-bottom: -4px; padding: 40px 0 0; }
+
+/* Quantas quadras: uma de cada, com o número no meio */
+.games-place { position: relative; overflow: hidden; aspect-ratio: 328 / 184; border-radius: 10px; box-shadow: 0 4px 0 #0003; animation: board-land .22s ease-out; }
+.games-place .court-ground { border-radius: 0; }
+.games-place-number { position: absolute; left: 50%; bottom: 6%; min-width: 30px; translate: -50% 0; padding: 0 7px; border-radius: 8px; background: #FFFDF6; color: #15241C; box-shadow: 0 2px 0 #CDBE9F; font: 700 21px/27px 'Barlow Condensed', sans-serif; text-align: center; }
+.games-figure { padding: 14px 10px; border-radius: 16px; background: #EAF1EC; animation: board-land .22s ease-out; }
+
+/* A tabela de um grupo. A linha inteira se toca e se arrasta. */
+.games-standings { overflow: hidden; border-radius: 14px; background: #fff; color: #15241C; box-shadow: 0 0 0 1.5px #CFD6D2, 0 4px 0 1px #C3CCC7; }
+.games-standings-head, .games-standing { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 42px 34px 42px; align-items: center; column-gap: 6px; padding: 0 9px 0 16px; text-align: left; }
+.has-position .games-standing { grid-template-columns: 22px minmax(0, 1fr) 42px 34px 42px; }
+.has-pairs .games-standings-head, .has-pairs .games-standing { grid-template-columns: minmax(0, 1fr) 42px 34px 54px; }
+.has-pairs.has-position .games-standing { grid-template-columns: 22px minmax(0, 1fr) 42px 34px 54px; }
+.games-standings-head { min-height: 44px; border-bottom: 1.5px solid #CFD6D2; font-size: 12px; font-weight: 600; color: #45524A; }
+.games-standings-head h3 { font: 700 21px/24px 'Barlow Condensed', sans-serif; color: #15241C; }
+.games-standings-head span, .games-standing > b { text-align: center; }
+.games-standings-head span { display: grid; justify-content: center; }
+.games-standing { position: relative; min-height: 52px; padding-block: 5px; border-bottom: 1px solid #E3E8E5; background: #fff; }
+.games-standing:last-child { border-bottom: 0; }
+.games-standing::before { content: ""; position: absolute; inset: 6px auto 6px 0; width: 7px; border-radius: 0 5px 5px 0; background: var(--front); }
+.games-standing > i { font: 700 21px/24px 'Barlow Condensed', sans-serif; font-style: normal; }
+.games-standing > b { font: 700 22px/24px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.games-standing strong { display: block; overflow-wrap: anywhere; font-size: 16px; line-height: 19px; }
+.games-standing small { display: block; font-size: 13px; line-height: 16px; color: #45524A; }
+.games-standing.is-passing { background: #E8F3EB; }
+.games-standing.is-selected { background: #EE7E01; color: #201400; }
+.games-standing.is-target { background: #FFF3DF; box-shadow: inset 0 0 0 2px #EE7E01; }
+.games-standing.is-over { box-shadow: inset 0 0 0 3px #EE7E01; }
+.games-standing.is-away { opacity: .4; }
+button.games-standing { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset: -3px; }
+
+.games-redo { display: block; width: 100%; min-height: 48px; padding: 6px 14px; border-top: 1px solid #E3E8E5; text-align: left; font-size: 14px; line-height: 18px; color: #45524A; }
+.games-redo u { font-weight: 700; color: #0A5A2A; }
+.games-redo:focus-visible { outline: 3px solid #15241C; outline-offset: -3px; }
+
+@media (max-width: 340px) {
+  .games-list { padding: 0 9px; }
+  .games-band, .games-chairs { gap: 16px 20px; padding-inline: 12px; }
+  .games-seat .board-name { font-size: 15px; }
+  .games-seat .board-seal { left: -16px; }
+  .games-seat.is-right .board-seal { right: -16px; }
+  .games-title { font-size: 20px; }
+  .games-standings-head, .games-standing { column-gap: 4px; padding: 0 6px 0 13px; }
+}
+@media (min-width: 1024px) {
+  .board-tabs.is-games button { flex: 0 1 200px; }
+  .games-hall { padding: 10px 6px 20px; }
+  .games-list { grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: 20px 22px; padding: 0 14px; }
+  .games-list > * { width: 100%; max-width: 27rem; justify-self: center; }
+  .games-list.is-courts > * { max-width: 36rem; }
+  .games-hall .board-bench, .games-hall .board-bench.is-empty { margin: 6px 14px 16px; }
+  .games-hall .board-bench-people { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .games-place, .games-figure { animation: none; } }

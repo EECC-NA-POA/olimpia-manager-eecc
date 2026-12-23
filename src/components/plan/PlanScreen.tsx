@@ -5,6 +5,7 @@ import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice
 import { getSetupSearch } from '@/components/event-management/scoring-rules/setupLink';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { useEntrants } from '@/hooks/useEntrants';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import type { PlanItem } from '@/hooks/usePlans';
@@ -26,7 +27,8 @@ interface PlanScreenProps {
 export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollments }, onBack }: PlanScreenProps) {
   const { user } = useAuth();
   const entrants = useEntrants(eventId, modality);
-  const scores = useScores(eventId, modality.id);
+  const { refetchInterval } = useAutoRefresh();
+  const scores = useScores(eventId, modality.id, refetchInterval);
   const readOnly = useReadOnlyEvent(user?.id, eventId);
   const query = {
     data: entrants.data && scores.data && readOnly.data && { entrants: entrants.data, scores: scores.data, canEdit: !readOnly.data.isReadOnly },
