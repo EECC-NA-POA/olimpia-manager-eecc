@@ -133,7 +133,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
   const ownBranchName = branches?.find(({ id }) => id === ownBranchId)?.nome;
   const ownParticipates = user ? userEvent?.hasBranchPermission : remembered ? links?.get(event.id)?.includes(remembered.id) : undefined;
 
-  const action = getEventAction(situation, { ...getViewer(!!user, needsBranch, userEvent), hasBranchPermission: ownParticipates, branchName: ownBranchName });
+  const action = getEventAction(situation, { ...getViewer(user, needsBranch, userEvent), hasBranchPermission: ownParticipates, branchName: ownBranchName });
   // O botão certo depende da situação de quem entrou ou de a sede escolhida participar
   const isActionPending = isLoadingUser || (!user && !!remembered && isLoadingLinks);
   const barText = action.note === situation.text || action.action === 'share' ? situation.deadline : action.note;
@@ -274,9 +274,8 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
         isOpen={dialog === 'branch'}
         chosen={remembered}
         onChoose={branch => {
-          choose(branch);
           if (branch) setDialog(null);
-          else navigate('/events');
+          choose(branch, branch ? undefined : () => navigate('/events'));
         }}
         onClose={() => setDialog(null)}
         onClosed={() => mainActionRef.current?.querySelector<HTMLElement>('a, button')?.focus()}
