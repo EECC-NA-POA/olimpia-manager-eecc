@@ -93,7 +93,7 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label id={`${id}-label`} htmlFor={id}>{label}</Label>
       {format === 'select' ? (
         <Select value={value} onValueChange={onChange}>
           <SelectTrigger id={id} {...described}><SelectValue placeholder="Escolha" /></SelectTrigger>
@@ -120,7 +120,7 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
               variant="outline"
               tabIndex={-1}
               aria-pressed={miss === missed}
-              aria-label={`${miss.label}: ${field.rotulo_campo}`}
+              aria-describedby={`${id}-label`}
               className={cn('min-h-[var(--tap-field)] px-2', miss === missed && 'border-primary bg-primary/10')}
               onClick={() => onChange(miss === missed ? '' : miss.text)}
             >
