@@ -11,7 +11,6 @@ import type { EventInfo } from '@/lib/eventInfo';
 import { hasVacancy, isListedModality } from '@/lib/modalityEligibility';
 import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
 import type { Event } from '@/lib/types/database';
-import '@/styles/regulation-display.css';
 
 export const PageSection = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="border-t border-border py-8">
@@ -175,7 +174,7 @@ export function EventRegulationSection({ eventId, isLoggedIn }: { eventId: strin
             <DialogTitle>{regulation?.titulo || 'Regulamento'}</DialogTitle>
             <DialogDescription className="sr-only">Regulamento do evento</DialogDescription>
           </DialogHeader>
-          <div className="regulation-content min-w-0" dangerouslySetInnerHTML={{ __html: sanitizeHtml(text ?? '') }} />
+          <div className="rich-text min-w-0" dangerouslySetInnerHTML={{ __html: sanitizeHtml(text ?? '') }} />
         </DialogContent>
       </Dialog>
     </PageSection>

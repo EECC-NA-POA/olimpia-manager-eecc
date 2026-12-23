@@ -1,55 +1,43 @@
+import ReactMarkdown from 'react-markdown';
+import { useQuery } from '@tanstack/react-query';
+import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { fetchActivePrivacyPolicy } from '@/lib/api/privacyPolicy';
 
-import React, { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PolicyContent } from "@/components/auth/privacy-policy/PolicyContent";
-import { fetchActivePrivacyPolicy } from "@/lib/api/privacyPolicy";
-
-interface PrivacyPolicySectionModalProps {
-  onClose: () => void;
-}
-
-export const PrivacyPolicySectionModal = ({ onClose }: PrivacyPolicySectionModalProps) => {
-  const [policyContent, setPolicyContent] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<unknown>(null);
-
-  console.log('🔍 Privacy Policy Modal - Render state:', { isLoading, error: !!error, hasContent: !!policyContent });
-
-  const loadPolicy = async () => {
-    console.log('📥 Privacy Policy Modal - Starting to load policy...');
-    setIsLoading(true);
-    setError(null);
-    try {
-      const content = await fetchActivePrivacyPolicy();
-      console.log('✅ Privacy Policy Modal - Policy loaded successfully:', content?.substring(0, 100) + '...');
-      setPolicyContent(content);
-    } catch (err) {
-      console.error('❌ Privacy Policy Modal - Error loading policy:', err);
-      setError(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    console.log('🚀 Privacy Policy Modal - Component mounted, loading policy...');
-    loadPolicy();
-  }, []);
-
-  console.log('🎨 Privacy Policy Modal - Rendering dialog with open=true');
+export const PrivacyPolicySectionModal = ({ onClose }: { onClose: () => void }) => {
+  const { data: policy, isLoading, isLoadingError, refetch } = useQuery({
+    queryKey: ['privacy-policy'],
+    queryFn: fetchActivePrivacyPolicy,
+    networkMode: 'always',
+  });
 
   return (
-    <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto z-[100] bg-background border shadow-lg">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-foreground">Política de Privacidade</DialogTitle>
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent
+        className="max-w-2xl"
+        aria-describedby={undefined}
+        onOpenAutoFocus={event => {
+          // O primeiro foco cairia no botão do fim e rolaria o texto até lá
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
+        <DialogHeader className="text-left max-sm:pl-0">
+          <DialogTitle className="text-xl">Política de privacidade</DialogTitle>
         </DialogHeader>
-        <PolicyContent
-          isLoading={isLoading}
-          error={error}
-          policyContent={policyContent}
-          onRetryLoad={loadPolicy}
-        />
+        {isLoading ? (
+          <LoadingState />
+        ) : isLoadingError ? (
+          <ErrorState onRetry={() => refetch()} message="Não foi possível carregar a política" />
+        ) : policy ? (
+          <div className="rich-text"><ReactMarkdown>{policy}</ReactMarkdown></div>
+        ) : (
+          <EmptyState title="A política ainda não foi publicada" description="Fale com a organização." />
+        )}
+        <Button size="lg" className="min-h-12 w-full text-base" onClick={onClose}>Fechar</Button>
       </DialogContent>
     </Dialog>
   );

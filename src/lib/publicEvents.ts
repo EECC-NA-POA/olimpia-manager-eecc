@@ -13,6 +13,9 @@ export interface PublicBranch {
   pais: string | null;
 }
 
+/** Sede escolhida pela pessoa. Só com o id quando veio por um link e a lista de sedes ainda não chegou. */
+export type ChosenBranch = Pick<PublicBranch, 'id'> & Partial<PublicBranch>;
+
 /** Evento → sedes que participam. Nulo quando não dá para saber, e aí a tela não pode afirmar nada. */
 export type EventBranchLinks = Map<string, string[]> | null;
 

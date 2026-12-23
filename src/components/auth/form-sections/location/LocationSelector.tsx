@@ -1,114 +1,73 @@
-
-import React, { useCallback, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { UseFormReturn } from 'react-hook-form';
-import { WifiOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { formRow } from '@/lib/utils/form-layout';
-import { CountrySelector } from './CountrySelector';
-import { StateSelector } from './StateSelector';
-import { BranchSelector } from './BranchSelector';
-import { useLocationSelection } from '@/hooks/useLocationSelection';
+import { ChevronDown } from 'lucide-react';
+import { useStepPanel } from '@/components/auth/hooks/useStepPanel';
+import { BranchPicker } from '@/components/public-events/BranchPicker';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useChosenBranch } from '@/hooks/useChosenBranch';
+import { usePublicBranches } from '@/hooks/usePublicBranches';
+import type { ChosenBranch } from '@/lib/publicEvents';
 
 interface LocationSelectorProps {
   form: UseFormReturn<any>;
   disabled?: boolean;
+  /** Começa com a sede que a pessoa escolheu na página inicial */
+  startsWithRemembered?: boolean;
 }
 
-export const LocationSelector = ({ form, disabled = false }: LocationSelectorProps) => {
-  const {
-    countries,
-    states,
-    branches,
-    selectedCountry,
-    selectedState,
-    setSelectedCountry,
-    setSelectedState,
-    isLoading,
-    hasError,
-    refetch,
-  } = useLocationSelection('Brasil');
+/** A sede, numa linha que abre a lista com busca. O país e o estado vêm da própria sede. */
+export const LocationSelector = ({ form, disabled, startsWithRemembered }: LocationSelectorProps) => {
+  const { isOpen, open, close } = useStepPanel();
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const { data: branches = [] } = usePublicBranches();
+  const { branch: remembered } = useChosenBranch(branches);
+  const chosen = branches.find(({ id }) => id === form.watch('branchId'));
+
+  const choose = ({ id, estado, pais }: ChosenBranch) => {
+    form.setValue('country', pais || 'Brasil');
+    form.setValue('state', estado ?? '');
+    form.setValue('branchId', id, { shouldDirty: true });
+    form.clearErrors(['state', 'branchId']);
+  };
 
   useEffect(() => {
-    if (selectedCountry) {
-      form.setValue('country', selectedCountry);
-    }
-  }, [selectedCountry, form]);
-
-  useEffect(() => {
-    if (selectedState) {
-      form.setValue('state', selectedState);
-    }
-  }, [selectedState, form]);
-
-  const handleCountryChange = useCallback((country: string) => {
-    setSelectedCountry(country);
-    form.setValue('state', '');
-    form.setValue('branchId', '');
-  }, [form, setSelectedCountry]);
-
-  const handleStateChange = useCallback((state: string) => {
-    setSelectedState(state);
-    form.setValue('branchId', '');
-  }, [form, setSelectedState]);
-
-  // Uma opção só: já vem escolhida
-  useEffect(() => {
-    if (states.length === 1 && !selectedState) {
-      handleStateChange(states[0]);
-      form.clearErrors('state');
-    }
-  }, [states, selectedState, handleStateChange, form]);
-
-  useEffect(() => {
-    if (branches.length === 1) {
-      form.setValue('branchId', branches[0].id);
-      form.clearErrors('branchId');
-    }
-  }, [branches, form]);
-
-  if (hasError) {
-    return (
-      <div role="alert" data-form-error className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
-        <p className="flex items-start gap-2 text-sm font-medium text-amber-900">
-          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
-          Não foi possível carregar as sedes. Verifique sua internet e tente de novo.
-        </p>
-        <Button type="button" variant="outline" className="w-full" onClick={() => refetch()}>
-          Tentar novamente
-        </Button>
-      </div>
-    );
-  }
+    if (startsWithRemembered && remembered && !form.getValues('branchId')) choose(remembered);
+    // Só quando a lista chega: depois disso vale o que a pessoa tocar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remembered?.id]);
 
   return (
-    <>
-      <div className={formRow}>
-        <CountrySelector
-          form={form}
-          countriesList={countries}
-          isLoading={isLoading}
-          onCountryChange={handleCountryChange}
-          disabled={disabled}
-        />
-      </div>
-
-      <div className={formRow}>
-        <StateSelector
-          form={form}
-          statesList={states}
-          isLoading={isLoading}
-          onStateChange={handleStateChange}
-          disabled={disabled || !selectedCountry}
-        />
-
-        <BranchSelector
-          form={form}
-          branches={branches}
-          isLoading={isLoading}
-          selectedState={selectedState}
-          disabled={disabled || !selectedState}
-        />
-      </div>
-    </>
+    <FormField
+      control={form.control}
+      name="branchId"
+      render={() => (
+        <FormItem>
+          <FormLabel>Sede</FormLabel>
+          <FormControl>
+            <button
+              ref={openerRef}
+              type="button"
+              disabled={disabled}
+              onClick={open}
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md border border-input bg-white px-4 py-2 text-left text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
+            >
+              <span className="min-w-0 break-words font-medium">{chosen ? chosen.nome : 'Escolher a sede'}</span>
+              {chosen
+                ? <span className="shrink-0 font-semibold text-primary">Trocar</span>
+                : <ChevronDown className="h-5 w-5 shrink-0 text-primary" aria-hidden />}
+            </button>
+          </FormControl>
+          <FormMessage />
+          {/* Sem `chosen`: ele traz junto "Ver eventos de todas as sedes", que aqui não faz sentido */}
+          <BranchPicker
+            isOpen={isOpen}
+            chosen={null}
+            onChoose={branch => { if (branch) choose(branch); close(); }}
+            onClose={close}
+            onClosed={() => openerRef.current?.focus()}
+          />
+        </FormItem>
+      )}
+    />
   );
 };

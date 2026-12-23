@@ -5,9 +5,7 @@ import { useSaveMutation } from './useSaveMutation';
 export const useActivities = (eventId: string) =>
   useQuery({ queryKey: ['schedule-activities', eventId], queryFn: () => fetchActivities(eventId) });
 
-/** A segunda chave é a do cronograma que o atleta vê */
-const refresh = (queryClient: QueryClient) =>
-  Promise.all(['schedule-activities', 'cronograma-activities'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ['schedule-activities'] });
 
 export const useSaveActivity = () =>
   useSaveMutation({

@@ -142,8 +142,8 @@ function StepFormInner<T extends FieldValues>(
         </div>
 
         {/* Todos os passos ficam montados: nada do que foi digitado se perde e as listas carregam antes da hora */}
-        {steps.map(({ title, hideLabels, content }, index) => (
-          <div key={title} hidden={index !== step}>
+        {steps.map(({ hideLabels, content }, index) => (
+          <div key={index} hidden={index !== step}>
             <div className={cn("space-y-4", hideLabels && "[&_label]:sr-only")}>
               {typeof content === 'function' ? content(answer) : content}
             </div>

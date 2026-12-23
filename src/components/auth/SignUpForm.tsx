@@ -4,16 +4,15 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from '@/components/ui/button';
+import { ChoiceList } from '@/components/ui/choice-list';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
-import { ConfirmEmailNotice } from './ConfirmEmailNotice';
 import { EmailField } from './form-sections/EmailField';
 import { LocationSelector } from './form-sections/location/LocationSelector';
 import { PasswordField } from './form-sections/password/PasswordField';
 import { BirthDateField } from './form-sections/personal-info/BirthDateField';
 import { DocumentFields } from './form-sections/personal-info/DocumentFields';
 import { FullNameField } from './form-sections/personal-info/FullNameField';
-import { GenderField } from './form-sections/personal-info/GenderField';
 import { PhoneInput } from './form-sections/phone/PhoneInput';
 import { PrivacyPolicySection } from './form-sections/PrivacyPolicySection';
 import { createRegisterSchema, RegisterFormData } from './types/form-types';
@@ -26,20 +25,19 @@ interface SignUpFormProps {
   onGoToLogin: (email?: string) => void;
   /** Avisa quando a pessoa passa do primeiro passo (ou volta a ele) */
   onStartedChange: (started: boolean) => void;
-  /** Só para páginas que não saem sozinhas quando a pessoa fica logada */
-  onSuccess?: () => void;
+  /** Conta criada, falta abrir o link que foi por e-mail */
+  onConfirmEmail: (email: string) => void;
 }
 
 const FINISH_MESSAGE = 'Não foi possível concluir o cadastro. Tente de novo em alguns minutos.';
 
-/** Cadastro com uma pergunta por tela. */
-export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFormProps) => {
+/** Cadastro com uma pergunta por tela. Quem tira a pessoa daqui quando ela já fica logada é o RedirectIfLoggedIn. */
+export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: SignUpFormProps) => {
   const { t } = useTranslation();
   const { isSubmitting, register } = useRegisterForm();
   const navigation = useFormSteps();
   const { step, correct } = navigation;
   const formRef = useRef<HTMLFormElement>(null);
-  const [emailToConfirm, setEmailToConfirm] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<RegisterFormData>({
@@ -65,6 +63,8 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
 
   const emailAlreadyUsed = form.formState.errors.email?.type === 'user_exists';
 
+  const usesCpf = form.watch('tipo_documento') === 'CPF';
+
   const steps: FormStep<RegisterFormData>[] = [
     {
       title: 'Qual é o seu nome completo?',
@@ -75,19 +75,30 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     },
     {
       title: 'Quando você nasceu?',
-      fields: ['data_nascimento', 'genero'],
+      fields: ['data_nascimento'],
       focus: 'data_nascimento',
-      content: (
-        <>
-          <BirthDateField form={form} />
-          <GenderField form={form} />
-        </>
+      hideLabels: true,
+      content: <BirthDateField form={form} />,
+    },
+    {
+      title: 'Qual é o seu gênero?',
+      hint: 'Algumas provas são separadas em masculino e feminino.',
+      fields: ['genero'],
+      isChoice: true,
+      content: answer => (
+        <ChoiceList
+          label="Gênero"
+          choices={[{ value: 'Masculino', label: 'Masculino' }, { value: 'Feminino', label: 'Feminino' }]}
+          value={form.watch('genero')}
+          onPick={genero => answer(() => form.setValue('genero', genero))}
+        />
       ),
     },
     {
-      title: 'Qual é o seu documento?',
+      title: usesCpf ? 'Qual é o seu CPF?' : 'Qual é o seu documento?',
       fields: ['tipo_documento', 'numero_documento'],
       focus: 'numero_documento',
+      hideLabels: usesCpf,
       content: <DocumentFields form={form} cpfFirst />,
     },
     {
@@ -112,7 +123,7 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
                 Entrar
               </Button>
               <Button asChild variant="outline">
-                <Link to="/forgot-password">Esqueci a senha</Link>
+                <Link to="/forgot-password" state={{ email: form.getValues('email').trim() }}>Esqueci a senha</Link>
               </Button>
             </div>
           )}
@@ -121,8 +132,10 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     },
     {
       title: 'Qual é a sua sede?',
-      fields: ['country', 'state', 'branchId'],
-      content: <LocationSelector form={form} />,
+      hint: 'É a sede da Nova Acrópole que você frequenta.',
+      fields: ['branchId'],
+      hideLabels: true,
+      content: <LocationSelector form={form} startsWithRemembered />,
     },
     {
       title: 'Crie a sua senha',
@@ -165,11 +178,10 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     setSubmitError(null);
     try {
       const result = await register(values);
-      if (result?.status === 'signed_in') {
-        onSuccess?.();
-      } else if (result?.status === 'confirm_email') {
-        setEmailToConfirm(values.email);
-        window.scrollTo({ top: 0 });
+      if (result?.status === 'confirm_email') {
+        // Sem isto, o "voltar" do celular passaria pelas perguntas escondidas atrás do aviso
+        navigation.rewind();
+        onConfirmEmail(values.email);
       } else if (result?.status === 'user_exists') {
         showFieldError('email', 'user_exists', 'Este e-mail já tem cadastro.');
       }
@@ -183,19 +195,15 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     }
   };
 
-  if (emailToConfirm) {
-    return <ConfirmEmailNotice email={emailToConfirm} onGoToLogin={() => onGoToLogin(emailToConfirm)} />;
-  }
-
   return (
     <StepForm
       ref={formRef}
       form={form}
       steps={steps}
       navigation={navigation}
-      startLabel={<span className="text-sm text-gray-700">Novo cadastro</span>}
-      submitLabel="Cadastrar"
-      submittingLabel="Cadastrando..."
+      startLabel={<span />}
+      submitLabel="Criar conta"
+      submittingLabel="Criando a conta..."
       isSubmitting={isSubmitting}
       error={submitError}
       onSubmit={onSubmit}

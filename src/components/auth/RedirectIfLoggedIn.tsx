@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { getFormStep } from './hooks/useFormSteps';
+import { clearPendingEmail } from './pendingConfirmation';
 import { saveReturnTo, takePostLoginPath } from '@/lib/access/returnTo';
 
 /** Quem já está logado não precisa ver a página inicial nem a de entrar. */
@@ -30,6 +31,7 @@ export function RedirectIfLoggedIn({ children }: { children: ReactNode }) {
       return;
     }
     redirectedRef.current = true;
+    clearPendingEmail();
     navigate(takePostLoginPath(currentEventId), { replace: true });
   }, [user, currentEventId, navigate, signUpStep, location.key]);
 
