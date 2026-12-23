@@ -1,25 +1,37 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCancelledEnrollments } from '@/hooks/useCancelledEnrollments';
 import { usePendingEnrollments } from '@/hooks/usePendingEnrollments';
+import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
+import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
 import { CancelledEnrollmentsList } from '../enrollments/CancelledEnrollmentsList';
 import { PendingEnrollmentsList } from '../enrollments/PendingEnrollmentsList';
 import { ModalityEnrollments } from '../ModalityEnrollments';
+import type { AthleteManagement } from '@/types/api';
 import type { EnrolledUser } from '../types/enrollmentTypes';
 
 interface EnrollmentsTabProps {
+  athletes: UseQueryResult<AthleteManagement[]>;
   confirmed: UseQueryResult<EnrolledUser[]>;
   eventId: string;
   filialIds?: string[];
 }
 
-export function EnrollmentsTab({ confirmed, eventId, filialIds }: EnrollmentsTabProps) {
+export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: EnrollmentsTabProps) {
+  const { user } = useAuth();
+  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
   const pending = usePendingEnrollments(eventId, filialIds);
   const cancelled = useCancelledEnrollments(eventId, filialIds);
+  const toReview = {
+    data: pending.data && athletes.data && { enrollments: pending.data, athletes: athletes.data },
+    isError: pending.isError || athletes.isError,
+    refetch: () => { pending.refetch(); athletes.refetch(); },
+  };
 
   const tabs = [
     { value: 'pendentes', label: 'Pendentes', count: pending.data?.length, highlight: true },
@@ -30,6 +42,7 @@ export function EnrollmentsTab({ confirmed, eventId, filialIds }: EnrollmentsTab
   return (
     <div>
       <h2 className="mb-4 text-xl font-bold text-olimpics-text md:text-2xl">Inscrições por modalidade</h2>
+      {readOnlyEvent?.isReadOnly && <div className="mb-4"><ReadOnlyNotice /></div>}
 
       <Tabs defaultValue="pendentes">
         <TabsList className="mb-4 grid h-auto grid-cols-3 sm:inline-grid sm:grid-cols-[repeat(3,auto)]">
@@ -46,10 +59,10 @@ export function EnrollmentsTab({ confirmed, eventId, filialIds }: EnrollmentsTab
         </TabsList>
 
         <TabsContent value="pendentes">
-          <QuerySection query={pending} errorMessage="Não foi possível carregar as inscrições pendentes">
-            {enrollments => enrollments.length === 0
+          <QuerySection query={toReview} errorMessage="Não foi possível carregar as inscrições pendentes">
+            {data => data.enrollments.length === 0
               ? <EmptyState title="Nenhuma inscrição pendente" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
-              : <PendingEnrollmentsList enrollments={enrollments} />}
+              : <PendingEnrollmentsList {...data} readOnly={!!readOnlyEvent?.isReadOnly} />}
           </QuerySection>
         </TabsContent>
 

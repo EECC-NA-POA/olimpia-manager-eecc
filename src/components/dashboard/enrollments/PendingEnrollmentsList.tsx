@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle, Loader2, Search, XCircle } from 'lucide-react';
+import { AlertTriangle, Loader2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { PendingEnrollment } from '@/hooks/usePendingEnrollments';
+import { isPaymentSettled } from '@/lib/athleteStatus';
 import { matchesSearch } from '@/lib/text';
+import type { AthleteManagement } from '@/types/api';
 import { cn } from '@/lib/utils';
 import { Pager } from '../components/Pager';
 import { useReviewEnrollments, type ReviewStatus } from './useReviewEnrollments';
@@ -26,18 +28,25 @@ interface Question {
   status: ReviewStatus;
 }
 
-const groupByAthlete = (enrollments: PendingEnrollment[]): AthleteGroup[] => {
+const groupByAthlete = (enrollments: PendingEnrollment[], paidIds: Set<string>): AthleteGroup[] => {
   const groups = new Map<string, AthleteGroup>();
   for (const enrollment of enrollments) {
-    const { atleta_id: id, nome_atleta: name, filial: branch, isPaid } = enrollment;
-    const group = groups.get(id) ?? { id, name, branch, isPaid, enrollments: [] };
+    const { atleta_id: id, nome_atleta: name, filial: branch } = enrollment;
+    const group = groups.get(id) ?? { id, name, branch, isPaid: paidIds.has(id), enrollments: [] };
     group.enrollments.push(enrollment);
     groups.set(id, group);
   }
   return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 };
 
-export function PendingEnrollmentsList({ enrollments }: { enrollments: PendingEnrollment[] }) {
+interface PendingEnrollmentsListProps {
+  enrollments: PendingEnrollment[];
+  /** A mesma lista da seção Atletas: as duas telas têm de dizer a mesma coisa sobre o pagamento */
+  athletes: AthleteManagement[];
+  readOnly: boolean;
+}
+
+export function PendingEnrollmentsList({ enrollments, athletes, readOnly }: PendingEnrollmentsListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
   const [chosenPage, setChosenPage] = useState(1);
@@ -45,7 +54,10 @@ export function PendingEnrollmentsList({ enrollments }: { enrollments: PendingEn
   const [reason, setReason] = useState('');
   const { review, savingIds } = useReviewEnrollments();
 
-  const groups = useMemo(() => groupByAthlete(enrollments), [enrollments]);
+  const groups = useMemo(() => {
+    const paid = athletes.filter(({ status_pagamento }) => isPaymentSettled(status_pagamento));
+    return groupByAthlete(enrollments, new Set(paid.map(({ id }) => id)));
+  }, [enrollments, athletes]);
   const foundGroups = groups.filter(({ name }) => matchesSearch(name, search));
   const totalPages = Math.max(1, Math.ceil(foundGroups.length / ATHLETES_PER_PAGE));
   const page = Math.min(chosenPage, totalPages);
@@ -119,20 +131,22 @@ export function PendingEnrollmentsList({ enrollments }: { enrollments: PendingEn
                         </p>
                       )}
                     </div>
-                    <ReviewButtons
-                      name={enrollment.modalidade_nome}
-                      isSaving={savingIds.includes(enrollment.id)}
-                      onReview={status => ask({ group, enrollments: [enrollment], status })}
-                    />
+                    {!readOnly && (
+                      <ReviewButtons
+                        name={enrollment.modalidade_nome}
+                        isSaving={savingIds.includes(enrollment.id)}
+                        onReview={status => ask({ group, enrollments: [enrollment], status })}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
 
-              {group.enrollments.length > 1 && (
+              {!readOnly && group.enrollments.length > 1 && (
                 <div className="border-t bg-muted/40 px-4 py-3">
                   <ReviewButtons
                     name={`todas as ${group.enrollments.length} de ${group.name}`}
-                    suffix=" todas"
+                    suffix={` as ${group.enrollments.length}`}
                     isSaving={isGroupSaving}
                     onReview={status => ask({ group, enrollments: group.enrollments, status })}
                   />
@@ -196,7 +210,6 @@ function ReviewButtons({ name, suffix = '', isSaving, onReview }: ReviewButtonsP
         aria-label={`Reprovar ${name}`}
         onClick={() => onReview('rejeitado')}
       >
-        <XCircle className="mr-1.5 h-4 w-4 shrink-0" />
         Reprovar{suffix}
       </Button>
       <Button
@@ -205,7 +218,7 @@ function ReviewButtons({ name, suffix = '', isSaving, onReview }: ReviewButtonsP
         aria-label={`Aprovar ${name}`}
         onClick={() => onReview('confirmado')}
       >
-        {isSaving ? <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" /> : <CheckCircle className="mr-1.5 h-4 w-4 shrink-0" />}
+        {isSaving && <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />}
         Aprovar{suffix}
       </Button>
     </div>

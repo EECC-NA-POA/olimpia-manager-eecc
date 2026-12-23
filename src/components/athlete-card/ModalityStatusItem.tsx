@@ -2,10 +2,11 @@ import { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import type { AthleteModality } from '@/lib/api';
-import { getModalityStatusDisplay, isActiveEnrollment, normalizeStatus } from '@/lib/athleteStatus';
+import type { AthleteManagement, AthleteModality } from '@/lib/api';
+import { getModalityStatusDisplay, isActiveEnrollment, isPaymentSettled, normalizeStatus } from '@/lib/athleteStatus';
 import { cn } from '@/lib/utils';
 import { useUpdateModalityStatus } from './hooks/useAthleteUpdates';
 
@@ -20,11 +21,18 @@ const getEnrolledBy = ({ tipo_inscricao, inscrito_por_nome }: AthleteModality) =
   return inscrito_por_nome ? `${inscrito_por_nome} (${origin})` : origin;
 };
 
+interface ModalityStatusItemProps {
+  athlete: AthleteManagement;
+  modality: AthleteModality;
+  readOnly: boolean;
+}
+
 /** Uma inscrição em modalidade: escolhe a situação e, quando pede motivo, ele abre ali mesmo */
-export function ModalityStatusItem({ modality, readOnly }: { modality: AthleteModality; readOnly: boolean }) {
+export function ModalityStatusItem({ athlete, modality, readOnly }: ModalityStatusItemProps) {
   const reasonId = useId();
   const [chosenStatus, setChosenStatus] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const [isAskingUnpaid, setIsAskingUnpaid] = useState(false);
   const updateStatus = useUpdateModalityStatus();
 
   const savedStatus = normalizeStatus(modality.status);
@@ -34,6 +42,7 @@ export function ModalityStatusItem({ modality, readOnly }: { modality: AthleteMo
   const close = () => {
     setChosenStatus(null);
     setReason('');
+    setIsAskingUnpaid(false);
   };
   const save = (status: string, reasonText: string) =>
     updateStatus.mutate({ id: modality.id, status, reason: reasonText }, { onSuccess: close });
@@ -42,7 +51,8 @@ export function ModalityStatusItem({ modality, readOnly }: { modality: AthleteMo
     if (status === savedStatus) return close();
     if (status === 'confirmado') {
       close();
-      save(status, '');
+      if (isPaymentSettled(athlete.status_pagamento)) save(status, '');
+      else setIsAskingUnpaid(true);
       return;
     }
     setChosenStatus(status);
@@ -76,6 +86,17 @@ export function ModalityStatusItem({ modality, readOnly }: { modality: AthleteMo
             ))}
           </SelectContent>
         </Select>
+      )}
+
+      {isAskingUnpaid && (
+        <ConfirmDialog
+          title="Aprovar sem pagamento confirmado?"
+          description={`O pagamento de ${athlete.nome_atleta} ainda não foi confirmado. Vai aprovar: ${modality.modalidade}.`}
+          confirmLabel="Aprovar mesmo assim"
+          isSaving={updateStatus.isPending}
+          onConfirm={() => save('confirmado', '')}
+          onClose={close}
+        />
       )}
 
       {!readOnly && chosenStatus && (

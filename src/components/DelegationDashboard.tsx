@@ -19,7 +19,7 @@ import { NotificationManager } from "./notifications/NotificationManager";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useBranchesByIds } from "@/hooks/useBranchOptions";
 import { useDelegacaoFiliais } from "@/hooks/useDelegacoes";
-import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
+import { BulkEnrollTab, NO_BULK_CHOICE } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
 
 export default function DelegationDashboard() {
@@ -60,6 +60,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
   const { user, currentEventId } = useAuth();
 
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
+  const [bulkChoice, setBulkChoice] = useState(NO_BULK_CHOICE);
   const [activeTab, setActiveTab] = useState("statistics");
 
   // Clicar num card de status nas Estatísticas abre a aba Atletas já filtrada
@@ -104,12 +105,20 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
         );
 
       case "enrollments":
-        return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
+        return <EnrollmentsTab athletes={athletes} confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
 
       case "bulk-enroll":
         return (
           <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-            {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="delegacao" />}
+            {data => (
+              <BulkEnrollTab
+                eventId={currentEventId}
+                athletes={data}
+                enrollmentType="delegacao"
+                choice={bulkChoice}
+                onChoiceChange={setBulkChoice}
+              />
+            )}
           </QuerySection>
         );
 

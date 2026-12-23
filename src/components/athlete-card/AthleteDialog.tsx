@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ interface AthleteDialogProps {
 
 /** Tudo o que a organização e a delegação fazem com um atleta: contato, pagamento e modalidades */
 export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onClose }: AthleteDialogProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
   const [isEnrolling, setIsEnrolling] = useState(false);
   const { user } = useAuth();
 
@@ -37,7 +38,14 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
   return (
     <>
       <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-        <DialogContent className="max-w-2xl gap-6 p-4 sm:p-6">
+        {/* O foco automático ia para uma caixa de situação, e uma tecla qualquer já gravava */}
+        <DialogContent
+          ref={contentRef}
+          className="max-w-2xl gap-6 p-4 focus:outline-none sm:p-6"
+          onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
+          // Toque fora da janela apagaria o motivo que já foi escrito
+          onInteractOutside={event => { if (contentRef.current?.querySelector('textarea')) event.preventDefault(); }}
+        >
           <DialogHeader className="text-left max-sm:px-0">
             <DialogTitle className="break-words pr-8 text-xl leading-snug">{athlete.nome_atleta}</DialogTitle>
             <DialogDescription className="sr-only">Contato, pagamento e modalidades</DialogDescription>
@@ -59,7 +67,7 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
             ) : (
               <ul className="space-y-3">
                 {athlete.modalidades.map(modality => (
-                  <ModalityStatusItem key={modality.id} modality={modality} readOnly={readOnly} />
+                  <ModalityStatusItem key={modality.id} athlete={athlete} modality={modality} readOnly={readOnly} />
                 ))}
               </ul>
             )}

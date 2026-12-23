@@ -54,7 +54,7 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
         <QuerySection query={query} errorMessage="Não foi possível carregar as modalidades">
           {data => {
             const takenIds = data.enrollments.filter(({ status }) => isActiveEnrollment(status)).map(({ modalidade }) => modalidade.id);
-            const available = data.modalities.filter(({ id }) => !takenIds.includes(id));
+            const available = data.modalities.filter(({ id, status }) => !takenIds.includes(id) && status !== 'Cancelada');
             if (available.length === 0) {
               return <p className="py-6 text-center text-muted-foreground">Não há outra modalidade para inscrever.</p>;
             }
@@ -63,7 +63,7 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
                 {available.map(modality => {
                   const isChosen = modality.id === chosenId;
                   const mismatch = getModalityMismatch(modality, { genero: athlete.genero, data_nascimento: birthDates?.[athlete.id] });
-                  const warning = [mismatch && 'Não combina com o cadastro da pessoa', !hasVacancy(modality) && 'Sem vagas'].filter(Boolean).join('. ');
+                  const warning = [mismatch && mismatch.charAt(0).toUpperCase() + mismatch.slice(1), !hasVacancy(modality) && 'Sem vagas'].filter(Boolean).join('. ');
                   return (
                     <li key={modality.id}>
                       <button

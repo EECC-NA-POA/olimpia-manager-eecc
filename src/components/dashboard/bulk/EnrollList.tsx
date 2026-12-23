@@ -23,13 +23,16 @@ interface EnrollListProps {
   /** Inscrições que já existem, inclusive canceladas e reprovadas */
   previous: ModalityEnrollment[];
   enrollmentType: EnrollmentType;
+  chosenIds: string[];
+  onChosenIdsChange: (ids: string[]) => void;
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function EnrollList({ eventId, modality, athletes, previous, enrollmentType }: EnrollListProps) {
+export function EnrollList({
+  eventId, modality, athletes, previous, enrollmentType, chosenIds, onChosenIdsChange,
+}: EnrollListProps) {
   const { user } = useAuth();
-  const [chosenIds, setChosenIds] = useState<string[]>([]);
   const [isAsking, setIsAsking] = useState(false);
   const enroll = useEnrollAthletes();
 
@@ -63,7 +66,7 @@ export function EnrollList({ eventId, modality, athletes, previous, enrollmentTy
     if (!user) return;
     enroll.mutate(
       { athleteIds: selected.map(({ id }) => id), modalityId: modality.id, eventId, enrolledBy: user.id, enrollmentType },
-      { onSuccess: ({ failures }) => { if (failures.length === 0) setChosenIds([]); }, onSettled: () => setIsAsking(false) }
+      { onSuccess: ({ failures }) => { if (failures.length === 0) onChosenIdsChange([]); }, onSettled: () => setIsAsking(false) }
     );
   };
 
@@ -75,7 +78,7 @@ export function EnrollList({ eventId, modality, athletes, previous, enrollmentTy
 
   return (
     <div className="space-y-4">
-      <PersonChecklist people={people} selectedIds={selected.map(({ id }) => id)} onChange={setChosenIds} />
+      <PersonChecklist people={people} selectedIds={selected.map(({ id }) => id)} onChange={onChosenIdsChange} />
 
       {selected.length > 0 && (
         <ActionBar>

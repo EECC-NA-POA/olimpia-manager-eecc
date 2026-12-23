@@ -22,6 +22,9 @@ const PAYMENT_STATUS: Record<string, StatusDisplay> = {
 export const getPaymentStatusDisplay = (status: string | null | undefined): StatusDisplay =>
   PAYMENT_STATUS[status?.toLowerCase() || 'pendente'] ?? { label: status!, className: TONES.muted };
 
+/** Pagou ou não precisa pagar */
+export const isPaymentSettled = (status: string) => ['confirmado', 'isento'].includes(status);
+
 /** O banco tem as duas formas: "confirmado" e "confirmada" */
 export const normalizeStatus = (status: string) => status.toLowerCase().replace(/a$/, 'o');
 

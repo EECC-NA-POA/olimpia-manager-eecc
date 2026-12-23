@@ -12,19 +12,20 @@ interface PaginatedAthleteListProps {
   athletes: AthleteManagement[];
   currentUserId?: string;
   onSelect: (athleteId: string) => void;
+  chosenPage: number;
+  onPageChange: (page: number) => void;
 }
 
-export function PaginatedAthleteList({ athletes, currentUserId, onSelect }: PaginatedAthleteListProps) {
+export function PaginatedAthleteList({ athletes, currentUserId, onSelect, chosenPage, onPageChange }: PaginatedAthleteListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
-  const [chosenPage, setChosenPage] = useState(1);
 
   const totalPages = Math.max(1, Math.ceil(athletes.length / ITEMS_PER_PAGE));
   const page = Math.min(chosenPage, totalPages);
-  const start = (page - 1) * ITEMS_PER_PAGE;
+  const pageAthletes = athletes.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const goToPage = (newPage: number) => {
-    setChosenPage(newPage);
+    onPageChange(newPage);
     listRef.current?.scrollIntoView({ block: 'start' });
   };
 
@@ -61,22 +62,20 @@ export function PaginatedAthleteList({ athletes, currentUserId, onSelect }: Pagi
       </div>
 
       {viewMode === 'table' ? (
-        <AthleteTable athletes={athletes} currentUserId={currentUserId} onSelect={onSelect} />
+        <AthleteTable athletes={pageAthletes} currentUserId={currentUserId} onSelect={onSelect} />
       ) : (
-        <>
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {athletes.slice(start, start + ITEMS_PER_PAGE).map(athlete => (
-              <AthleteCard
-                key={athlete.id}
-                athlete={athlete}
-                isCurrentUser={athlete.id === currentUserId}
-                onOpen={() => onSelect(athlete.id)}
-              />
-            ))}
-          </ul>
-          <Pager page={page} totalPages={totalPages} onChange={goToPage} />
-        </>
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          {pageAthletes.map(athlete => (
+            <AthleteCard
+              key={athlete.id}
+              athlete={athlete}
+              isCurrentUser={athlete.id === currentUserId}
+              onOpen={() => onSelect(athlete.id)}
+            />
+          ))}
+        </ul>
       )}
+      <Pager page={page} totalPages={totalPages} onChange={goToPage} />
     </div>
   );
 }
