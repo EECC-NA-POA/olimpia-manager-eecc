@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { PendingEnrollment } from '@/hooks/usePendingEnrollments';
+import { refreshWithin } from '@/hooks/useSaveMutation';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { invalidateEnrollments } from '@/lib/api/enrollmentQueries';
 import { updateModalityStatus } from '@/lib/api/modalities';
@@ -23,7 +24,7 @@ const getResultText = (status: ReviewStatus, count: number) => status === 'confi
   : countText(count, 'inscrição reprovada', 'inscrições reprovadas');
 
 /** Aprova ou reprova uma ou várias inscrições. Cada uma é gravada sozinha: umas podem dar certo e outras não. */
-export function useReviewEnrollments() {
+export function useReviewEnrollments(onSaved?: () => void) {
   const queryClient = useQueryClient();
   const [savingIds, setSavingIds] = useState<number[]>([]);
   const [question, setQuestion] = useState<Review | null>(null);
@@ -47,10 +48,12 @@ export function useReviewEnrollments() {
       else toast.error(ids.length === 1 ? 'A inscrição não foi alterada' : 'Nenhuma inscrição foi alterada', { description });
     }
 
-    await invalidateEnrollments(queryClient);
+    await refreshWithin(() => invalidateEnrollments(queryClient));
     setSavingIds(current => current.filter(id => !ids.includes(id)));
     // Se nada foi gravado, a pergunta continua aberta com o motivo já escrito
-    if (savedCount > 0) setQuestion(null);
+    if (savedCount === 0) return;
+    setQuestion(null);
+    onSaved?.();
   };
 
   return {

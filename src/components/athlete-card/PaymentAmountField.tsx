@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useBackButton } from '@/hooks/useBackButton';
 import { formatMoneyInput, parseMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { formatToCurrency } from '@/utils/formatters';
@@ -20,6 +21,7 @@ export function PaymentAmountField({ amount, isSaving, onSave, onClose }: Paymen
   const [text, setText] = useState(formatMoneyInput(amount));
   const typedAmount = parseMoney(text);
   const isInvalid = typedAmount === null;
+  useBackButton(1, () => { if (!isSaving) onClose(); });
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

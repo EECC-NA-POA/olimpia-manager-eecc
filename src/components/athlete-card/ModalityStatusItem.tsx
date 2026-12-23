@@ -26,7 +26,7 @@ interface ModalityStatusItemProps {
 /** Uma inscrição: aprovar ou reprovar quem espera, e mudar a situação de quem já teve resposta */
 export function ModalityStatusItem({ athlete, modality, readOnly }: ModalityStatusItemProps) {
   const [isChanging, setIsChanging] = useState(false);
-  const { ask, isSaving, questionDialog } = useReviewEnrollments();
+  const { ask, isSaving, questionDialog } = useReviewEnrollments(() => setIsChanging(false));
   const updateStatus = useUpdateModalityStatus();
 
   const status = normalizeStatus(modality.status);
@@ -36,12 +36,8 @@ export function ModalityStatusItem({ athlete, modality, readOnly }: ModalityStat
     ask({ athleteName: athlete.nome_atleta, isPaid: isPaymentSettled(athlete.status_pagamento), enrollments, status: newStatus });
 
   const handleSave = (newStatus: string, reason: string) => {
-    if (newStatus === 'confirmado') {
-      setIsChanging(false);
-      review(newStatus);
-    } else {
-      updateStatus.mutate({ id: modality.id, status: newStatus, reason }, { onSuccess: () => setIsChanging(false) });
-    }
+    if (newStatus === 'confirmado') review(newStatus);
+    else updateStatus.mutate({ id: modality.id, status: newStatus, reason }, { onSuccess: () => setIsChanging(false) });
   };
 
   return (
@@ -74,7 +70,7 @@ export function ModalityStatusItem({ athlete, modality, readOnly }: ModalityStat
       {!readOnly && isChanging && (
         <ModalityStatusForm
           savedStatus={status}
-          isSaving={updateStatus.isPending}
+          isSaving={updateStatus.isPending || isSaving({ enrollments })}
           onSave={handleSave}
           onClose={() => setIsChanging(false)}
         />
