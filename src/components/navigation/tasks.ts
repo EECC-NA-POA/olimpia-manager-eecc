@@ -54,7 +54,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
     tasks: [
       { id: 'inicio', label: 'Início', icon: House, places: [page('/athlete-dashboard', { needs: ['ownDashboard'] })] },
       {
-        id: 'visao-geral', label: 'Visão geral', icon: ChartColumn, hint: 'Quantos se inscreveram, quem já pagou e como está cada sede.',
+        id: 'visao-geral', label: 'Visão geral', icon: ChartColumn, hint: 'Quantos se inscreveram, quanto falta pagar e o que espera por você.',
         places: [wholeEvent('statistics'), myDelegation('statistics')],
       },
       {
@@ -97,7 +97,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
         places: [wholeEvent('teams'), myDelegation('teams')],
       },
       {
-        id: 'frequencia', label: 'Frequência', icon: CalendarCheck, hint: 'Quem veio, por modalidade, por chamada e por atleta.',
+        id: 'frequencia', label: 'Frequência', icon: CalendarCheck, hint: 'Quantos vieram às chamadas e quem anda faltando.',
         places: [wholeEvent('attendance-report'), myModalities('relatorios')],
       },
     ],

@@ -214,8 +214,3 @@
     font-size: 16px;
   }
 }
-
-/* Legenda dos gráficos: o texto vinha na cor da barra (amarelo, verde claro) e não dava para ler */
-.recharts-legend-item-text {
-  color: hsl(var(--foreground)) !important;
-}

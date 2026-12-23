@@ -2,14 +2,15 @@ import { type QueryClient, useQuery } from '@tanstack/react-query';
 import {
   deleteRollCall,
   fetchMarks,
+  fetchPeople,
   fetchRepresentations,
   fetchRollCallHistory,
   fetchRollCalls,
-  fetchUserNames,
   type RollCall,
   saveRollCall,
 } from '@/lib/api/attendance';
 import { fetchAthleteNumbers } from '@/lib/api/modalityEnrollments';
+import { dropOtherBranchAbsences } from '@/lib/attendanceReport';
 import { useSaveMutation } from './useSaveMutation';
 
 /**
@@ -24,7 +25,7 @@ export const useRollCalls = (eventId: string, userId: string, isOrganizer: boole
       const mine = all.filter(representation => representation.userId === userId);
       const myModalities = new Set(mine.map(({ modalityId }) => modalityId));
       const visible = isOrganizer ? all : all.filter(({ modalityId }) => myModalities.has(modalityId));
-      return { mine, rollCalls: await fetchRollCalls(visible) };
+      return { mine, hasMonitors: all.length > 0, rollCalls: await fetchRollCalls(visible) };
     },
     enabled: isOrganizer !== undefined,
   });
@@ -47,8 +48,8 @@ export const useAttendanceReport = (eventId: string, rollCalls: RollCall[]) => {
     queryFn: async () => {
       const marks = await fetchMarks(rollCallIds);
       const athleteIds = marks.map(({ athleteId }) => athleteId);
-      const [names, numbers] = await Promise.all([fetchUserNames(athleteIds), fetchAthleteNumbers(eventId, athleteIds)]);
-      return { marks, names, numbers };
+      const [people, numbers] = await Promise.all([fetchPeople(athleteIds), fetchAthleteNumbers(eventId, athleteIds)]);
+      return { marks: dropOtherBranchAbsences(marks, rollCalls, people), people, numbers };
     },
   });
 };
