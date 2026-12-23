@@ -55,29 +55,15 @@ export function getQuietest(games: Pick<Game, 'court'>[], courts: number) {
   return loads.indexOf(Math.min(...loads)) + 1;
 }
 
-/** O grupo joga inteiro na mesma mesa. Com mesa sobrando, usa mais de uma, sem ninguém em duas ao mesmo tempo. */
+/** O grupo joga inteiro na mesma mesa. Com mesa sobrando usa mais de uma: na ordem das rodadas, jogos seguidos nunca repetem pessoa. */
 function seatGroups(groups: string[][], courts: number): Game[] {
   const spare = Math.floor(courts / groups.length);
   const seated: (Omit<Game, 'number'> & { turn: number })[] = [];
   groups.forEach((group, index) => {
-    const queue = listGroupRounds(group).flat();
-    const tables = Math.min(spare, Math.floor(group.length / 2));
-    if (tables < 2) {
-      const court = getQuietest(seated, courts);
-      const start = seated.filter(game => game.court === court).length;
-      queue.forEach((slots, turn) => seated.push({ court, turn: start + turn, slots }));
-      return;
-    }
-    for (let turn = 0; queue.length > 0; turn++) {
-      const playing: string[] = [];
-      for (let table = 1; table <= tables; table++) {
-        const next = queue.findIndex(slots => !isIn(playing)(slots));
-        if (next < 0) break;
-        const [slots] = queue.splice(next, 1);
-        playing.push(...slots);
-        seated.push({ court: index * spare + table, turn, slots });
-      }
-    }
+    const tables = Math.max(1, Math.min(spare, Math.floor(group.length / 2)));
+    const first = tables > 1 ? index * spare + 1 : getQuietest(seated, courts);
+    const start = seated.filter(({ court }) => court === first).length;
+    listGroupRounds(group).flat().forEach((slots, order) => seated.push({ court: first + order % tables, turn: start + Math.floor(order / tables), slots }));
   });
   // O 1º jogo de cada mesa, depois o 2º de cada mesa
   return seated.sort((a, b) => a.turn - b.turn || a.court - b.court).map(({ court, slots }, index) => ({ number: index + 1, court, slots }));
@@ -127,7 +113,7 @@ function addKnockout({ sport }: GameRules, first: (string | null)[], games: Game
     if (isFinal && isCourt && previous.length === 2) add([`P${previous[0]}`, `P${previous[1]}`], 1);
     const phase: number[] = [];
     slots = chunk(slots, 2).map(([a, b]) => {
-      if (!a || !b) return a ?? b;
+      if (!b) return a;
       phase.push(add([a, b], isFinal ? 1 : isCourt ? phase.length % courts + 1 : getQuietest(all, courts)));
       return `V${phase.at(-1)}`;
     });
