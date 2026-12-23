@@ -52,7 +52,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 0.0 | Abrir a página principal sem entrar, escolher a sede e tocar em **Ver evento** | Página principal | Página do evento com data, local, valor e o botão **Quero me inscrever** | Testar **Enviar no WhatsApp**, **Abrir no mapa** e abrir o link recebido em outro celular |
+| 0.0 | Abrir a página principal sem entrar, tocar em **Escolher a minha sede** e depois em **Ver e se inscrever** | Página principal | Página do evento com prazo, data, local, valor, a sede e o botão **Quero me inscrever** | Escolher uma sede que não participa: a página avisa e não mostra o botão. Testar **Enviar no WhatsApp**, **Abrir no mapa** e abrir o link recebido em outro celular |
 | 0.1 | Criar conta / login | Tela de login/cadastro | Entra no sistema | Nome completo exige 2+ palavras; validação de e-mail |
 | 0.2 | Selecionar o evento | Seleção de eventos, ou direto se veio pela página do evento | Só aparecem os eventos da própria sede. Quem veio pela página do evento volta para ela com a inscrição aberta | Se o evento **não aparece**: status não está "Em Teste" ou visibilidade off |
 | 0.3 | Inscrever-se escolhendo o **perfil** | Fluxo de inscrição no evento | Inscrição criada com a **taxa do perfil** (Atleta/Público Geral) | Cada perfil tem taxa diferente; confira o valor mostrado |

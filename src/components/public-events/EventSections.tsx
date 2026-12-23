@@ -26,7 +26,7 @@ export const PageSection = ({ title, children }: { title: string; children: Reac
 );
 
 /** Altura mínima, não fixa: com letra grande, o texto quebra em duas linhas */
-const BUTTON = 'h-auto min-h-12 whitespace-normal px-4 py-2 text-base text-primary sm:px-8';
+const BUTTON = 'h-auto min-h-12 whitespace-normal px-4 py-2 text-center text-base text-primary sm:px-8';
 const OUTLINE_BUTTON = `${BUTTON} w-full border-primary sm:w-auto`;
 
 const LONG_TEXT = 420;

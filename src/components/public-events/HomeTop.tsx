@@ -95,7 +95,7 @@ export const HomeBand = ({ titleRef, label, title, action }: HomeBandProps) => (
       <p className="min-h-6 leading-snug">{label}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-2.5">
         <h1 ref={titleRef} tabIndex={-1} className="min-w-0 break-words text-balance font-display text-[2.5rem]/[0.95] font-bold outline-none lg:text-[4rem]/[0.95]">
-          {title ?? <><span className="sr-only">Carregando a sede</span><Skeleton className="h-10 w-56 bg-white/15 lg:h-[3.75rem]" /></>}
+          {title ?? <><span className="sr-only">Carregando a sede</span><Skeleton className="h-10 w-44 bg-white/15 lg:h-[3.75rem]" /></>}
         </h1>
         {action}
       </div>
