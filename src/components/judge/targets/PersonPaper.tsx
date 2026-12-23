@@ -68,7 +68,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
       })}
     </div>
   );
-  const name = (total?: number, sum?: number) => (
+  const name = (sums?: { sum: number; total: number }) => (
     <div className="range-name" aria-live="polite">
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 break-words text-xl font-bold leading-6">{shooter.name}</p>
@@ -76,7 +76,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
           {shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.` : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
         </p>
       </div>
-      {sum !== undefined && total !== undefined && <Sums sum={sum} total={total} className={usesSums ? '' : 'is-small'} />}
+      {sums && <Sums sum={usesSums ? null : sums.sum} total={sums.total} className={usesSums ? '' : 'is-small'} />}
     </div>
   );
 
@@ -140,7 +140,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
     // De uma série para outra é a mesma tela: quem passa o papel digita sem parar
     <LauncherScreen title={title} description={`${shooter.name}, ${round}ª ${words.round.one}`} screen={`papel:${shooter.id}`} header={<LaunchHeader launch={launch} title={title} detail={detail || 'Do papel'} />}>
       {letters}
-      {name(entry.total, entry.sum)}
+      {name(entry)}
       <div className="range-paper">
         {/* No computador a folha inteira fica ao lado das teclas, e se enche enquanto o juiz digita */}
         <div className="range-paper-sheet"><SeriesTable rules={rules} calculation={calculation} values={entry.values} current={round} onPick={setRound} /></div>
@@ -151,8 +151,8 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
             ? <SumPad max={rules.max} saved={entry.saved?.sum ?? null} digits={readSum(launch, shooter, round)} onChange={digits => keepSum(launch, shooter, round, digits)} isPaused={isAsking} onSave={typeSum} />
             : <ShotPad key={round} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={isAsking} onShot={type} onUndo={undo} />}
           <div className={canToggle ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
-            <Button type="button" variant="outline" className="h-12 px-1" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
-            {canToggle && <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setOnlySums(!onlySums)}>{usesSums ? `Cada ${words.shot.one}` : 'Só as somas'}</Button>}
+            <Button type="button" variant="outline" className="h-12 px-0.5" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+            {canToggle && <Button type="button" variant="outline" className="h-12 whitespace-normal px-0.5 leading-tight" onClick={() => setOnlySums(!onlySums)}>{usesSums ? `Cada ${words.shot.one}` : 'Só as somas'}</Button>}
             <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setIsAsking(true)}>Mais</Button>
           </div>
         </div>

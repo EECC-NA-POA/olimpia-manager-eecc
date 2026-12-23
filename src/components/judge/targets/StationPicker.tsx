@@ -50,7 +50,7 @@ export function StationPicker({ launch: { rules, isTeam, stations, turnCount, ge
         </div>
       </RangeFrame>
       {/* Pelo nome de quem está lá, o juiz tem certeza de que é o alvo dele */}
-      <ul className="mt-4 space-y-2">
+      <ul className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
         {stations.map(station => {
           const people = getSeats(turn, station).flatMap(({ shooter }) => shooter?.name ?? []);
           const names = isTeam ? people : shortenNames(people);

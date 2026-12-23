@@ -26,12 +26,9 @@ import type { Seat, TargetLaunch } from './useTargetLaunch';
 import { WhoPicker } from './WhoPicker';
 
 /** O que se faz depois de conferir a série */
-const CHECK_BEFORE = {
-  target: 'Confira antes de tirar as flechas',
-  range: 'Confira antes de trocar os cartões',
-  bowling: 'Confira antes da próxima rodada',
-  pegs: 'Confira antes de tirar as argolas',
-};
+const NEXT_MOVE = { target: 'de tirar as flechas', range: 'de trocar os cartões', bowling: null, pegs: 'de tirar as argolas' };
+/** Os botões de baixo: com a letra do aparelho grande, o texto quebra em vez de vazar */
+const SMALL_BUTTON = 'h-12 whitespace-normal px-0.5 leading-tight';
 
 type Question = 'more' | 'rounds' | 'who' | 'disqualify' | null;
 type Option = 'rounds' | 'who' | 'disqualify' | 'return' | 'leave';
@@ -203,7 +200,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   if (lane === null || !seat) {
     return (
       <LauncherScreen title={title} description="Confira a série" screen={`conferir:${stationKey}:${round}`} header={<LaunchHeader launch={launch} title={title} detail={turnText} />}>
-        <p className="text-lg font-bold">{rules.venue ? CHECK_BEFORE[rules.venue] : 'Confira antes de continuar'}</p>
+        <p className="text-lg font-bold">Confira antes {rules.venue && NEXT_MOVE[rules.venue] || `da próxima ${words.round.one}`}</p>
         <QueueNotice onlyProblems />
         <ul className="space-y-2">
           {seats.map(current => {
@@ -226,10 +223,10 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
         <div className="mt-auto grid gap-2 pt-2">
           <Button size="lg" className="h-14 text-lg" onClick={openNext}>Está certo</Button>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="h-12" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+            <Button variant="outline" className={SMALL_BUTTON} disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
             {onLeave && stations.length > 1
-              ? <Button variant="outline" className="h-12" onClick={() => { openNext(); onLeave(); }}>Certo, outr{words.place.isMasculine ? 'o' : 'a'} {words.place.one}</Button>
-              : <Button variant="outline" className="h-12" onClick={() => setQuestion('rounds')}>Outra {words.round.one}</Button>}
+              ? <Button variant="outline" className={SMALL_BUTTON} onClick={() => { openNext(); onLeave(); }}>Certo, outr{words.place.isMasculine ? 'o' : 'a'} {words.place.one}</Button>
+              : <Button variant="outline" className={SMALL_BUTTON} onClick={() => setQuestion('rounds')}>Outra {words.round.one}</Button>}
           </div>
         </div>
         {question === 'rounds' && <RoundPicker rounds={rounds} label={words.round.one} shooters={shooters} onPick={goToRound} onClose={() => setQuestion(null)} />}
@@ -289,18 +286,18 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
           <p className="line-clamp-2 break-words text-xl font-bold leading-6">{shooter.name}</p>
           <p className="truncate text-sm text-gray-700">{note}</p>
         </div>
-        <Sums sum={entry.sum} total={entry.total} className={keys ? 'is-small' : 'is-small is-tight'} />
+        <Sums sum={keys ? entry.sum : null} total={entry.total} className={keys ? 'is-small' : 'is-small is-tight'} />
       </div>
       <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} isTight={!keys} onHint={setHint} />
       {keys
         ? <ShotPad key={`${shooter.id}:${round}`} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={question !== null} onShot={type} onUndo={undo} />
         : <SumPad key={`${shooter.id}:${round}`} max={rules.max} saved={entry.saved?.sum ?? null} digits={digits} onChange={next => keepSum(launch, shooter, round, next)} isPaused={question !== null} onSave={typeSum} />}
       <div className="grid grid-cols-3 gap-2">
-        <Button type="button" variant="outline" className="h-12 px-1" data-instant disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+        <Button type="button" variant="outline" className={SMALL_BUTTON} data-instant disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
         {entry.isDone || isAbsent || shooter.situation
-          ? <Button type="button" className="h-12 px-1" onClick={() => goTo(findNext(state, lane))}>Pronto</Button>
-          : <Button type="button" variant="outline" className="h-12 whitespace-normal px-0.5 leading-tight" onClick={markAbsent}>Não está aqui</Button>}
-        <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setQuestion('more')}>Mais</Button>
+          ? <Button type="button" className={SMALL_BUTTON} onClick={() => goTo(findNext(state, lane))}>Pronto</Button>
+          : <Button type="button" variant="outline" className={SMALL_BUTTON} onClick={markAbsent}>Não está aqui</Button>}
+        <Button type="button" variant="outline" className={SMALL_BUTTON} onClick={() => setQuestion('more')}>Mais</Button>
       </div>
 
       {(question === 'more' || question === 'who') && (
