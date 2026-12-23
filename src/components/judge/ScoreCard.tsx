@@ -19,6 +19,8 @@ interface ScoreCardProps {
   warning?: string;
   canEdit: boolean;
   target: Omit<SaveScoreParams, 'values' | 'notes'>;
+  /** Abre outra tela no lugar da ficha */
+  onEdit?: () => void;
   children?: ReactNode;
 }
 
@@ -39,7 +41,7 @@ const ScoreValues = ({ fields, score }: { fields: CampoModelo[]; score: Score })
   </dl>
 );
 
-export function ScoreCard({ name, detail, context, fields, mine, isChecked, others, placement, warning, canEdit, target, children }: ScoreCardProps) {
+export function ScoreCard({ name, detail, context, fields, mine, isChecked, others, placement, warning, canEdit, target, onEdit, children }: ScoreCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const hasScore = !!mine || others.length > 0;
 
@@ -83,7 +85,7 @@ export function ScoreCard({ name, detail, context, fields, mine, isChecked, othe
           variant={mine ? 'outline' : 'default'}
           className="mt-auto w-full"
           aria-label={`${mine ? 'Editar a nota' : 'Dar nota'} de ${name}`}
-          onClick={() => setIsEditing(true)}
+          onClick={onEdit ?? (() => setIsEditing(true))}
         >
           {mine ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
           {mine ? 'Editar nota' : 'Dar nota'}
