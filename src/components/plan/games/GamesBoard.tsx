@@ -71,7 +71,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const [showsAll, setShowsAll] = useState(false);
   /** Nulo com a busca fechada */
   const [search, setSearch] = useState<string | null>(null);
-  const [question, setQuestion] = useState<'courts' | 'redraw' | 'tie' | null>(null);
+  const [question, setQuestion] = useState<'courts' | 'redraw' | null>(null);
   const [printedAt, setPrintedAt] = useState<Date | null>(null);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: TOUCH }));
 
@@ -174,7 +174,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       {ties.length > 0 && (
         <Notice>
           <p>Empate que a conta não separou. Falta dizer quem passa em {describeOpenSlot(rules, ties[0].slot)}.</p>
-          <Button size="sm" className="min-h-11 text-base" onClick={() => setQuestion('tie')}>Escolher quem passa</Button>
+          <Button size="sm" className="min-h-11 text-base" onClick={() => games.askTie(ties[0].slot)}>Escolher quem passa</Button>
         </Notice>
       )}
       {family === 'fight' && !hasStarted && <Notice>O sorteio não sabe o peso. Confira antes de mostrar.</Notice>}
@@ -291,7 +291,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
 
       {printedAt && <GameSheets key={printedAt.getTime()} games={games} title={getModalityLabel(modality)} printedAt={printedAt} />}
       {question === 'courts' && <CourtsDialog games={games} count={entrants.length - unplaced.length} onClose={() => setQuestion(null)} />}
-      {question === 'tie' && <TieDialog games={games} onClose={() => setQuestion(null)} />}
+      <TieDialog games={games} />
       {openGroup !== null && plan.groups?.[openGroup] && <GroupDialog games={games} group={openGroup} title={getGroupTitle(games, openGroup)} onClose={() => setOpenGroup(null)} />}
       {question === 'redraw' && (
         <ConfirmDialog

@@ -2,14 +2,14 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { getMaxCourts } from '@/lib/games';
+import { getMaxCourts, parseSlot } from '@/lib/games';
 import { countNoun, toSentence } from '@/lib/planText';
 import { cn } from '@/lib/utils';
 import { askCourts, CourtsPicker } from './CourtsPicker';
 import { describeNote } from './gamePages';
 import { Standings } from './Standings';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot, toText } from './words';
+import { toText } from './words';
 
 interface GamesDialogProps {
   games: GamesPlan;
@@ -51,20 +51,20 @@ export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { cou
 }
 
 /** A conta não separou, e o regulamento de cada evento desempata do seu jeito */
-export function TieDialog({ games, onClose }: GamesDialogProps) {
-  const [tie] = games.ties;
+export function TieDialog({ games }: Pick<GamesDialogProps, 'games'>) {
+  const { tie, askTie, describePass } = games;
   if (!tie) return null;
   return (
     <GamesDialog
-      title={`Quem passa em ${describeOpenSlot(games.rules, tie.slot)}?`}
-      description="Os números ficaram iguais em tudo. Decida pelo regulamento ou por sorteio, e toque em quem passa."
-      onClose={onClose}
+      title={`Quem ${describePass(tie.slot)}?`}
+      description={`${parseSlot(tie.slot) ? 'Os números ficaram iguais em tudo. ' : ''}Decida pelo regulamento ou por sorteio, e toque em quem passa.`}
+      onClose={() => askTie(null)}
     >
       <ChoiceList
         label="Quem empatou"
         value={null}
         choices={tie.tied.map(id => ({ value: id, label: games.getName(id), hint: games.byId.get(id)?.members ? undefined : games.byId.get(id)?.branchName }))}
-        onPick={id => { games.choose(tie.slot, id); onClose(); }}
+        onPick={id => { games.choose(tie.slot, id); askTie(null); }}
       />
     </GamesDialog>
   );
@@ -76,7 +76,7 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
   const own = tournament.games.filter(game => game.group === group);
   return (
     <GamesDialog title={title} description="Só a organização e os juízes veem esta tabela." onClose={onClose}>
-      <Standings games={games} group={group} title="Tabela" isReadOnly onUndoChoice={onClose} />
+      <Standings games={games} group={group} title="Tabela" isReadOnly onAsk={onClose} />
       <ol className="divide-y rounded-lg border bg-white">
         {own.map(game => {
           const { number, sides, result } = game;

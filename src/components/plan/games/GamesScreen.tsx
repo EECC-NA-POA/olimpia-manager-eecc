@@ -24,7 +24,7 @@ export function GamesScreen(props: PlannerProps) {
           entrants={entrants}
           getColor={games.getColor}
           current={plan ? { groupCount: plan.groups?.length ?? 0, courts: plan.size / 2 } : undefined}
-          onDraw={choice => { games.draw(choice); setIsRedrawing(false); }}
+          onDraw={choice => { games.draw(choice); setIsRedrawing(false); window.scrollTo(0, 0); }}
           onCancel={plan ? () => setIsRedrawing(false) : undefined}
         />
       ) : <p className="rounded-lg bg-muted p-4">{noun.isMasculine ? 'Os' : 'As'} {noun.many} desta prova ainda não foram {noun.isMasculine ? 'montados' : 'montadas'}.</p>}
