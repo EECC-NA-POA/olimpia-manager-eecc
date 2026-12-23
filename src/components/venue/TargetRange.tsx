@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useState } from 'react';
+import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useId, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Check, Plus } from 'lucide-react';
 import { getPositionLabel, getTargetWords, readLane, type TargetRules } from '@/lib/targets';
@@ -29,16 +29,17 @@ export interface RangeTarget {
   label: string;
   onPick?: () => void;
   /** Soltar a pessoa em cima do alvo */
-  drop?: { id: string; onDrop: () => void };
+  drop?: () => void;
 }
 
 const Person = ({ isIn }: { isIn: boolean }) => (
   <svg viewBox="0 0 10 14" className={isIn ? 'is-in' : ''} aria-hidden><circle cx="5" cy="3.400" r="2.500" /><path d="M1 13V10.500Q1 7.300 5 7.300T9 10.500V13Z" /></svg>
 );
 
-function DropColumn({ drop, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { drop: NonNullable<RangeTarget['drop']> }) {
-  const { setNodeRef, isOver } = useDroppable({ id: drop.id, data: { onDrop: drop.onDrop } });
-  return <button ref={setNodeRef} {...props} className={`${className} ${isOver ? 'is-over' : ''}`} />;
+/** O mesmo botão, receba ou não quem é arrastado: trocar um pelo outro perderia o foco do teclado */
+function TargetButton({ drop, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & Pick<RangeTarget, 'drop'>) {
+  const { setNodeRef, isOver } = useDroppable({ id: useId(), disabled: !drop, data: { onDrop: drop } });
+  return <button ref={setNodeRef} type="button" {...props} className={`${className} ${isOver ? 'is-over' : ''}`} />;
 }
 
 interface TargetRowProps {
@@ -68,8 +69,7 @@ export function TargetRow({ rules: { venue, values }, targets, hasStrip }: Targe
           </>
         );
         if (!onPick) return <div key={number} className={className}>{content}</div>;
-        const props = { type: 'button' as const, onClick: onPick, 'aria-label': label, 'aria-pressed': !!isOpen, className };
-        return drop ? <DropColumn key={number} {...props} drop={drop}>{content}</DropColumn> : <button key={number} {...props}>{content}</button>;
+        return <TargetButton key={number} onClick={onPick} aria-label={label} aria-pressed={!!isOpen} className={className} drop={drop}>{content}</TargetButton>;
       })}
     </div>
   );
@@ -130,7 +130,7 @@ export function TargetRange({ rules, seats, label, children }: TargetRangeProps)
       isDone: taken > 0 && own.every(({ name, result }) => !name || result),
       label: `${placeName} ${number}, ${taken} de ${own.length} com gente${free ? '. Colocar aqui' : ''}`,
       onPick: isSingle && !own[0].onPick ? undefined : pick,
-      drop: free && { id: `alvo:${label}:${number}`, onDrop: pick },
+      drop: free && pick,
     };
   });
 
