@@ -163,6 +163,17 @@ export function getUnplaced<T extends { id: string }>(people: T[], runners: Runn
 
 export const listLanes = (size: number) => Array.from({ length: size }, (_, index) => index + 1);
 
+/**
+ * As raias para desenhar: as das regras, mais qualquer outra em que já haja alguém. Quem está sem
+ * raia, ou em uma que já tem gente, vem no fim: ninguém some do desenho.
+ */
+export function getLaneSeats<T extends { lane: number | null }>(people: T[], size: number): { lane: number | null; person?: T }[] {
+  const lanes = [...new Set([...listLanes(size), ...people.flatMap(({ lane }) => lane ?? [])])].sort((a, b) => a - b);
+  const seats = lanes.map(lane => ({ lane, person: people.find(person => person.lane === lane) }));
+  const others = people.filter(person => !seats.some(seat => seat.person === person));
+  return [...seats, ...others.map(person => ({ lane: null, person }))];
+}
+
 /** `lanes`: todos os lugares de uma bateria */
 export const getFreeLanes = (runners: Runner[], heat: number, lanes: number[]) => {
   const taken = new Set(getHeatRunners(runners, heat).map(({ lane }) => lane));

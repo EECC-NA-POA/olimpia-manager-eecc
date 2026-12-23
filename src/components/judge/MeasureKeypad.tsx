@@ -3,7 +3,7 @@ import { Delete } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const KEY_CLASS = 'flex h-12 [@media(max-height:600px)]:h-11 items-center justify-center rounded-lg border-2 border-input bg-white text-2xl font-semibold active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const KEY_CLASS = 'flex h-12 [@media(max-height:600px)]:h-11 [@media(min-height:720px)]:h-14 items-center justify-center rounded-lg border-2 border-input bg-white text-2xl font-semibold active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 interface MeasureKeypadProps {
   digits: string;

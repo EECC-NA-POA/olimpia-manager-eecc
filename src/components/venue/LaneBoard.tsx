@@ -2,37 +2,47 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Figure, paint, type PieceData, Spot } from './Piece';
 
 export type LanePlace = 'pool' | 'track';
-export interface Lane extends PieceData { number: number }
+export interface Lane extends PieceData {
+  /** Nulo é sem raia: fica embaixo das outras, para não tirar nenhuma do lugar */
+  number: number | null;
+}
 
 interface LaneBoardProps {
   place: LanePlace;
   lanes: Lane[];
   label: string;
-  /** Altura de cada raia. Abaixo de 44 fica ruim de acertar com o dedo. */
-  laneHeight?: number;
+  /** Prova acontecendo: todos correm, e quem já chegou comemora */
+  isRacing?: boolean;
   /** O que fica na borda, em cima das raias: a espera. Sem raia nenhuma, sobra só a borda. */
   children?: ReactNode;
 }
 
 /** A piscina ou a pista vista de cima, com uma pessoa em cada raia */
-export function LaneBoard({ place, lanes, label, laneHeight = 50, children }: LaneBoardProps) {
-  // Prova acontecendo: todos correm, e quem já chegou comemora
-  const isRace = lanes.some(({ result, badge }) => result || badge);
+export function LaneBoard({ place, lanes, label, isRacing = lanes.some(({ result }) => result), children }: LaneBoardProps) {
+  const placed = lanes.filter(({ number }) => number !== null);
+  const outside = lanes.filter(({ number }) => number === null);
+  const draw = ({ number, ...person }: Lane) => {
+    const pose = place === 'pool' ? 'swim' : person.result ? 'win' : isRacing ? 'run' : number === null ? 'stand' : 'set';
+    return (
+      <Spot {...person} figure={<Figure pose={pose} isWoman={person.isWoman} />} hole={<Figure pose={pose} isHole />}>
+        {number !== null && <span className="board-number"><span className="sr-only">Raia </span>{number}</span>}
+      </Spot>
+    );
+  };
   return (
-    <div className={`board board-${place}`} style={{ '--lane': `${laneHeight}px` } as CSSProperties}>
+    <div className={`board board-${place}`} style={{ '--rows': lanes.length } as CSSProperties}>
       {children}
-      {lanes.length > 0 && <ol className="board-lanes" aria-label={label}>
-        {lanes.map(({ number, ...person }) => {
-          const pose = place === 'pool' ? 'swim' : person.result ? 'win' : isRace ? 'run' : 'set';
-          return (
-            <li key={number} className="board-lane">
-              <Spot {...person} figure={<Figure pose={pose} isWoman={person.isWoman} />} hole={<Figure pose={pose} isHole />}>
-                <span className="board-number"><span className="sr-only">Raia </span>{number}</span>
-              </Spot>
-            </li>
-          );
-        })}
-      </ol>}
+      {placed.length > 0 && (
+        <ol className="board-lanes" aria-label={label}>
+          {placed.map(lane => <li key={lane.number} className="board-lane">{draw(lane)}</li>)}
+        </ol>
+      )}
+      {outside.length > 0 && (
+        <div className="board-outside">
+          <p className="board-outside-title">Sem raia</p>
+          <ol aria-label="Sem raia">{outside.map((lane, index) => <li key={index}>{draw(lane)}</li>)}</ol>
+        </div>
+      )}
     </div>
   );
 }
