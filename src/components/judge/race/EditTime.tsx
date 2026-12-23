@@ -65,7 +65,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     : question === 'owner' || question === 'outsider' ? `De quem é este tempo? ${race.describeMark(mark!)}`
     : `${person.lane === null ? '' : `Raia ${person.lane}: `}${name}`;
   const context = `${toSentence(race.describeHeat(heat))}, ${race.title}`;
-  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => { setQuestion(null); setOwner(null); setAsked(null); }}>Voltar</Button>;
+  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => { setQuestion(null); setOwner(null); }}>Voltar</Button>;
 
   return (
     <LauncherShell
@@ -82,15 +82,13 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
       )}
     >
       {asked ? (
-        <>
-          <WhoRan
-            key={asked.id}
-            members={race.getEntrant(asked.id)?.members ?? []}
-            size={race.teamSize}
-            onSave={ran => save(asked.results.map(result => result.id === asked.id ? { ...result, ran } : result))}
-          />
-          {backButton}
-        </>
+        <WhoRan
+          key={asked.id}
+          members={race.getEntrant(asked.id)?.members ?? []}
+          size={race.teamSize}
+          onSave={ran => save(asked.results.map(result => result.id === asked.id ? { ...result, ran } : result))}
+          onBack={() => setAsked(null)}
+        />
       ) : question === 'reason' ? (
         <>
           <div className={SCROLL_AREA}>

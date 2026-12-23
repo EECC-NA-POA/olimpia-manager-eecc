@@ -174,13 +174,17 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     ...race.situations, { value: 'time', label: 'Digitar o tempo' },
   ], value => value === 'time' ? setQuestion({ kind: 'time', id }) : answer(current => setMark(current, id, { situation: value })), footer);
 
-  const askRan = (id: string, onBack?: () => void): Screen => ({
+  const askRan = (id: string, onBack = back): Screen => ({
     key: `correu:${id}`, title: `Quem correu pela ${race.getName(id)}?`,
     body: (
-      <>
-        <WhoRan key={id} members={race.getEntrant(id)?.members ?? []} size={race.teamSize} ran={ran[id] ?? race.getRan(id, heat) ?? []} onSave={ids => { setRan({ ...ran, [id]: ids }); back(); }} />
-        {backButton(onBack)}
-      </>
+      <WhoRan
+        key={id}
+        members={race.getEntrant(id)?.members ?? []}
+        size={race.teamSize}
+        ran={ran[id] ?? race.getRan(id, heat) ?? []}
+        onSave={ids => { setRan({ ...ran, [id]: ids }); back(); }}
+        onBack={onBack}
+      />
     ),
   });
 
@@ -381,7 +385,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     key: 'conferir', title: 'Está certo?',
     hint: isUnsure ? 'A tela apagou ou a página recarregou durante a prova. Confira os tempos.'
       : repeated ? `${race.getName(repeated.id)} já tem resultado em outra bateria. Confira o nome.`
-      : 'Para mudar, toque na pessoa.',
+      : `Para mudar, toque na ${race.isTeam ? 'equipe' : 'pessoa'}.`,
     body: (
       <>
         {drawBoard(({ id }) => {

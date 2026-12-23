@@ -123,10 +123,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
           {current ? backButton : last && <Button className="h-14 shrink-0 text-lg font-bold" onClick={() => setIsDone(true)}>Terminei a folha</Button>}
         </>
       ) : isAsking === 'ran' ? (
-        <>
-          <WhoRan members={race.getEntrant(current.id)?.members ?? []} size={race.teamSize} onSave={ran => save(typed!, ran)} />
-          {backButton}
-        </>
+        <WhoRan members={race.getEntrant(current.id)?.members ?? []} size={race.teamSize} onSave={ran => save(typed!, ran)} onBack={() => setQuestion(null)} />
       ) : isAsking === 'reason' ? (
         <>
           <div className={SCROLL_AREA}>
