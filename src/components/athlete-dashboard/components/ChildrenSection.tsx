@@ -52,7 +52,8 @@ export function ChildrenSection({ event, query, schedules, contacts, isAudience,
     return !isReadOnly && <p className="rounded-lg bg-muted p-3 text-base">{closedMessage}</p>;
   }
 
-  const amountDue = dependents.reduce((total, dependent) => total + dependent.amountDue, 0);
+  const isFeeUnknown = dependents.some(({ amountDue }) => amountDue === null);
+  const amountDue = dependents.reduce((total, dependent) => total + (dependent.amountDue ?? 0), 0);
   return (
     <Section title="Crianças">
       <div className="space-y-8">
@@ -60,7 +61,8 @@ export function ChildrenSection({ event, query, schedules, contacts, isAudience,
           <Child key={dependent.id} dependent={dependent} schedules={schedules} contacts={contacts} />
         ))}
       </div>
-      {amountDue > 0 && !isReadOnly && (
+      {isFeeUnknown && !isReadOnly && <p className="text-base">A taxa das crianças não carregou. Para saber o valor, fale com a organização.</p>}
+      {!isFeeUnknown && amountDue > 0 && !isReadOnly && (
         <p className="text-base">Taxa das crianças: <strong className="font-semibold">{formatToCurrency(amountDue)}</strong>. Para pagar, fale com a organização.</p>
       )}
       {canRegister && (
