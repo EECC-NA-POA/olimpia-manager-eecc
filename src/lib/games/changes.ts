@@ -3,7 +3,8 @@ import { type GameField, getTouchTime, readGameKeys, toChecked, toGameKeys } fro
 import type { HeatPlan } from '../heats';
 import type { FieldValue } from '../scoring';
 import type { GameRules } from '../sports';
-import { flipOutcome, getPlayerName, type Outcome, type Player, readGames, toFields } from './notes';
+import { flipOutcome, getLineId, getPlayerName, type Outcome, type Player, readGames, toFields } from './notes';
+import { FIRST_EXTRA } from './plan';
 import { getTournament, readSeats } from './tournament';
 
 export interface NoteContext {
@@ -54,30 +55,43 @@ export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteCo
     return { athleteId, teamId: row ? row.teamId : player.members ? Number(player.id) : null, changes: toGameKeys(game, fields) };
   };
 
-  const results = notes.flatMap(({ number, ids, outcome, isConfirmed }) => {
-    const time = getTime(number);
+  const writeGame = (number: number, ids: [string, string], outcome: Outcome, conferida: FieldValue) => {
     const writeSide = (id: string, otherId: string, view: Outcome) => {
       const [own, other] = [findPlayer(id), findPlayer(otherId)];
       return listAthletes(own).map(athleteId => write(athleteId, own!, number, {
         ...toFields(rules, view),
         equipe: toTeam(own!),
         adversario: { value: Number(own!.members ? otherId : other?.number) || 0, text: other ? getPlayerName(rules, other) : '' },
-        conferida: toChecked(isConfirmed, time),
+        conferida,
       }));
     };
-    const written = outcome ? [...writeSide(ids[0], ids[1], outcome), ...writeSide(ids[1], ids[0], flipOutcome(outcome))] : [];
+    return [...writeSide(ids[0], ids[1], outcome), ...writeSide(ids[1], ids[0], flipOutcome(outcome))];
+  };
+
+  const mine = readGames(rules, scores.filter(score => score.judgeId === judgeId), players);
+  let last = Math.max(...saved.flatMap(games => [...games.keys()]));
+  const results = notes.flatMap(({ number, ids, outcome, isConfirmed }) => {
+    const time = getTime(number);
+    // Sem ver um ao outro, dois juízes criam avulsos com o mesmo número. Quem está nos dois só guarda um: o que este juiz já tinha vai para um número novo.
+    const others = number < FIRST_EXTRA ? [] : mine.filter(game => game.number === number && !game.ids.every(id => ids.includes(id)));
+    const moved = outcome ? others.filter(game => game.ids.some(id => ids.includes(id))) : [];
+    const staying = others.filter(game => !moved.includes(game));
+    const written = outcome ? writeGame(number, ids, outcome, toChecked(isConfirmed, time)) : [];
     // Quem este juiz tinha posto neste jogo e não está mais nele
-    const erased = scores
-      .filter((score, index) => score.judgeId === judgeId && saved[index].get(number)?.resultado && !written.some(({ athleteId }) => athleteId === score.athleteId))
-      .map(({ athleteId, teamId }): AthleteChanges => ({ athleteId, teamId, changes: toGameKeys(number, { ...NOTHING, conferida: toChecked(false, time) }) }));
-    return [...written, ...erased];
+    const erased = scores.flatMap((score, index): AthleteChanges[] => {
+      const fields = saved[index].get(number);
+      if (score.judgeId !== judgeId || !fields?.resultado || written.some(({ athleteId }) => athleteId === score.athleteId)) return [];
+      if (staying.some(game => game.time === fields.conferida?.text && game.ids.includes(getLineId(score.athleteId, fields)))) return [];
+      return [{ athleteId: score.athleteId, teamId: score.teamId, changes: toGameKeys(number, { ...NOTHING, conferida: toChecked(false, time) }) }];
+    });
+    return [...written, ...erased, ...moved.flatMap(game => writeGame(last += 1, game.ids, game, toChecked(game.isConfirmed, game.time)))];
   });
 
   // Quem passou só ganha o lugar depois de conferido. Uma correção tira de um e dá ao outro.
   const after = applyQueued(scores, judgeId, results.map(change => ({ ...change, fields: [] })));
   const seats = readSeats(after);
   const { games } = getTournament(rules, plan, readGames(rules, after, players));
-  const moved = games.filter(({ phase }) => phase).flatMap(({ number, court, result, sides: all }) => {
+  const seated = games.filter(({ phase }) => phase).flatMap(({ number, court, result, sides: all }) => {
     // Contra ninguém não há jogo: quem está do outro lado passa direto
     const sides = all.some(({ isEmpty }) => isEmpty) ? [] : all;
     const held = seats.filter(seat => seat.number === number);
@@ -96,6 +110,6 @@ export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteCo
   });
 
   const changes = new Map<string, AthleteChanges>();
-  [...results, ...moved].forEach(change => changes.set(change.athleteId, { ...change, changes: { ...changes.get(change.athleteId)?.changes, ...change.changes } }));
+  [...results, ...seated].forEach(change => changes.set(change.athleteId, { ...change, changes: { ...changes.get(change.athleteId)?.changes, ...change.changes } }));
   return [...changes.values()];
 }
