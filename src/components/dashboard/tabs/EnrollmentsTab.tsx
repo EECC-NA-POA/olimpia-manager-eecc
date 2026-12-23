@@ -1,4 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCancelledEnrollments } from '@/hooks/useCancelledEnrollments';
@@ -25,6 +26,9 @@ export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: Enro
   const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
   const pending = usePendingEnrollments(eventId, filialIds);
   const cancelled = useCancelledEnrollments(eventId, filialIds);
+  // Na URL, recarregar ou voltar não troca a parte aberta
+  const [params, setParams] = useSearchParams();
+  const chosen = params.get('inscricoes');
   const toReview = {
     data: pending.data && athletes.data && { enrollments: pending.data, athletes: athletes.data },
     isError: pending.isError || athletes.isError,
@@ -38,8 +42,11 @@ export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: Enro
     <div className="space-y-4">
       {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
-      <Tabs defaultValue="pendentes">
-        <TabsList aria-label="Situação das inscrições" className="hyphens-auto break-words max-[389px]:text-sm max-[339px]:text-[0.8125rem] max-[339px]:[&>*]:px-0">
+      <Tabs
+        value={chosen === 'confirmadas' || chosen === 'canceladas' ? chosen : 'pendentes'}
+        onValueChange={inscricoes => setParams({ ...Object.fromEntries(params), inscricoes }, { replace: true })}
+      >
+        <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm max-[339px]:text-[0.8125rem] max-[339px]:[&>*]:px-0">
           <TabsTrigger value="pendentes" count={peopleToReview}>Para aprovar</TabsTrigger>
           <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
           <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas</TabsTrigger>

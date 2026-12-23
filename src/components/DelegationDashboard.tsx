@@ -30,7 +30,7 @@ export default function DelegationDashboard() {
   );
 }
 
-// Resolve as filiais da delegação ANTES de montar o painel: sem isso as
+// Resolve as sedes da delegação ANTES de montar o painel: sem isso as
 // consultas sairiam sem filtro e trariam os atletas do evento inteiro.
 function DelegationScope() {
   const { user, currentEventId } = useAuth();

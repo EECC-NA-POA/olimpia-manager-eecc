@@ -58,7 +58,7 @@ export function ModalitiesTable({ modalities, onEdit, onDelete }: ModalitiesTabl
           <TableHead>Vagas</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Grupo</TableHead>
-          <TableHead className="w-24">Ações</TableHead>
+          <TableHead className="sticky right-0 w-24 bg-white">Ações</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -90,11 +90,12 @@ export function ModalitiesTable({ modalities, onEdit, onDelete }: ModalitiesTabl
               </Badge>
             </TableCell>
             <TableCell>{item.grupo || '-'}</TableCell>
-            <TableCell>
+            <TableCell className="sticky right-0 bg-white">
               <div className="flex space-x-2">
                 <Button 
                   variant="outline" 
                   size="sm" 
+                  aria-label={`Editar ${item.nome}`}
                   onClick={() => onEdit(item)}
                 >
                   <Edit className="h-4 w-4" />
@@ -102,6 +103,7 @@ export function ModalitiesTable({ modalities, onEdit, onDelete }: ModalitiesTabl
                 <Button 
                   variant="outline" 
                   size="sm" 
+                  aria-label={`Excluir ${item.nome}`}
                   onClick={() => onDelete(item.id)}
                   className="text-red-600 hover:text-red-700"
                 >

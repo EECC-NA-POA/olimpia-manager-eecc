@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,11 +35,6 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
   if (readOnlyEvent?.isReadOnly) return <ReadOnlyNotice />;
   if (props.athletes.length === 0) return <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />;
 
-  const chooseModality = (id: string) => {
-    modalityPanel.open(id);
-    window.scrollTo(0, 0);
-  };
-
   return (
     <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">
       {data => {
@@ -49,15 +44,8 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
         const modality = options.find(({ id }) => id.toString() === modalityPanel.value);
         return modality ? (
           <div className="max-w-5xl space-y-4">
-            <div className="flex items-center justify-between gap-2 rounded-xl border bg-card py-2 pl-4 pr-2">
-              <div className="min-w-0">
-                <h1 className="break-words text-lg font-semibold leading-snug">{getModalityLabel(modality)}</h1>
-                <p className="text-sm text-muted-foreground"><VacancyHint modality={modality} /></p>
-              </div>
-              <Button variant="link" className="shrink-0 px-3" onClick={modalityPanel.close}>
-                Trocar<span className="sr-only"> de modalidade</span>
-              </Button>
-            </div>
+            <DetailHeader title={getModalityLabel(modality)} />
+            <p className="text-gray-700"><VacancyHint modality={modality} /></p>
             <ModalityPeople key={modality.id} modality={modality} {...props} />
           </div>
         ) : (
@@ -72,7 +60,7 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
                 hint: <VacancyHint modality={option} />,
               }))}
               value={null}
-              onPick={chooseModality}
+              onPick={modalityPanel.open}
             />
           </div>
         );

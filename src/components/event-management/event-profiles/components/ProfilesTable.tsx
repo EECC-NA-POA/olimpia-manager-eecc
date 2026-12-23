@@ -23,7 +23,7 @@ export function ProfilesTable({ profiles, onEditProfile, onDeleteProfile, isDele
           <TableHead>Descrição</TableHead>
           <TableHead>Taxa</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="text-right">Ações</TableHead>
+          <TableHead className="sticky right-0 bg-white text-right">Ações</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -57,11 +57,12 @@ export function ProfilesTable({ profiles, onEditProfile, onDeleteProfile, isDele
                   <Badge variant="secondary">Oculto</Badge>
                 )}
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="sticky right-0 bg-white text-right">
                 <div className="flex items-center justify-end gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label={`Editar ${profile.nome}`}
                     onClick={() => onEditProfile(profile)}
                   >
                     <Edit className="h-4 w-4" />
@@ -69,6 +70,7 @@ export function ProfilesTable({ profiles, onEditProfile, onDeleteProfile, isDele
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label={`Excluir ${profile.nome}`}
                     onClick={() => onDeleteProfile(profile.id)}
                     disabled={isDeleting}
                   >
