@@ -6,7 +6,7 @@ import { type FinishBib, FinishFunnel } from '@/components/venue/FinishBoard';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import {
   type Arrival, arrive, arriveTogether, checkRacer, depart, dropArrival, findArrival, type FinishDraft, getLockTime, getStartAt, getWaiting, giveOwner,
-  hasArrived, joinFirstStart, keepNumber, listWaitingTurns, type Racer, readLine, release, showTime, suggestExtra, undoStart,
+  hasArrived, joinFirstStart, keepNumber, listTurns, listWaitingTurns, type Racer, readLine, release, showTime, suggestExtra, undoStart,
 } from '@/lib/finish';
 import { describeTurn, toSentence } from '@/lib/planText';
 import { type Instant, roundTime } from '@/lib/race';
@@ -37,6 +37,7 @@ interface Undo {
 const FUNNEL_LIMIT = 3;
 /** Com poucas pessoas, os nomes no lugar do teclado: um toque é a chegada */
 const NAMES_LIMIT = 8;
+const START_REST_MS = 2000;
 const LINE_TONES = {
   idle: 'bg-muted text-foreground', ask: 'bg-[#FFD79A] text-[#201400]', ok: 'bg-primary text-primary-foreground', warn: 'bg-amber-100 text-amber-950 ring-2 ring-inset ring-amber-500',
 };
@@ -61,6 +62,8 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const [targetId, setTargetId] = useState<number | null>(null);
   const [history, setHistory] = useState<Undo[]>([]);
   const lastStart = draft.starts.at(-1)!.at;
+  /** O segundo toque de um toque duplo largaria também a onda seguinte */
+  const rest = useCountdown(finish.readNow, lastStart + START_REST_MS);
   const lock = useCountdown(finish.readNow, (isOneByOne ? lastStart : 0) + getLockTime(finish.modality.nome, isOneByOne));
 
   const waiting = getWaiting(draft);
@@ -99,7 +102,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const drop = (id: number) => {
     const before = draft;
     change(current => dropArrival(current, id));
-    remember({ label: 'toque tirado', apply: current => ({ ...current, arrivals: [...before.arrivals, ...current.arrivals.filter(arrival => arrival.id > before.count)] }) });
+    remember({ label: 'o toque', apply: current => ({ ...current, arrivals: [...before.arrivals, ...current.arrivals.filter(arrival => arrival.id > before.count)] }) });
     reset();
   };
   const guard = (at: Instant) => {
@@ -204,13 +207,19 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
         )}
       </div>
 
+      {/* Depois da última, a faixa fica: sem ela o CHEGOU cresceria embaixo do dedo */}
+      {!turn && listTurns(draft, racers).length > 1 && (
+        <p className="flex h-12 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-medium">Todas as largadas já saíram</p>
+      )}
       {turn && (
         <InstantButton
+          aria-disabled={rest > 0}
           onTouch={at => {
+            if (rest > 0) return;
             change(current => depart(current, turn, finish.readNow(at)));
             remember({ label: turn.wave === null ? 'a largada' : `a ${describeTurn(text, turn.wave)}`, apply: undoStart, isStart: true });
           }}
-          className="h-12 shrink-0 truncate bg-primary px-3 text-xl normal-case tracking-normal text-primary-foreground active:brightness-90"
+          className={cn('h-12 shrink-0 truncate bg-primary px-3 text-xl normal-case tracking-normal text-primary-foreground active:brightness-90', rest > 0 && 'opacity-50')}
         >
           LARGOU {describeStart(turn, { isTeam, text, raceName: races.length > 1 && draft.apart.includes(turn.racers[0].raceId) ? raceNames.get(turn.racers[0].raceId)!.name : undefined })}
         </InstantButton>
@@ -385,16 +394,16 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
         }))} onPick={wave => {
           const { waves } = draft;
           change(current => giveOwner({ ...current, waves: { ...current.waves, [owner.key]: Number(wave) } }, arrival.id, owner.key, Date.now()));
-          remember({ label: text.turn.one, apply: current => giveOwner({ ...current, waves }, arrival.id, owner.key, Date.now()) });
+          remember({ label: `a ${text.turn.one}`, apply: current => giveOwner({ ...current, waves }, arrival.id, owner.key, Date.now()) });
           onReset();
         }} />,
       };
     }
     const choices: Choice<'find' | 'free' | 'together' | 'wave' | 'extra'>[] = [
       ...(owner || arrival.number ? [{ value: 'free' as const, label: 'Trocar o número', hint: 'O tempo fica e espera outro número' }] : [{ value: 'find' as const, label: 'Achar pelo nome' }]),
-      { value: 'together', label: 'Chegou mais gente junto', hint: 'No mesmo tempo' },
+      { value: 'together', label: 'Chegou mais gente no mesmo tempo' },
       ...(owner && owner.wave !== null && draft.starts.length > 1 ? [{ value: 'wave' as const, label: `Largou em outra ${text.turn.one}` }] : []),
-      { value: 'extra', label: 'Foi toque a mais', hint: 'Ninguém chegou neste toque' },
+      { value: 'extra', label: 'Foi toque a mais' },
     ];
     return {
       title: describe(arrival),

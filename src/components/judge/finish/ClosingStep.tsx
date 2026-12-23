@@ -105,18 +105,28 @@ export function ClosingStep({ finish }: { finish: Finish }) {
       {unknown.length > 0 && <p>Toque em quem largou e parou no caminho.</p>}
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
         {unknown.length > 0 && (
-          <div className={`start-scene is-${venue}`}>
-            <ul className="start-ground start-crowd" aria-label="Quem não chegou">
-              {unknown.map((racer, index) => {
-                const { branchName, isWoman } = finish.getEntrant(racer);
-                const isStopped = stopped.includes(racer);
-                return (
-                  <li key={racer.key}>
-                    <Bib name={racer.name} number={racer.number} isWoman={isWoman} color={index} tone={isStopped ? 'selected' : undefined} detail={isStopped ? STOPPED : branchName} onPick={() => toggle(racer.key)} />
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="board board-track">
+            <div className={`start-scene is-${venue}`}>
+              <ul className="start-ground start-crowd" aria-label="Quem não chegou">
+                {unknown.map(racer => {
+                  const { branchName, isWoman } = finish.getEntrant(racer);
+                  const isStopped = stopped.includes(racer);
+                  return (
+                    <li key={racer.key}>
+                      <Bib
+                        name={racer.name}
+                        number={racer.number}
+                        isWoman={isWoman}
+                        color={finish.getColor(branchName)}
+                        tone={isStopped ? 'selected' : undefined}
+                        detail={isStopped ? STOPPED : branchName}
+                        onPick={() => toggle(racer.key)}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
         )}
         {stopped.length > 0 && <ul className="mt-3 space-y-1">{stopped.map(racer => <li key={racer.key}><strong>{nameRacer(racer)}</strong>: não terminou</li>)}</ul>}
@@ -150,13 +160,13 @@ export function FinishSummary({ finish, onConfirm, onReopen }: FinishSummaryProp
   const missedCount = missing.length - stoppedCount;
   const parts = [
     `${timed} com tempo`,
-    stoppedCount > 0 && `${stoppedCount} não ${stoppedCount === 1 ? 'terminou' : 'terminaram'}`,
-    missedCount > 0 && `${missedCount} não ${missedCount === 1 ? 'compareceu' : 'compareceram'}`,
-  ].filter(Boolean);
+    ...(stoppedCount > 0 ? [`${stoppedCount} não ${stoppedCount === 1 ? 'terminou' : 'terminaram'}`] : []),
+    ...(missedCount > 0 ? [`${missedCount} não ${missedCount === 1 ? 'compareceu' : 'compareceram'}`] : []),
+  ];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-4 text-center">
       <CheckCircle2 className="mx-auto h-14 w-14 shrink-0 text-primary" />
-      <p className={TITLE}>{parts.join(', ')}</p>
+      <ul className={TITLE}>{parts.map(part => <li key={part}>{part}</li>)}</ul>
       <QueueNotice className="text-left" />
       <p>Os atletas já veem o tempo, com o aviso de que ainda pode mudar. Agora confira os resultados.</p>
       <div className="mt-auto grid gap-2">
