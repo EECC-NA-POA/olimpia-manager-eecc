@@ -76,8 +76,12 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
                 <Input
                   {...field}
                   placeholder={tipoDocumento === 'PASSAPORTE' ? 'A12345678' : 'Número do documento'}
-                  className="bg-white text-gray-900"
-                  onChange={event => field.onChange(cleanDocument(tipoDocumento, event.target.value))}
+                  className="bg-white uppercase text-gray-900 placeholder:normal-case"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  // Só ao sair do campo: mudado durante a digitação, o teclado do Android repete as letras
+                  onBlur={event => { field.onChange(cleanDocument(tipoDocumento, event.target.value)); field.onBlur(); }}
                 />
               )}
             </FormControl>

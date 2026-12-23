@@ -36,13 +36,9 @@ export const toBrazilianPhoneDigits = (value: string) => {
   return digits.slice(0, 11);
 };
 
-/** O banco guarda até 11 letras e números. O de uma certidão passa disso, e cortado seria igual ao de outra criança. */
-export const MAX_DOCUMENT_LENGTH = 11;
-
-/** O documento como vai para o banco */
-export const cleanDocument = (type: string, number: string) => type === 'CPF'
-  ? onlyDigits(number)
-  : number.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, type === 'PASSAPORTE' ? 9 : undefined);
+/** O documento como vai para o banco. O CPF aparece com pontos na tela. */
+export const cleanDocument = (type: string, number: string) =>
+  type === 'CPF' ? onlyDigits(number) : number.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 export const isValidCpf = (value: string) => {
   const digits = onlyDigits(value);

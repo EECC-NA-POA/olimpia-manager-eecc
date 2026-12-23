@@ -26,6 +26,7 @@ async function createDependent(values: DependentRegisterFormData, guardianId: st
     .single();
   if (guardianError) throw guardianError;
 
+  const number = cleanDocument(values.tipo_documento, values.numero_documento);
   const { data: dependent, error } = await supabase
     .from('usuarios')
     .insert({
@@ -33,8 +34,8 @@ async function createDependent(values: DependentRegisterFormData, guardianId: st
       telefone: guardian.telefone,
       filial_id: guardian.filial_id,
       // Sem documento não vai como CPF: o banco recusa CPF vazio
-      tipo_documento: values.numero_documento ? values.tipo_documento : 'OUTRO',
-      numero_documento: cleanDocument(values.tipo_documento, values.numero_documento),
+      tipo_documento: number ? values.tipo_documento : 'OUTRO',
+      numero_documento: number,
       genero: values.genero,
       data_nascimento: birthDate,
       usuario_registrador_id: guardianId,
