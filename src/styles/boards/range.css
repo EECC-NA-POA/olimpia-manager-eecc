@@ -180,6 +180,7 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-check { display: flex; width: 100%; min-height: 64px; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 11px; border: 2px solid #12402A40; background: #fff; text-align: left; font-weight: 600; }
 .range-badge { display: grid; flex: none; min-width: 32px; height: 32px; padding: 0 6px; place-items: center; border-radius: 16px; background: #12402A; color: #fff; font: 700 21px/1 'Barlow Condensed', sans-serif; }
 .range-strip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; font-size: 14px; font-weight: 400; }
+.range-strip.has-two { display: grid; grid-template-columns: repeat(5, max-content); }
 .range-strip > span { display: grid; min-width: 26px; height: 26px; padding: 0 3px; place-items: center; border-radius: 6px; font: 700 18px/1 'Barlow Condensed', sans-serif; }
 
 /* As séries de uma pessoa, na lista do juiz e nas Pontuações do atleta */

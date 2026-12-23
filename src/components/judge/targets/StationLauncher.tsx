@@ -179,7 +179,6 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
             key={own}
             shooter={person}
             words={words}
-            verb={rules.venue === 'bowling' || rules.venue === 'pegs' ? ['jogou', 'Joga depois'] : ['atirou', 'Atira depois']}
             onMissed={() => save(person, { turn, lane: own }, { [SITUATION_KEY]: { value: 0, text: MISSED } })}
             onLater={() => update({ later: [...line.later, person.id] })}
             onSkip={() => save(person, { turn, lane: own }, getMissingRounds(person).reduce<ScoreChanges>((changes, missing) => ({ ...changes, ...getSeriesChanges(rules, calculation.parts, person.values, missing, PASS) }), {}))}
@@ -335,7 +334,7 @@ const getWhoQuestion = (rules: TargetLaunch['rules'], lane: number) => {
   return label.endsWith('º') ? `Quem é o ${label} a jogar?` : `Quem está na letra ${label}?`;
 };
 
-export const Letter = ({ rules, lane }: { rules: TargetLaunch['rules']; lane: number }) => {
+const Letter = ({ rules, lane }: { rules: TargetLaunch['rules']; lane: number }) => {
   const { target, position } = readLane(lane);
   return <span className="range-badge">{rules.perTarget === 1 ? target : getPositionLabel(rules.venue, position)}</span>;
 };
@@ -374,7 +373,6 @@ function RoundPicker({ rounds, label, shooters, onPick, onClose }: RoundPickerPr
 interface MissingProps {
   shooter: Shooter;
   words: ReturnType<typeof getTargetWords>;
-  verb: [did: string, later: string];
   onMissed: () => void;
   onLater: () => void;
   onSkip: () => void;
@@ -382,16 +380,16 @@ interface MissingProps {
 }
 
 /** Quem ficou sem série: não veio, atira depois, falta lançar ou não atirou */
-function Missing({ shooter, words, verb: [did, later], onMissed, onLater, onSkip, onFix }: MissingProps) {
+function Missing({ shooter, words, onMissed, onLater, onSkip, onFix }: MissingProps) {
   const missing = getMissingRounds(shooter);
   const hasSeries = missing.length < shooter.series.length;
   const numbers = missing.length === 1 ? `a ${words.round.one} ${missing[0]}` : `as ${words.round.many} ${missing.slice(0, -1).join(', ')} e ${missing.at(-1)}`;
   return (
     <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950">
-      <p>{hasSeries ? <>Falta{missing.length > 1 ? 'm' : ''} {numbers} de <strong>{shooter.name}</strong>.</> : <><strong>{shooter.name}</strong> não {did}.</>}</p>
+      <p>{hasSeries ? <>Falta{missing.length > 1 ? 'm' : ''} {numbers} de <strong>{shooter.name}</strong>.</> : <><strong>{shooter.name}</strong> não {words.did}.</>}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onFix : onMissed}>{hasSeries ? 'Lançar' : MISSED}</Button>
-        <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onSkip : onLater}>{hasSeries ? `Não ${did}` : later}</Button>
+        <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onSkip : onLater}>{hasSeries ? `Não ${words.did}` : words.later}</Button>
       </div>
     </div>
   );

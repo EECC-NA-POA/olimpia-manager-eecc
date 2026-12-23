@@ -10,26 +10,31 @@ import type { RoundVenue } from './venues/rounds';
 
 interface Noun { one: string; many: string; isMasculine?: boolean }
 
-export interface TargetWords {
+interface TargetWords {
   /** Onde se atira: "alvo", "pista" */
   place: Noun;
   /** "série", "partida" */
   round: Noun;
   /** O que se lança: "flecha", "bola" */
   shot: Noun;
+  /** "Não atirou", "Não jogou" */
+  did: string;
+  later: string;
 }
 
 const SERIES = { one: 'série', many: 'séries' };
 const ROUND = { one: 'rodada', many: 'rodadas' };
 const TARGET = { one: 'alvo', many: 'alvos', isMasculine: true };
 const POST = { one: 'posto', many: 'postos', isMasculine: true };
+const SHOOTS = { did: 'atirou', later: 'Atira depois' };
+const PLAYS = { did: 'jogou', later: 'Joga depois' };
 const WORDS: Record<RoundVenue, TargetWords> = {
-  target: { place: TARGET, round: SERIES, shot: { one: 'flecha', many: 'flechas' } },
-  range: { place: TARGET, round: SERIES, shot: { one: 'tiro', many: 'tiros', isMasculine: true } },
-  bowling: { place: { one: 'pista', many: 'pistas' }, round: ROUND, shot: { one: 'bola', many: 'bolas' } },
-  pegs: { place: POST, round: ROUND, shot: { one: 'argola', many: 'argolas' } },
+  target: { place: TARGET, round: SERIES, shot: { one: 'flecha', many: 'flechas' }, ...SHOOTS },
+  range: { place: TARGET, round: SERIES, shot: { one: 'tiro', many: 'tiros', isMasculine: true }, ...SHOOTS },
+  bowling: { place: { one: 'pista', many: 'pistas' }, round: ROUND, shot: { one: 'bola', many: 'bolas' }, ...PLAYS },
+  pegs: { place: POST, round: ROUND, shot: { one: 'argola', many: 'argolas' }, ...PLAYS },
 };
-const GENERIC: TargetWords = { place: POST, round: SERIES, shot: { one: 'jogada', many: 'jogadas' } };
+const GENERIC: TargetWords = { place: POST, round: SERIES, shot: { one: 'jogada', many: 'jogadas' }, did: 'fez', later: 'Faz depois' };
 
 /** No boliche em que a pista mostra o total, cada nota é uma partida inteira */
 export const getTargetWords = (venue: RoundVenue | null, shots: number): TargetWords =>

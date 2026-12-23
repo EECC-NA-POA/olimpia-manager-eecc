@@ -117,10 +117,9 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
     setSteps([...steps, { round, shots: entry.shots, saved: save(shooter, spot, changes) }]);
     setIsAsking(false);
   };
-  const isPlayed = rules.venue === 'bowling' || rules.venue === 'pegs';
   const hasSeries = shooter.series.some(Boolean);
   const options: Choice<Option>[] = [
-    { value: 'skip', label: `Não ${isPlayed ? 'jogou' : 'atirou'} esta ${words.round.one}`, hint: `Só a ${round}ª fica sem pontos` },
+    { value: 'skip', label: `Não ${words.did} esta ${words.round.one}`, hint: `Só a ${round}ª fica sem pontos` },
     ...(shooter.situation ? [{ value: 'return' as const, label: 'Voltar a valer', hint: `Está como: ${shooter.situation}` }] : [
       ...(hasSeries ? [] : [{ value: 'missed' as const, label: MISSED, hint: 'Fica sem resultado, e não com zero' }]),
       { value: 'disqualify' as const, label: DISQUALIFIED, hint: 'Fica sem resultado' },
