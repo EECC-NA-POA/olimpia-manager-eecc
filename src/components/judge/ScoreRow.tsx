@@ -1,0 +1,82 @@
+import { CheckCheck, ChevronRight, Clock } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { ReadScore } from './readScore';
+
+/** Uma pessoa ou equipe na lista do juiz */
+export interface ListedEntry {
+  id: string;
+  name: string;
+  /** Só pessoa tem */
+  number?: string;
+  /** Embaixo do nome: a sede, o lugar na prova, quantos atletas */
+  details: string[];
+  /** Nula para quem está sem nota */
+  score: ReadScore | null;
+  /** Lançada por este juiz, mesmo que ainda espere o envio */
+  isMine: boolean;
+  /** Conferida, com as notas de todos os juízes */
+  isConfirmed: boolean;
+  isWaiting: boolean;
+  /** Uma frase só, a mais importante */
+  note?: string | null;
+  /** Chegou com a lista aberta: fica por cima da sede, para a linha não mudar de altura */
+  news?: string;
+  hasTwoAnswers: boolean;
+  /** O que a linha abre. Sem isto ela é só para ler. */
+  onOpen?: () => void;
+}
+
+const GRID = 'grid min-h-16 w-full items-center gap-3 px-3 py-2 text-left';
+
+export function ScoreRow({ entry, hasNumbers }: { entry: ListedEntry; hasNumbers: boolean }) {
+  const { name, number, details, score, isMine, isConfirmed, isWaiting, note, news, onOpen } = entry;
+  const columns = hasNumbers ? 'grid-cols-[minmax(2.75rem,auto)_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]';
+  const large = score && !score.situation ? score.main : null;
+  const small = score && !large ? score.situation : null;
+  // Regra sem um resultado claro: tudo o que foi lançado, embaixo do nome
+  const lines = [...details, ...(score && !large && !small ? [score.rest] : [])].filter(Boolean);
+  const content = (
+    <>
+      {hasNumbers && <span className="font-display text-2xl font-bold leading-none tabular-nums text-olimpics-green-deep">{number}</span>}
+      <span className="min-w-0">
+        <span className="block break-words font-semibold leading-snug">{name}</span>
+        <span className="grid text-sm leading-snug">
+          <span className={cn('col-start-1 row-start-1 min-w-0 text-muted-foreground', news && 'invisible')}>
+            {lines.map(line => <span key={line} className="block break-words">{line}</span>)}
+          </span>
+          {news && <span className="col-start-1 row-start-1 min-w-0 break-words font-medium text-amber-800">{news}</span>}
+        </span>
+        {(isWaiting || note) && (
+          <span className="flex items-start gap-1 text-sm font-medium leading-snug text-amber-800">
+            {isWaiting && <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
+            <span className="min-w-0 break-words">{isWaiting ? 'Falta enviar' : note}</span>
+          </span>
+        )}
+      </span>
+      {score ? (
+        <span className="flex max-w-[8rem] items-center justify-end gap-1.5 text-right">
+          {isConfirmed && <><CheckCheck aria-hidden className="h-4 w-4 shrink-0 text-green-800" /><span className="sr-only">Conferido: </span></>}
+          {large && <span className="font-display text-2xl font-bold leading-none tabular-nums">{large}</span>}
+          {small && <span className="max-w-[6.5rem] text-sm font-medium leading-tight">{small}</span>}
+        </span>
+      ) : onOpen && <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted-foreground" />}
+    </>
+  );
+
+  if (!onOpen) return <li><div className={cn(GRID, columns)}>{content}</div></li>;
+  return (
+    <li>
+      <button
+        type="button"
+        aria-label={[
+          `${isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, large ?? small,
+          isConfirmed && 'conferido', isWaiting ? 'falta enviar' : news ?? note,
+        ].filter(Boolean).join(', ')}
+        className={cn(GRID, columns, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
+        onClick={onOpen}
+      >
+        {content}
+      </button>
+    </li>
+  );
+}
