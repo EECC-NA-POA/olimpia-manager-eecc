@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { ToggleList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCopyScoringModel } from '@/hooks/useScoringModels';
 import { toCopiedRows } from '@/lib/scoringModelForm';
 import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
-import { normalizeText } from '@/lib/text';
+import { matchesSearch, normalizeText } from '@/lib/text';
 import { guessVenue, VENUES } from '@/lib/venues';
 import { isReady, type ModalityRules } from './useModalityRules';
+
+const SEARCH_FROM = 6;
 
 interface CopyRulesDialogProps {
   source: ModalityRules;
@@ -32,6 +35,8 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
     // A mesma prova no masculino e no feminino quase sempre tem a mesma regra
     targets.filter(target => isSameName(source, target) && !isReady(target)).map(({ modalityId }) => String(modalityId))
   );
+  const [search, setSearch] = useState('');
+  const found = targets.filter(({ name }) => matchesSearch(name, search));
   const copy = useCopyScoringModel();
   const chosen = targets.filter(({ modalityId }) => selected.includes(String(modalityId)));
   const replaced = chosen.filter(isReady);
@@ -40,14 +45,16 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
     <Dialog open onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Copiar regras</DialogTitle>
+          <DialogTitle className="leading-snug">Usar a mesma regra em outras</DialogTitle>
           <DialogDescription>Marque onde as regras de {source.name} também vão valer.</DialogDescription>
         </DialogHeader>
+        {targets.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
+        {found.length === 0 && <p className="py-4 text-center">Nenhuma modalidade com este nome.</p>}
         <ToggleList
           label="Copiar para"
           selected={selected}
           onToggle={(value, isOn) => setSelected(current => isOn ? [...current, value] : current.filter(item => item !== value))}
-          options={targets.map(target => ({
+          options={found.map(target => ({
             value: String(target.modalityId),
             label: target.name,
             hint: isReady(target) ? 'Já tem regras' : 'Falta responder',

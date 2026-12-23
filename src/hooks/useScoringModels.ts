@@ -16,12 +16,13 @@ const refresh = (queryClient: QueryClient) => Promise.all(
   ['scoring-models', 'scoring-model', 'athlete-results'].map(key => queryClient.invalidateQueries({ queryKey: [key] }))
 );
 
-export const useSaveScoringModel = (modalityName: string) =>
+export const useSaveScoringModel = () =>
   useSaveMutation({
     save: async (params: SaveScoringModelParams) => {
       warnKept(await saveScoringModel(params));
     },
-    getSuccessText: () => `Regras de ${modalityName} salvas`,
+    // A tela diz "A ficha do juiz está pronta"
+    getSuccessText: () => '',
     errorText: 'Nem tudo foi salvo',
     refresh,
   });

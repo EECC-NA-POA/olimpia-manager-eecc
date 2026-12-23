@@ -14,6 +14,8 @@ export interface Detail {
   /** Sem isto, volta para a lista da seção */
   onBack?: () => void;
   isBackDisabled?: boolean;
+  /** Pergunta aberta por cima: a volta leva à anterior, e não à lista */
+  isStep?: boolean;
 }
 
 interface PageContextValue {
@@ -44,7 +46,7 @@ export function DetailActions({ children }: { children: ReactNode }) {
  * Tela de dentro de uma seção (uma chamada, uma modalidade): diz o nome do que está aberto e como se volta.
  * A moldura mostra os dois na barra do alto do celular e no título do computador.
  */
-export function DetailHeader({ title, onBack, isBackDisabled }: Detail) {
+export function DetailHeader({ title, onBack, isBackDisabled, isStep }: Detail) {
   const setDetail = useContext(PageContext)?.setDetail;
   // A volta muda a cada letra digitada na tela: a moldura guarda uma só, que chama sempre a última
   const latestBack = useRef(onBack);
@@ -55,9 +57,9 @@ export function DetailHeader({ title, onBack, isBackDisabled }: Detail) {
   useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
 
   useLayoutEffect(() => {
-    setDetail?.({ title, onBack: hasBack ? () => latestBack.current?.() : undefined, isBackDisabled });
+    setDetail?.({ title, onBack: hasBack ? () => latestBack.current?.() : undefined, isBackDisabled, isStep });
     return () => setDetail?.(null);
-  }, [setDetail, title, hasBack, isBackDisabled]);
+  }, [setDetail, title, hasBack, isBackDisabled, isStep]);
 
   return null;
 }
@@ -65,6 +67,7 @@ export function DetailHeader({ title, onBack, isBackDisabled }: Detail) {
 /** O que está escrito no alto da tela. `back` só existe na tela de dentro. */
 export interface Heading {
   title?: string;
+  /** `label`: o nome da lista, quando a volta leva a ela */
   back?: { label?: string; onClick: () => void; disabled?: boolean };
 }
 
@@ -88,7 +91,7 @@ export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
             className={cn('-ml-2 mb-1 hidden min-h-[max(2.25rem,var(--tap))] items-center gap-1.5 rounded-lg px-2 font-medium text-gray-700 transition-colors hover:bg-accent disabled:opacity-50 lg:flex', FOCUS_RING)}
           >
             <ArrowLeft className="h-[1.125rem] w-[1.125rem]" />
-            {back.label}
+            {back.label ?? 'Voltar'}
           </button>
         )}
         <h1 className="hidden break-words font-display text-[2.5rem] font-semibold leading-none text-olimpics-green-deep lg:block">{title}</h1>

@@ -32,7 +32,7 @@ export function MainNavigation() {
   const backToList = () => state?.fromList ? navigate(-1) : navigate(menu.listUrl!, { replace: true });
   const heading: Heading = {
     title: detail?.title ?? menu.title,
-    back: detail || menu.isInnerPath ? { label: menu.title, onClick: detail?.onBack ?? backToList, disabled: detail?.isBackDisabled } : undefined,
+    back: detail || menu.isInnerPath ? { label: detail?.title && !detail.isStep ? menu.title : undefined, onClick: detail?.onBack ?? backToList, disabled: detail?.isBackDisabled } : undefined,
   };
   const { title } = heading;
 

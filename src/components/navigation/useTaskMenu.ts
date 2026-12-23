@@ -102,7 +102,7 @@ export function useTaskMenu() {
     canRefresh: !isDenied && (place?.area === 'organizador' || place?.area === 'delegacao'),
     /** Lista de onde saiu a tela de dentro (`/rota/123`, uma chamada aberta) */
     listUrl: place && getUrl(place),
-    isInnerPath: !!place && pathname !== place.path,
+    isInnerPath: !isDenied && !!place && pathname !== place.path,
     unreadCount,
   };
 }

@@ -164,7 +164,7 @@ export function Ruler({ scale, getLeft }: { scale: number; getLeft: (meters: num
 const EXAMPLES = { pit: [0.6, 0.78, 0.68, 0.86, 0.54, 0.72], field: [0.47, 0.79, 0.6, 0.86, 0.73, 0.65] };
 
 /** O lugar com uma marca de exemplo para cada tentativa, e a melhor em destaque */
-export function AttemptsPreview({ place, attempts, className }: { place: MarkPlace | null; attempts: number; className?: string }) {
+export function AttemptsPreview({ place, attempts, isWoman = attempts % 2 === 1, className }: { place: MarkPlace | null; attempts: number; isWoman?: boolean; className?: string }) {
   const shown = place ?? 'sector';
   const examples = (shown === 'sand' || shown === 'triple' ? EXAMPLES.pit : EXAMPLES.field).slice(0, attempts);
   const longest = shown === 'bar' || shown === 'pole' ? 1.6 : getScale(shown, []);
@@ -176,7 +176,7 @@ export function AttemptsPreview({ place, attempts, className }: { place: MarkPla
       marks={examples.map((part, index) => ({ number: index + 1, meters: part * longest }))}
       focus={examples.indexOf(Math.max(...examples)) + 1}
       tag="vale esta"
-      isWoman={attempts % 2 === 1}
+      isWoman={isWoman}
       color={attempts}
     />
   );

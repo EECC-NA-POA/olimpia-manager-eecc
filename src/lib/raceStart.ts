@@ -26,6 +26,10 @@ export function getSavedStart(modality: ModalityHints, fields: CampoModelo[]): R
   return getAskedStart(fields) ?? (lanes > 0 || suggestAnswers(modality).start === 'lanes' ? 'lanes' : enabled ? 'heats' : 'single');
 }
 
+/** Prova de tempo em que todos largam juntos: não há o que montar */
+export const isMassStart = ({ modality, fields }: Pick<RaceRules, 'modality' | 'fields'>) =>
+  getRulesKind(fields) === 'race' && getSavedStart(modality, fields) === 'single';
+
 /** Prova de tempo em que ninguém tem raia: só estas podem largar juntas */
 export function isOpenStart({ modality, fields }: Pick<RaceRules, 'modality' | 'fields'>) {
   const kind = getScoringFields(fields).length > 0 ? getRulesKind(fields) : suggestAnswers(modality).kind;

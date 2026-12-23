@@ -1,18 +1,21 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { formatBar, getHeightField } from '@/lib/heights';
 import { getCalculation } from '@/lib/scoring';
-import { countEntrants, countNoun, getPlanText, type PlanText } from '@/lib/planText';
-import { getWinnerText } from '@/lib/rulesText';
+import { countEntrants, countNoun, getPlanText } from '@/lib/planText';
+import { getAskedStart } from '@/lib/raceStart';
+import { getWinnerText, LANE } from '@/lib/rulesText';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
 import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
 import { describeFormat, type GameRules, readGameRules } from '@/lib/sports';
 import { getTargetWords, readTargetRules } from '@/lib/targets';
+import { keepNumbersTogether } from '@/lib/text';
 import type { RoundVenue } from '@/lib/venues';
 
 const CALCULATIONS = { maior: 'vale a melhor', soma: 'o sistema soma', media: 'o sistema faz a média' };
 
-const getHeatsText = ({ usesHeats, lanes, allowsFinal }: ModelForm, { turn }: PlanText) =>
-  usesHeats && [`Em ${turn.many}`, lanes && `até ${lanes} raias`, allowsFinal && 'com final'].filter(Boolean).join(', ');
+const getHeatsText = ({ usesHeats, lanes, allowsFinal }: ModelForm, fields: CampoModelo[]) => usesHeats
+  ? [`Em ${getPlanText(fields).turn.many}`, lanes && `até ${countNoun(Number(lanes), LANE)}`, allowsFinal && 'com final'].filter(Boolean).join(', ')
+  : getAskedStart(fields) === 'single' && 'Todos largam juntos';
 
 /** "1ª tentativa, 2ª tentativa..." vira "1ª a 6ª tentativa" */
 function joinLabels(labels: string[]) {
@@ -45,7 +48,7 @@ export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
   const game = readGameRules(fields);
   if (game) return <GameSummary rules={game} />;
   const form = toForm(fields);
-  const heats = getRulesKind(fields) === 'rounds' ? getTargetsText(fields) : getHeatsText(form, getPlanText(fields));
+  const heats = getRulesKind(fields) === 'rounds' ? getTargetsText(fields) : getHeatsText(form, fields);
   const calculation = getCalculation(fields);
   const partKeys = calculation?.parts.map(({ chave_campo: key }) => key) ?? [];
   const typed = form.fields.filter(({ source }) => !calculation || ![calculation.result.chave_campo, ...partKeys].includes(source?.chave_campo ?? ''));
@@ -57,11 +60,11 @@ export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
   return (
     <span className="block space-y-1">
       <span className="block font-medium">{getWinnerText(fields)}</span>
-      {heats && <span className="block text-sm text-muted-foreground">{heats}</span>}
+      {heats && <span className="block text-sm text-muted-foreground">{keepNumbersTogether(heats)}</span>}
       <span className="block break-words text-sm text-muted-foreground">
-        {bar ? `A barra começa em ${formatBar(bar.inicio)} e sobe de ${bar.sobe} em ${bar.sobe} cm. Três erros seguidos e a pessoa sai.`
+        {keepNumbersTogether(bar ? `A barra começa em ${formatBar(bar.inicio)} e sobe de ${bar.sobe} em ${bar.sobe} cm. Três erros seguidos e a pessoa sai.`
           : getRulesKind(fields) === 'chess' ? 'O juiz toca em quem ganhou. Vitória vale 1 ponto, empate meio e folga 1.'
-          : `O juiz preenche: ${labels.join(', ')}`}
+          : `O juiz preenche: ${labels.join(', ')}`)}
       </span>
     </span>
   );

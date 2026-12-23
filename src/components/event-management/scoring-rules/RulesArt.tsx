@@ -24,7 +24,7 @@ interface RulesArtProps {
   rules: ModalityRules;
   /** As outras modalidades do evento: na corrida, podem largar junto */
   others: ModalityRules[];
-  /** Raias altas o bastante para o número caber inteiro */
+  /** Sozinho na tela, e não em cima das respostas da revisão */
   isLarge?: boolean;
 }
 
@@ -41,16 +41,19 @@ const drawRace: DrawRules = (answers, { rules, others, isLarge }) => {
 };
 const drawPlace: DrawRules = ({ venue }) => <VenueMini venue={venue} isWide className="h-24 w-full rounded-lg" />;
 
+/** Vazio no misto: ali o desenho escolhe */
+const isWomenOnly = ({ modality }: ModalityRules) => nameRaces([modality])[0].isWoman;
+
 /** O desenho pronto de cada jeito de ganhar, com o que foi respondido */
 const DRAWINGS: Record<TemplateKind, DrawRules> = {
   race: drawRace,
-  attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} />,
-  height: ({ venue, barStart }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} />,
+  attempts: ({ venue, attempts, extraAttempts }, { rules }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} isWoman={isWomenOnly(rules)} />,
+  height: ({ venue, barStart }, { rules }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} isWoman={isWomenOnly(rules)} />,
   rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
   games: (answers, props) => {
     const rules = getGameRules(answers);
-    return rules ? <GamePreview rules={rules} /> : drawPlace(answers, props);
+    return rules ? <GamePreview rules={rules} isLarge={props.isLarge} /> : drawPlace(answers, props);
   },
   chess: ({ boards }) => <div className="flex h-40 flex-col justify-center"><ChessPreview boards={boards || 10} /></div>,
 };

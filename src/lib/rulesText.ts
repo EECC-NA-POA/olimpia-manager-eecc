@@ -1,35 +1,37 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
-import { getChessSettings } from './chessTables';
+import { readChessSettings } from './boardGames';
 import { formatBar, getHeightField } from './heights';
 import { countNoun, getPlanText, toSentence } from './planText';
 import { getAskedStart } from './raceStart';
 import { getCalculation, getHeatSettings, getScoringFields } from './scoring';
 import { toForm } from './scoringModelForm';
-import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
+import { getMainField, getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
 import { describeFormat, readGameRules } from './sports';
 import { getTargetWords, readTargetRules } from './targets';
 import { keepNumbersTogether } from './text';
 import type { RoundVenue } from './venues';
 import { getPanelSize } from './votes';
 
-/** "Ganha o menor tempo". Curto: com o que é próprio da prova, cabe em duas linhas da lista. */
+/** "Ganha o menor tempo" */
 export function getWinnerText(fields: CampoModelo[]) {
   const game = readGameRules(fields);
   if (game) return `Ganha quem vence mais${game.sport.family === 'fight' ? ' lutas' : ''}`;
   if (getHeightField(fields)) return 'Ganha a maior altura';
-  if (getRulesKind(fields) === 'criteria') return 'Ganha a melhor nota';
   const { resultType, lowerWins } = toForm(fields);
+  if (getRulesKind(fields) === 'criteria' && !lowerWins) return 'Ganha a melhor nota';
   return resultType === 'tempo' ? 'Ganha o menor tempo'
     : resultType === 'distancia' ? 'Ganha a maior distância'
     : `Ganha quem faz ${lowerWins ? 'menos' : 'mais'} pontos`;
 }
+
+export const LANE = { one: 'raia', many: 'raias' };
 
 const getParts = (fields: CampoModelo[]) => getCalculation(getScoringFields(fields))?.parts ?? [];
 
 function getStartText(fields: CampoModelo[]) {
   const { enabled, lanes, allowsFinal } = getHeatSettings(fields);
   if (!enabled) return getAskedStart(fields) && 'todos largam juntos';
-  return `${lanes > 0 ? `até ${lanes} raias` : `em ${getPlanText(fields).turn.many}`}${allowsFinal ? ', com final' : ''}`;
+  return `${lanes > 0 ? countNoun(lanes, LANE) : `em ${getPlanText(fields).turn.many}`}${allowsFinal ? ', com final' : ''}`;
 }
 
 function getAttemptsText(fields: CampoModelo[]) {
@@ -59,7 +61,7 @@ function getPanelText(fields: CampoModelo[]) {
 
 function getGameText(fields: CampoModelo[]) {
   const game = readGameRules(fields);
-  return game && game.sport.family !== 'fight' && describeFormat(game);
+  return game && game.sport.family !== 'fight' && describeFormat(game).replace('minutos', 'min');
 }
 
 /** O que é próprio de cada prova, além de como se ganha. Vazio quando as regras não dizem. */
@@ -70,14 +72,14 @@ const DETAILS: Record<TemplateKind, (fields: CampoModelo[]) => string | false | 
   rounds: getSeriesText,
   criteria: getPanelText,
   games: getGameText,
-  chess: fields => countNoun(getChessSettings(fields).boards, { one: 'tabuleiro', many: 'tabuleiros' }),
+  chess: fields => countNoun(readChessSettings(getMainField(fields)?.metadados?.jogo).boards, { one: 'tabuleiro', many: 'tabuleiros' }),
 };
 
-/** As regras em uma frase, para a linha de uma lista: "Ganha o menor tempo. Até 8 raias, com final" */
+/** As regras para a linha de uma lista: "8 raias, com final" ao lado da categoria e "Ganha o menor tempo" embaixo */
 export function describeRules(fields: CampoModelo[]) {
   const kind = getRulesKind(fields);
   const { length } = getScoringFields(fields);
   // Montadas campo por campo: o que se sabe é quantos campos são
-  const detail = (kind && DETAILS[kind](fields)) || (length > 1 && `o juiz preenche ${length} campos`);
-  return keepNumbersTogether([getWinnerText(fields), detail && toSentence(detail)].filter(Boolean).join('. '));
+  const detail = (kind && DETAILS[kind](fields)) || (length > 1 && `ficha com ${length} campos`);
+  return { winner: getWinnerText(fields), detail: detail ? keepNumbersTogether(toSentence(detail)) : undefined };
 }
