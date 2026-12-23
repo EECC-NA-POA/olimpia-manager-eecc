@@ -16,10 +16,12 @@ interface SeriesTableProps {
   values: Score['values'];
   /** Tocar em uma linha abre aquela série */
   onPick?: (round: number) => void;
+  /** A série aberta */
+  current?: number;
 }
 
 /** Uma linha por série, com as flechas da cor do anel e a soma, e o total embaixo */
-export function SeriesTable({ rules, calculation: { parts, result }, values, onPick }: SeriesTableProps) {
+export function SeriesTable({ rules, calculation: { parts, result }, values, onPick, current: open }: SeriesTableProps) {
   const [showsAll, setShowsAll] = useState(!!onPick);
   const { round } = getTargetWords(rules.venue, rules.shots);
   const series = parts.map(({ chave_campo: key }) => readSeries(rules, values[key]));
@@ -30,7 +32,7 @@ export function SeriesTable({ rules, calculation: { parts, result }, values, onP
     <div className="range-table">
       {isShort && <Button variant="ghost" className="w-full text-primary underline" onClick={() => setShowsAll(true)}>Ver as {lines.length} {round.many}</Button>}
       {(isShort ? lines.slice(-LAST) : lines).map(({ current, number }) => (
-        <Line key={number} onPick={onPick && (() => onPick(number))}>
+        <Line key={number} isOpen={number === open} onPick={onPick && (() => onPick(number))}>
           <span>{number}ª<span className="sr-only"> {round.one}</span></span>
           {current ? <ShotStrip venue={rules.venue} series={current} /> : <span className="range-strip" />}
           {current && !current.isSkipped && <b>{current.sum}</b>}
@@ -43,5 +45,5 @@ export function SeriesTable({ rules, calculation: { parts, result }, values, onP
   );
 }
 
-const Line = ({ onPick, children }: { onPick?: () => void; children: ReactNode }) =>
-  onPick ? <button type="button" onClick={onPick}>{children}</button> : <p>{children}</p>;
+const Line = ({ onPick, isOpen, children }: { onPick?: () => void; isOpen: boolean; children: ReactNode }) =>
+  onPick ? <button type="button" aria-current={isOpen || undefined} onClick={onPick}>{children}</button> : <p>{children}</p>;

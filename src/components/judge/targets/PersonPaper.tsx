@@ -4,14 +4,15 @@ import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SeriesTable } from '@/components/venue/SeriesTable';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { ScoreChanges } from '@/lib/api/scores';
 import { DISQUALIFIED, MISSED, PASS, SITUATION_KEY } from '@/lib/scoring';
 import { getSeriesChanges, type Shooter } from '@/lib/targetLaunch';
 import { getShotKeys, getTargetWords, isBowling } from '@/lib/targets';
-import { LauncherShell } from '../LauncherShell';
+import { LauncherScreen } from '../LauncherShell';
 import { QueueNotice } from '../QueueNotice';
 import { LaunchHeader } from './LaunchHeader';
-import { readEntry, type Spot, undoEntry, writeShots, writeSum } from './roundEntry';
+import { keepSum, readEntry, readSum, type Spot, undoEntry, writeShots, writeSum } from './roundEntry';
 import { ShotPad } from './ShotPad';
 import { SumPad } from './SumPad';
 import { Sums, TargetStage } from './TargetStage';
@@ -29,13 +30,12 @@ interface PersonPaperProps {
   letters?: ReactNode;
   /** Está igual ao papel: chama a próxima pessoa */
   onDone: () => void;
-  onClose: () => void;
 }
 
 interface Step { round: number; shots: string[]; saved: ScoreChanges }
 
 /** Uma pessoa inteira por vez, como está na folha */
-export function PersonPaper({ launch, shooter, spot, title, detail, letters, onDone, onClose }: PersonPaperProps) {
+export function PersonPaper({ launch, shooter, spot, title, detail, letters, onDone }: PersonPaperProps) {
   const { rules, rounds, calculation, save, clearSituation } = launch;
   const words = getTargetWords(rules.venue, rules.shots);
   const keys = getShotKeys(rules);
@@ -48,6 +48,8 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
   const [hint, setHint] = useState<string[]>([]);
   const [isWrong, setIsWrong] = useState(false);
   usePauseRefresh();
+  // Com tudo passado, quem abriu uma série para corrigir volta para a folha inteira
+  useBackButton(round !== null && !shooter.situation && !findMissing() ? 1 : 0, () => setRound(null));
 
   const canToggle = !!keys && !isBowling(rules);
   const usesSums = !keys || (canToggle && onlySums);
@@ -66,33 +68,35 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
       })}
     </div>
   );
-  const name = (total?: number, sum?: number) => (
+  const name = (sums?: { sum: number; total: number }) => (
     <div className="range-name" aria-live="polite">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xl font-bold leading-6">{shooter.name}</p>
+        <p className="line-clamp-2 break-words text-xl font-bold leading-6">{shooter.name}</p>
         <p className="truncate text-sm text-gray-700">
           {shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.` : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
         </p>
       </div>
-      {sum !== undefined && total !== undefined && <Sums sum={sum} total={total} className={usesSums ? '' : 'is-small'} />}
+      {sums && <Sums sum={usesSums ? null : sums.sum} total={sums.total} className={`lg:!hidden ${usesSums ? '' : 'is-small'}`} />}
     </div>
   );
 
   if (round === null) {
     return (
-      <LauncherShell title={title} description="É o que está no papel?" screen={`igual:${shooter.id}`} header={<LaunchHeader title={title} detail={detail || 'Do papel'} />} onClose={onClose}>
+      <LauncherScreen title={title} description="É o que está no papel?" screen={`igual:${shooter.id}`} header={<LaunchHeader launch={launch} title={title} detail={detail || 'Do papel'} />}>
         {letters}
         <QueueNotice onlyProblems />
         {name()}
-        <SeriesTable rules={rules} calculation={calculation} values={shooter.values} onPick={next => { setIsWrong(false); setRound(next); }} />
-        <div className="mt-auto space-y-3">
-          <p className="text-center text-lg font-bold" role="status">{isWrong ? `Toque na ${words.round.one} errada.` : 'É o que está no papel?'}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button size="lg" variant="outline" className="h-14 border-2 text-lg" aria-pressed={isWrong} onClick={() => setIsWrong(true)}>Não é</Button>
-            <Button size="lg" className="h-14 text-lg" autoFocus onClick={onDone}>É igual</Button>
+        <div className="range-paper">
+          <SeriesTable rules={rules} calculation={calculation} values={shooter.values} onPick={next => { setIsWrong(false); setRound(next); }} />
+          <div className="mt-auto space-y-3">
+            <p className="text-center text-lg font-bold" role="status">{isWrong ? `Toque na ${words.round.one} errada.` : 'É o que está no papel?'}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button size="lg" variant="outline" className="h-14 border-2 text-lg" aria-pressed={isWrong} onClick={() => setIsWrong(true)}>Não é</Button>
+              <Button size="lg" className="h-14 text-lg" autoFocus onClick={onDone}>É igual</Button>
+            </div>
           </div>
         </div>
-      </LauncherShell>
+      </LauncherScreen>
     );
   }
 
@@ -134,19 +138,24 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
 
   return (
     // De uma série para outra é a mesma tela: quem passa o papel digita sem parar
-    <LauncherShell title={title} description={`${shooter.name}, ${round}ª ${words.round.one}`} screen={`papel:${shooter.id}`} header={<LaunchHeader title={title} detail={detail || 'Do papel'} />} onClose={onClose}>
+    <LauncherScreen title={title} description={`${shooter.name}, ${round}ª ${words.round.one}`} screen={`papel:${shooter.id}`} header={<LaunchHeader launch={launch} title={title} detail={detail || 'Do papel'} />}>
       {letters}
-      <QueueNotice onlyProblems />
-      {name(entry.total, entry.sum)}
-      {tabs}
-      {usesSums ? <div className="mt-auto" /> : <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />}
-      {usesSums
-        ? <SumPad key={round} max={rules.max} saved={entry.saved?.sum ?? null} isPaused={isAsking} onSave={typeSum} />
-        : <ShotPad key={round} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={isAsking} onShot={type} />}
-      <div className={canToggle ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
-        <Button type="button" variant="outline" className="h-12 px-1" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
-        {canToggle && <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setOnlySums(!onlySums)}>{usesSums ? toShotByShot(words.shot.one) : 'Só as somas'}</Button>}
-        <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setIsAsking(true)}>Mais</Button>
+      {name(entry)}
+      <div className="range-paper">
+        {/* No computador a folha inteira fica ao lado das teclas, e se enche enquanto o juiz digita */}
+        <div className="range-paper-sheet"><SeriesTable rules={rules} calculation={calculation} values={entry.values} current={round} onPick={setRound} /></div>
+        <div className="range-paper-pad">
+          {tabs}
+          {usesSums ? <div className="mt-auto" /> : <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />}
+          {usesSums
+            ? <SumPad max={rules.max} saved={entry.saved?.sum ?? null} digits={readSum(launch, shooter, round)} onChange={digits => keepSum(launch, shooter, round, digits)} isPaused={isAsking} onSave={typeSum} />
+            : <ShotPad key={round} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={isAsking} onShot={type} onUndo={undo} />}
+          <div className={canToggle ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
+            <Button type="button" variant="outline" className="h-12 px-0.5" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+            {canToggle && <Button type="button" variant="outline" className="h-12 whitespace-normal px-0.5 leading-tight" onClick={() => setOnlySums(!onlySums)}>{usesSums ? `Cada ${words.shot.one}` : 'Só as somas'}</Button>}
+            <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setIsAsking(true)}>Mais</Button>
+          </div>
+        </div>
       </div>
       {isAsking && (
         <Dialog open onOpenChange={open => { if (!open) setIsAsking(false); }}>
@@ -159,8 +168,6 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
           </DialogContent>
         </Dialog>
       )}
-    </LauncherShell>
+    </LauncherScreen>
   );
 }
-
-const toShotByShot = (shot: string) => `Cada ${shot}`;

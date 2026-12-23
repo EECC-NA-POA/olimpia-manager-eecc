@@ -145,25 +145,33 @@ export interface TargetDevice {
   seats: Record<string, string>;
   /** "pessoa:série" → as flechas digitadas até agora */
   drafts: Record<string, string[]>;
+  /** "pessoa:série" → a soma digitada que ainda não foi salva */
+  sums: Record<string, string>;
 }
 
-const EMPTY_DEVICE: TargetDevice = { stations: {}, seats: {}, drafts: {} };
+const EMPTY_DEVICE: TargetDevice = { stations: {}, seats: {}, drafts: {}, sums: {} };
+/** Mais velho do que isto é de outro dia: o teste da véspera não pode abrir a prova no meio. As séries completas estão na nota. */
+const MAX_AGE = 8 * 60 * 60 * 1000;
 const getDeviceKey = (judgeId: string, modalityId: number) => `flechas:${judgeId}:${modalityId}`;
 
 export function readDevice(judgeId: string, modalityId: number): TargetDevice {
   try {
-    return { ...EMPTY_DEVICE, ...JSON.parse(localStorage.getItem(getDeviceKey(judgeId, modalityId)) ?? '{}') };
+    const { at = 0, ...saved } = JSON.parse(localStorage.getItem(getDeviceKey(judgeId, modalityId)) ?? '{}');
+    return Date.now() - at < MAX_AGE ? { ...EMPTY_DEVICE, ...saved } : EMPTY_DEVICE;
   } catch {
     return EMPTY_DEVICE;
   }
 }
 
-export function writeDevice(judgeId: string, modalityId: number, device: TargetDevice) {
+/** Falso quando o aparelho não deixa guardar */
+export function writeDevice(judgeId: string, modalityId: number, device: TargetDevice): boolean {
   try {
-    localStorage.setItem(getDeviceKey(judgeId, modalityId), JSON.stringify(device));
+    localStorage.setItem(getDeviceKey(judgeId, modalityId), JSON.stringify({ ...device, at: Date.now() }));
+    return true;
   } catch (error) {
     // A série completa ainda vai para a fila, que avisa quando o aparelho não guarda
     console.error('Falha ao guardar as flechas no aparelho', error);
+    return false;
   }
 }
 
