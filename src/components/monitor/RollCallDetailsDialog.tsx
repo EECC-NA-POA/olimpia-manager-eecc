@@ -15,6 +15,7 @@ interface RollCallDetailsDialogProps {
 /** O que se escreve já vale na chamada: fechar por fora da janela não perde nada */
 export function RollCallDetailsDialog({ draft, dateError, onChange, onClose }: RollCallDetailsDialogProps) {
   useBackButton(1, onClose);
+
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="max-w-md">
