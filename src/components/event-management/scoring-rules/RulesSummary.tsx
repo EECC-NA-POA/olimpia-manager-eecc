@@ -25,7 +25,7 @@ function GameSummary({ rules }: { rules: GameRules }) {
   return (
     <span className="block space-y-1">
       <span className="block font-medium">Ganha quem vence mais {family === 'fight' ? 'lutas' : 'jogos'}</span>
-      <span className="block text-sm text-muted-foreground">{describeFormat(rules)}</span>
+      {family !== 'fight' && <span className="block text-sm text-muted-foreground">{describeFormat(rules)}</span>}
       <span className="block text-sm text-muted-foreground">
         {draw > 0 && `Vitória vale ${win} pontos e empate vale ${draw}. `}Com grupos, passam os 2 primeiros de cada um.
       </span>

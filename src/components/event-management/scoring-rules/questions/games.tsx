@@ -35,13 +35,13 @@ const listParts = ({ venue, sport: { options } }: GameRules) =>
   [...(options.tempos ?? []).map(tempos => ({ tempos })), ...(options.melhor_de ?? []).map(melhor_de => ({ melhor_de }))].map(format => toGameRules(venue, format));
 
 function toPartChoice(rules: GameRules): Choice<string> {
-  const { one, many, isMasculine } = getPart(rules);
+  const { one, isMasculine } = getPart(rules);
   const label = describeParts(rules);
   const needed = getNeeded(rules);
   return {
     value: label,
     label,
-    hint: rules.format.tempos ? undefined : needed > 1 ? `Ganha quem vencer ${needed} ${many}` : `Quem ganhar ${isMasculine ? 'o' : 'a'} ${one} ganha o jogo`,
+    hint: rules.format.tempos ? undefined : needed > 1 ? `Ganha quem vencer ${needed}` : `${isMasculine ? 'Um' : 'Uma'} ${one} só decide`,
     art: <PartsArt {...rules} />,
   };
 }
