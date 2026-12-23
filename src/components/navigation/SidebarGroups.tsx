@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { FOCUS_RING, UnreadBadge } from './parts';
 import type { MenuGroup, MenuTask, TaskMenu } from './useTaskMenu';
 
-const GROUPS_KEY = 'olimpia_menu_grupos';
+const CLOSED_KEY = 'olimpia_menu_fechados';
 
 /** Item do menu recolhido: o desenho com o nome embaixo */
 export const NARROW_ITEM = 'relative flex min-h-[3.25rem] w-full flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-center text-xs font-medium leading-tight';
@@ -30,7 +30,7 @@ const hasTask = ({ tasks }: MenuGroup, id?: string) => tasks.some(task => task.i
 
 /** Um desenho por grupo. As telas abrem ao lado, com o nome inteiro. */
 export const NarrowGroups = ({ menu: { groups, current } }: { menu: TaskMenu }) => (
-  <div className="space-y-1">
+  <div className="space-y-0.5">
     {groups.map(group => {
       const { title, icon: Icon, tasks } = group;
       return (
@@ -59,54 +59,36 @@ export const NarrowGroups = ({ menu: { groups, current } }: { menu: TaskMenu }) 
   </div>
 );
 
-const readSaved = (): Record<string, boolean> => JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '{}');
+const readClosed = () => localStorage.getItem(CLOSED_KEY)?.split('|') ?? [];
 
-/** Quais já aparecem abertos: o da tela atual, os que a pessoa deixou abertos e, de cima para baixo, os que cabem sem rolar */
-function getOpenGroups(groups: MenuGroup[], currentId?: string): Record<string, boolean> {
-  const saved = readSaved();
-  const rowHeight = window.matchMedia('(pointer: fine)').matches ? 38 : 46;
-  const getHeight = ({ tasks }: MenuGroup) => tasks.length * rowHeight;
-  const isWanted = (group: MenuGroup) => hasTask(group, currentId) || !!saved[group.title];
-
-  // 240: o alto verde, o rodapé e as folgas
-  let room = window.innerHeight - 240 - groups.length * rowHeight;
-  groups.filter(isWanted).forEach(group => { room -= getHeight(group); });
-
-  return Object.fromEntries(groups.map(group => {
-    if (isWanted(group)) return [group.title, true];
-    const fits = saved[group.title] === undefined && getHeight(group) <= room;
-    if (fits) room -= getHeight(group);
-    return [group.title, fits];
-  }));
-}
-
-/** Grupos que a pessoa abre e fecha. A escolha fica guardada no navegador. */
+/** Todos os grupos nascem abertos. O navegador guarda só os que a pessoa fechou. */
 export function OpenGroups({ menu: { groups, current } }: { menu: TaskMenu }) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [opened, setOpened] = useState(() => getOpenGroups(groups, current?.id));
-  const currentTitle = groups.find(group => hasTask(group, current?.id))?.title;
-  const isCurrentOpen = !!currentTitle && opened[currentTitle];
+  const [closed, setClosed] = useState(readClosed);
+  const currentTitle = groups.find(group => hasTask(group, current?.id))?.title ?? '';
+  const isCurrentClosed = closed.includes(currentTitle);
 
   const toggle = (title: string) => {
-    const isOpen = !opened[title];
-    localStorage.setItem(GROUPS_KEY, JSON.stringify({ ...readSaved(), [title]: isOpen }));
-    setOpened({ ...opened, [title]: isOpen });
+    const isClosing = !closed.includes(title);
+    const change = (titles: string[]) => [...titles.filter(item => item !== title), ...(isClosing ? [title] : [])];
+    localStorage.setItem(CLOSED_KEY, change(readClosed()).join('|'));
+    setClosed(change);
   };
 
-  // O grupo de antes continua aberto: se fechasse sozinho, o menu andaria debaixo do mouse
-  useEffect(() => {
-    if (currentTitle) setOpened(previous => ({ ...previous, [currentTitle]: true }));
+  // O nome da tela em que a pessoa está fica sempre à vista, mesmo que ela tenha fechado o grupo antes
+  useLayoutEffect(() => {
+    setClosed(titles => titles.filter(title => title !== currentTitle));
   }, [current?.id, currentTitle]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     listRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
-  }, [current?.id, isCurrentOpen]);
+  }, [current?.id, isCurrentClosed]);
 
   return (
     <div ref={listRef}>
       {groups.map(group => {
         const { title, tasks } = group;
-        const isOpen = opened[title];
+        const isOpen = !closed.includes(title);
         return (
           <div key={title}>
             <button

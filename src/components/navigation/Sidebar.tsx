@@ -32,7 +32,7 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
   const name = user && !menu.isLoading ? getDisplayName(user) : undefined;
 
   return (
-    <aside className={cn('sticky top-0 z-30 hidden h-dvh shrink-0 flex-col bg-olimpics-cream lg:flex', isNarrow ? 'w-[5.75rem]' : 'w-[17.5rem]')}>
+    <aside className={cn('sticky top-0 z-30 hidden h-dvh shrink-0 flex-col bg-olimpics-cream lg:flex print:hidden', isNarrow ? 'w-[5.75rem]' : 'w-[17.5rem]')}>
       <div className={cn('bg-olimpics-green-deep pb-2 pt-2.5 text-white', isNarrow ? 'px-1.5' : 'px-3')}>
         <div className={cn('flex items-center gap-2', isNarrow ? 'flex-col' : 'pl-1')}>
           <img src={eeccLogo} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
@@ -60,12 +60,12 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
         </Link>
       </div>
 
-      <nav aria-label="Menu principal" className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain py-2', isNarrow ? 'px-1.5' : 'px-3')}>
+      <nav aria-label="Menu principal" className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', isNarrow ? 'p-1.5' : 'px-3 py-2')}>
         {menu.isLoading ? (
           <div aria-hidden className="space-y-3 p-2">
             {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} className="h-7 bg-olimpics-green-deep/10" />)}
           </div>
-        ) : isNarrow ? <NarrowGroups menu={menu} /> : <OpenGroups key={menu.groups.map(({ title }) => title).join()} menu={menu} />}
+        ) : isNarrow ? <NarrowGroups menu={menu} /> : <OpenGroups menu={menu} />}
       </nav>
 
       <div className={cn('flex items-center gap-1 border-t border-olimpics-green-deep/15 py-2', isNarrow ? 'flex-col px-1.5' : 'px-2')}>

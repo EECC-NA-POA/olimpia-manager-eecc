@@ -14,8 +14,8 @@ const ICON_BUTTON = 'relative flex h-12 w-12 shrink-0 items-center justify-cente
 export function TopBar({ menu: { eventName, canRefresh, unreadCount }, title, back }: Heading & { menu: TaskMenu }) {
   return (
     <>
-      {!back && <p className="min-h-[1.625rem] text-balance bg-olimpics-green-deep px-4 pt-2 text-[0.8125rem] font-medium leading-snug text-white/85 sm:px-6 lg:hidden">{eventName}</p>}
-      <header className={cn('sticky top-0 z-40 flex h-[var(--shell-top)] items-center bg-olimpics-green-deep text-white lg:hidden', back ? 'gap-1 pl-1 pr-4 sm:pl-3 sm:pr-6' : 'pl-4 pr-1.5 sm:pl-6 sm:pr-3.5')}>
+      {!back && <p className="min-h-[1.625rem] text-balance bg-olimpics-green-deep px-4 pt-2 text-[0.8125rem] font-medium leading-snug text-white/85 sm:px-6 lg:hidden print:hidden">{eventName}</p>}
+      <header className={cn('sticky top-0 z-40 flex h-[var(--shell-top)] items-center bg-olimpics-green-deep text-white lg:hidden print:hidden', back ? 'gap-1 pl-1 pr-4 sm:pl-3 sm:pr-6' : 'pl-4 pr-1.5 sm:pl-6 sm:pr-3.5')}>
         {back && (
           <button type="button" onClick={back.onClick} disabled={back.disabled} aria-label={`Voltar para ${back.label}`} className={ICON_BUTTON}>
             <ArrowLeft className="h-6 w-6" />

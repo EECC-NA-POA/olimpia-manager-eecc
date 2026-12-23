@@ -26,7 +26,7 @@ export function BottomBar({ menu }: { menu: TaskMenu }) {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <Bar menu={menu} className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
+      <Bar menu={menu} className="fixed inset-x-0 bottom-0 z-40 lg:hidden print:hidden">
         <DialogTrigger className={SLOT}>
           <SlotContent icon={Menu} label="Menu" isActive={!menu.isLoading && !menu.bar.includes(menu.current)} />
         </DialogTrigger>
