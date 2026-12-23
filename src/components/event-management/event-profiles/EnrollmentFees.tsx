@@ -14,6 +14,9 @@ import { useSaveFee } from './useSaveFee';
 export const EnrollmentFees = ({ eventId, profiles }: { eventId: string; profiles: Profile[] }) => (
   <section aria-labelledby="quem-se-inscreve" className="space-y-3">
     <h2 id="quem-se-inscreve" className="font-display text-2xl font-bold leading-tight">Quem pode se inscrever</h2>
+    {profiles.length === 0 && (
+      <p className="text-base font-medium text-olimpics-orange-strong">Ninguém ainda: adicione embaixo o papel de quem compete e o de quem assiste.</p>
+    )}
     <div className="grid gap-4 md:grid-cols-2 md:items-start">
       {profiles.map(profile => <FeeCard key={profile.id} eventId={eventId} profile={profile} />)}
     </div>

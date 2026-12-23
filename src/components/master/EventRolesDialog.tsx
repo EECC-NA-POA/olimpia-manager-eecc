@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Loader2, Mail, MessageCircle } from 'lucide-react';
+import { Mail, MessageCircle } from 'lucide-react';
 import type { Profile } from '@/components/event-management/event-profiles/types';
 import { Button } from '@/components/ui/button';
 import { ToggleList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { QuestionDialog } from '@/components/ui/question-dialog';
 import { useEventPeople } from '@/hooks/useEventPeople';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { ROLE_HINTS } from '@/lib/access/roleHints';
@@ -42,27 +42,38 @@ export function EventRolesDialog({ eventId, person, roles, onClose }: EventRoles
     onSettled: () => setIsConfirming(false),
   });
 
+  const handleSubmit = () => {
+    if (!hasChanged) onClose();
+    else if (selected.length === 0) return;
+    else if (removed.length > 0) setIsConfirming(true);
+    else handleSave();
+  };
+
   const handleToggle = (value: string, isOn: boolean) => {
     const id = Number(value);
     setSelected(current => isOn ? [...current, id] : current.filter(other => other !== id));
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !save.isPending) onClose(); }}>
-      {/* Toque fora da janela apagaria o que já foi marcado */}
-      <DialogContent className="max-w-lg" onInteractOutside={event => { if (hasChanged) event.preventDefault(); }}>
-        <DialogHeader>
-          <DialogTitle>Papéis de {person.name}</DialogTitle>
-          <DialogDescription>Marque o que a pessoa faz neste evento. Pode ser mais de um.</DialogDescription>
-        </DialogHeader>
-
+    <>
+      <QuestionDialog
+        title={`Papéis de ${person.name}`}
+        description="Marque o que a pessoa faz neste evento. Pode ser mais de um."
+        isDirty={hasChanged}
+        isSaving={save.isPending}
+        submitLabel="Salvar os papéis"
+        onSubmit={handleSubmit}
+        onClose={onClose}
+      >
         <ToggleList
           label="Papéis no evento"
           options={roles.map(({ id, nome, perfis_tipo }) => ({ value: String(id), label: nome, hint: ROLE_HINTS[perfis_tipo.codigo]?.does }))}
           selected={selected.map(String)}
           onToggle={handleToggle}
         />
-
+        {selected.length === 0 && (
+          <p role="alert" data-form-error className="text-base font-medium text-olimpics-orange-strong">Deixe pelo menos um papel marcado.</p>
+        )}
         <div className="flex flex-wrap gap-2">
           {person.phone && (
             <Button asChild variant="outline">
@@ -73,34 +84,22 @@ export function EventRolesDialog({ eventId, person, roles, onClose }: EventRoles
             <a href={`mailto:${person.email}`}><Mail /><span className="truncate">{person.email}</span></a>
           </Button>
         </div>
+      </QuestionDialog>
 
-        <DialogFooter className="sticky -bottom-6 bg-background py-3">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Voltar</Button>
-          <Button
-            onClick={() => removed.length > 0 ? setIsConfirming(true) : handleSave()}
-            disabled={!hasChanged || selected.length === 0 || save.isPending}
-          >
-            {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Salvar os papéis
-          </Button>
-        </DialogFooter>
-        {selected.length === 0 && <p className="text-sm font-medium text-olimpics-orange-strong">Deixe pelo menos um papel marcado.</p>}
-
-        {isConfirming && (
-          <ConfirmDialog
-            title={`Tirar ${removed.length === 1 ? 'o papel' : 'os papéis'} de ${removed.map(({ nome }) => nome).join(', ')} de ${person.name}?`}
-            description={removed.map(({ id, perfis_tipo }) => {
-              const loses = ROLE_HINTS[perfis_tipo.codigo]?.loses;
-              return loses && <span key={id} className="block">A pessoa deixa de {loses} neste evento.</span>;
-            })}
-            confirmLabel={removed.length === 1 ? 'Tirar o papel' : 'Tirar os papéis'}
-            destructive
-            isSaving={save.isPending}
-            onConfirm={handleSave}
-            onClose={() => setIsConfirming(false)}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+      {isConfirming && (
+        <ConfirmDialog
+          title={`Tirar ${removed.length === 1 ? 'o papel' : 'os papéis'} de ${removed.map(({ nome }) => nome).join(', ')} de ${person.name}?`}
+          description={removed.map(({ id, perfis_tipo }) => {
+            const loses = ROLE_HINTS[perfis_tipo.codigo]?.loses;
+            return loses && <span key={id} className="block">A pessoa deixa de {loses} neste evento.</span>;
+          })}
+          confirmLabel={removed.length === 1 ? 'Tirar o papel' : 'Tirar os papéis'}
+          destructive
+          isSaving={save.isPending}
+          onConfirm={handleSave}
+          onClose={() => setIsConfirming(false)}
+        />
+      )}
+    </>
   );
 }
