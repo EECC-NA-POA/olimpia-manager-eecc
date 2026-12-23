@@ -24,22 +24,11 @@ interface ResponsiveTableProps<T> {
   rowClassName?: (row: T) => string | false | undefined
   tableClassName?: string
   headerClassName?: string
-  /** Ao imprimir pelo celular, sai a tabela e não os cartões */
-  printAsTable?: boolean
 }
 
 /** Tabela no computador, cartões no celular. As colunas são descritas uma vez só. */
 export function ResponsiveTable<T>(props: ResponsiveTableProps<T>) {
-  const isMobile = useIsMobile()
-
-  if (!isMobile) return <DesktopTable {...props} />
-  if (!props.printAsTable) return <Cards {...props} />
-  return (
-    <>
-      <div className="print:hidden"><Cards {...props} /></div>
-      <div className="hidden print:block"><DesktopTable {...props} /></div>
-    </>
-  )
+  return useIsMobile() ? <Cards {...props} /> : <DesktopTable {...props} />
 }
 
 function DesktopTable<T>({ columns, rows, rowKey, onRowClick, rowClassName, tableClassName, headerClassName }: ResponsiveTableProps<T>) {

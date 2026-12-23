@@ -61,6 +61,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
   const section = useSection();
   const navigate = useNavigate();
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
+  const [bulkChosenIds, setBulkChosenIds] = useState<string[]>([]);
   const branches = useBranchesByIds(filialIds);
   const { athletes, analytics, enrollments } = useDashboardData(currentEventId, filialIds);
 
@@ -105,12 +106,20 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
       );
 
     case "enrollments":
-      return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
+      return <EnrollmentsTab athletes={athletes} confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
 
     case "bulk-enroll":
       return (
         <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-          {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="delegacao" />}
+          {data => (
+            <BulkEnrollTab
+              eventId={currentEventId}
+              athletes={data}
+              enrollmentType="delegacao"
+              chosenIds={bulkChosenIds}
+              onChosenIdsChange={setBulkChosenIds}
+            />
+          )}
         </QuerySection>
       );
 

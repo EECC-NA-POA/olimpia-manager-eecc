@@ -1,10 +1,9 @@
 import { useId } from 'react';
-import { Search } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { cn } from '@/lib/utils';
+import { SearchInput } from './components/SearchInput';
 
 export interface AthleteFilterValues {
   name: string;
@@ -24,26 +23,16 @@ const PAYMENT_STATUSES = ['confirmado', 'pendente', 'isento', 'cancelado'];
 
 export function AthleteFilters({ filters, onChange, branches }: AthleteFiltersProps) {
   const id = useId();
+  const hasManyBranches = branches.length > 1;
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-xl border bg-card p-4 md:grid-cols-3 md:gap-4">
-      <div className="col-span-2 space-y-2 md:col-span-1">
-        <Label htmlFor={`${id}-name`}>Nome</Label>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id={`${id}-name`}
-            type="search"
-            placeholder="Buscar por nome"
-            value={filters.name}
-            onChange={event => onChange({ ...filters, name: event.target.value })}
-            className="pl-9"
-          />
-        </div>
+    <div className={cn('grid grid-cols-2 items-end gap-3', hasManyBranches ? 'lg:grid-cols-[minmax(0,1fr)_220px_220px]' : 'lg:grid-cols-[minmax(0,1fr)_220px]')}>
+      <div className="col-span-2 lg:col-span-1">
+        <SearchInput value={filters.name} onChange={name => onChange({ ...filters, name })} />
       </div>
 
-      {branches.length > 1 && (
-        <div className="space-y-2">
+      {hasManyBranches && (
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`${id}-branch`}>Sede</Label>
           <Select value={filters.branch} onValueChange={branch => onChange({ ...filters, branch })}>
             <SelectTrigger id={`${id}-branch`}><SelectValue /></SelectTrigger>
@@ -57,14 +46,14 @@ export function AthleteFilters({ filters, onChange, branches }: AthleteFiltersPr
         </div>
       )}
 
-      <div className={cn('space-y-2', branches.length <= 1 && 'col-span-2 md:col-span-1')}>
+      <div className={cn('min-w-0 space-y-1.5', !hasManyBranches && 'col-span-2 lg:col-span-1')}>
         <Label htmlFor={`${id}-payment`}>Pagamento</Label>
         <Select value={filters.payment} onValueChange={payment => onChange({ ...filters, payment })}>
           <SelectTrigger id={`${id}-payment`}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
             {PAYMENT_STATUSES.map(status => (
-              <SelectItem key={status} value={status}>{getPaymentStatusDisplay(status).label}</SelectItem>
+              <SelectItem key={status} value={status}>{getPaymentStatusDisplay(status).short}</SelectItem>
             ))}
           </SelectContent>
         </Select>

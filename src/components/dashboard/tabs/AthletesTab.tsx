@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AthleteDialog } from '@/components/athlete-card/AthleteDialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAthleteBranches } from '@/hooks/useBranchOptions';
@@ -7,7 +7,7 @@ import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
 import { matchesSearch } from '@/lib/text';
 import type { AthleteManagement } from '@/types/api';
-import { AthleteFilters, type AthleteFilterValues } from '../AthleteFilters';
+import { AthleteFilters, type AthleteFilterValues, NO_ATHLETE_FILTERS } from '../AthleteFilters';
 import { PaginatedAthleteList } from '../PaginatedAthleteList';
 
 interface AthletesTabProps {
@@ -25,6 +25,7 @@ export function AthletesTab({ athletes, eventId, filters, onFiltersChange, enrol
   const { user } = useAuth();
   const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
   const athletePanel = useUrlPanel('atleta');
+  const [page, setPage] = useState(1);
 
   const branches = useMemo(() => getAthleteBranches(athletes), [athletes]);
 
@@ -41,10 +42,24 @@ export function AthletesTab({ athletes, eventId, filters, onFiltersChange, enrol
   // Vem da lista inteira: ao mudar o pagamento, a pessoa pode sair do filtro com a janela ainda aberta
   const selectedAthlete = athletes.find(({ id }) => id === athletePanel.value);
 
+  const isFiltering = !!filters.name.trim() || filters.branch !== 'all' || filters.payment !== 'all';
+  const changeFilters = (newFilters: AthleteFilterValues) => {
+    onFiltersChange(newFilters);
+    setPage(1);
+  };
+
   return (
-    <div className="space-y-4">
-      <AthleteFilters filters={filters} onChange={onFiltersChange} branches={branches} />
-      <PaginatedAthleteList athletes={filteredAthletes} currentUserId={user?.id} onSelect={athletePanel.open} />
+    <div className="space-y-3">
+      <AthleteFilters filters={filters} onChange={changeFilters} branches={branches} />
+      <PaginatedAthleteList
+        athletes={filteredAthletes}
+        currentUserId={user?.id}
+        showBranch={branches.length > 1}
+        onSelect={athletePanel.open}
+        onClearFilters={isFiltering ? () => changeFilters(NO_ATHLETE_FILTERS) : undefined}
+        chosenPage={page}
+        onPageChange={setPage}
+      />
 
       {selectedAthlete && (
         <AthleteDialog
