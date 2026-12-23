@@ -90,7 +90,7 @@ function Athletes({ eventId, representation }: { eventId: string; representation
                 <RowBox twoColumns>
                   {branchAthletes.map(athlete => (
                     <li key={athlete.id}>
-                      <p className="flex min-h-12 items-center gap-3 px-3 py-2">
+                      <p className="flex h-full min-h-12 items-center gap-3 px-3 py-2">
                         <span className="min-w-10 shrink-0 text-center font-display text-xl font-bold leading-none tabular-nums text-olimpics-green-deep">{athlete.number}</span>
                         <span className="min-w-0 break-words leading-snug">{athlete.name}</span>
                       </p>

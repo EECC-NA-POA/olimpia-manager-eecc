@@ -248,7 +248,7 @@ export function RollCallForm({
           </div>
         )}
 
-        {foundListed.length > 0 && <PagedRows items={foundListed} step={STEP} twoColumns>{renderRow}</PagedRows>}
+        {foundListed.length > 0 && <PagedRows items={foundListed} step={STEP}>{renderRow}</PagedRows>}
 
         {foundNewcomers.length > 0 && (
           <FoldedSection
@@ -256,7 +256,7 @@ export function RollCallForm({
             isOpen={isSearching || isNewcomersOpen}
             onToggle={() => setIsNewcomersOpen(!isNewcomersOpen)}
           >
-            <PagedRows items={foundNewcomers} step={STEP} twoColumns>{renderRow}</PagedRows>
+            <PagedRows items={foundNewcomers} step={STEP}>{renderRow}</PagedRows>
           </FoldedSection>
         )}
         {foundFromOthers.length > 0 && (
@@ -269,7 +269,7 @@ export function RollCallForm({
             {groupByBranch(foundFromOthers).map(({ id, name, athletes: people }) => (
               <div key={id} className="space-y-2">
                 <h3 className="break-words text-sm font-semibold">{name} ({people.length})</h3>
-                <PagedRows items={people} step={STEP} twoColumns>{renderRow}</PagedRows>
+                <PagedRows items={people} step={STEP}>{renderRow}</PagedRows>
               </div>
             ))}
           </FoldedSection>

@@ -29,7 +29,7 @@ export function ActivityWindow({
             aria-pressed={option.isWeekly === isWeekly}
             onClick={() => { form.setValue('isWeekly', option.isWeekly); form.clearErrors(); }}
             className={cn(
-              'min-h-[var(--tap-min)] rounded-lg px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'min-h-[max(2.5rem,var(--tap))] rounded-lg px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               option.isWeekly === isWeekly ? 'bg-card font-semibold shadow-sm' : 'font-medium text-foreground/80'
             )}
           >

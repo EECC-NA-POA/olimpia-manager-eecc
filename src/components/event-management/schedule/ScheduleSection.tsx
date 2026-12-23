@@ -24,6 +24,9 @@ const NEW = 'nova';
 /** A partir daqui a lista ganha busca, e cada dia abre e fecha */
 const LONG_FROM = 12;
 
+/** O nome do dia fica preso no alto enquanto as atividades dele passam. Em duas colunas não dá. */
+const STICKY_TITLE = 'max-xl:[&_h2]:sticky max-xl:[&_h2]:top-[var(--shell-top,0px)] max-xl:[&_h2]:z-10 max-xl:[&_h2]:bg-white';
+
 const getCountText = (count: number) => count === 1 ? '1 atividade' : `${count} atividades`;
 
 interface ScheduleSectionProps {
@@ -103,6 +106,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
 
   const labels = new Map(options.map(({ id, label }) => [id, label]));
   const found = activities.filter(({ name }) => matchesSearch(name, search));
+  const groups = getGroups(found, !isWholeEvent);
   const canCreate = canEdit && ownModalityIds?.length !== 0;
   const canChange = ({ modalityIds }: Activity) => canEdit && (isWholeEvent || modalityIds.every(id => ownModalityIds.includes(id)));
   const getDraftTarget = (activityId: string) => `${user?.id}:${eventId}:${activityId}`;
@@ -125,11 +129,11 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   );
 
   return (
-    <div className={cn('space-y-6 md:max-w-3xl', isWholeEvent && 'xl:max-w-none')}>
+    <div className="space-y-4">
       {activities.length > 0 && <PageActions>{newButton}</PageActions>}
 
       {canCreate && !isFormOpen && readActivityDraft(getDraftTarget(NEW)) && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+        <div className="flex max-w-3xl flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <p className="min-w-[12rem] flex-1">Você começou uma atividade e não salvou.</p>
           <Button variant="outline" className="bg-background" onClick={() => panel.open(NEW)}>Continuar</Button>
         </div>
@@ -146,9 +150,9 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
       ) : found.length === 0 ? (
         <p className="py-6 text-center">Nenhuma atividade com este nome.</p>
       ) : (
-        // No computador, os dias do evento correm em duas colunas, como num jornal
-        <div className={cn(isFolding ? '-mb-3' : '-mb-6', isWholeEvent && 'xl:columns-2 xl:gap-8')}>
-          {getGroups(found, !isWholeEvent).map(({ title, activities: groupActivities, isOpenAtFirst }) => {
+        // No computador, os dias correm em duas colunas, como num jornal
+        <div className={cn('-mb-3', groups.length > 1 ? 'xl:columns-2 xl:gap-8' : 'max-w-3xl')}>
+          {groups.map(({ title, activities: groupActivities, isOpenAtFirst }) => {
             const isOpen = toggled[title] ?? (isOpenAtFirst || groupActivities.some(hasDraft));
             const heading = <span className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{title}</span>;
             const rows = (
@@ -167,7 +171,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
               </RowBox>
             );
             return (
-              <div key={title} className={cn('break-inside-avoid', isFolding ? 'mb-3' : 'mb-6')}>
+              <div key={title} className={cn('mb-3 break-inside-avoid', STICKY_TITLE)}>
                 {isFolding ? (
                   <FoldedSection
                     title={heading}
@@ -178,8 +182,8 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
                     {rows}
                   </FoldedSection>
                 ) : (
-                  <section className="space-y-2">
-                    <h2 className="flex">{heading}</h2>
+                  <section className="pb-3">
+                    <h2 className="flex py-2">{heading}</h2>
                     {rows}
                   </section>
                 )}

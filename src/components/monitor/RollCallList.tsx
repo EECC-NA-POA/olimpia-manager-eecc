@@ -50,7 +50,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
   const unsaved = canEdit ? mine.filter(({ id }) => readDraft(userId, getNewDraftTarget(id))) : [];
 
   return (
-    <div className="space-y-4 md:max-w-3xl">
+    <div className="space-y-4">
       {canEdit && mine.length > 0 && (
         <PageActions>
           <Button size="lg" className="h-14 text-base sm:h-11" onClick={() => mine.length === 1 ? onCreate(mine[0].id) : setIsChoosing(true)}>
@@ -61,7 +61,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
       )}
 
       {unsaved.map(representation => (
-        <div key={representation.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+        <div key={representation.id} className="flex max-w-3xl flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <p className="min-w-[12rem] flex-1">Você começou uma chamada de <strong>{getRepresentationLabel(representation)}</strong> e não salvou.</p>
           <Button variant="outline" className="bg-background" onClick={() => onCreate(representation.id)}>Continuar</Button>
         </div>
@@ -86,7 +86,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
               </Select>
             </div>
           )}
-          <RowBox>
+          <RowBox twoColumns>
             {found.slice(0, visibleCount).map(rollCall => (
               <li key={rollCall.id}>
                 <RollCallRow
@@ -138,7 +138,7 @@ function RollCallRow({ rollCall, isOwn, hasDraft, onOpen }: RollCallRowProps) {
     <button
       type="button"
       onClick={onOpen}
-      className="grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_1.25rem] items-center gap-3 px-3 py-2.5 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="grid h-full min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_1.25rem] items-center gap-3 px-3 py-2.5 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <span className="text-center text-olimpics-green-deep">
         <span className="block font-display text-[1.75rem] font-bold leading-none">{formatDate('d')}</span>
