@@ -6,7 +6,7 @@ import { getRunnerId, getRunners, readHeatPlan } from '@/lib/heats';
 import { getCalculation, getHeatSettings, LANE_KEY, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import {
-  getSeatKey, listSeats, readDevice, readShooter, seatPerson, type Shooter, type TargetDevice, writeDevice,
+  getSeatKey, listSeats, readDevice, readShooter, seatPerson, type Shooter, type StationState, type TargetDevice, writeDevice,
 } from '@/lib/targetLaunch';
 import { getStations, joinTargetScores, readTargetRules, type Station } from '@/lib/targets';
 import type { RoundVenue } from '@/lib/venues';
@@ -27,21 +27,26 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
   const { modelId, modelFields, fields, scores } = context;
   const isTeam = isTeamModality(modality);
   const [device, setDevice] = useState(() => readDevice(judgeId, modality.id));
-  const deviceRef = useRef(device);
+  const deviceRef = useRef({ device, isStored: true });
+  /** Já lançou alguma coisa desde que abriu a página: antes disso não há o que dizer sobre o envio */
+  const [hasSaved, setHasSaved] = useState(false);
 
   const calculation = getCalculation(fields);
   const rules = readTargetRules(modelFields, getModalityVenue(modality, modelFields) as RoundVenue | null);
   const saved = useMemo(() => {
     const plan = readHeatPlan(modelFields);
     const valid = scores.filter(({ teamId }) => (teamId !== null) === isTeam);
-    const current = applyQueued(valid, judgeId, queue.waiting.filter(({ modalityId }) => modalityId === modality.id));
+    const current = applyQueued(valid, judgeId, queue.waiting.filter(({ modalityId }) => modalityId === modality.id))
+      // Dois juízes na mesma série: nesta tela vale a deste, mesmo que a do outro seja mais nova
+      .sort((a, b) => Number(a.judgeId === judgeId) - Number(b.judgeId === judgeId));
     return { plan, current, joined: joinTargetScores(current, modelFields, plan) };
   }, [modelFields, scores, isTeam, judgeId, queue.waiting, modality.id]);
   if (!calculation) return null;
 
   const { parts, result } = calculation;
   const { plan, current, joined } = saved;
-  const shooters = entrants.map(person => readShooter(rules, calculation, joined.find(score => getRunnerId(score) === person.id)?.values ?? {}, {
+  // Equipe sem atletas não tem em quem gravar
+  const shooters = entrants.filter(({ members }) => members?.length !== 0).map(person => readShooter(rules, calculation, joined.find(score => getRunnerId(score) === person.id)?.values ?? {}, {
     id: person.id, name: person.name, number: person.number, branchName: person.branchName, isWoman: person.isWoman,
   }));
   const runners = getRunners(plan, joined, entrants.map(({ id }) => id));
@@ -55,9 +60,10 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
   const turnCount = Math.max(1, ...places, plan ? 0 : Math.ceil(entrants.length / inTurn));
 
   const updateDevice = (change: (device: TargetDevice) => TargetDevice) => {
-    deviceRef.current = change(deviceRef.current);
-    writeDevice(judgeId, modality.id, deviceRef.current);
-    setDevice(deviceRef.current);
+    // Parte do que está no aparelho: outra aba pode ter lançado nesse meio-tempo
+    const next = change(deviceRef.current.isStored ? readDevice(judgeId, modality.id) : deviceRef.current.device);
+    deviceRef.current = { device: next, isStored: writeDevice(judgeId, modality.id, next) };
+    setDevice(next);
   };
 
   const findSeat = (id: string) => {
@@ -70,6 +76,7 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
 
   /** Devolve o que estava gravado, para desfazer */
   const save = ({ id }: Shooter, seat: { turn: number; lane: number } | null, changes: ScoreChanges): ScoreChanges => {
+    setHasSaved(true);
     const own = getOwn(id).at(-1)?.values ?? {};
     // Sem o turno, a nota que a pessoa já tem não seria achada e nasceria outra
     const place = seat
@@ -83,8 +90,13 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
   };
 
   return {
-    rules, calculation, rounds: parts.length, shooters, stations, turnCount, device, updateDevice, save, findSeat, getOwn,
+    rules, calculation, rounds: parts.length, shooters, stations, turnCount, device, updateDevice, save, hasSaved, findSeat, getOwn,
     hasPlan: !!plan,
+    /** Onde o juiz está neste alvo. A organização pode ter tirado séries das regras depois. */
+    getState: (turn: number, { key }: Station): StationState | undefined => {
+      const state = device.stations[`${turn}:${key}`];
+      return state && state.round > parts.length ? { ...state, round: parts.length, steps: [] } : state;
+    },
     getSeats: (turn: number, { lanes }: Station): Seat[] => lanes.map(lane => {
       const key = getSeatKey(turn, lane);
       return { lane, shooter: shooters.find(({ id }) => id === seats.get(key)), isNobody: device.seats[key] === '' };

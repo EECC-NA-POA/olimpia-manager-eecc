@@ -147,6 +147,8 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-sums div { min-width: 84px; padding: 4px 10px 6px; border-radius: 9px; background: #FFFDF6; text-align: center; box-shadow: 0 3px 0 #0004; }
 .range-sums dt { font-size: 14px; line-height: 16px; color: #3B4A41; }
 .range-sums dd { font: 700 34px/32px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; color: #12402A; }
+/* Palco baixo: os dois quadros lado a lado, um em cima do outro não cabe */
+.range-stage.is-tight .range-sums { display: flex; }
 .range-name .range-sums { display: flex; gap: 12px; }
 .range-name .range-sums div { min-width: 0; padding: 0; background: none; box-shadow: none; }
 .range-name .range-sums dd { font-size: 28px; line-height: 26px; }
@@ -199,41 +201,13 @@ button.range-target:active .range-face { translate: 0 2px; }
 
 .range-badge.is-square { border-radius: 7px; }
 
-/* O resultado do atleta: o alvo com todas as flechas e o total */
-.range-result { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
-.range-result.on-range { background: linear-gradient(90deg, #0000 97%, #0002 0) 0 0/52px 100%, #4A565D; }
-.range-result.on-bowling { background: repeating-linear-gradient(#3F2D1C 0 11px, #37271700 11px 12px), #3B2A1A; }
-.range-result .range-face { flex: 0 1 132px; min-width: 0; }
-.range-result .range-shot { animation: none; }
-.range-result-total { display: grid; flex: 1 0 104px; justify-items: center; padding: 8px 8px 10px; border-radius: 10px; background: #FFFDF6; color: #12402A; text-align: center; font-size: 14px; line-height: 18px; box-shadow: 0 3px 0 #0004; }
-.range-result-total strong { font: 700 54px/52px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
-.range-result-total b { font-size: 17px; line-height: 22px; }
-
-@media (min-width: 360px) {
-  .range-result + .range-table .range-strip > span { min-width: 32px; height: 32px; font-size: 21px; }
-}
-
-/* Na janela do computador, que tem a altura do que há nela */
-@media (min-width: 640px) {
-  .range-stage { flex: none; height: clamp(104px, 100dvh - 590px, 230px); }
-}
-/* Celular baixo: sai o alvo, e a soma vai para o lado do nome. As teclas não mudam de tamanho. */
-@media (max-height: 640px) {
-  .range-stage { display: none; }
-  .range-name .range-sums.is-small { display: flex; }
-}
-/* O teclado de números é mais alto do que as teclas dos anéis */
-@media (max-height: 720px) {
-  .range-stage.is-tight { display: none; }
-  .range-name .range-sums.is-tight { display: flex; }
-}
-@media (max-height: 500px) {
-  .range-letters button { height: 44px; }
-  .range-name { min-height: 28px; }
-  .range-name p + p { display: none; }
-  .range-squares > * { height: 44px; }
-  .range-keys button { height: clamp(56px, calc(168px / var(--rows)), 84px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .range-name, .range-squares button, .range-keys .is-hint { animation: none; }
+/* Passar do papel. No computador, a folha inteira de um lado e as teclas do outro. */
+.range-paper, .range-paper-pad { display: contents; }
+.range-paper-sheet { display: none; }
+@media (min-width: 1024px) {
+  .range-paper { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 40px; align-items: start; }
+  .range-paper-pad { display: grid; gap: 8px; }
+  .range-paper-sheet { display: block; }
+  .range-paper-pad .range-rounds, .range-paper-pad .range-stage { display: none; }
+  .range-table > [aria-current] { background: #12402A14; box-shadow: -8px 0 0 #12402A14, 8px 0 0 #12402A14; }
 }

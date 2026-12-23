@@ -14,6 +14,8 @@ interface ShotPadProps {
   /** Outra janela por cima: o teclado do computador é dela */
   isPaused: boolean;
   onShot: (shots: string[]) => void;
+  /** A tecla de apagar do computador */
+  onUndo: () => void;
 }
 
 /** O nome do lance, embaixo do número: strike, spare, erro */
@@ -25,13 +27,15 @@ function getCaption(rules: TargetRules, key: string, standing: number): string |
 }
 
 /** Os quadrinhos da série e as teclas, da cor de cada anel: é o alvo desenrolado, do centro para fora */
-export function ShotPad({ rules, round, shots, isDone, hint, isPaused, onShot }: ShotPadProps) {
+export function ShotPad({ rules, round, shots, isDone, hint, isPaused, onShot, onUndo }: ShotPadProps) {
   // Qual flecha a próxima tecla troca. Nulo: ela põe mais uma.
   const [picked, setPicked] = useState<number | null>(null);
   const { venue } = rules;
   const keys = getShotKeys(rules)!;
   const count = countBalls(rules, shots, round);
-  const canType = !isDone || picked !== null;
+  // "Não atirou" ou só a soma: não há flecha para trocar, e a série começa do zero
+  const isOpen = !isDone || shots.length === 0;
+  const canType = isOpen || picked !== null;
   const standing = isBowling(rules) ? getStandingPins(shots.slice(0, picked ?? shots.length)) : Infinity;
   const isBlocked = (key: string) => !canType || Number(key) > standing;
 
@@ -44,6 +48,7 @@ export function ShotPad({ rules, round, shots, isDone, hint, isPaused, onShot }:
   useEffect(() => {
     if (isPaused) return;
     const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Backspace' && !event.repeat) return onUndo();
       const shot = event.ctrlKey || event.metaKey || event.altKey ? null : getShotByKey(rules, event.key);
       if (!shot) return;
       press(shot);
@@ -59,7 +64,7 @@ export function ShotPad({ rules, round, shots, isDone, hint, isPaused, onShot }:
       <div className={`range-squares ${count > 6 ? 'has-two' : ''}`} style={{ '--count': count > 6 ? Math.ceil(count / 2) : count } as CSSProperties} role="group" aria-label="O que já foi lançado">
         {Array.from({ length: count }, (_, index) => {
           const shot = shots[index];
-          const isNext = picked === null ? !isDone && index === shots.length : picked === index;
+          const isNext = picked === null ? isOpen && index === shots.length : picked === index;
           if (shot === undefined) return <span key={index} className={isNext ? 'is-next' : ''} aria-hidden />;
           return (
             <button key={index} type="button" aria-pressed={picked === index} aria-label={`${shot}. Trocar`} style={getShotPaint(venue, shot)} className={isNext ? 'is-next' : ''} onClick={() => setPicked(picked === index ? null : index)}>

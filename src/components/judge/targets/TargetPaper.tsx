@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useBackButton } from '@/hooks/useBackButton';
 import { listLanes } from '@/lib/heats';
 import { toSentence } from '@/lib/planText';
 import { getMissingRounds, type Shooter } from '@/lib/targetLaunch';
 import { describeTargetLane, getTargetWords, type Station } from '@/lib/targets';
-import { LauncherShell } from '../LauncherShell';
+import { LauncherScreen } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
 import { QueueNotice } from '../QueueNotice';
 import { LaunchHeader } from './LaunchHeader';
@@ -39,9 +40,13 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
   const [stationKey, setStationKey] = useState<string | null>(null);
   const [lane, setLane] = useState<number | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  /** Achada pelo número, e sem lugar na montagem */
+  const [looseId, setLooseId] = useState<string | null>(null);
+  const leave = () => { setStationKey(null); setIsSearching(false); setLooseId(null); };
+  useBackButton(stationKey || isSearching || looseId ? 1 : 0, leave);
 
   const turnText = (number: number) => turnCount > 1 ? `Turno ${number}, do papel` : 'Do papel';
-  const single = shooters.find(({ id }) => id === personId);
+  const single = shooters.find(({ id }) => id === (personId ?? looseId));
   if (single) {
     const spot = findSeat(single.id);
     return (
@@ -49,7 +54,7 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
         launch={launch} shooter={single} spot={spot}
         title={spot ? toSentence(describeTargetLane(rules, spot.lane)) : modalityName}
         detail={spot ? turnText(spot.turn) : 'Do papel'}
-        onDone={onClose} onClose={onClose}
+        onDone={personId ? onClose : leave}
       />
     );
   }
@@ -82,20 +87,20 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
     if (seat.shooter) {
       const { shooter } = seat;
       return (
-        <PersonPaper key={shooter.id} launch={launch} shooter={shooter} spot={{ turn, lane: seat.lane }} title={title} detail={turnText(turn)} letters={letters} onDone={goOn} onClose={() => setStationKey(null)} />
+        <PersonPaper key={shooter.id} launch={launch} shooter={shooter} spot={{ turn, lane: seat.lane }} title={title} detail={turnText(turn)} letters={letters} onDone={goOn} />
       );
     }
     return (
-      <LauncherShell title={title} description="Quem está aqui?" screen={`quem:${turn}:${seat.lane}`} header={<LaunchHeader title={title} detail={turnText(turn)} />} onClose={() => setStationKey(null)}>
+      <LauncherScreen title={title} description="Quem está aqui?" screen={`quem:${turn}:${seat.lane}`} header={<LaunchHeader launch={launch} title={title} detail={turnText(turn)} />}>
         {letters}
         <p className="text-lg font-bold">Quem está nesta folha?</p>
         <WhoPicker launch={launch} seat={seat} onPick={id => launch.seat(turn, seat.lane, id)} onNobody={() => { launch.seat(turn, seat.lane, ''); goOn(); }} />
-      </LauncherShell>
+      </LauncherScreen>
     );
   }
 
   return (
-    <LauncherShell title="Passar do papel" description={`Qual ${place.one} está na folha?`} screen={`folha:${turn}:${isSearching}`} header={<LaunchHeader title="Passar do papel" detail="" />} onClose={onClose}>
+    <LauncherScreen title="Passar do papel" description={`Qual ${place.one} está na folha?`} screen={`folha:${turn}:${isSearching}`} header={<LaunchHeader launch={launch} title="Passar do papel" detail="" />}>
       <QueueNotice onlyProblems />
       {isSearching ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -106,11 +111,12 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
             })}
             onPick={id => {
               const spot = findSeat(id);
-              if (!spot) return;
-              setTurn(spot.turn);
-              setStationKey(stations.find(({ lanes }) => lanes.includes(spot.lane))?.key ?? null);
-              setLane(spot.lane);
+              const found = spot && stations.find(({ lanes }) => lanes.includes(spot.lane));
               setIsSearching(false);
+              if (!found) return setLooseId(id);
+              setTurn(spot.turn);
+              setStationKey(found.key);
+              setLane(spot.lane);
             }}
           />
         </div>
@@ -134,6 +140,6 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
       <Button variant="outline" size="lg" className="mt-auto h-14 text-base" onClick={() => setIsSearching(!isSearching)}>
         {isSearching ? 'Voltar aos ' + place.many : <><Search className="mr-2 h-5 w-5" />Procurar pelo número</>}
       </Button>
-    </LauncherShell>
+    </LauncherScreen>
   );
 }

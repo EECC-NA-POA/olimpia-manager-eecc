@@ -46,7 +46,7 @@ export function TurnTimes({ fields, plan, canEdit, onChange }: BelowProps & { fi
     <section className="rounded-lg border bg-card p-4">
       <h2 className="font-semibold">Que horas começa cada {text.turn.one}?</h2>
       <p className="text-sm text-gray-700">Se quiser. Em branco, vale a hora do cronograma.</p>
-      <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+      <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-1">
         {turns.map(turn => (
           <TimeField key={turn} label={toSentence(describeTurn(text, turn))} saved={plan.times?.[turn] ?? ''} isDisabled={!canEdit} onSave={time => setTime(turn, time)} />
         ))}

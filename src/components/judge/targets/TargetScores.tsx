@@ -1,8 +1,9 @@
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { SeriesTable } from '@/components/venue/SeriesTable';
-import { goBackScreens } from '@/hooks/useBackButton';
-import { getModalityLabel } from '@/hooks/useEventModalities';
+import { getDialogEntries, goBackScreens } from '@/hooks/useBackButton';
+import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import { useQueuedScores } from '@/hooks/useScoreQueue';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { byNumber } from '@/lib/callOrder';
 import { getRunnerId } from '@/lib/heats';
@@ -13,6 +14,7 @@ import { getTargetWords } from '@/lib/targets';
 import { DefaultScores } from '../DefaultScores';
 import { LaunchButtons } from '../LaunchButtons';
 import type { LauncherProps } from '../launchers';
+import { LauncherWindow } from '../LauncherShell';
 import { hasTwoAnswers } from '../readScore';
 import { ScoreDetails } from '../ScoreDetails';
 import { ScoreList, type ScoreListEntry } from '../ScoreList';
@@ -33,7 +35,7 @@ export function TargetScores(props: LauncherProps) {
   return launch ? <ShooterList {...props} launch={launch} /> : <DefaultScores {...props} />;
 }
 
-function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: LauncherProps & { launch: TargetLaunch }) {
+function ShooterList({ eventId, judgeId, modality, canEdit, context, entrants, launch }: LauncherProps & { launch: TargetLaunch }) {
   const { fields, modelFields, scores } = context;
   const { shooters, calculation, rules } = launch;
   const queued = useQueuedScores(modality.id);
@@ -51,6 +53,9 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: L
     const { [LAUNCH_PARAM]: _mode, [PERSON_PARAM]: _person, ...rest } = Object.fromEntries(params);
     setParams(rest, { replace: true });
   };
+  const closeOnce = useSingleTap();
+  /** O X volta uma tela, como o voltar do celular, e só na primeira fecha */
+  const goBack = () => closeOnce(() => { if (getDialogEntries() > 0) window.history.back(); else closeLauncher(); });
 
   const { round } = getTargetWords(rules.venue, rules.shots);
   const isWaiting = (id: string) => queued.some(({ athleteId, teamId }) => (teamId === null ? athleteId : String(teamId)) === id);
@@ -83,6 +88,10 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: L
       onOpen: canEdit ? () => openLauncher(PAPER, id) : isScored ? () => reader.open(id) : undefined,
     };
   });
+  const noAthletes = entrants.filter(({ members }) => members?.length === 0).map(({ id, name, branchName }): ScoreListEntry => ({
+    id, name, details: [branchName], scores: [], score: null, isMine: false, isConfirmed: false, isWaiting: false, hasTwoAnswers: false,
+    note: 'Sem atletas: peça à organização ou à delegação para montar a equipe',
+  }));
   const read = canEdit ? undefined : shooters.find(({ id }) => id === reader.value);
 
   return (
@@ -95,12 +104,18 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: L
         context={modalityName}
         fields={fields}
         modelFields={modelFields}
-        entries={entries}
+        entries={[...entries, ...noAthletes]}
         canEdit={canEdit}
+        isTeam={isTeamModality(modality)}
         waitingCount={entries.filter(entry => entry.isWaiting).length}
       />
-      {canEdit && launchMode === LIVE && <TargetLauncher launch={launch} modalityName={modalityName} onClose={closeLauncher} />}
-      {canEdit && launchMode === PAPER && <TargetPaper launch={launch} modalityName={modalityName} personId={params.get(PERSON_PARAM) ?? undefined} onClose={closeLauncher} />}
+      {canEdit && (launchMode === LIVE || launchMode === PAPER) && (
+        <LauncherWindow size={launchMode === PAPER ? 'xl' : 'md'} onClose={goBack}>
+          {launchMode === LIVE
+            ? <TargetLauncher launch={launch} modalityName={modalityName} onClose={closeLauncher} />
+            : <TargetPaper launch={launch} modalityName={modalityName} personId={params.get(PERSON_PARAM) ?? undefined} onClose={closeLauncher} />}
+        </LauncherWindow>
+      )}
       {read && (
         <ScoreDetails title={[read.number && `Nº ${read.number}`, read.name].filter(Boolean).join(', ')} context={modalityName} onClose={reader.close}>
           <SeriesTable rules={rules} calculation={calculation} values={read.values} />
