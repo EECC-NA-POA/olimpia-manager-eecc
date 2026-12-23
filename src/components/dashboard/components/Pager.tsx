@@ -18,7 +18,7 @@ export function Pager({ page, totalPages, onChange }: PagerProps) {
   };
 
   return (
-    <nav aria-label="Páginas" className="flex flex-wrap items-center justify-between gap-2 pt-2 md:justify-center md:gap-4">
+    <nav aria-label="Páginas" data-repeatable className="flex flex-wrap items-center justify-between gap-2 pt-2 md:justify-center md:gap-4">
       <Button variant="outline" disabled={page === 1} onClick={() => goTo(page - 1)}>
         <ChevronLeft className="mr-1 h-4 w-4" />
         Anterior
