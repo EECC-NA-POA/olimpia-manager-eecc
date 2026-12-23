@@ -28,21 +28,22 @@ export const toTeamEntrant = ({ id, name, creatorBranchId, members }: Team): Omi
 });
 
 /** Sem saber pelo cadastro, vale a categoria da prova. Sem nenhum dos dois, uma mulher e um homem, em sequência. */
-const addFigure = <T extends object>(people: (T & { isWoman?: boolean })[] | undefined, { categoria }: EventModality) =>
+export const addFigure = <T extends object>(people: (T & { isWoman?: boolean })[] | undefined, { categoria }: EventModality) =>
   people?.map((person, index) => ({
     ...person,
     isWoman: person.isWoman ?? (isWoman(categoria) || (!/^masc/i.test(categoria ?? '') && index % 2 === 0)),
   }));
+
+export const toTeamEntrants = (teams: Team[] | undefined, modality: EventModality): Entrant[] | undefined =>
+  addFigure(teams?.filter(({ modalityId }) => modalityId === modality.id).map(toTeamEntrant), modality)
+    ?.map(team => ({ ...team, members: addFigure(team.members, modality) }));
 
 /** Só quem está confirmado, ou as equipes da modalidade */
 export function useEntrants(eventId: string, modality: EventModality, refetchInterval?: RefetchInterval) {
   const isTeam = isTeamModality(modality);
   const teams = useTeams(isTeam ? eventId : '', refetchInterval);
   const athletes = useNumberedAthletes(eventId, modality.id, !isTeam, refetchInterval);
-  const data: Entrant[] | undefined = isTeam
-    ? addFigure(teams.data?.filter(({ modalityId }) => modalityId === modality.id).map(toTeamEntrant), modality)
-      ?.map(team => ({ ...team, members: addFigure(team.members, modality) }))
-    : addFigure(athletes.data, modality);
+  const data: Entrant[] | undefined = isTeam ? toTeamEntrants(teams.data, modality) : addFigure(athletes.data, modality);
   const { isError, refetch } = isTeam ? teams : athletes;
   return { data, isError, refetch };
 }

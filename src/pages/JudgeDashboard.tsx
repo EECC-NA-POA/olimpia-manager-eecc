@@ -5,6 +5,7 @@ import { RequireArea } from '@/components/auth/RequireArea';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { DefaultScores, type DefaultScoresProps } from '@/components/judge/DefaultScores';
+import { FinishNotice } from '@/components/judge/finish/FinishNotice';
 import { LAUNCHERS } from '@/components/judge/launchers';
 import { ModalityPicker } from '@/components/judge/ModalityPicker';
 import { QueueNotice } from '@/components/judge/QueueNotice';
@@ -53,7 +54,12 @@ function JudgeDashboardContent() {
           {data => {
             const modality = data.find(({ id }) => id === modalityId);
             if (!modality) {
-              return <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => setParams({ [MODALITY_PARAM]: id.toString() })} />;
+              return (
+                <>
+                  <FinishNotice judgeId={user.id} modalities={data} />
+                  <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => setParams({ [MODALITY_PARAM]: id.toString() })} />
+                </>
+              );
             }
             return (
               <section key={modality.id} className="space-y-4">

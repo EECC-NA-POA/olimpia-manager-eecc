@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchPlanSources } from '@/lib/api/heatPlan';
 import { useEventModalities } from './useEventModalities';
 
-/** As modalidades do evento com as regras, a montagem e quem está inscrito em cada uma */
-export function usePlans(eventId: string) {
+/** As modalidades do evento com as regras, a montagem e quem está inscrito em cada uma. `isLive`: ler de novo sozinha. */
+export function usePlans(eventId: string, isLive = true) {
   const modalities = useEventModalities(eventId);
   const ids = modalities.data?.map(({ id }) => id);
   const sources = useQuery({
@@ -11,8 +11,8 @@ export function usePlans(eventId: string) {
     queryFn: () => fetchPlanSources(eventId, ids!),
     enabled: !!ids,
     // Mais de uma pessoa pode estar montando
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchInterval: isLive && 30_000,
+    refetchOnWindowFocus: isLive,
   });
   return {
     data: modalities.data && sources.data?.map(source => ({ ...source, modality: modalities.data.find(({ id }) => id === source.modalityId)! })),
