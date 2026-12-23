@@ -15,7 +15,8 @@ type Group = 'mine' | 'other' | 'done' | 'empty';
 const GROUPS: { group: Group; getTitle: (count: number) => string }[] = [
   { group: 'mine', getTitle: () => 'Você já lançou aqui' },
   { group: 'other', getTitle: () => 'Outras modalidades' },
-  { group: 'done', getTitle: count => `Prontas (${count})` },
+  // Aqui não se sabe o que falta conferir: "pronta" diria que o juiz já acabou
+  { group: 'done', getTitle: count => `Tudo lançado (${count})` },
   { group: 'empty', getTitle: count => `Sem ninguém confirmado (${count})` },
 ];
 
