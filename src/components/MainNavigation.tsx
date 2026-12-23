@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
@@ -17,7 +17,7 @@ const SITE_TITLE = 'Olímpia Manager';
 const CONTENT_ID = 'conteudo';
 
 /** Moldura das telas logadas. Só mostra a tela depois de saber os papéis da pessoa no evento. */
-export function MainNavigation() {
+export default function MainNavigation() {
   useNavigation();
   const { isProfileLoading, profileError, reloadProfile } = useAuth();
   const { pathname, search, state } = useLocation();
@@ -60,7 +60,9 @@ export function MainNavigation() {
           {!isProfileLoading ? (
             <PageProvider value={page}>
               {/* Se uma tela quebrar, o menu continua. O que ela tinha buscado pode ser a causa: tentar de novo busca outra vez. */}
-              <ErrorBoundary resetKey={pathname + search} onRetry={() => queryClient.removeQueries({ type: 'inactive' })}><Outlet /></ErrorBoundary>
+              <ErrorBoundary resetKey={pathname + search} onRetry={() => queryClient.removeQueries({ type: 'inactive' })}>
+                <Suspense fallback={<LoadingState />}><Outlet /></Suspense>
+              </ErrorBoundary>
             </PageProvider>
           ) : profileError ? (
             <ErrorState onRetry={reloadProfile} message="Não foi possível carregar os seus dados" />
