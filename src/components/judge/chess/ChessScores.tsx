@@ -20,12 +20,11 @@ function describeState({ tournament, settings, hasClosed }: ReturnType<typeof us
   if (!current) return ['Rodada 1', isSeated ? 'As mesas já estão montadas.' : 'Ninguém montou as mesas. O sorteio sai quando você abrir.'];
   if (hasClosed) return ['Acabou', rounds.length === 1 ? 'Foi 1 rodada.' : `Foram ${rounds.length} rodadas.`];
   const missing = current.games.filter(({ outcome }) => outcome === null).length;
-  const hasNext = getNextRound(tournament, settings, { added: [], removed: [] }) !== null;
   return [
     `Rodada ${rounds.length} de ${getTournamentFormat(tournament, settings).rounds}`,
     missing > 0 ? missing === 1 ? 'Falta 1 mesa.' : `Faltam ${missing} mesas.`
       : !isRoundConfirmed(current) ? 'Todas as mesas acabaram. Falta conferir.'
-      : hasNext ? `Conferida. Falta mostrar a rodada ${rounds.length + 1}.`
+      : getNextRound(tournament, settings) ? `Conferida. Falta mostrar a rodada ${rounds.length + 1}.`
       : 'Falta encerrar.',
   ];
 }

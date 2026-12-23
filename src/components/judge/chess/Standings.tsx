@@ -4,8 +4,9 @@ import { ChessPiece, type Shape } from '@/components/venue/ChessPiece';
 import { describePoints, rankPlayers } from '@/lib/boardGames';
 import { CRITERION_TEXT } from '@/lib/chessText';
 import { abbreviateName } from '@/lib/names';
+import { useSendStatus } from '../LastSaved';
 import { QueueNotice } from '../QueueNotice';
-import { type Desk, Extra, Footer, Main, Side, Top } from './parts';
+import { Column, type Desk, Extra, Footer, Main, Side, Top } from './parts';
 
 /** Do 1º ao 3º lugar */
 const SHAPES: Shape[] = ['king', 'queen', 'rook'];
@@ -26,12 +27,14 @@ interface StandingsProps {
 /** 6. Acabou: quem ficou na frente e por quê. O atleta não vê. */
 export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, canEdit, hasClosed, canContinue, onFinish, onCorrect, onContinue }: StandingsProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const status = useSendStatus();
   const ranked = rankPlayers(tournament, isRoundRobin);
   const podium = ranked.filter(({ place }) => place <= 3);
   return (
-    <>
+    <Column>
       <Top title={hasClosed ? 'Acabou' : 'Falta encerrar'} side={<Side>Só juízes e<br />organização veem</Side>} />
-      <QueueNotice />
+      <p role="status" className="-mt-2 text-sm">{status}</p>
+      <QueueNotice onlyProblems />
       {/* Com muita gente empatada na frente não cabe todo mundo, e deixar alguém de fora seria injusto */}
       {!isOpen && podium.length > 1 && podium.length <= 4 && (
         <div className="board board-chess chess-podium" aria-hidden>
@@ -68,6 +71,6 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
           {!hasClosed ? <Main onClick={onFinish}>Encerrar</Main> : canContinue && <Extra onClick={onContinue}>Jogar mais uma rodada</Extra>}
         </Footer>
       )}
-    </>
+    </Column>
   );
 }

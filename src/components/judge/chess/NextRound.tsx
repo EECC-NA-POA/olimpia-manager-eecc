@@ -3,7 +3,9 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ChessRound } from '@/components/venue/ChessRound';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import type { Round } from '@/lib/boardGames';
+import { useBackButton } from '@/hooks/useBackButton';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
+import { listPeople, type Round } from '@/lib/boardGames';
 import { abbreviateName, getFirstName } from '@/lib/names';
 import { joinNames } from '@/lib/text';
 import type { Draft } from './draft';
@@ -34,15 +36,18 @@ export function NextRound({ desk, number, round, draft, canAdd, onChange, onBack
   const [dialog, setDialog] = useState<'outside' | 'stop' | null>(null);
   // Com alguém na mão, a correção de outro juiz não pode refazer os pares embaixo do dedo
   usePauseRefresh(inHand !== null);
+  // Os botões mudam embaixo do dedo
+  const hold = (id: string | null) => { ignoreSecondTap(); setInHand(id); };
+  useBackButton(inHand ? 1 : 0, () => setInHand(null));
 
-  const inside = new Set([...round.games.flatMap(({ white, black }) => [white, black]), ...round.free.map(({ id }) => id)]);
-  const outside = [...people.values()].filter(({ id }) => !inside.has(id));
+  const inside = listPeople(round);
+  const outside = [...people.values()].filter(({ id }) => !inside.includes(id));
   const find = (id: string) => players.find(player => player.id === id);
   const hadBye = round.free.filter(({ id, situation }) => situation === 'Folga' && find(id)?.hadFreePoint).map(({ id }) => getFirstName(getName(id)));
 
   const pick = (id: string) => {
     if (inHand && inHand !== id) onChange({ swaps: [...draft.swaps, [inHand, id]] });
-    setInHand(inHand ? null : id);
+    hold(inHand ? null : id);
   };
   const add = (id: string) => {
     onChange({ added: [...draft.added.filter(other => other !== id), id], removed: draft.removed.filter(other => other !== id), ...PAIR_AGAIN });
@@ -50,7 +55,7 @@ export function NextRound({ desk, number, round, draft, canAdd, onChange, onBack
   };
   const remove = (id: string) => {
     onChange({ removed: [...draft.removed, id], added: draft.added.filter(other => other !== id), ...PAIR_AGAIN });
-    setInHand(null);
+    hold(null);
   };
 
   return (
@@ -58,7 +63,7 @@ export function NextRound({ desk, number, round, draft, canAdd, onChange, onBack
       {inHand ? (
         <div className="mr-9 flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[#EE7E01] pl-3 pr-0.5 text-[#201400]" aria-live="polite">
           <p className="min-w-0 flex-1 font-display text-xl font-bold leading-[22px]">Trocar {abbreviateName(getName(inHand))} com quem?</p>
-          <button type="button" className="h-11 shrink-0 rounded-lg bg-white px-3 font-semibold" onClick={() => setInHand(null)}>Desistir</button>
+          <button type="button" className="h-11 shrink-0 rounded-lg bg-white px-3 font-semibold" onClick={() => hold(null)}>Desistir</button>
         </div>
       ) : (
         <Top

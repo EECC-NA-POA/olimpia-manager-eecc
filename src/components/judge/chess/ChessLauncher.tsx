@@ -1,14 +1,17 @@
 import { type ReactNode, useState } from 'react';
+import { useNamesPerPage } from '@/components/venue/ChessRound';
 import {
-  type AthleteChanges, canJoin, type Game, getFormat, getNextRound, getTournamentFormat, isRoundConfirmed, isRoundDone, type Outcome, readTournament,
-  type Round, swapPeople, toAbsentChanges, toConfirmedChanges, toFinalChanges, toLaunchedChanges, toPublishedChanges, type Tournament,
+  type AthleteChanges, canJoin, findSavedName, type Game, getFormat, getNextRound, getTournamentFormat, getTurn, isRoundConfirmed, isRoundDone, listPeople,
+  type Outcome, readTournament, type Round, swapPeople, toAbsentChanges, toConfirmedChanges, toFinalChanges, toLaunchedChanges, toPublishedChanges, type Tournament,
 } from '@/lib/boardGames';
 import { getTableName } from '@/lib/chessTables';
 import { getRunners, readHeatPlan } from '@/lib/heats';
 import { abbreviateName } from '@/lib/names';
 import type { ChessVenue } from '@/lib/venues';
-import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { useBackButton } from '@/hooks/useBackButton';
 import { getModalityLabel } from '@/hooks/useEventModalities';
+import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import type { LauncherProps } from '../launchers';
 import { LastSaved } from '../LastSaved';
 import { LauncherShell } from '../LauncherShell';
@@ -52,6 +55,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   const [isContinuing, setIsContinuing] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
   const [hall, setHall] = useState<HallView>({ board: null, hasNames: false });
+  const namesPerPage = useNamesPerPage();
   const chosen = launch.view;
   /** Passar do papel: depois de cada mesa já abre a próxima */
   const byPaper = launch.mode === 'papel';
@@ -69,8 +73,16 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     setSavedDraft(next);
   };
   const changeDraft = (change: Partial<Draft>) => saveDraft({ ...draft, ...change });
+  const leaveDraft = () => { setIsReopened(false); setIsContinuing(false); };
+  useBackButton(isReopened || isContinuing ? 1 : 0, leaveDraft);
+  const takeOver = () => { ignoreSecondTap(); setIsTakingOver(true); };
 
   const people = new Map(entrants.map(entrant => [entrant.id, entrant]));
+  // Quem saiu da modalidade no meio da disputa continua na mesa
+  tournament.players.filter(({ id }) => !people.has(id)).forEach(({ id }) => {
+    const name = findSavedName(view, tournament, id);
+    if (name) people.set(id, { id, name, branchId: null, branchName: '', isWoman: false });
+  });
   const getName = (id: string) => people.get(id)?.name ?? 'Nome não carregado';
   const desk: Desk = { venue, boards: settings.boards, tournament, people, getName, isInCharge };
 
@@ -89,8 +101,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         getPerson: id => ({ value: Number(people.get(id)?.number) || 0, text: abbreviateName(getName(id)) }),
       }),
     ]);
-    setIsReopened(false);
-    setIsContinuing(false);
+    leaveDraft();
     setLast(null);
     if (byPaper && round.games.length > 0) launch.open({ name: 'table', round: nextNumber, board: round.games[0].board, from: 'round' });
   };
@@ -105,12 +116,13 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
 
   const show = (screen: string, description: string, content: ReactNode) => (
     // Cada tela traz o seu título grande: o da janela fica só para quem ouve a tela
-    <LauncherShell title={getModalityLabel(modality)} description={description} screen={screen} header={<></>} onClose={launch.close}>{content}</LauncherShell>
+    <LauncherShell size="xl" isTall title={getModalityLabel(modality)} description={description} screen={screen} header={<></>} onClose={launch.close}>{content}</LauncherShell>
   );
   const lastSaved = last && (
     <LastSaved
-      name={getTableName(last.board, settings.boards, rounds[last.round - 1]?.games ?? [])}
+      name={`Mesa ${getTurn(last.board, settings.boards).table}`}
       text={last.text}
+      keepName
       onUndo={() => { record(last.round, last.board, last.undo); setLast(null); }}
     />
   );
@@ -125,6 +137,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         getRounds={count => getFormat(count, settings).rounds}
         onStart={publish}
         onGiveUp={absent => { send(toAbsentChanges(absent)); launch.close(); }}
+        onBack={isReopened ? leaveDraft : undefined}
       />
     ));
   }
@@ -145,7 +158,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         game={openTable}
         canErase={openTable.judgeIds.length === 1 && openTable.judgeIds[0] === judgeId}
         notice={lastSaved}
-        onTakeOver={() => setIsTakingOver(true)}
+        onTakeOver={takeOver}
         onBack={launch.back}
         onPick={outcome => {
           record(round, board, outcome);
@@ -158,9 +171,9 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     ));
   }
 
-  const nextRound = draft.pairs ?? getNextRound(base, settings, draft);
+  const findNextRound = () => draft.pairs ?? getNextRound(base, settings, draft);
   if (chosen?.name === 'check' && !isConfirmed) {
-    const isLast = !nextRound;
+    const isLast = !findNextRound();
     return show(`conferir ${chosen.page}`, 'Conferir a rodada', (
       <CheckRound
         desk={desk}
@@ -206,8 +219,8 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
           else if (isLookingBack) launch.change({ name: 'round', round });
           else launch.open({ name: 'round', round });
         }}
-        onCheck={() => launch.open({ name: 'check', page: findUnchecked(current, rounds.length, settings.boards, checked) })}
-        onTakeOver={() => setIsTakingOver(true)}
+        onCheck={() => launch.open({ name: 'check', page: findUnchecked(current, rounds.length, settings.boards, namesPerPage, checked) })}
+        onTakeOver={takeOver}
         onReopen={() => {
           saveDraft(reopenRound(rounds.length, current, readTournament(view, rounds.length - 1)));
           setIsReopened(true);
@@ -217,8 +230,11 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     ));
   }
 
+  const nextRound = findNextRound();
   if (nextRound && (!hasClosed || isContinuing)) {
-    const round = draft.swaps.reduce((pairs, [a, b]) => swapPeople(pairs, a, b), nextRound);
+    // Uma correção de outro juiz pode ter tirado da rodada alguém que já tinha sido trocado
+    const inside = listPeople(nextRound);
+    const round = draft.swaps.filter(ids => ids.every(id => inside.includes(id))).reduce((pairs, [a, b]) => swapPeople(pairs, a, b), nextRound);
     return show(`montar ${nextNumber}`, `Os pares da rodada ${nextNumber}`, (
       <NextRound
         desk={{ ...desk, tournament: base }}
@@ -227,7 +243,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         draft={draft}
         canAdd={canJoin(base, settings)}
         onChange={changeDraft}
-        onBack={() => { if (isReopened) setIsReopened(false); else launch.open({ name: 'round', round: rounds.length }); }}
+        onBack={isReopened || isContinuing ? leaveDraft : () => launch.open({ name: 'round', round: rounds.length })}
         onStop={finish}
         onPublish={() => publish(round, format.rounds)}
       />

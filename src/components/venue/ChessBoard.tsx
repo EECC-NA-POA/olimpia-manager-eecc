@@ -39,7 +39,7 @@ export function ChessBoard({ venue, black, white, winner, onPick }: ChessBoardPr
     <span className="chess-name">
       <ChessPiece color={color} venue={venue} />
       <span>{name}</span>
-      {winner && <strong>{winner === 'draw' ? '½' : winner === color ? '1' : '0'}</strong>}
+      {winner ? <strong>{winner === 'draw' ? '½' : winner === color ? '1' : '0'}</strong> : <kbd aria-hidden>{color === 'white' ? 'B' : 'P'}</kbd>}
     </span>
   );
   return (
@@ -50,7 +50,7 @@ export function ChessBoard({ venue, black, white, winner, onPick }: ChessBoardPr
         <Men color="black" venue={venue} />
       </button>
       <button type="button" className="chess-draw" aria-pressed={winner === 'draw'} onClick={() => onPick('draw')}>
-        <span><ChessPiece color="black" venue={venue} />Empate<ChessPiece color="white" venue={venue} /></span>
+        <span><ChessPiece color="black" venue={venue} />Empate<ChessPiece color="white" venue={venue} />{!winner && <kbd aria-hidden>E</kbd>}</span>
       </button>
       <button type="button" className="chess-side is-bottom" aria-pressed={winner === 'white'} onClick={() => onPick('white')} aria-label={`${white}, de brancas, ganhou`}>
         <Men color="white" venue={venue} />

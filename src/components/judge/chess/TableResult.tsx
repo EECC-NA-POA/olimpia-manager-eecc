@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,7 +8,7 @@ import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { Game, Outcome } from '@/lib/boardGames';
 import { shortenName } from '@/lib/names';
 import { cn } from '@/lib/utils';
-import { type Desk, Extra, Footer, Hint, Top } from './parts';
+import { Column, type Desk, Extra, Footer, Hint, Top } from './parts';
 
 /** O tempo de ver quem ficou marcado, antes de sair da mesa */
 const SHOW_MS = 600;
@@ -16,6 +17,9 @@ const NAME_LIMIT = 22;
 const WINNERS: Record<Outcome, Winner | undefined> = {
   white: 'white', black: 'black', draw: 'draw', 'white-missed': 'black', 'black-missed': 'white', 'both-missed': undefined,
 };
+
+/** No computador, sem o mouse: a letra aparece no tabuleiro */
+const KEYS: Record<string, Outcome> = { p: 'black', e: 'draw', b: 'white' };
 
 interface TableResultProps {
   desk: Desk;
@@ -38,6 +42,7 @@ interface TableResultProps {
 /** 3. Quem ganhou: um toque no tabuleiro */
 export function TableResult({ desk: { venue, getName, isInCharge }, name, game, canErase, notice, onTakeOver, onBack, onPick, onDone, onSkip }: TableResultProps) {
   const [isAsking, setIsAsking] = useState(false);
+  const hasPicked = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timerRef.current), []);
   usePauseRefresh();
@@ -45,15 +50,26 @@ export function TableResult({ desk: { venue, getName, isInCharge }, name, game, 
   const isLocked = game.isConfirmed && !isInCharge;
   const [white, black] = [game.white, game.black].map(id => shortenName(getName(id), NAME_LIMIT));
 
-  const pick = (picked: Outcome | null) => {
-    if (isLocked || timerRef.current) return;
+  const pick = (picked: Outcome | null, isTyped = false) => {
+    if (isLocked || hasPicked.current) return;
+    hasPicked.current = true;
     setIsAsking(false);
     onPick(picked);
-    timerRef.current = setTimeout(onDone, SHOW_MS);
+    // Quem digita o papel sem olhar a tela não pode perder uma letra enquanto a próxima mesa abre
+    if (isTyped && onSkip) flushSync(onDone);
+    else timerRef.current = setTimeout(onDone, SHOW_MS);
   };
+  useEffect(() => {
+    const onKey = ({ key, repeat, ctrlKey, metaKey, altKey }: KeyboardEvent) => {
+      const typed = KEYS[key.toLowerCase()];
+      if (typed && !isAsking && !repeat && !ctrlKey && !metaKey && !altKey) pick(typed, true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   return (
-    <>
+    <Column>
       <Top
         title="Quem ganhou?"
         onBack={onBack}
@@ -98,6 +114,6 @@ export function TableResult({ desk: { venue, getName, isInCharge }, name, game, 
           </DialogContent>
         </Dialog>
       )}
-    </>
+    </Column>
   );
 }
