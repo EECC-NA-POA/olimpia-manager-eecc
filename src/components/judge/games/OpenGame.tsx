@@ -7,7 +7,7 @@ import { useWakeLock } from '@/hooks/useWakeLock';
 import { describeProgress, describeTouch, endSentence, formatPair, getPartLabel, namePart } from '@/lib/gameText';
 import type { Tournament, TournamentGame } from '@/lib/games';
 import { addTouch, getLiveGame, type LiveGame, type Touch } from '@/lib/liveGame';
-import { toSentence } from '@/lib/planText';
+import { getGameNoun, toSentence } from '@/lib/planText';
 import { type GameRules, getGoal, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
 import { Finished, markWinner } from './Finished';
@@ -28,9 +28,8 @@ const SAME_POINT_MS = 1000;
 /** O que desfaz o fim do set ou do jogo */
 function describeReturn(rules: GameRules, { index }: LiveGame, last?: Touch) {
   if (last?.type === 'close') return `voltar ${namePart(rules, index).replace(/^o /, 'ao ').replace(/^a /, 'à ')}`;
-  if (last?.type !== 'point') return 'voltar ao jogo';
-  const { one, isMasculine } = getTouchUnit(rules, index);
-  return `tirar ${isMasculine ? 'o último' : 'a última'} ${one}`;
+  const { one, isMasculine } = last?.type === 'point' ? getTouchUnit(rules, index) : getGameNoun(rules);
+  return last?.type === 'point' ? `tirar ${isMasculine ? 'o último' : 'a última'} ${one}` : `voltar ${isMasculine ? 'ao' : 'à'} ${one}`;
 }
 
 interface OpenGameProps {
