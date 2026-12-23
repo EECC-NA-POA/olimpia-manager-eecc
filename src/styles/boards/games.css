@@ -66,7 +66,8 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 /* A cadeira de quem espera: o encosto, visto de cima */
 .games-chair::before { content: ""; position: absolute; inset: auto 10px -9px; height: 7px; border-radius: 3px 3px 6px 6px; background: #A56E38; box-shadow: 0 3px 0 #6E4520; }
 .games-chair::after { content: ""; position: absolute; z-index: 0; inset: auto 22px -4px; height: 6px; background: linear-gradient(90deg, #6E4520 5px, #0000 0 calc(100% - 5px), #6E4520 0); }
-.games-tag { position: absolute; z-index: 4; right: 6px; bottom: -13px; padding: 0 7px; border-radius: 9px; background: #12402A; color: #fff; font-size: 12px; line-height: 17px; font-weight: 700; pointer-events: none; }
+/* Pendurada na beira de baixo: com a letra do aparelho maior, cresce para fora e não por cima do nome */
+.games-tag { position: absolute; z-index: 4; right: 6px; top: calc(100% - 4px); padding: 0 7px; border-radius: 9px; background: #12402A; color: #fff; font-size: 12px; line-height: 17px; font-weight: 700; pointer-events: none; }
 
 /* A espera no fim do salão */
 .games-hall .board-bench { margin: 16px 12px 0; padding: 36px 0 4px; }

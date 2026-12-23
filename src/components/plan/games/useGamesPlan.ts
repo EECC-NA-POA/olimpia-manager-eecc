@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { getPairColors, SUITS } from '@/components/venue/courts';
 import { getTeamColors, type PieceData } from '@/components/venue/Piece';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import {
   changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getTournament, hasPlayed, isPending, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
@@ -138,6 +139,8 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   };
 
   const pick = (seat: Seat) => {
+    // Quem toca duas vezes seguidas pegaria e largaria a mesma pessoa
+    ignoreSecondTap();
     if (hand && isSameSeat(hand, seat)) setPicked(null);
     else if (hand && canGo(hand, seat)) go(hand, seat);
     else setPicked(seat);
