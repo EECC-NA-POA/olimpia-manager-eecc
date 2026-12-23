@@ -1,22 +1,26 @@
 import type { UseFormReturn } from 'react-hook-form';
+import { describeSchedules, getSchedulesForModality, useModalitySchedules } from '@/components/athlete-dashboard/hooks/useModalitySchedules';
 import { FormAlert } from '@/components/auth/FormAlert';
 import type { DependentRegisterFormData } from '@/components/auth/types/form-types';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { ToggleList } from '@/components/ui/choice-list';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { Label } from '@/components/ui/label';
-import { getModalityLabel } from '@/hooks/useEventModalities';
 import { hasVacancy } from '@/lib/modalityEligibility';
-import { cn } from '@/lib/utils';
 import type { useChildrenModalities } from './useChildrenModalities';
+
+export const ALL_FULL = 'As modalidades infantis estão sem vagas. Fale com a organização.';
 
 interface ModalitiesFieldProps {
   form: UseFormReturn<DependentRegisterFormData>;
+  eventId: string;
   modalities: ReturnType<typeof useChildrenModalities>;
 }
 
-export const ModalitiesField = ({ form, modalities: { forChild, isError, refetch } }: ModalitiesFieldProps) => {
+export const ModalitiesField = ({ form, eventId, modalities: { forChild, isError, refetch } }: ModalitiesFieldProps) => {
+  // Sem os horários ainda dá para inscrever: só não dizemos o dia
+  const { data: schedules } = useModalitySchedules(eventId);
+
   if (!forChild) {
     if (!isError) return <LoadingState />;
     return (
@@ -25,10 +29,13 @@ export const ModalitiesField = ({ form, modalities: { forChild, isError, refetch
       </FormAlert>
     );
   }
-  if (forChild.length === 0) {
+
+  const open = forChild.filter(hasVacancy);
+  const full = forChild.filter(modality => !hasVacancy(modality));
+  if (open.length === 0) {
     return (
-      <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
-        Este evento não tem modalidade infantil para esta criança. Fale com a organização do evento.
+      <p className="rounded-lg bg-muted p-3 text-base">
+        {full.length > 0 ? ALL_FULL : 'Este evento não tem modalidade infantil para esta criança. Fale com a organização.'}
       </p>
     );
   }
@@ -38,38 +45,21 @@ export const ModalitiesField = ({ form, modalities: { forChild, isError, refetch
       control={form.control}
       name="modalidades"
       render={({ field }) => (
-        <FormItem role="group" aria-label="Modalidades infantis">
-          <div className="grid gap-2">
-            {forChild.map(modality => {
-              const id = modality.id.toString();
-              const inputId = `modalidade-infantil-${id}`;
-              const isOpen = hasVacancy(modality);
-              return (
-                <Label
-                  key={id}
-                  htmlFor={inputId}
-                  className={cn(
-                    'flex min-h-[var(--tap-field)] items-center gap-3 rounded-lg border border-input p-3 text-base font-medium leading-normal',
-                    isOpen ? 'cursor-pointer' : 'bg-muted'
-                  )}
-                >
-                  <Checkbox
-                    id={inputId}
-                    checked={field.value.includes(id)}
-                    disabled={!isOpen}
-                    onCheckedChange={checked => {
-                      field.onChange(checked ? [...field.value, id] : field.value.filter(value => value !== id));
-                      form.clearErrors('modalidades');
-                    }}
-                  />
-                  <span className="min-w-0 break-words">
-                    {getModalityLabel(modality)}
-                    {!isOpen && <span className="block text-sm font-normal text-muted-foreground">Sem vagas</span>}
-                  </span>
-                </Label>
-              );
-            })}
-          </div>
+        <FormItem>
+          <ToggleList
+            label="Modalidades infantis"
+            options={open.map(({ id, nome }) => ({
+              value: id.toString(),
+              label: nome,
+              hint: schedules && describeSchedules(getSchedulesForModality(id, schedules)),
+            }))}
+            selected={field.value}
+            onToggle={(id, isOn) => {
+              field.onChange(isOn ? [...field.value, id] : field.value.filter(value => value !== id));
+              form.clearErrors('modalidades');
+            }}
+          />
+          {full.length > 0 && <p className="text-base text-muted-foreground">Sem vagas: {full.map(({ nome }) => nome).join(', ')}.</p>}
           <FormMessage />
         </FormItem>
       )}

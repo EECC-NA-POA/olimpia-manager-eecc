@@ -26,7 +26,7 @@ const ATHLETE_HOME = '/athlete-dashboard';
 /** Telas com menu que não são uma tarefa do evento */
 const OTHER_TITLES: Record<string, string> = {
   '/athlete-profile': 'Meu perfil',
-  '/cadastrar-dependente': 'Cadastrar dependente',
+  '/cadastrar-dependente': 'Inscrever criança',
 };
 
 /** O menu da pessoa, conforme os papéis dela e os módulos do evento, e onde ela está agora */

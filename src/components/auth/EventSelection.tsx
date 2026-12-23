@@ -1,25 +1,37 @@
 import { useState } from 'react';
-import { ChevronDown, LogOut } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Fold, Section } from '@/components/athlete-dashboard/components/Section';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
-import { LoadingImage } from '@/components/ui/loading-image';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import { getEnrollmentStatus } from '@/lib/eventEnrollment';
+import { type SituationKind, getPublicSituation } from '@/lib/publicEvents';
 import { EnrollmentDialog } from './event-selection/EnrollmentDialog';
-import { EventCard } from './event-selection/EventCard';
+import { EventItem } from './event-selection/EventItem';
 import { useEventEntry } from './event-selection/useEventEntry';
-import { useEventQuery } from './event-selection/useEventQuery';
+import { type UserEvent, useEventQuery } from './event-selection/useEventQuery';
 
-const isFinished = (event: { status_evento: string }) => getEnrollmentStatus(event) === 'event_closed';
+const isFinished = (event: UserEvent) => getEnrollmentStatus(event) === 'event_closed';
+
+const LIST_ORDER: SituationKind[] = ['open', 'testing', 'happening', 'upcoming', 'closed', 'suspended', 'finished'];
+
+/** Primeiro os abertos, com o prazo mais perto na frente */
+const sortEvents = (events: UserEvent[]) => {
+  const withOrder = events.map(event => {
+    const { kind } = getPublicSituation(event);
+    return { event, order: LIST_ORDER.indexOf(kind), date: (kind === 'open' ? event.data_fim_inscricao : event.data_inicio_evento) || '9999' };
+  });
+  return withOrder.sort((a, b) => a.order - b.order || a.date.localeCompare(b.date)).map(({ event }) => event);
+};
 
 export const EventSelection = () => {
   const { user, signOut, currentEventId } = useAuth();
   const [enrollingEventId, setEnrollingEventId] = useState<string | null>(null);
   const { openEvent, enroll } = useEventEntry();
-  const { data: events = [], isLoading, isLoadingError, refetch } = useEventQuery(user?.id);
+  const { data: events, isLoading, refetch } = useEventQuery(user?.id);
   const { data: branches = [] } = usePublicBranches();
 
   const handleExit = async () => {
@@ -27,77 +39,55 @@ export const EventSelection = () => {
     toast.success('Você saiu da sua conta.');
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <LoadingImage text="Carregando eventos..." />
-      </div>
-    );
-  }
+  if (isLoading) return <LoadingState />;
+  if (!events) return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar os eventos" />;
 
-  if (isLoadingError) {
-    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar os eventos" />;
-  }
-
-  type UserEvent = (typeof events)[number];
   const myEvents = events.filter(event => event.isParticipant && !isFinished(event));
   const branchEvents = events.filter(event => !event.isParticipant && event.hasBranchPermission && !isFinished(event));
   const masterEvents = events.filter(event => !event.isParticipant && !event.hasBranchPermission && event.canAccess);
-  const history = events.filter(event => event.isParticipant && isFinished(event));
+  const finishedEvents = events.filter(event => event.isParticipant && isFinished(event));
 
   const branchName = branches.find(({ id }) => id === events[0]?.userBranchId)?.nome;
   const enrollingEvent = events.find(event => event.id === enrollingEventId);
 
-  const renderCards = (list: UserEvent[]) => (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {list.map(event => (
-        <EventCard
+  const renderList = (list: UserEvent[]) => (
+    <ul>
+      {sortEvents(list).map(event => (
+        <EventItem
           key={event.id}
           event={event}
           isCurrent={event.id === currentEventId}
-          onAccess={() => openEvent(event.id)}
+          onOpen={() => openEvent(event.id)}
           onRegister={() => setEnrollingEventId(event.id)}
         />
       ))}
-    </div>
-  );
-
-  const renderFolded = (title: string, list: UserEvent[]) => list.length > 0 && (
-    <details className="group">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-semibold text-gray-700 marker:content-none [&::-webkit-details-marker]:hidden">
-        {title} ({list.length})
-        <ChevronDown className="ml-auto h-5 w-5 transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="mt-4">{renderCards(list)}</div>
-    </details>
+    </ul>
   );
 
   return (
-    <div className="space-y-8">
-      {myEvents.length > 0 && (
-        <section>
-          <h2 className="mb-4 text-lg font-bold text-gray-900">Meus eventos</h2>
-          {renderCards(myEvents)}
-        </section>
-      )}
+    <div className="space-y-10">
+      {myEvents.length > 0 && <Section title="Meus eventos">{renderList(myEvents)}</Section>}
 
-      <section>
-        <h2 className="mb-4 text-lg font-bold text-gray-900">
-          {branchName ? `Eventos da sede ${branchName}` : 'Eventos da sua sede'}
-        </h2>
-        {branchEvents.length > 0 ? renderCards(branchEvents) : (
-          <p className="text-base text-gray-700">
+      <Section title={branchName ? `Eventos da sede ${branchName}` : 'Eventos da sua sede'}>
+        {branchEvents.length > 0 ? renderList(branchEvents) : (
+          <p className="text-base">
             {myEvents.length > 0 ? 'Não há outro evento aberto na sua sede agora.' : 'A sua sede não tem evento aberto agora.'}
           </p>
         )}
-      </section>
+      </Section>
 
-      {renderFolded('Outros eventos, pelo seu acesso Master', masterEvents)}
-      {renderFolded('Meu histórico de eventos', history)}
+      <div>
+        {masterEvents.length > 0 && <Fold title={`Outros eventos, pelo seu acesso Master (${masterEvents.length})`}>{renderList(masterEvents)}</Fold>}
+        {finishedEvents.length > 0 && <Fold title={`Eventos que já terminaram (${finishedEvents.length})`} className="border-t-0 first:border-t">{renderList(finishedEvents)}</Fold>}
+      </div>
 
-      <div className="space-y-3 border-t pt-5 text-base text-gray-700">
-        <p>Aqui aparecem os eventos da sua sede e aqueles em que você participa. Sua sede está errada? Fale com a organização.</p>
-        <Button asChild variant="link" className="px-0 text-base underline"><Link to="/events">Ver eventos de todas as sedes</Link></Button>
+      <div className="space-y-2 text-base">
+        <p>
+          Não achou o seu evento?{' '}
+          <Link to="/events" className="tap-area font-medium text-primary underline">Veja os eventos de todas as sedes</Link>.
+        </p>
+        <p>A sua sede está errada? Fale com a organização.</p>
+        <Button onClick={handleExit} variant="ghost" className="-ml-4 h-12 text-base">Sair da conta</Button>
       </div>
 
       {enrollingEvent && (
@@ -108,13 +98,6 @@ export const EventSelection = () => {
           onClose={() => setEnrollingEventId(null)}
         />
       )}
-
-      <div className="flex justify-center">
-        <Button onClick={handleExit} variant="ghost" className="text-base text-gray-700">
-          <LogOut />
-          Sair da conta
-        </Button>
-      </div>
     </div>
   );
 };

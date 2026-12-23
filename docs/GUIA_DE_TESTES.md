@@ -87,7 +87,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 3.6 | Salvar | "Salvar nota" | Aviso "Nota de ... salva" | A nota é **por juiz** (2 juízes = 2 notas) |
 | 3.7 | Editar e apagar | "Editar nota" | Muda só a nota deste juiz, nesta bateria | Conferir que a nota das outras baterias continua igual |
 | 3.8 | Conferir os resultados | "Conferir resultados" → marcar quem está certo → "Confirmar" | O cartão mostra "Conferido" | Editar a nota depois tira o "Conferido" |
-| 3.9 | Atleta olha o celular antes e depois | **Pontuações** | Antes: aviso "Ainda não é o resultado final". Depois: "Oficial" | A tela se atualiza sozinha em até 30 segundos |
+| 3.9 | Atleta olha o celular antes e depois | **Pontuações** | Antes: aviso "Ainda pode mudar: falta o juiz conferir". Depois: "Oficial" | A tela se atualiza sozinha em até 30 segundos |
 | 3.10 | Lançar quem não teve resultado | "Não teve resultado? Escolha o motivo" | O cartão mostra a situação, sem tempo nem colocação | Zero não é aceito em tempo e distância |
 | 3.11 | Conferir a colocação | Cartões | "1º lugar" e seguintes aparecem sozinhos | Não aparece se dois juízes deram nota para a mesma pessoa |
 | 3.12 | Salto ou dardo: lançar na hora da prova | "Lançar na hora da prova" → digitar 4, 3, 2 → "Salvar 4,32 m" | A próxima pessoa aparece sozinha. "Queimou" é um toque só | Precisa do modelo "Quem vai mais longe ou mais alto". "Desfazer" volta para a pessoa anterior |
