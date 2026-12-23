@@ -1,7 +1,7 @@
 import type { HeatPlan } from '../heats';
 import type { GameRules } from '../sports';
 import { getQuietest, planGroups } from './draw';
-import { findGroup, type Game, listGames, listPhases, toGamePlaces } from './plan';
+import { findGroup, type Game, listGames, listPhases, parseSlot, toGamePlaces } from './plan';
 
 /** Os números dos jogos que já têm resultado, de qualquer juiz */
 export type Played = ReadonlySet<number>;
@@ -46,13 +46,24 @@ export function listOpenGroups({ sport }: GameRules, plan: HeatPlan, played: Pla
     .sort((a, b) => groups[a].length - groups[b].length);
 }
 
+/** Antes do primeiro resultado, os jogos são refeitos. A chave que a organização mudou à mão continua como ela deixou, enquanto a quantidade de grupos é a mesma. */
+function replan(rules: GameRules, plan: HeatPlan, groups: string[][], courts: number): HeatPlan {
+  const next: HeatPlan = { ...plan, ...planGroups(rules, groups, courts) };
+  const [before, after] = [plan, next].map(({ places, groups: own }) => listGames(places).filter(({ slots }) => findGroup(own, slots) < 0));
+  if (before.length !== after.length || before.some(({ slots }) => !slots.every(slot => parseSlot(slot)))) return next;
+  // `V7` passa a dizer o número novo do mesmo jogo
+  const renumber = (slot: string) => slot.replace(/^([VP])(\d+)$/, (_, letter: string, number: string) => `${letter}${after[before.findIndex(game => game.number === Number(number))].number}`);
+  const kept = new Map(after.map(({ number }, index) => [number, before[index].slots.map(renumber)]));
+  return { ...next, places: next.places.map(place => ({ ...place, id: kept.get(place.heat)?.[(place.lane! - 1) % 2] ?? place.id })) };
+}
+
 /**
  * Põe alguém em um grupo, muda de grupo ou, com nulo, tira. Antes do primeiro resultado, os jogos são refeitos.
  * Depois, só entra quem chegou agora (`listOpenGroups`): vai para o fim do grupo, e os jogos dele ganham os números seguintes.
  */
 export function moveToGroup(rules: GameRules, plan: HeatPlan, id: string, group: number | null, played: Played): HeatPlan {
   const groups = plan.groups!.map((ids, index) => index === group ? [...ids.filter(other => other !== id), id] : ids.filter(other => other !== id));
-  if (!hasStarted(plan, played)) return { ...plan, ...planGroups(rules, groups.filter(({ length }) => length > 0), plan.size / 2) };
+  if (!hasStarted(plan, played)) return replan(rules, plan, groups.filter(({ length }) => length > 0), plan.size / 2);
   const games = listGames(plan.places);
   const court = games.filter(({ slots }) => findGroup(plan.groups, slots) === group).at(-1)?.court ?? getQuietest(games, plan.size / 2);
   const added = plan.groups![group!].map((rival, index): Game => ({ number: games.at(-1)!.number + 1 + index, court, slots: [rival, id] }));
@@ -105,7 +116,7 @@ function seatPending(groups: string[][], games: Game[], played: Played, courts: 
 
 /** Muda a quantidade de quadras ou mesas. Com jogo já lançado, muda só a quadra dos que faltam, nunca o número. */
 export function changeCourts(rules: GameRules, plan: HeatPlan, courts: number, played: Played): HeatPlan {
-  if (plan.groups && !hasStarted(plan, played)) return { ...plan, ...planGroups(rules, plan.groups, courts) };
+  if (plan.groups && !hasStarted(plan, played)) return replan(rules, plan, plan.groups, courts);
   const { groups = [] } = plan;
   const games = listGames(plan.places);
   const isWaiting = ({ number }: Game) => !played.has(number);
