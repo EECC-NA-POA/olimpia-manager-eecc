@@ -614,9 +614,8 @@ export function toPublishedChanges(round: number, { games, free }: Round, { boar
       } };
     })),
     ...free.map(point => ({ athleteId: point.id, changes: { ...toGameChanges(round, { ...NO_SEAT, side: toFreeSide(point), time }), ...isBack } })),
-    ...(previous?.judgeId === judgeId ? listPeople(previous) : []).filter(id => !present.has(id))
-      .map(athleteId => ({ athleteId, changes: toGameChanges(round, { ...NO_SEAT, side: null, time }) })),
-    ...(closedKey ? players : []).filter(id => !present.has(id)).map(athleteId => ({ athleteId, changes: reopen(closedKey) })),
+    ...(closedKey ? players : previous?.judgeId === judgeId ? listPeople(previous) : []).filter(id => !present.has(id))
+      .map(athleteId => ({ athleteId, changes: { ...toGameChanges(round, { ...NO_SEAT, side: null, time }), ...reopen(closedKey) } })),
   ];
 }
 

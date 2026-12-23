@@ -27,7 +27,7 @@ interface TopProps {
 export const Top = ({ title, side, onBack }: TopProps) => (
   <div className="flex h-12 shrink-0 items-center gap-2 pr-9">
     {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-11 w-11 shrink-0" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Button>}
-    <h2 className="min-w-0 flex-1 truncate font-display text-[28px] font-bold leading-8 max-[359px]:text-2xl">{title}</h2>
+    <h2 className="min-w-0 flex-1 truncate font-display text-[28px] font-bold leading-8 max-[359px]:text-[22px]">{title}</h2>
     {side}
   </div>
 );
