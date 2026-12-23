@@ -2,7 +2,7 @@ import {
   flipOutcome, getPendingGames, getPodium, getTournament, isPending, listPhases, type PlayedGame, rankGroup, readGames, readSeats, type Reason, type TournamentGame,
 } from '../games';
 import { readHeatPlan } from '../heats';
-import { joinNames } from '../names';
+import { joinNames } from '../text';
 import { countEntrants, countNoun } from '../planText';
 import { DISQUALIFIED, MISSED } from '../scoring';
 import { type GameRules, readGameRules } from '../sports';
