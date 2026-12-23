@@ -83,7 +83,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
   const count = pending.length === 1 ? 'Conferir 1 resultado' : `Conferir ${pending.length === progress?.total ? 'os ' : ''}${pending.length} resultados`;
   return (
     <div>
-      <div className="flex min-h-12 items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         {isAllDone ? (
           <p className="flex items-center gap-2 font-medium text-green-800">
             <CheckCheck aria-hidden className="h-5 w-5 shrink-0" />
@@ -187,9 +187,9 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
                           {renderScore ? renderScore(scores.at(-1)!.values) : rest && <span className="block break-words text-sm text-muted-foreground">{rest}</span>}
                         </span>
                         {!renderScore && (
-                          <span className="max-w-[8rem] text-right">
+                          <span className="text-right">
                             {parts.map(({ situation, main }) => situation ?? main).filter(Boolean).map(text => (
-                              <span key={text} className={cn('block', parts.some(({ main }) => main === text) ? 'font-display text-2xl font-bold leading-none tabular-nums' : 'text-sm font-medium leading-tight')}>{text}</span>
+                              <span key={text} className={cn('block', parts.some(({ main }) => main === text) ? 'font-display text-2xl font-bold leading-none tabular-nums' : 'ml-auto max-w-[6.5rem] text-sm font-medium leading-tight')}>{text}</span>
                             ))}
                           </span>
                         )}

@@ -67,7 +67,7 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
         <div className="lg:order-last">
           {canEdit
             ? <ConfirmScores {...target} entries={entries} progress={progress} waitingCount={waitingCount} />
-            : <p className="flex min-h-12 items-center">{progress.scored} de {progress.total} com nota{place && ` ${place}`}</p>}
+            : <p>{progress.scored} de {progress.total} com nota{place && ` ${place}`}</p>}
         </div>
         {hasSides && !isSearching && (
           <Tabs value={side} onValueChange={value => setChosenSide(value as Side)}>
