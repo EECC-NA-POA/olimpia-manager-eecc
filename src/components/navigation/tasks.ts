@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, Building2, CalendarCheck, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
+  Award, Bell, BookOpen, Building2, CalendarCheck, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
   House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Rows4, Settings2, Shirt,
   SlidersHorizontal, Ticket, Trophy, UserCheck, UserCog, UserPlus, Users,
 } from 'lucide-react';
@@ -99,6 +99,10 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
       {
         id: 'equipes', label: 'Equipes', icon: Shirt, hint: 'Monte as equipes com quem tem inscrição confirmada.',
         places: [wholeEvent('teams'), myDelegation('teams')],
+      },
+      {
+        id: 'classificacao', label: 'Classificação', icon: Award, notice: 'Escolha a prova para ver quem ganhou. Só a organização vê.',
+        places: [page('/classificacao', { area: 'provas', needs: ['scores'] })],
       },
       {
         id: 'frequencia', label: 'Frequência', icon: CalendarCheck, hint: 'Quantos vieram às chamadas e quem anda faltando.',

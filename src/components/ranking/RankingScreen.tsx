@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { EyeOff } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { type Entrant, useEntrants } from '@/hooks/useEntrants';
 import { getModalityLabel } from '@/hooks/useEventModalities';
@@ -11,7 +12,6 @@ import type { Score } from '@/lib/api/scores';
 import { getRanking } from '@/lib/ranking';
 import { cn } from '@/lib/utils';
 import { listNamed, Podium } from './Podium';
-import { RankingHeader } from './RankingHeader';
 import { PeopleSection, RankedList } from './RankingRows';
 import { SituationNote } from './SituationNote';
 
@@ -34,7 +34,7 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
   return (
     <div className="mx-auto max-w-xl space-y-4 lg:max-w-none">
       <div>
-        <RankingHeader title={getModalityLabel(item.modality)} onBack={onBack} />
+        <DetailHeader title={getModalityLabel(item.modality)} onBack={onBack} />
         <p className="font-medium text-gray-700">Classificação</p>
         <p className="mt-1 flex gap-1.5 text-sm text-gray-700">
           <EyeOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
