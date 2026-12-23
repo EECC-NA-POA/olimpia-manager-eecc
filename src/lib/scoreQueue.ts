@@ -1,19 +1,22 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { ScoreChanges } from './api/scores';
 
-/** Tentativas lançadas que ainda não chegaram ao banco, por modalidade e por atleta */
+/** Notas lançadas que ainda não chegaram ao banco, por modalidade e por atleta */
 export type ScoreQueue = Record<string, QueuedModality>;
 
 interface QueuedModality {
   modelId: number;
-  /** O resultado e as tentativas, para enviar mesmo com outra modalidade aberta */
+  /** Quando o sistema calcula o resultado: ele e as partes, para enviar mesmo com outra modalidade aberta */
   fields: CampoModelo[];
   athletes: Record<string, ScoreChanges>;
+  /** Atleta → equipe, quando a nota é da equipe */
+  teams?: Record<string, number>;
 }
 
-export interface QueuedScore extends Omit<QueuedModality, 'athletes'> {
+export interface QueuedScore extends Omit<QueuedModality, 'athletes' | 'teams'> {
   modalityId: number;
   athleteId: string;
+  teamId: number | null;
   changes: ScoreChanges;
 }
 
@@ -40,13 +43,22 @@ export function writeQueue(judgeId: string, eventId: string, queue: ScoreQueue):
 }
 
 export const listQueue = (queue: ScoreQueue): QueuedScore[] =>
-  Object.entries(queue).flatMap(([modalityId, { athletes, ...modality }]) =>
-    Object.entries(athletes).map(([athleteId, changes]) => ({ ...modality, modalityId: Number(modalityId), athleteId, changes }))
+  Object.entries(queue).flatMap(([modalityId, { athletes, teams, ...modality }]) =>
+    Object.entries(athletes).map(([athleteId, changes]) => ({
+      ...modality, modalityId: Number(modalityId), athleteId, teamId: teams?.[athleteId] ?? null, changes,
+    }))
   );
 
-export const addToQueue = (queue: ScoreQueue, { modalityId, athleteId, changes, ...modality }: QueuedScore): ScoreQueue => {
-  const athletes = queue[modalityId]?.athletes ?? {};
-  return { ...queue, [modalityId]: { ...modality, athletes: { ...athletes, [athleteId]: { ...athletes[athleteId], ...changes } } } };
+export const addToQueue = (queue: ScoreQueue, { modalityId, athleteId, teamId, changes, ...modality }: QueuedScore): ScoreQueue => {
+  const { athletes = {}, teams } = queue[modalityId] ?? {};
+  return {
+    ...queue,
+    [modalityId]: {
+      ...modality,
+      athletes: { ...athletes, [athleteId]: { ...athletes[athleteId], ...changes } },
+      ...((teams || teamId !== null) && { teams: { ...teams, ...(teamId !== null && { [athleteId]: teamId }) } }),
+    },
+  };
 };
 
 /** Tira o que foi enviado. O que mudou durante o envio continua na fila. */

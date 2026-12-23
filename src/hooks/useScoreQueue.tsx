@@ -1,12 +1,14 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ActionError, getActionErrorDescription } from '@/lib/api/actionErrors';
-import { fetchScores, saveAttempts, type ScoreChanges } from '@/lib/api/scores';
+import { fetchScores, saveChanges, type ScoreChanges } from '@/lib/api/scores';
 import { addToQueue, listQueue, type QueuedScore, readQueue, removeFromQueue, type ScoreQueue, writeQueue } from '@/lib/scoreQueue';
 
 const RETRY_MS = 15000;
 /** Em sinal ruim o pedido pode ficar pendurado por minutos e segurar a fila */
 const TIMEOUT_MS = 30000;
+/** Quantas pessoas vão juntas: uma bateria inteira sobe logo, sem afogar o sinal do celular */
+const PARALLEL = 4;
 
 interface QueueStatus {
   /** Por que o banco não aceitou alguma marca */
@@ -20,7 +22,7 @@ interface QueueStatus {
 interface ScoreQueueValue extends QueueStatus {
   waiting: QueuedScore[];
   getChanges: (modalityId: number, athleteId: string) => ScoreChanges | undefined;
-  add: (score: QueuedScore) => void;
+  add: (scores: QueuedScore[]) => void;
   retry: () => void;
 }
 
@@ -29,9 +31,9 @@ const ScoreQueueContext = createContext<ScoreQueueValue | null>(null);
 /** Sem código do banco, o pedido nem chegou lá: é a internet */
 const isRefusal = (error: unknown) => error instanceof ActionError || !!(error as { code?: string } | null)?.code;
 
-const withTimeout = (request: Promise<unknown>) => {
+const withTimeout = <T,>(request: Promise<T>): Promise<T> => {
   let timer: ReturnType<typeof setTimeout>;
-  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Tempo esgotado')), TIMEOUT_MS); });
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Tempo esgotado')), TIMEOUT_MS); });
   return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 };
 
@@ -40,8 +42,8 @@ const takeTurn = (name: string, send: () => Promise<void>): Promise<void> =>
   navigator.locks ? navigator.locks.request(name, send) : send();
 
 /**
- * Cada marca fica primeiro no aparelho e depois sobe, uma por vez. O juiz nunca
- * espera a internet, e o que ficou para trás sobe quando ele abre o painel de novo.
+ * Cada marca fica primeiro no aparelho e depois sobe, uma modalidade por vez. O juiz
+ * nunca espera a internet, e o que ficou para trás sobe quando ele abre o painel de novo.
  */
 export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: string; judgeId: string; children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -72,26 +74,37 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
     isSendingRef.current = true;
     const refused = new Map<string, unknown>();
     const getId = ({ modalityId, athleteId }: QueuedScore) => `${modalityId}:${athleteId}`;
-    const getNext = () => listQueue(queueRef.current).find(score => !refused.has(getId(score)));
     let isOffline = false;
-    const sendOne = async (score: QueuedScore) => {
-      const { modalityId } = score;
-      await saveAttempts({ ...score, eventId, judgeId });
+    const fail = (scores: QueuedScore[], error: unknown) => {
+      console.error('Marca não enviada', error);
+      if (isRefusal(error)) scores.forEach(score => refused.set(getId(score), error));
+      else isOffline = true;
+    };
+    /** Tudo o que espera da primeira modalidade da fila */
+    const getBatch = () => {
+      const open = listQueue(queueRef.current).filter(score => !refused.has(getId(score)));
+      return open.filter(({ modalityId }) => modalityId === open[0].modalityId);
+    };
+    const sendBatch = async (batch: QueuedScore[]) => {
+      const { modalityId } = batch[0];
+      const mine = await withTimeout(fetchScores(eventId, modalityId, judgeId));
+      const sent: QueuedScore[] = [];
+      for (let start = 0; start < batch.length && !isOffline; start += PARALLEL) {
+        await Promise.all(batch.slice(start, start + PARALLEL).map(score =>
+          withTimeout(saveChanges({ ...score, eventId, judgeId }, mine)).then(() => { sent.push(score); }, error => fail([score], error))
+        ));
+      }
+      if (sent.length === 0) return;
       // Só sai da fila depois que a lista já mostra a marca: assim ela nunca some da tela
-      await queryClient.fetchQuery({ queryKey: ['scores', eventId, modalityId], queryFn: () => fetchScores(eventId, modalityId), staleTime: 0, retry: false });
+      await withTimeout(queryClient.fetchQuery({
+        queryKey: ['scores', eventId, modalityId], queryFn: () => fetchScores(eventId, modalityId), staleTime: 0, retry: false,
+      }));
+      change(current => sent.reduce(removeFromQueue, current));
     };
     await takeTurn(`envio-de-marcas:${judgeId}`, async () => {
       change(current => current);
-      for (let score = getNext(); score && !isOffline && isOpenRef.current; score = getNext()) {
-        const sent = score;
-        try {
-          await withTimeout(sendOne(sent));
-          change(current => removeFromQueue(current, sent));
-        } catch (error) {
-          console.error('Marca não enviada', error);
-          if (isRefusal(error)) refused.set(getId(sent), error);
-          else isOffline = true;
-        }
+      for (let batch = getBatch(); batch.length > 0 && !isOffline && isOpenRef.current; batch = getBatch()) {
+        await sendBatch(batch).catch(error => fail(batch, error));
       }
     });
     isSendingRef.current = false;
@@ -118,7 +131,7 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
     ...status,
     waiting: listQueue(queue),
     getChanges: (modalityId, athleteId) => queue[modalityId]?.athletes[athleteId],
-    add: score => { change(current => addToQueue(current, score)); void send(); },
+    add: scores => { change(current => scores.reduce(addToQueue, current)); void send(); },
     retry: () => { void send(); },
   }), [queue, status, change, send]);
 

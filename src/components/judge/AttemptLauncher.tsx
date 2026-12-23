@@ -92,7 +92,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
   const save = (changes: ScoreChanges, text: string) => {
     if (!person || Date.now() - savedAtRef.current < DOUBLE_TAP_MS) return;
     savedAtRef.current = Date.now();
-    queue.add({ modalityId, modelId, fields: [result, ...parts], athleteId: person.id, changes });
+    queue.add([{ modalityId, modelId, fields: [result, ...parts], athleteId: person.id, teamId: null, changes }]);
     setLast({
       athleteId: person.id,
       text,
@@ -145,7 +145,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
 
   function undo() {
     if (!last) return;
-    queue.add({ modalityId, modelId, fields: [result, ...parts], athleteId: last.athleteId, changes: last.undo });
+    queue.add([{ modalityId, modelId, fields: [result, ...parts], athleteId: last.athleteId, teamId: null, changes: last.undo }]);
     setLast(null);
     goTo(null);
   }

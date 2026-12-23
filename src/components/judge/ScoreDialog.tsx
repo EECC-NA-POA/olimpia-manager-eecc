@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useDeleteScore, useSaveScore } from '@/hooks/useScoring';
 import type { SaveScoreParams, Score } from '@/lib/api/scores';
-import { calculateResult, type FieldValue, getCalculation, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
+import { calculateResult, type FieldValue, formatSaved, getCalculation, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ScoreFieldInput } from './ScoreFieldInput';
@@ -118,7 +118,7 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
                     value={texts[field.chave_campo]}
                     onChange={text => setTexts(current => ({ ...current, [field.chave_campo]: text }))}
                     error={showErrors && 'error' in result ? result.error : null}
-                    preview={'value' in result ? result.value?.text : undefined}
+                    preview={'value' in result && result.value ? formatSaved(field, result.value.text) : undefined}
                   />
                 ))}
               </div>

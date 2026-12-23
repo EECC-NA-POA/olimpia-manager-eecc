@@ -43,9 +43,11 @@ const NAME_HINTS: [TemplateKind, RegExp][] = [
   ['games', /vol[ei]i|futsal|futebol|basquet|handebol|tenis|ping|xadrez|\bdama|queimada|judo|luta|truco|badminton|peteca|cabo de guerra/],
   ['rounds', /\barco|\btiro|boliche|argola|alvo/],
   ['attempts', /salto|dardo|\bpeso|\bdisco|martelo|pelota|lancamento|arremesso/],
-  ['race', /corrida|natacao|nado|revezamento|maratona|ciclismo|metros|\bkm\b|caminhada|\blivre\b|borboleta|medley/],
+  ['race', /corrida|natacao|nado|revezamento|maratona|ciclismo|metros|\bkm\b|caminhada|\blivre\b|borboleta|medley|crawl|costas|\bpeito\b/],
 ];
-const SWIMMING = /natacao|nado|piscina|borboleta|medley/;
+const SWIMMING = /natacao|nado|piscina|borboleta|medley|crawl|costas|\bpeito\b|^(?!.*(corrida|caminhada|marcha)).*\blivre\b/;
+/** Só para prova de tempo: "50 m livre" é natação, "Corrida livre" não */
+export const isSwimming = (name: string) => SWIMMING.test(normalizeText(name));
 const LONG_RACE = /maratona|rustica|trilha|\brua\b|\bkm\b|ciclismo|caminhada|milha|\b(?:[89]00|[1-9][.]?\d00|[1-9]\d[.]?000)\s*m/;
 
 const MAX_DISTANCES: [RegExp, string][] = [[/triplo/, '18'], [/altura/, '3'], [/salto/, '9'], [/\bpeso/, '25']];
