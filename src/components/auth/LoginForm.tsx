@@ -11,23 +11,19 @@ import { Loader2 } from "lucide-react";
 import { Link } from 'react-router-dom';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { FormAlert } from './FormAlert';
+import { ResendEmailButton } from './ResendEmailButton';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Confira o e-mail: ele precisa ter @ e um ponto depois'),
   password: z.string().min(1, 'Digite a senha'),
 });
 
-interface LoginFormProps {
-  initialEmail?: string;
-  /** Só para páginas que não saem sozinhas após o login (a /login sai: RedirectIfLoggedIn) */
-  onSuccess?: () => void;
-}
-
-export const LoginForm = ({ initialEmail = '', onSuccess }: LoginFormProps) => {
+/** Quem tira a pessoa daqui depois de entrar é o RedirectIfLoggedIn */
+export const LoginForm = ({ initialEmail }: { initialEmail: string }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<{ message: string; unconfirmedEmail?: string } | null>(null);
   const submittingRef = useRef(false);
-  const { signIn, resendVerificationEmail } = useAuth();
+  const { signIn } = useAuth();
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -44,7 +40,6 @@ export const LoginForm = ({ initialEmail = '', onSuccess }: LoginFormProps) => {
     setError(null);
     try {
       await signIn(email, password);
-      onSuccess?.();
     } catch (error) {
       console.error('Erro ao entrar:', error);
       const kind = getAuthErrorKind(error);
@@ -68,7 +63,7 @@ export const LoginForm = ({ initialEmail = '', onSuccess }: LoginFormProps) => {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-left w-full text-gray-700">Email</FormLabel>
+              <FormLabel>E-mail</FormLabel>
               <FormControl>
                 <Input
                   type="email"
@@ -76,7 +71,6 @@ export const LoginForm = ({ initialEmail = '', onSuccess }: LoginFormProps) => {
                   autoCapitalize="none"
                   autoComplete="email"
                   placeholder="seu@email.com"
-                  className="bg-white text-gray-900"
                   {...field}
                 />
               </FormControl>
@@ -89,12 +83,11 @@ export const LoginForm = ({ initialEmail = '', onSuccess }: LoginFormProps) => {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-left w-full text-gray-700">Senha</FormLabel>
+              <FormLabel>Senha</FormLabel>
               <FormControl>
                 <PasswordInput
                   autoComplete="current-password"
                   placeholder="Digite a senha"
-                  className="bg-white text-gray-900"
                   {...field}
                 />
               </FormControl>
@@ -104,40 +97,16 @@ export const LoginForm = ({ initialEmail = '', onSuccess }: LoginFormProps) => {
         />
         {error && (
           <FormAlert message={error.message}>
-            {error.unconfirmedEmail && (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => resendVerificationEmail(error.unconfirmedEmail!)}
-              >
-                Reenviar e-mail de confirmação
-              </Button>
-            )}
+            {error.unconfirmedEmail && <ResendEmailButton email={error.unconfirmedEmail} />}
           </FormAlert>
         )}
-        <Button
-          type="submit"
-          className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-secondary text-white"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Entrando...
-            </>
-          ) : (
-            'Entrar'
-          )}
+        <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={isSubmitting}>
+          {isSubmitting && <Loader2 className="animate-spin" />}
+          {isSubmitting ? 'Entrando...' : 'Entrar'}
         </Button>
-        <div className="text-center">
-          <Link
-            to="/forgot-password"
-            className="tap-area inline-block text-olimpics-green-primary hover:text-olimpics-green-secondary text-sm"
-          >
-            Esqueceu sua senha?
-          </Link>
-        </div>
+        <Button asChild variant="link" className="min-h-12 w-full text-base underline">
+          <Link to="/forgot-password" state={{ email: form.watch('email').trim() }}>Esqueci a senha</Link>
+        </Button>
       </form>
     </Form>
   );

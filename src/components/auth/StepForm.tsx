@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Progress } from '@/components/ui/progress';
+import { DOUBLE_TAP_MS } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { FormAlert } from './FormAlert';
@@ -42,9 +43,6 @@ interface StepFormProps<T extends FieldValues> {
   onSubmit: (values: T) => Promise<void>;
 }
 
-/** Um toque duplo em "Continuar" não pode valer também para a pergunta seguinte */
-const DOUBLE_TAP_MS = 400;
-
 /** Formulário com uma pergunta por tela. O passo atual vem de `useFormSteps`. */
 function StepFormInner<T extends FieldValues>(
   { form, steps, navigation, startLabel, submitLabel, submittingLabel, isSubmitting, error, onSubmit }: StepFormProps<T>,
@@ -71,6 +69,7 @@ function StepFormInner<T extends FieldValues>(
     else titleRef.current?.focus();
   }, [step, current.focus, form]);
 
+  // Um toque duplo em "Continuar" não pode valer também para a pergunta seguinte
   const isDoubleTap = () => Date.now() - stepShownAtRef.current < DOUBLE_TAP_MS;
 
   const isAdvancingRef = useRef(false);
@@ -127,23 +126,25 @@ function StepFormInner<T extends FieldValues>(
                 Voltar
               </Button>
             ) : startLabel}
-            <span className="text-sm text-gray-700" aria-live="polite">
-              {position > 0 ? `Passo ${position} de ${shownSteps.length}` : 'Correção'}
-            </span>
+            {shownSteps.length > 1 && (
+              <span className="text-sm text-gray-700" aria-live="polite">
+                {position > 0 ? `Passo ${position} de ${shownSteps.length}` : 'Correção'}
+              </span>
+            )}
           </div>
-          <Progress value={((position || shownSteps.length) / shownSteps.length) * 100} className="h-2" aria-hidden />
+          {shownSteps.length > 1 && <Progress value={((position || shownSteps.length) / shownSteps.length) * 100} className="h-2" aria-hidden />}
         </div>
 
         <div>
-          <h2 ref={titleRef} tabIndex={-1} className="scroll-mt-20 text-xl font-bold text-gray-900 outline-none">
+          <h2 ref={titleRef} tabIndex={-1} className="scroll-mt-20 font-display text-[1.75rem] font-semibold leading-tight text-gray-900 outline-none">
             {current.title}
           </h2>
           {current.hint && <div className="mt-1 text-sm text-gray-700">{current.hint}</div>}
         </div>
 
         {/* Todos os passos ficam montados: nada do que foi digitado se perde e as listas carregam antes da hora */}
-        {steps.map(({ title, hideLabels, content }, index) => (
-          <div key={title} hidden={index !== step}>
+        {steps.map(({ hideLabels, content }, index) => (
+          <div key={index} hidden={index !== step}>
             <div className={cn("space-y-4", hideLabels && "[&_label]:sr-only")}>
               {typeof content === 'function' ? content(answer) : content}
             </div>

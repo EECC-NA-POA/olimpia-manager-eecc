@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useBackButton } from '@/hooks/useBackButton';
 import { useDeleteScore, useSaveScore } from '@/hooks/useScoring';
 import type { SaveScoreParams, Score } from '@/lib/api/scores';
 import { calculateResult, type FieldValue, FINAL_HEAT, formatSaved, getCalculation, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
@@ -65,10 +66,13 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
   const calculated = calculation && calculateResult(calculation, typedValues);
   const isEmpty = parsed.every(({ result }) => 'value' in result && result.value === null);
 
+  const asksToLeave = isDirty || save.isPending;
   const handleClose = () => {
-    if (isDirty || save.isPending) setQuestion('leave');
+    if (asksToLeave) setQuestion('leave');
     else onClose();
   };
+  // Sem isto, o voltar do celular fecharia a ficha e a nota digitada sumiria sem aviso
+  useBackButton(asksToLeave ? 1 : 0, handleClose);
 
   const missingComma = situation ? [] : parsed.filter(({ field, result }) =>
     'value' in result && isMissingComma(field, texts[field.chave_campo])
@@ -96,7 +100,7 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
 
   return (
     <>
-      <Dialog open onOpenChange={open => { if (!open) handleClose(); }}>
+      <Dialog open inHistory onOpenChange={open => { if (!open) handleClose(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="break-words">{name}</DialogTitle>

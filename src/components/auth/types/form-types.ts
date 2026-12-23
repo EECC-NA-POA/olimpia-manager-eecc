@@ -45,11 +45,12 @@ export const isValidPhone = (ddi: string, phone: string) => {
 export const createRegisterSchema = (t: (key: string) => string) => z.object({
   nome: z.string().refine(isFullName, t('validation.nameMin')),
   email: z.string().trim().email(t('validation.emailInvalid')),
-  ddi: z.string().regex(/^\+\d{1,3}$/, t('validation.required')),
+  ddi: z.string().regex(/^\+\d{1,3}$/, t('validation.countryCodeRequired')),
   telefone: z.string(),
   password: z.string().refine(isStrongPassword, t('validation.passwordMin')),
-  country: z.string().min(1, t('validation.countryRequired')).default('Brasil'),
-  state: z.string().min(1, t('validation.stateRequired')),
+  // Vêm da sede escolhida, e nem toda sede tem estado
+  country: z.string(),
+  state: z.string(),
   branchId: z.string().min(1, t('validation.branchRequired')),
   tipo_documento: z.string(),
   numero_documento: z.string().trim(),
@@ -63,7 +64,7 @@ export const createRegisterSchema = (t: (key: string) => string) => z.object({
   const fail = (path: string, message: string) =>
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message: t(message) });
 
-  if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', 'validation.phoneMin');
+  if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', data.ddi === '+55' ? 'validation.phoneMin' : 'validation.foreignPhoneMin');
   if (!data.numero_documento) fail('numero_documento', 'validation.docRequired');
   else if (!isValidDocument(data.tipo_documento, data.numero_documento)) {
     fail('numero_documento', data.tipo_documento === 'CPF' ? 'validation.cpfInvalid' : 'validation.passportInvalid');
@@ -80,7 +81,7 @@ export const dependentRegisterSchema = z.object({
   data_nascimento: birthDateSchema(
     { required: 'Digite a data completa: dia, mês e ano', invalid: 'Esta data não existe. Confira o dia, o mês e o ano' },
     date => differenceInYears(new Date(), date) > MAX_DEPENDENT_AGE
-      ? 'O dependente precisa ter até 12 anos. A partir de 13, a pessoa faz o próprio cadastro'
+      ? 'A criança precisa ter até 12 anos. A partir dos 13, cada pessoa faz o próprio cadastro'
       : null
   ),
   modalidades: z.array(z.string()).min(1, 'Escolha pelo menos uma modalidade'),

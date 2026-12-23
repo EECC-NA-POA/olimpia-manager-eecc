@@ -2,8 +2,9 @@ import { onlineManager, type QueryClient, useMutation, useQueryClient } from '@t
 import { toast } from 'sonner';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 
-interface SaveOptions<T> {
-  save: (variables: T) => Promise<unknown>;
+interface SaveOptions<T, Result> {
+  save: (variables: T) => Promise<Result>;
+  /** Vazio = a tela já mostra que deu certo, sem aviso por cima */
   getSuccessText: (variables: T) => string;
   errorText: string;
   refresh: (queryClient: QueryClient) => Promise<unknown>;
@@ -12,7 +13,7 @@ interface SaveOptions<T> {
 const REFRESH_LIMIT_MS = 8000;
 
 /** Reler a tela não pode segurar quem está sem internet ou com sinal fraco */
-const refreshWithin = (refresh: () => Promise<unknown>) => {
+export const refreshWithin = (refresh: () => Promise<unknown>) => {
   const reading = refresh();
   if (!onlineManager.isOnline()) return;
   return Promise.race([reading, new Promise(resolve => setTimeout(resolve, REFRESH_LIMIT_MS))]);
@@ -22,13 +23,14 @@ const refreshWithin = (refresh: () => Promise<unknown>) => {
  * Grava, avisa e só termina depois que a tela mostra como ficou. Na falha também
  * relê: o motivo costuma ser alguém ter mudado o mesmo registro antes.
  */
-export function useSaveMutation<T = void>({ save, getSuccessText, errorText, refresh }: SaveOptions<T>) {
+export function useSaveMutation<T = void, Result = unknown>({ save, getSuccessText, errorText, refresh }: SaveOptions<T, Result>) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: save,
     onSuccess: (_, variables) => {
-      toast.success(getSuccessText(variables));
+      const successText = getSuccessText(variables);
+      if (successText) toast.success(successText);
       return refreshWithin(() => refresh(queryClient));
     },
     onError: error => {

@@ -208,7 +208,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
               className={cn('min-h-12 rounded-lg border-2 px-0.5 py-1 leading-tight', isCurrent ? 'border-primary bg-primary/10' : 'border-input bg-white')}
             >
               <span className="block text-xs">{index + 1}ª</span>
-              <span className="block font-semibold">{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? 'agora' : '...'}</span>
+              <span className={cn('block whitespace-nowrap font-semibold', parts.length > 5 && 'max-sm:text-sm')}>{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? 'agora' : '...'}</span>
             </button>
           );
         })}
@@ -301,7 +301,7 @@ interface ShellProps {
 
 /** Tela inteira no celular, janela no computador */
 const Shell = ({ title, description, onClose, children }: ShellProps) => (
-  <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+  <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className={cn('flex max-h-dvh max-w-md flex-col gap-2 p-4 sm:p-6', FULL_SCREEN)} onInteractOutside={event => event.preventDefault()}>
       <div className="pr-10">
         <DialogTitle className="truncate text-base font-semibold [@media(max-height:600px)]:sr-only">{title}</DialogTitle>

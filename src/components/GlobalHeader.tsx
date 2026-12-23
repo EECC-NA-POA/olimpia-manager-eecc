@@ -28,7 +28,7 @@ export function GlobalHeader() {
   }, []);
 
   // As telas logadas têm cabeçalho próprio
-  if (!isPublicPath(pathname)) return null;
+  if (!isPublicPath(pathname) && !isEventsPath(pathname)) return null;
   const isEventPage = isEventPagePath(pathname);
 
   return (

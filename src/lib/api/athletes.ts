@@ -12,11 +12,25 @@ const fetchFromView = (eventId: string, filialIds?: string[]) =>
     return query.order('atleta_id').order('inscricao_id').range(from, to);
   });
 
-const fetchRegisteredIds = async (eventId: string): Promise<string[]> => {
-  const registrations = await fetchAllPages<{ usuario_id: string }>((from, to) =>
-    supabase.from('inscricoes_eventos').select('usuario_id').eq('evento_id', eventId).order('id').range(from, to)
+const fetchRegistrations = async (eventId: string) => {
+  const [registrations, audience] = await Promise.all([
+    fetchAllPages<any>((from, to) =>
+      supabase
+        .from('inscricoes_eventos')
+        .select('usuario_id, data_inscricao, selected_role')
+        .eq('evento_id', eventId)
+        .order('id')
+        .range(from, to)
+    ),
+    supabase.from('perfis').select('id, perfis_tipo!inner(codigo)').eq('evento_id', eventId).eq('perfis_tipo.codigo', 'PGR'),
+  ]);
+  if (audience.error) throw audience.error;
+
+  const audienceIds = audience.data.map(({ id }) => id);
+  return new Map<string, Pick<AthleteManagement, 'registeredAt' | 'isAudience'>>(
+    registrations.map(({ usuario_id, data_inscricao, selected_role }) =>
+      [usuario_id, { registeredAt: data_inscricao, isAudience: audienceIds.includes(selected_role) }])
   );
-  return registrations.map(registration => registration.usuario_id);
 };
 
 const toAthletes = (rows: any[], eventId: string) => {
@@ -143,9 +157,9 @@ const fetchMissingAthletes = async (ids: string[], eventId: string, filialIds?: 
 export const fetchAthleteManagement = async (filialIds: string[] | undefined, eventId: string | null): Promise<AthleteManagement[]> => {
   if (!eventId || filialIds?.length === 0) return [];
 
-  const [rows, registeredIds] = await Promise.all([fetchFromView(eventId, filialIds), fetchRegisteredIds(eventId)]);
+  const [rows, registrations] = await Promise.all([fetchFromView(eventId, filialIds), fetchRegistrations(eventId)]);
   const athletes = toAthletes(rows, eventId);
-  const missing = await fetchMissingAthletes(registeredIds.filter(id => !athletes.has(id)), eventId, filialIds);
+  const missing = await fetchMissingAthletes([...registrations.keys()].filter(id => !athletes.has(id)), eventId, filialIds);
 
-  return [...athletes.values(), ...missing];
+  return [...athletes.values(), ...missing].map(athlete => ({ ...athlete, ...registrations.get(athlete.id) }));
 };

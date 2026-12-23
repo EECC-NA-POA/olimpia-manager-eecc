@@ -32,7 +32,7 @@ export const BirthDateField = ({ form, autoComplete = 'bday' }: BirthDateFieldPr
       name="data_nascimento"
       render={({ field }) => (
         <FormItem>
-          <FormLabel className="text-gray-700">Data de Nascimento</FormLabel>
+          <FormLabel className="text-gray-700">Data de nascimento</FormLabel>
           <FormControl>
             <MaskedInput
               ref={field.ref}

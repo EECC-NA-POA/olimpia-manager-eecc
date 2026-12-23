@@ -20,7 +20,7 @@ export function useEventEntry() {
 
   const enroll = async (eventId: string, option: EnrollmentOption) => {
     await register({ eventId, option });
-    toast.success('Inscrição feita! Bem-vindo ao evento.');
+    toast.success('Inscrição feita! Agora você faz parte do evento.');
     reloadProfile(); // a inscrição deu um papel novo, talvez no evento já aberto
     openEvent(eventId);
   };

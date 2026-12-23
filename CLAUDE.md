@@ -96,36 +96,52 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
 - **Avisos**: um único `<Toaster />`, em `src/App.tsx`. Usar `toast` do `sonner`.
 - **Diálogos**: `DialogContent` já limita a altura e rola. Não repetir `max-h`/`overflow` sem motivo.
-- **Seções de um painel**: `SectionTabs` (`src/components/ui/section-tabs.tsx`). Abas no computador, seletor de largura inteira no celular. Nome completo, sem abreviar.
+- **Menu e seções**: cada seção de uma área é uma tarefa em `src/components/navigation/tasks.ts`, de onde saem o menu, a barra do celular, o título, a ajuda e o `?secao=`. Tela nova: uma linha ali e o `case` na tela da área (sem o `case`, aparece o aviso de erro). O papel continua só em `AREAS`. Dentro da área, `useSection()` diz qual mostrar. Partes da mesma seção: `Tabs`.
+- **Alto da tela** (`navigation/PageHeader.tsx`): o título é da moldura, a tela não repete. Botão principal: `<PageActions>`. Tela de dentro (uma chamada, uma modalidade): `<DetailHeader title={...} />`, que põe o nome e a volta no alto. O que gruda no alto usa `top: calc(var(--shell-top) + ...)`.
+- **Voltar do celular** (`src/hooks/useBackButton.ts`) fecha só o que está por cima. `Dialog`, `ConfirmDialog` e `QuestionDialog` já cuidam disso. Ficha ou tela de dentro que abre por cima de uma lista: `useUrlPanel('parametro')`, que a guarda no endereço; se ela for um `Dialog`, leva `inHistory`, para não contar duas vezes.
+- **Sair de uma tela pelo código**: `goBackScreens()`, nunca `navigate(-1)`. Ele leva junto as janelas abertas e ignora o toque duplo. Trocar o endereço (`replace`) de dentro de uma janela: `goBackScreens(0, () => ...)`.
+- **Toque duplo** (`src/hooks/useSingleTap.ts`): quem tem pouca prática toca duas vezes. O segundo toque já é ignorado quando o endereço muda, quando abre ou fecha janela, menu ou caixa de escolha, e em todo botão com `aria-expanded`. Botão que grava usa `useSingleTap`. Pergunta que abre no lugar dos botões: `useClosingTap()`. Linha ou botão que some e deixa outro no lugar: `ignoreSecondTap()`. Botão feito para tocar várias vezes seguidas: `data-repeatable`.
+- **Lista de linhas**: `RowBox` é a caixa (`src/components/ui/row-box.tsx`), com `MoreButton` para abrir aos poucos. Dentro dela: `RowList` (colunas no computador), `ListRow`, `ExpandableRow` ou `AnswerRow` (uma resposta que se toca para mudar).
 - **Tabelas**: `ResponsiveTable` (`src/components/ui/responsive-table.tsx`). As colunas são descritas uma vez; no celular vira um cartão por linha.
-- **Navegação no celular**: `MobileHeader` (evento, trocar, perfil) e a barra de baixo com 4 botões (Início, Cronograma, Notificações, Mais). O resto do menu vem de `useMenuItems` e aparece em "Mais".
+- **Navegação no celular**: abaixo de 1024 px, `TopBar` (título e sino) e `BottomBar` (as três telas que a pessoa mais usa, em `BAR_TASKS`, e o Menu, com todo o resto).
 - **Carregando, erro e vazio**: usar os de `src/components/dashboard/components/`. Falha de consulta mostra `ErrorState` com "Tentar novamente", nunca "nenhum registro".
+- **Texto rico** (regulamento, avisos, política de privacidade): classe `.rich-text` (`src/styles/rich-text.css`). HTML passa antes por `sanitizeHtml`. Texto sem formatação, para lista e busca: `toPlainText`.
+- **Consulta parada sem internet** não é erro para o React Query, e a tela ficaria em "Carregando": usar `hasLoadFailed` (`src/lib/api/queryStatus.ts`) para mostrar o `ErrorState`.
 - **Datas sem hora** (`date` no banco): `parseDateOnly` e `formatDateOnly` (`src/lib/dates.ts`). `new Date('2026-12-22')` mostra o dia anterior no Brasil.
+
+## Cronograma e notificações de quem participa (2026-12)
+
+- **Cronograma** (`/cronograma`, `src/pages/Cronograma.tsx`): lê com `useActivities`, a mesma consulta da tela da organização. No celular mostra um dia por vez e abre no dia certo; no computador, um dia ao lado do outro (com mais de quatro dias, um por vez também).
+- **Quem recebe uma notificação** é decidido na leitura, em `src/hooks/useNotifications.ts`: aviso com modalidade vale só para quem está inscrito nela (ou cadastrou uma criança que está), e aviso sem modalidade segue a sede do destino.
 
 ## Página principal e página de cada evento (2026-12)
 
-- **Página principal** (`/` e `/events`): `EventsHome` (`src/components/public-events/`). Uma lista só, pela situação do evento (`getEventBlocks`), com o nome da sede em cada um. A sede escolhida fica guardada no aparelho e o endereço com `?sede=` vale mais (`useChosenBranch`). **Quem entrou vê só os eventos da própria sede**; os outros abrem com `?outras=1`. Quem está logado e abre `/` vai para dentro do sistema.
-- **De que sede é o evento** (`describeAudience`, `describeEventOwner`): no topo da página do evento, em cada linha da lista e na mensagem do WhatsApp. Visitante de uma sede que não participa vê isso escrito no lugar do botão de inscrição.
+- **Página principal** (`/` e `/events`): `EventsHome` (`src/components/public-events/`). O visitante vê todos os eventos ou os da sede que escolheu, guardada no aparelho (`useChosenBranch`) ou no link (`?sede=`). **Quem entrou vê só os da própria sede**, e os outros em `/events?outras=1`. Os blocos são por situação (`getEventBlocks`): "Acontecendo agora" vem primeiro e nunca fica escondido. Quem está logado e abre `/` vai para dentro do sistema.
+- **A lista espera** as sedes e a situação da pessoa por 2,5 s (8 s quando nem a sede de quem entrou chegou) e depois mostra o que tem. Assim nada pula e ninguém vê, por um instante, evento de outra sede.
 - **Todo evento tem página pública**, sem cadastrar nada: `/event/<nome>-<8 primeiros do id>` (`getEventPath`, `src/lib/publicEvents.ts`). Os endereços antigos (id, `slug_pagina`) continuam abrindo. Só aparece evento com `visibilidade_publica`. Não confundir com `/events/:id`, que entra no evento.
 - **Ler dados públicos**: `src/lib/api/publicEvents.ts`, por `publicFetch`. Regra do banco pode esconder os vínculos com sedes, as taxas ou as modalidades de quem não entrou, e a resposta é lista vazia, sem erro. Por isso, para visitante, a tela nunca diz "não há" nem "gratuito": diz que aparece depois de entrar.
-- **Situação do evento para o público**: `getPublicSituation`. **Botão certo para cada pessoa**: `getEventAction` (`src/lib/publicEventAction.ts`).
-- **Local, endereço, sede organizadora e contato** não têm coluna: ficam no fim de `eventos.descricao`, no bloco "Informações do evento" (`src/lib/eventInfo.ts`). Mostrar a descrição sempre com `parseEventDescription(...).about` e gravar com `composeEventDescription`.
+- **Situação do evento para o público**: `getPublicSituation`. Depois do prazo (`canStillEnroll`), a página para de falar em se inscrever. **De que sede é**: `describeAudience` (topo da página e WhatsApp) e `describeEventOwner` (lista). **Botão certo para cada pessoa**: `getEventAction` (`src/lib/publicEventAction.ts`). A página abre sem esperar a leitura de quem entrou: só o botão espera.
+- **Local, endereço, sede organizadora e contato** não têm coluna: ficam no fim de `eventos.descricao`, no bloco "Informações do evento" (`src/lib/eventInfo.ts`). Mostrar a descrição sempre com `parseEventDescription(...).about` e gravar com `composeEventDescription`. Endereço no texto vira link e vídeo do YouTube aparece embaixo (`src/lib/textLinks.ts`). Telefone no meio do contato: `findPhone`, que na dúvida não devolve nada.
 - **Perguntas do evento**: `EVENT_QUESTIONS` (`src/components/events/eventQuestions.tsx`), uma lista só para criar e para editar. Pergunta nova entra ali, com o campo em `EventFormSchema` e a coluna em `eventRow.ts`.
 - **Criar evento** (`/criar-evento`, `CreateEventForm`): uma pergunta por tela. A página pública nasce ligada, a sede de quem cria já vem marcada e termina com o link para compartilhar. As respostas ficam guardadas na aba (`eventDraft.ts`), porque o celular fecha a página quando a pessoa sai para copiar algo. Depois que a linha de `eventos` existe, cada passo falha sozinho e a tela diz o que faltou (`missing`): criar de novo daria nome repetido. A taxa vai para o perfil pelo código (ATL e PGR), nunca pelo nome.
 - **Editar evento** (`EventBasicInfo`): lista das respostas, cada uma com "Mudar", que grava só as colunas daquela pergunta (`EventAnswerDialog`). Gravação sem `.select()`, porque quem esconde o evento pode perder a leitura dele. A recusa silenciosa do banco é percebida pelo `updated_at`, que não muda. `EventPublicPage` mostra o link e o que falta na página.
 - **Inscrever-se pela página do evento**: `?inscrever=1` (`ENROLL_PARAM`) abre a escolha na volta do login. Entrar e inscrever: `useEventEntry`.
-- **Texto escrito pela organização**: endereço http ou https vira link e vídeo do YouTube aparece embaixo do texto (`src/lib/textLinks.ts`). O botão de ligar só aparece quando dá para ter certeza de que o número é um telefone (`findPhone`, `src/lib/whatsapp.ts`).
-- **Prévia do link no WhatsApp** vem de `index.html` e `public/compartilhar.jpg`, igual para todos os eventos: o site não gera página no servidor. Nome, data e cidade vão no texto da mensagem (`getShareMessage`).
-- **Desenho ou foto de atletas** traz sempre uma mulher e um homem, com o mesmo destaque em toda largura de tela. A tocha tem duas versões: `torch.webp` (em pé) e `torch-wide.webp` (deitada).
-- **Imagens da marca**: `src/assets/brand/` (webp). Título grande: `font-display`. Verde escuro de fundo: `olimpics-green-deep`.
+- **Prévia do link no WhatsApp** vem de `index.html` e `public/compartilhar.jpg`, igual para todos os eventos: o site não gera página no servidor. Nome, data, cidade e sede vão no texto da mensagem (`getShareMessage`).
+- **Imagens da marca**: `src/assets/brand/` (webp). Título grande: `font-display`. Verde escuro de fundo: `olimpics-green-deep`. Creme: `olimpics-cream`.
+- **Desenho ou foto de atletas** traz sempre uma mulher e um homem, com o mesmo destaque. Na tocha (`TorchArt`), os dois aparecem inteiros em toda largura: onde o espaço é em pé, `tallWhen` troca o desenho. Mudou a altura de uma faixa, confira as duas cabeças de 320 a 2560 px.
+- **Botão com altura mínima, nunca fixa** (`h-auto min-h-12 whitespace-normal`): com a letra do aparelho em 150%, o texto quebra em duas linhas.
+- **Não apagar nada de `public/lovable-uploads/`**: a imagem pode estar em um evento ou em um link já compartilhado.
 
 ## Cadastro, login e inscrição (2026-12)
 
+- **Entrar, criar conta, esqueci a senha e nova senha** usam a mesma moldura: `AuthLayout` e `AuthTitle` (`src/components/auth/AuthLayout.tsx`). O link que chega por e-mail abre `/login`, que lê com `readConfirmation` (`src/lib/access/recoveryLink.ts`) se deu certo ou venceu e avisa acima dos campos. Todo envio de confirmação leva `emailRedirectTo` com `/login`.
+- **Voltar para o evento depois de criar a conta**: o destino fica guardado no aparelho por 24 horas (`src/lib/access/returnTo.ts`), porque o link do e-mail abre outra aba.
+- **Escolher a sede** no cadastro: `LocationSelector`, que usa a lista com busca da página inicial (`BranchPicker`) e grava país, estado e sede de uma vez.
 - **Erros de login, cadastro e senha**: `getAuthErrorKind` e `getAuthErrorMessage` (`src/lib/auth/authErrors.ts`). Os hooks (`useSignIn`, `useSignUp`) devolvem o erro **original**; só a tela traduz. Erro de envio fica fixo na tela (`FormAlert`), não só em aviso que some.
 - **Campos com formato** (data, CPF, telefone): `MaskedInput` (`src/components/ui/masked-input.tsx`) com as funções de `src/lib/masks.ts`. Não usar `react-input-mask`. No banco vão só os números do CPF e do telefone.
 - **Prazo de inscrição**: `getEnrollmentStatus` (`src/lib/eventEnrollment.ts`), em toda tela, com o motivo em `getEnrollmentClosedMessage`. Depois do prazo ninguém entra no evento, nem dependente, seja qual for o papel de quem cadastra. Quem já está no evento ainda escolhe modalidades até `data_fim_evento`. Evento `em_teste` ignora as datas.
 - **Inscrição no evento**: só aparecem os perfis ATL e PGR que têm linha em `taxas_inscricao`. Evento sem taxa configurada mostra "Inscrições indisponíveis". Evento gratuito precisa da taxa cadastrada como isenta ou com valor zero.
-- **Cadastro em passos**: uma pergunta por tela, com `StepForm` e `useFormSteps` (`src/components/auth/`). Usado no cadastro da pessoa (`SignUpForm`, 7 passos) e no da criança (`/cadastrar-dependente`, `DependentForm`, 5 passos com revisão no fim). Cada passo é uma entrada no histórico, então o "voltar" do celular volta uma pergunta. Todos os passos ficam montados. Campo novo entra na lista `steps`, com o nome em `fields` para ser conferido ao continuar. Pergunta de escolher uma opção: `isChoice` com `ChoiceList` (`src/components/ui/choice-list.tsx`), que responde e segue com um toque. Passo que nem sempre se aplica usa `skip`, sem sair da lista, senão o histórico aponta para o passo errado.
+- **Cadastro em passos**: uma pergunta por tela, com `StepForm` e `useFormSteps` (`src/components/auth/`). Usado no cadastro da pessoa (`SignUpForm`, 8 passos) e no da criança (`/cadastrar-dependente`, `DependentForm`, 5 passos com revisão no fim). Cada passo é uma entrada no histórico, então o "voltar" do celular volta uma pergunta. Todos os passos ficam montados. Campo novo entra na lista `steps`, com o nome em `fields` para ser conferido ao continuar. Pergunta de escolher uma opção: `isChoice` com `ChoiceList` (`src/components/ui/choice-list.tsx`), que responde e segue com um toque. Passo que nem sempre se aplica usa `skip`, sem sair da lista, senão o histórico aponta para o passo errado.
 - **Interface nova já nasce assim no celular**: uma pergunta por tela e opção em botão grande, em vez de um formulário comprido de rolar. Vale também para as telas da organização.
 - **Modalidade de criança**: só as com `faixa_etaria` infantil, abertas e que servem para o gênero dela (`useChildrenModalities`).
 - **Formulário longo**: `noValidate`, `shouldFocusError: false` e `scrollToFirstError` no erro.
@@ -141,9 +157,12 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 ## Painéis da organização e da delegação (2026-12)
 
-- **Cada seção carrega e falha sozinha**: `QuerySection` (`src/components/dashboard/components/QuerySection.tsx`). Se só a atualização falhar, a lista continua na tela com aviso.
+- **Cada seção carrega e falha sozinha**: `QuerySection` (`src/components/dashboard/components/QuerySection.tsx`). Se só a atualização falhar, a lista continua na tela com aviso. Quem junta duas consultas passa também `fetchStatus`: sem internet, a consulta fica parada sem acusar erro.
 - **Listas do evento inteiro**: `fetchAllPages` e `fetchByIds` (`src/lib/api/fetchAllPages.ts`), sempre com `order` por chave única. O servidor corta respostas grandes sem avisar. Erro de consulta sobe, nunca vira lista vazia ou incompleta.
 - **Mudar pagamento, isenção ou inscrição**: `src/components/athlete-card/hooks/useAthleteUpdates.ts`. Depois de gravar, `invalidateEnrollments` (`src/lib/api/enrollmentQueries.ts`). Motivo do erro: `getActionErrorDescription`.
+- **Aprovar e reprovar inscrição**: `useReviewEnrollments` e `ReviewButtons` (`src/components/dashboard/enrollments/`), em Inscrições e na janela da pessoa. Sem pagamento em dia, a tela pergunta antes.
+- **Situação de pagamento e de inscrição**: palavras e cores em `src/lib/athleteStatus.ts`, mostradas por `StatusBadge`. Vagas da modalidade: `VacancyHint`.
+- **Janela da pessoa e modalidade do lote** ficam na URL (`useUrlPanel`): o voltar do celular fecha só o que abriu por último.
 - **Outras gravações** (grupos, representantes, equipes): `useSaveMutation` (`src/hooks/useSaveMutation.ts`) avisa e relê a tela no sucesso e na falha. Mensagem própria para a pessoa: lançar `ActionError`. Apagar ou alterar sempre com `.select('id')`: sem permissão o banco não acusa erro, só devolve zero linhas.
 - **Inscrever em modalidade**, uma pessoa ou várias: `enrollAthletes` (`src/lib/api/modalityEnrollments.ts`). Confere antes e reabre a inscrição cancelada ou reprovada, sem duplicar.
 - **Marcar várias pessoas**: `PersonChecklist`, com `ActionBar` para o botão. **Uma sede por vez**: `BranchScope`. Uma delegação pode ter várias sedes: usar todas as `filialIds`, nunca só a primeira nem a sede da própria pessoa.
@@ -172,14 +191,16 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 ## Monitor: chamada, frequência e cronograma (2026-12)
 
-- **Chamada**: `RollCallScreen` e `RollCallForm` (`src/components/monitor/`) servem para criar e editar. Quem não tem registro aparece "sem marcar", nunca como presente ou ausente. Na chamada nova, quem ficou sem marcar é salvo como ausente, com aviso antes.
+- **Chamada**: `RollCallScreen` e `RollCallForm` (`src/components/monitor/`) servem para criar e editar. Um toque na linha marca quem veio; quem não tem registro aparece sem marcar, nunca como presente ou ausente.
+- **Falta é só da sede do monitor**: ao salvar, vira ausente quem é da sede da representação e não foi marcado, e o botão diz quantos. Quem é de outra sede fica em "Outras sedes" e só entra se for marcado. As chamadas antigas gravaram falta também para as outras sedes: nem a chamada nem a Frequência mostram.
+- **Chamada de outro monitor** abre só para ler. A organização muda as presenças; data, descrição e observação, só quem criou (regra do banco).
 - **Ler e gravar**: `src/lib/api/attendance.ts`. O id da chamada nasce no celular, então repetir o envio não duplica. Editar grava só as marcações que mudaram: a regra do banco pode recusar as feitas por outro monitor.
-- **Chamada não salva** fica guardada no aparelho (`src/lib/rollCallDraft.ts`) até salvar ou descartar.
+- **Chamada não salva** fica guardada no aparelho (`src/lib/rollCallDraft.ts`) até salvar ou descartar, e a lista avisa. Se a internet cair entre criar a chamada e gravar as presenças, a chamada já está na lista e abre com o que a pessoa marcou (`getDraftTarget`). A atividade do cronograma também, só nesta aba (`activityDraft.ts`).
 - **Campo `datetime-local`**: ler com `toDateTimeInput` e gravar com `fromDateTimeInput` (`src/lib/dates.ts`). Sem o fuso a hora pode andar 3 horas.
 - **Excluir chamada** tenta primeiro a chamada e só depois as presenças. O botão aparece para a organização e para quem criou.
-- **Frequência**: `AttendanceReport` (`src/components/attendance/`), a mesma para monitor e organização. Atrasado conta como quem veio. Quem não foi marcado em uma chamada não entra na conta dela.
+- **Frequência**: `AttendanceReport` (`src/components/attendance/`), a mesma para monitor e organização. Atrasado conta como quem veio. Quem não foi marcado em uma chamada não entra na conta dela. 100% só se todos vieram. A modalidade escolhida fica no endereço.
 - **Atletas confirmados com número**: `useNumberedAthletes`, para juiz e monitor. O número é o de `pagamentos.numero_identificador`, nunca o documento.
-- **Cronograma**: `ScheduleSection` (`src/components/event-management/schedule/`), a mesma tela para a organização e para o monitor, que só muda o que é das modalidades dele. Gravação em `src/lib/api/schedule.ts`.
+- **Cronograma**: `ScheduleSection` (`src/components/event-management/schedule/`), a mesma tela para a organização e para o monitor, que só vê e muda o que é das modalidades dele. No celular a atividade é uma pergunta por tela (`ActivitySteps`); no computador, uma janela (`ActivityWindow`), com os mesmos campos (`ActivityFields`). Fim menor que o início pergunta se termina no dia seguinte. Gravação em `src/lib/api/schedule.ts`: salvar de novo depois de uma queda da internet continua na atividade que ficou gravada.
 
 ## Papéis de usuário
 
@@ -188,9 +209,9 @@ Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → p
 - **ADM** Administrador · **ORG** Organizador (variante legada `ORE`) · **RDD** Representante de Delegação (escopo por `get_user_delegacao_filiais`) · **ATL** Atleta · **PGR** Responsável/Guardião · **JUZ** Juiz · **MST/MSTR** Master · **FMON/FMO** Filósofo Monitor.
 - Detalhes e permissões em `docs/PAPEIS_E_PERMISSOES.md`.
 
-## Documentação do sistema (aba Documentações)
+## Documentação do sistema (tela Documentações)
 
-A página Administração (`src/pages/Administration.tsx`, só ADM) tem uma aba **Documentações** que renderiza markdown de `docs/`. Para **adicionar um novo documento**:
+A tela **Documentações** (menu Configurar o evento, só ADM) mostra o markdown de `docs/`. Para **adicionar um novo documento**:
 
 1. Criar o arquivo em `docs/NOME.md`.
 2. Adicionar uma entrada em `src/lib/docs/registry.ts`: `import x from '../../../docs/NOME.md?raw'` + `{ slug, title, description, category, updatedAt, content: x }`. Categorias: `Referência | Atualização | Melhoria | Correção`.

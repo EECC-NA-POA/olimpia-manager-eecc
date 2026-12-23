@@ -1,94 +1,119 @@
-
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { useEventBranches } from './event-branches/useEventBranches';
-import { BranchesHeader } from './event-branches/BranchesHeader';
-import { StateSection } from './event-branches/StateSection';
-import { EmptyState } from './event-branches/EmptyState';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Loader2, Plus } from 'lucide-react';
+import { BranchChecklist } from '@/components/BranchChecklist';
+import { ActionBar } from '@/components/dashboard/components/ActionBar';
+import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { PageActions } from '@/components/navigation/PageHeader';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useSaveMutation } from '@/hooks/useSaveMutation';
+import { useSessionDraft } from '@/hooks/useSessionDraft';
+import { useUnsavedNotice } from '@/hooks/useUnsavedNotice';
+import { fetchBranches } from '@/lib/api/branches';
+import type { Branch } from '@/types/api';
+import { type BranchChanges, fetchEventBranchIds, saveEventBranches } from './event-branches/eventBranchesApi';
 import { NewBranchDialog } from './event-branches/NewBranchDialog';
 
-export function EventBranchesSection({ eventId }: { eventId: string | null }) {
-  const [isNewBranchDialogOpen, setIsNewBranchDialogOpen] = useState(false);
-  
-  const {
-    isLoading,
-    isSaving,
-    searchTerm,
-    setSearchTerm,
-    selectedBranches,
-    expandedStates,
-    groupedBranches,
-    sortedStates,
-    handleToggleBranch,
-    handleToggleState,
-    handleToggleStateExpansion,
-    isStateFullySelected,
-    isStatePartiallySelected,
-    saveChanges,
-    createBranch
-  } = useEventBranches(eventId);
-  
-  const handleCreateBranch = async (data: { nome: string; cidade: string; estado: string }) => {
-    await createBranch(data);
-    setIsNewBranchDialogOpen(false);
+export function EventBranchesSection({ eventId }: { eventId: string }) {
+  const branches = useQuery({ queryKey: ['branches'], queryFn: fetchBranches });
+  const linkedIds = useQuery({ queryKey: ['event-linked-branches', eventId], queryFn: () => fetchEventBranchIds(eventId) });
+  const query = {
+    data: branches.data && linkedIds.data && { branches: branches.data, linkedIds: linkedIds.data },
+    isError: branches.isError || linkedIds.isError,
+    fetchStatus: branches.data ? linkedIds.fetchStatus : branches.fetchStatus,
+    refetch: () => { branches.refetch(); linkedIds.refetch(); },
   };
-  
-  if (isLoading) {
-    return <LoadingState />;
-  }
-  
+
   return (
-    <Card>
-      <CardHeader className="px-3 sm:px-6 py-3 sm:py-6">
-        <CardTitle className="text-base sm:text-lg">Sedes que participam</CardTitle>
-      </CardHeader>
-      <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
-        <div className="space-y-3 sm:space-y-4">
-          <BranchesHeader
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            onSave={saveChanges}
-            isSaving={isSaving}
-            onNewBranch={() => setIsNewBranchDialogOpen(true)}
-          />
-          
-          <div className="space-y-2">
-            {sortedStates.length === 0 ? (
-              <EmptyState />
-            ) : (
-              sortedStates.map((estado) => {
-                const stateBranches = groupedBranches[estado];
-                const isExpanded = expandedStates[estado];
-                const isFullySelected = isStateFullySelected(estado);
-                const isPartiallySelected = isStatePartiallySelected(estado);
-                
-                return (
-                  <StateSection
-                    key={estado}
-                    estado={estado}
-                    branches={stateBranches}
-                    isExpanded={isExpanded}
-                    isFullySelected={isFullySelected}
-                    isPartiallySelected={isPartiallySelected}
-                    selectedBranches={selectedBranches}
-                    onToggleState={handleToggleState}
-                    onToggleExpansion={handleToggleStateExpansion}
-                    onToggleBranch={handleToggleBranch}
-                  />
-                );
-              })
-            )}
+    <QuerySection query={query} errorMessage="Não foi possível carregar as sedes">
+      {data => <EventBranchPicker key={eventId} eventId={eventId} {...data} />}
+    </QuerySection>
+  );
+}
+
+const listNames = (names: string[]) => names.length > 3 ? `${names.length} sedes` : names.join(', ');
+
+function EventBranchPicker({ eventId, branches, linkedIds }: { eventId: string; branches: Branch[]; linkedIds: string[] }) {
+  const [draft, setDraft] = useSessionDraft<BranchChanges>(`sedes-${eventId}`, {});
+  const [isCreating, setIsCreating] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [newBranchState, setNewBranchState] = useState<string | null>(null);
+
+  // O que já está assim no banco não é mais mudança
+  const changes = Object.fromEntries(Object.entries(draft).filter(([id, isOn]) => linkedIds.includes(id) !== isOn));
+  const changeCount = Object.keys(changes).length;
+  const isLinkedNow = (id: string) => changes[id] ?? linkedIds.includes(id);
+  const selectedIds = [...new Set([...linkedIds, ...Object.keys(changes)])].filter(isLinkedNow);
+  const removedNames = branches.filter(({ id }) => changes[id] === false).map(({ nome }) => nome);
+
+  useUnsavedNotice(() => changeCount > 0, 'Falta salvar as sedes que participam');
+
+  const change = (ids: string[]) =>
+    setDraft(Object.fromEntries(branches.map(({ id }) => [id, ids.includes(id)]).filter(([id, isOn]) => linkedIds.includes(id as string) !== isOn)));
+
+  const save = useSaveMutation({
+    save: () => saveEventBranches(eventId, changes),
+    getSuccessText: () => 'Sedes do evento salvas',
+    errorText: 'Não foi possível salvar todas as mudanças',
+    refresh: queryClient => Promise.all(
+      [['event-linked-branches', eventId], ['event-branches', eventId], ['event-has-branches', eventId], ['public-event-branches']]
+        .map(queryKey => queryClient.invalidateQueries({ queryKey }))
+    ),
+  });
+  const saveNow = () => save.mutate(undefined, { onSuccess: () => setDraft(null), onSettled: () => setIsConfirming(false) });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageActions>
+        <Button size="lg" variant="outline" onClick={() => setIsCreating(true)}><Plus />Nova sede</Button>
+      </PageActions>
+      <p className="text-base" aria-live="polite">
+        {selectedIds.length === 0
+          ? <span className="font-medium text-olimpics-orange-strong">Nenhuma sede marcada: ninguém consegue se inscrever.</span>
+          : <><strong>{selectedIds.length} de {branches.length}</strong> sedes participam</>}
+      </p>
+
+      {branches.length === 0
+        ? <EmptyState title="Nenhuma sede cadastrada" description="Crie a primeira em Nova sede." />
+        : <BranchChecklist key={newBranchState} isWide branches={branches} selectedIds={selectedIds} initialState={newBranchState} onChange={change} />}
+
+      {changeCount > 0 && (
+        <ActionBar>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-base font-medium">{changeCount === 1 ? '1 mudança' : `${changeCount} mudanças`}</p>
+            <div className="flex gap-2">
+              <Button variant="ghost" disabled={save.isPending} onClick={() => setDraft(null)}>Desfazer</Button>
+              <Button disabled={save.isPending} onClick={() => removedNames.length > 0 ? setIsConfirming(true) : saveNow()}>
+                {save.isPending && <Loader2 className="animate-spin" />}
+                Salvar
+              </Button>
+            </div>
           </div>
-        </div>
-      </CardContent>
-      
-      <NewBranchDialog
-        isOpen={isNewBranchDialogOpen}
-        onClose={() => setIsNewBranchDialogOpen(false)}
-        onSave={handleCreateBranch}
-        isSaving={isSaving}
-      />
-    </Card>
+        </ActionBar>
+      )}
+
+      {isCreating && (
+        <NewBranchDialog
+          onCreated={(branchId, state) => {
+            setDraft({ ...changes, [branchId]: true });
+            setNewBranchState(state);
+          }}
+          onClose={() => setIsCreating(false)}
+        />
+      )}
+      {isConfirming && (
+        <ConfirmDialog
+          title={`Tirar ${removedNames.length === 1 ? '1 sede' : `${removedNames.length} sedes`} do evento?`}
+          description={<>Quem é de <strong>{listNames(removedNames)}</strong> deixa de poder se inscrever. Quem já se inscreveu continua.</>}
+          confirmLabel={removedNames.length === 1 ? 'Tirar a sede' : 'Tirar as sedes'}
+          destructive
+          isSaving={save.isPending}
+          onConfirm={saveNow}
+          onClose={() => setIsConfirming(false)}
+        />
+      )}
+    </div>
   );
 }

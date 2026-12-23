@@ -92,7 +92,7 @@ export const HomeBand = ({ titleRef, label, title, action }: HomeBandProps) => (
     className="pb-4 pt-3 lg:flex lg:min-h-[13rem] lg:flex-col lg:justify-center lg:py-6"
   >
     <div className="lg:pr-[27rem]">
-      <p className="min-h-6 leading-snug">{label}</p>
+      <p className="min-h-6 text-balance leading-snug">{label}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-2.5">
         <h1 ref={titleRef} tabIndex={-1} className="min-w-0 break-words text-balance font-display text-[2.5rem]/[0.95] font-bold outline-none lg:text-[4rem]/[0.95]">
           {title ?? <><span className="sr-only">Carregando a sede</span><Skeleton className="h-10 w-44 bg-white/15 lg:h-[3.75rem]" /></>}

@@ -1,24 +1,21 @@
-
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { RequireArea } from '@/components/auth/RequireArea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { SectionTabs, type Section } from '@/components/ui/section-tabs';
-import { Button } from '@/components/ui/button';
-import { Calendar, FileText, Users, BookOpen, Settings, UserCheck, CalendarIcon, Library } from 'lucide-react';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useEventData } from '@/hooks/useEventData';
 import { EventBasicInfo } from '@/components/event-management/EventBasicInfo';
 import { EventBranchesSection } from '@/components/event-management/EventBranchesSection';
 import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
-import { EventModalitiesSection } from '@/components/event-management/EventModalitiesSection';
-import { EventRegulationsSection } from '@/components/event-management/EventRegulationsSection';
+import { EventModalitiesSection, NEW_MODALITY_PARAM, NewModality } from '@/components/event-management/EventModalitiesSection';
+import { EventRegulationsSection, REGULATION_PARAM, RegulationEditor } from '@/components/event-management/EventRegulationsSection';
 import { ScoringRulesSection } from '@/components/event-management/scoring-rules/ScoringRulesSection';
 import { ScoringSetup } from '@/components/event-management/scoring-rules/ScoringSetup';
-import { MODALITY_PARAM, SCORING_SECTION, SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
-import { EventProfilesSection } from '@/components/event-management/EventProfilesSection';
-import { EventAdministrationSection } from '@/components/event-management/EventAdministrationSection';
+import { MODALITY_PARAM, SCORING_SECTION } from '@/components/event-management/scoring-rules/setupLink';
+import { EventProfilesSection } from '@/components/event-management/event-profiles/EventProfilesSection';
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
+import { useSection } from '@/components/navigation/useSection';
+import type { Event } from '@/lib/types/database';
 
 export default function Administration() {
   return (
@@ -30,78 +27,42 @@ export default function Administration() {
 
 function AdministrationContent() {
   const { currentEventId } = useAuth();
-  // Na URL: recarregar ou voltar não perde a seção
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const setupModalityId = Number(params.get(MODALITY_PARAM));
-  const { data: eventData, isLoading: isLoadingEvent, refetch } = useEventData(currentEventId);
-  
-  // Loading state
-  if (isLoadingEvent) {
-    return <LoadingState />;
-  }
+  const { data: event, isLoading, refetch } = useEventData(currentEventId);
 
-  // If no event data is found
-  if (!eventData) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">
-              Não foi possível carregar as informações do evento.
-            </p>
-            <div className="flex justify-center mt-4">
-              <Button onClick={() => refetch()}>Tentar novamente</Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  if (isLoading) return <LoadingState />;
+  if (!event) return <ErrorState message="Não foi possível carregar o evento" onRetry={() => refetch()} />;
 
-  // Perguntas em tela cheia, sem o menu das seções em cima
-  if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={currentEventId} modalityId={setupModalityId} />;
-
-  const sections: Section[] = [
-    { value: 'basic-info', label: 'Informações Básicas', icon: FileText, content: <EventBasicInfo eventData={eventData} /> },
-    { value: 'profiles', label: 'Perfis e Taxas', icon: UserCheck, content: <EventProfilesSection eventId={currentEventId} /> },
-    { value: 'branches', label: 'Sedes que participam', icon: Users, content: <EventBranchesSection eventId={currentEventId} /> },
-    { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={currentEventId} /> },
-    { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <ScheduleSection eventId={currentEventId} canEdit /> },
-    { value: 'modalities', label: 'Regras de Modalidades', icon: Calendar, content: <EventModalitiesSection eventId={currentEventId} /> },
-    { value: SCORING_SECTION, label: 'Regras de Pontuação', icon: Settings, content: <ScoringRulesSection eventId={currentEventId} /> },
-    { value: 'documentations', label: 'Documentações', icon: Library, content: <EventDocumentationsSection /> },
-  ];
-
-  const requestedSection = params.get(SECTION_PARAM);
-  const activeTab = sections.some(({ value }) => value === requestedSection) ? requestedSection! : 'basic-info';
+  // Perguntas em tela cheia
+  if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={event.id} modalityId={setupModalityId} />;
+  if (params.has(NEW_MODALITY_PARAM)) return <NewModality eventId={event.id} />;
+  if (params.has(REGULATION_PARAM)) return <RegulationEditor eventId={event.id} />;
 
   return (
-    <div className="md:pb-6">
-      <div className="max-w-full space-y-4 sm:space-y-6 md:px-4">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-olimpics-text">
-            Administração
-          </h1>
-        </div>
-
-        <Card className="border-olimpics-green-primary/20">
-          <CardHeader className="bg-olimpics-green-primary/5 px-3 sm:px-6 py-3 sm:py-6">
-            <CardTitle className="text-olimpics-green-primary text-base sm:text-lg md:text-xl line-clamp-2">
-              {eventData.nome}
-            </CardTitle>
-          </CardHeader>
-
-          <CardContent className="pt-4 sm:pt-6 px-3 sm:px-6">
-            <SectionTabs
-              sections={sections}
-              value={activeTab}
-              onValueChange={section => setParams({ [SECTION_PARAM]: section }, { replace: true })}
-              listClassName="mb-2 grid w-full grid-cols-4"
-              triggerClassName="gap-1"
-            />
-          </CardContent>
-        </Card>
-      </div>
+    <div className="space-y-4">
+      {['encerrado', 'encerrado_oculto'].includes(event.status_evento) && (
+        <p className="rounded-lg bg-amber-100 p-3 text-base text-amber-950">
+          Este evento está encerrado. O que você mudar aqui ainda aparece para os atletas.
+        </p>
+      )}
+      <ActiveSection event={event} />
     </div>
   );
+}
+
+function ActiveSection({ event }: { event: Event }) {
+  const section = useSection();
+  switch (section) {
+    case 'basic-info': return <EventBasicInfo eventData={event} />;
+    case 'profiles': return <EventProfilesSection eventId={event.id} />;
+    case 'branches': return <EventBranchesSection eventId={event.id} />;
+    case 'regulations': return <EventRegulationsSection eventId={event.id} />;
+    case 'schedule': return <ScheduleSection eventId={event.id} canEdit />;
+    case 'modalities': return <EventModalitiesSection eventId={event.id} />;
+    case SCORING_SECTION: return <ScoringRulesSection eventId={event.id} />;
+    case 'documentations': return <EventDocumentationsSection />;
+    // Está no menu (tasks.ts) e ninguém fez a tela: melhor o aviso de erro do que uma tela em branco
+    default: throw new Error(`Seção sem tela: ${section}`);
+  }
 }

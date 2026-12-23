@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ClipboardPen, PlayCircle } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/row-box';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
@@ -18,6 +20,7 @@ import { latestByJudge } from './latestByJudge';
 import { ScoreCard } from './ScoreCard';
 import { type ScoringContext, ScoringData } from './ScoringData';
 import { useHeat } from './useHeat';
+import { useScorePanel } from './useScorePanel';
 
 const STEP = 30;
 const SEARCH_FROM = 6;
@@ -59,14 +62,14 @@ function AthleteScoreList({
 
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
-  const navigate = useNavigate();
+  const scorePanel = useScorePanel();
   const queue = useScoreQueue();
   const waitingIds = queue.waiting.filter(score => score.modalityId === modalityId).map(({ athleteId }) => athleteId);
   const calculation = getCalculation(fields);
   const launchMode = params.get(LAUNCH_PARAM);
   const openLauncher = (mode: string) => setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode }, { state: { launched: true } });
   const closeLauncher = () => {
-    if (state?.launched) return navigate(-1);
+    if (state?.launched) return goBackScreens();
     const { [LAUNCH_PARAM]: _mode, ...rest } = Object.fromEntries(params);
     setParams(rest, { replace: true });
   };
@@ -92,8 +95,9 @@ function AthleteScoreList({
     : rule && !hasTwoJudges ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule)
     : null;
   const scoredCount = entries.filter(({ all }) => all.length > 0).length;
-  const found = entries.filter(({ athlete, all }) =>
-    (!onlyMissing || all.length === 0) && (matchesSearch(athlete.name, search) || athlete.number === search.trim())
+  // Ao salvar, quem está com a ficha aberta só sai da lista de quem falta depois de ela fechar
+  const found = entries.filter(({ athlete, target, all }) =>
+    (!onlyMissing || all.length === 0 || scorePanel.isOpen(target)) && (matchesSearch(athlete.name, search) || athlete.number === search.trim())
   );
   const hiddenCount = found.length - visibleCount;
 
@@ -183,11 +187,7 @@ function AthleteScoreList({
           })}
         </ul>
       )}
-      {hiddenCount > 0 && (
-        <Button variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
-          Mostrar mais ({hiddenCount})
-        </Button>
-      )}
+      <MoreButton hiddenCount={hiddenCount} onClick={() => setVisibleCount(visibleCount + STEP)} />
     </div>
   );
 }

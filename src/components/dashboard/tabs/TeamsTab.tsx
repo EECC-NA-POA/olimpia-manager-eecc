@@ -1,13 +1,15 @@
+import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { isTeamModality, useEventModalities } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useTeams } from '@/hooks/useTeams';
+import { cn } from '@/lib/utils';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
 import { AllTeams } from '../teams/AllTeams';
-import { ManageTeams } from '../teams/ManageTeams';
+import { ManageTeams, MODALITY_PARAM } from '../teams/ManageTeams';
 
 interface TeamsTabProps {
   eventId: string;
@@ -21,27 +23,36 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
   const isReadOnly = !!readOnlyEvent?.isReadOnly;
   const modalities = useEventModalities(eventId);
   const teams = useTeams(eventId);
+  // Na URL, recarregar não troca a parte aberta
+  const [params, setParams] = useSearchParams();
+  const part = params.get('equipes') === 'todas' ? 'todas' : 'montar';
 
   const query = {
-    data: modalities.data && teams.data && { modalities: modalities.data.filter(isTeamModality), teams: teams.data },
+    data: modalities.data && teams.data && {
+      // Modalidade cancelada só aparece se já tem equipe
+      modalities: modalities.data.filter(modality =>
+        isTeamModality(modality) && (modality.status === 'Ativa' || teams.data.some(({ modalityId }) => modalityId === modality.id))
+      ),
+      teams: teams.data,
+    },
     isError: modalities.isError || teams.isError,
     refetch: () => { modalities.refetch(); teams.refetch(); },
   };
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Equipes</h2>
-        <p className="text-muted-foreground">Monte as equipes das modalidades coletivas com quem tem inscrição confirmada.</p>
-      </div>
+    <div className="space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
 
       <QuerySection query={query} errorMessage="Não foi possível carregar as equipes">
         {data => data.modalities.length === 0 ? <EmptyState title="Nenhuma modalidade coletiva neste evento" /> : (
-          <Tabs defaultValue="montar">
-            <TabsList className="mb-4 grid h-auto grid-cols-2 sm:inline-grid">
-              <TabsTrigger value="montar" className="whitespace-normal">{filialIds ? 'Minhas equipes' : 'Montar equipes'}</TabsTrigger>
-              <TabsTrigger value="todas" className="whitespace-normal">Todas do evento</TabsTrigger>
+          <Tabs
+            value={part}
+            onValueChange={equipes => setParams({ ...Object.fromEntries(params), equipes }, { replace: true })}
+          >
+            {/* No celular, a modalidade aberta é uma tela só dela */}
+            <TabsList aria-label="Quais equipes" className={cn(part === 'montar' && data.modalities.length > 1 && params.has(MODALITY_PARAM) && 'max-lg:hidden')}>
+              <TabsTrigger value="montar">{filialIds ? 'Minhas equipes' : 'Montar equipes'}</TabsTrigger>
+              <TabsTrigger value="todas">Todas do evento</TabsTrigger>
             </TabsList>
             <TabsContent value="montar">
               <ManageTeams eventId={eventId} modalities={data.modalities} teams={data.teams} filialIds={filialIds} readOnly={isReadOnly} />

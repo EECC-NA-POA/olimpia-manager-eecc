@@ -4,7 +4,7 @@ export interface Notification {
   evento_id: string;
   autor_id: string;
   autor_nome: string;
-  tipo_autor: 'organizador' | 'representante_delegacao';
+  tipo_autor: 'organizador' | 'representante_delegacao' | 'filosofo_monitor';
   titulo: string;
   mensagem: string;
   visivel: boolean;

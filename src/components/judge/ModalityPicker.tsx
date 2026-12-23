@@ -28,7 +28,6 @@ export function ModalityPicker({ eventId, modalities, onChoose }: ModalityPicker
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold">Escolha a modalidade</h2>
       {modalities.length > 6 && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
       {found.length === 0 && <p className="py-6 text-center text-muted-foreground">Nenhuma modalidade com este nome.</p>}
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

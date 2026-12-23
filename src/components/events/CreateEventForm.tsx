@@ -7,6 +7,7 @@ import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { Button } from '@/components/ui/button';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
+import { createId } from '@/lib/rollCallDraft';
 import type { Branch } from '@/types/api';
 import { BranchesField, describeBranchChoice } from './BranchesField';
 import { clearEventDraft, readEventDraft, saveEventDraft } from './eventDraft';
@@ -37,6 +38,8 @@ const STEP_IDS: StepId[] = [
 ];
 const indexOf = (id: StepId) => STEP_IDS.indexOf(id);
 
+const NO_PAYMENT = <span className="text-olimpics-orange-strong">Falta dizer como se paga</span>;
+
 /** Evento novo com uma pergunta por tela. Foto e recursos já têm resposta: só se mudam pela revisão. */
 export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRestart, onCreated }: CreateEventFormProps) {
   const queryClient = useQueryClient();
@@ -47,6 +50,8 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
   const [isPicking, setIsPicking] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** O mesmo em toda tentativa, para tentar de novo não criar outro evento */
+  const [eventId] = useState(() => draft?.eventId ?? createId());
   /** Criado ou abandonado: não guarda mais nada */
   const isDoneRef = useRef(false);
 
@@ -58,7 +63,7 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
   const values = form.watch();
 
   useEffect(() => {
-    if (furthestStep > 0 && !isDoneRef.current) saveEventDraft({ userId, furthestStep, values });
+    if (furthestStep > 0 && !isDoneRef.current) saveEventDraft({ userId, eventId, furthestStep, values });
   });
 
   const fromQuestion = (id: CreationQuestionId, skip = false): FormStep<EventFormValues> => {
@@ -146,10 +151,10 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
         ...(['name', 'type', 'about', 'days', 'enrollment', 'city', 'place', 'host'] as const).map(reviewQuestion),
         { label: 'Quem pode se inscrever', value: describeBranchChoice(values, branches), step: indexOf('branches') },
         { label: 'Para competir', value: describeFee(values, 'athlete'), step: indexOf('athleteFee') },
-        ...(hasAthleteFee ? [{ label: 'Pagamento', value: describePayment(values, 'athlete'), step: indexOf('athletePayment') }] : []),
+        ...(hasAthleteFee ? [{ label: 'Pagamento', value: describePayment(values, 'athlete') || NO_PAYMENT, step: indexOf('athletePayment') }] : []),
         { label: 'Para assistir', value: describeFee(values, 'audience'), step: indexOf('audienceFee') },
         ...(asksAudiencePayment(values)
-          ? [{ label: 'Pagamento de quem assiste', value: describePayment(values, 'audience'), step: indexOf('audiencePayment') }]
+          ? [{ label: 'Pagamento de quem assiste', value: describePayment(values, 'audience') || NO_PAYMENT, step: indexOf('audiencePayment') }]
           : []),
         ...(['photo', 'features', 'publishing'] as const).map(reviewQuestion),
       ]}
@@ -160,7 +165,7 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
     setError(null);
     setIsSaving(true);
     try {
-      const created = await createEventWithProfiles(data, userId);
+      const created = await createEventWithProfiles(eventId, data, userId);
       isDoneRef.current = true;
       clearEventDraft();
       queryClient.invalidateQueries({ queryKey: ['public-events'] });

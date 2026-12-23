@@ -2,7 +2,7 @@
 import { publicFetch } from './publicFetch';
 import { supabase } from '../supabase';
 import type { PublicBranch } from '../publicEvents';
-import type { Branch, BranchAnalytics } from '../../types/api';
+import type { Branch } from '../../types/api';
 
 // Para usuários autenticados — usa o cliente Supabase com sessão ativa
 export const fetchBranches = async (): Promise<Branch[]> => {

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { Button } from '@/components/ui/button';
 import { ENROLL_PARAM, EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { fetchRoleCodes } from '@/lib/access/eventRoles';
 import { supabase } from '@/lib/supabase';
@@ -59,7 +60,12 @@ const EventDetailsPage = () => {
   }, [access, eventId, navigate, setCurrentEventId]);
 
   if (isError) {
-    return <ErrorState onRetry={() => refetch()} message="Não foi possível abrir o evento" />;
+    return (
+      <div className="pb-8 text-center">
+        <ErrorState onRetry={() => refetch()} message="Não foi possível abrir o evento" />
+        <Button asChild variant="outline"><Link to={EVENT_SELECTION_ROUTE}>Ver os meus eventos</Link></Button>
+      </div>
+    );
   }
 
   return <LoadingState />;
