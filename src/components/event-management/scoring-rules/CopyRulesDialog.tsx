@@ -8,6 +8,7 @@ import { useCopyScoringModel } from '@/hooks/useScoringModels';
 import { useSingleTap } from '@/hooks/useSingleTap';
 import { toCopiedRows } from '@/lib/scoringModelForm';
 import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
+import { getMaxDistance } from '@/lib/templates/attempts';
 import { matchesSearch, normalizeText } from '@/lib/text';
 import { guessVenue, VENUES } from '@/lib/venues';
 import { isReady, type ModalityRules } from './useModalityRules';
@@ -29,6 +30,15 @@ function getTargetVenue(source: ModalityRules, target: ModalityRules) {
   const saved = getSavedVenue(target.fields);
   if (kind && VENUES[kind].some(({ venue }) => venue === saved)) return saved!;
   return guessVenue(target.modality.nome, kind) ?? (isSameName(source, target) ? getSavedVenue(source.fields) ?? null : null);
+}
+
+function getTargetRows(source: ModalityRules, target: ModalityRules) {
+  const venue = getTargetVenue(source, target);
+  const rows = toCopiedRows(source.fields, venue);
+  if (getRulesKind(source.fields) !== 'attempts' || venue === (getSavedVenue(source.fields) ?? null)) return rows;
+  // Em outro lugar, a maior medida é outra: a do salto recusaria a marca do dardo
+  const max = Number(getMaxDistance(venue));
+  return rows.map(row => row.metadados?.parte ? { ...row, metadados: { ...row.metadados, max } } : row);
 }
 
 export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogProps) {
@@ -78,7 +88,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
               disabled={chosen.length === 0 || copy.isPending}
               onClick={() => tapOnce(() => copy.mutate({
                 targets: chosen.map(target => ({
-                  modelId: target.modelId, modalityId: target.modalityId, name: target.name, rows: toCopiedRows(source.fields, getTargetVenue(source, target)),
+                  modelId: target.modelId, modalityId: target.modalityId, name: target.name, rows: getTargetRows(source, target),
                 })),
               }, { onSuccess: onClose }))}
             >
