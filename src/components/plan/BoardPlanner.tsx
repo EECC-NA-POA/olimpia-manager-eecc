@@ -243,7 +243,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       ...(id === undefined ? waiting.length === 0 && { detail: board.getFreeDetail?.(seat, runners, getCall) } : {
         number: person?.number,
         name: isTeam ? getName(id) : shortenName(getName(id)),
-        detail: situation ?? (person && board.getDetail?.(person, plan)) ?? (isTeam ? undefined : [person?.number && `Nº ${person.number}`, person?.branchName].filter(Boolean).join(', ')),
+        detail: (situation && board.describeSituation?.(situation)) ?? situation ?? (person && board.getDetail?.(person, plan)) ?? (isTeam ? undefined : [person?.number && `Nº ${person.number}`, person?.branchName].filter(Boolean).join(', ')),
         color: getColor(person?.branchName ?? ''),
         isWoman: person?.isWoman,
         result: values ? getResultText(fields, values) ?? undefined : undefined,
