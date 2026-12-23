@@ -53,3 +53,15 @@ export function RelayPreview({ place, lanes }: { place: LanePlace; lanes: number
     </div>
   );
 }
+
+/** Os trechos em fila, com o da pessoa aberto */
+export const LegMini = ({ count, you, isWoman }: { count: number; you: number; isWoman?: boolean }) => (
+  <div className="board relay-mini" role="img" aria-label={`Trecho ${you} de ${count}`}>
+    {Array.from({ length: count }, (_, index) => (
+      <Fragment key={index}>
+        {index > 0 && <span className="relay-baton" />}
+        <span className={index + 1 === you ? 'is-you' : undefined} style={paint(3)}>{index + 1 === you && <Figure pose="run" isWoman={isWoman} />}{index + 1}</span>
+      </Fragment>
+    ))}
+  </div>
+);

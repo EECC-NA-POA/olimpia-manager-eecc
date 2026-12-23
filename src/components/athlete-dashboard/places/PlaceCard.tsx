@@ -32,7 +32,7 @@ export function PlaceFrame({ item, activity, phrase, children, note }: PlaceFram
         <div className="min-w-0 break-words leading-snug">
           {childName && <p className="text-lg font-bold leading-snug">{childName}</p>}
           <h3 className={childName ? undefined : 'text-lg font-semibold leading-snug'}>{getModalityLabel(modality)}</h3>
-          {team && <p className="text-sm text-muted-foreground">Equipe {team.name}</p>}
+          {team && <p className="text-sm text-muted-foreground">{/^equipe\b/i.test(team.name) ? team.name : `Equipe ${team.name}`}</p>}
         </div>
       </div>
       <p className="font-display text-[32px] font-bold leading-9 text-olimpics-green-deep">{phrase}</p>

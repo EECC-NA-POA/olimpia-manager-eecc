@@ -1,8 +1,10 @@
+import { FinishArt } from '@/components/venue/FinishBoard';
 import { FlipTime } from '@/components/venue/FlipTime';
 import { Figure, paint } from '@/components/venue/Piece';
 import { describePlace, getPlanText, toSentence } from '@/lib/planText';
 import { getResultText, isConfirmed, LANE_KEY, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
+import type { RaceVenue } from '@/lib/venues';
 import '@/styles/boards/race-result.css';
 import type { ResultArtProps } from './resultArt';
 import { ResultStatus } from './ResultStatus';
@@ -28,7 +30,7 @@ export function RaceResult({ modality, fields, scores, isWoman = false, isFinish
                   <div className="board-lane" style={paint(3)}><Figure pose={venue === 'pool' ? 'swim' : 'win'} isWoman={isWoman} /></div>
                 </div>
               </div>
-            ) : <FlipTime text={time} />}
+            ) : <FinishArt venue={venue as RaceVenue | null} isWoman={isWoman}><FlipTime text={time} /></FinishArt>}
             <ResultStatus isConfirmed={isConfirmed(values)} isFinished={isFinished} />
           </li>
         );

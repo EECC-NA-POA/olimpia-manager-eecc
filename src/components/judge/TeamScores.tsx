@@ -1,5 +1,6 @@
 import { isScoreOf, type Score } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
+import { getTeamSize } from '@/lib/relay';
 import { getPlacementRule, getPlacements, isConfirmed, summarizeScore } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { ConfirmScores } from './ConfirmScores';
@@ -24,18 +25,22 @@ export function TeamScores(props: TeamScoresProps) {
   );
 }
 
+type Rules = Pick<ScoringContext, 'fields' | 'modelFields'>;
+
 /** A nota da equipe é gravada em cada atleta dela: quem entrou depois fica sem, até salvar de novo */
-const isIncomplete = (team: Team, scores: Score[], fields: ScoringContext['fields']) => {
+const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Rules) => {
   const signatures = team.members.map(({ athleteId }) => {
     const score = scores.find(current => current.athleteId === athleteId);
     return score && summarizeScore(fields, score.values);
   });
-  return new Set(signatures).size > 1;
+  // No revezamento com gente a mais, a reserva fica mesmo sem nota
+  const scored = signatures.filter(Boolean);
+  return new Set(scored.length === getTeamSize(modelFields) ? scored : signatures).size > 1;
 };
 
-const getWarning = (team: Team, mine: Score[], fields: ScoringContext['fields']) => {
+const getWarning = (team: Team, mine: Score[], rules: Rules) => {
   if (team.members.length === 0) return 'Esta equipe está sem atletas. Coloque os atletas antes de dar a nota.';
-  if (mine.length > 0 && isIncomplete(team, mine, fields)) return 'Nem todos os atletas da equipe estão com esta nota. Abra a nota e salve de novo.';
+  if (mine.length > 0 && isIncomplete(team, mine, rules)) return 'Nem todos os atletas da equipe estão com esta nota. Abra a nota e salve de novo.';
 };
 
 function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, modelFields, fields, scores }: TeamScoresProps & ScoringContext) {
@@ -85,7 +90,7 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, 
               isChecked={memberScores.length > 0 && memberScores.every(({ values }) => isConfirmed(values))}
               others={others}
               placement={placements?.get(team.id.toString())}
-              warning={getWarning(team, memberScores, fields)}
+              warning={getWarning(team, memberScores, { fields, modelFields })}
               canEdit={canEdit && team.members.length > 0}
               target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}
             >

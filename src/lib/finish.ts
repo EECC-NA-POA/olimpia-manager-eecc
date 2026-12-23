@@ -1,6 +1,6 @@
 import type { ScoreChanges } from './api/scores';
-import { type Instant, roundTime } from './race';
-import { FINAL_PREFIX, formatTime, POSITION_KEY, SITUATION_KEY } from './scoring';
+import { getDrift, type Instant, roundTime } from './race';
+import { describeTime, FINAL_PREFIX, formatTime, POSITION_KEY, SITUATION_KEY } from './scoring';
 
 /** Quem pode chegar. Quem está em duas provas que largam juntas aparece uma vez em cada. */
 export interface Racer {
@@ -16,6 +16,8 @@ export interface Racer {
   isUnplaced: boolean;
   /** O tempo que já está no sistema, de outro juiz ou de antes */
   saved?: string;
+  /** No lugar do tempo, já está no sistema por que ele não tem um */
+  isOut?: boolean;
 }
 
 /** Um toque no CHEGOU, ou uma linha da folha. O tempo vem antes do dono. */
@@ -61,11 +63,28 @@ export interface FinishDraft {
   absent: string[];
   /** Largou e parou no caminho */
   stopped: string[];
+  /** Quem correu pela equipe que tem gente a mais, quando a organização não disse */
+  ran: Record<string, string[]>;
+  /** Quem já tinha tempo ou motivo antes desta chegada */
+  before: string[];
   isFinished: boolean;
 }
 
-export const newFinish = (races: number[]): FinishDraft =>
-  ({ races, apart: [], start: null, hasLeft: false, starts: [], arrivals: [], count: 0, waves: {}, absent: [], stopped: [], isFinished: false });
+export const newFinish = (races: number[]): FinishDraft => ({
+  races, apart: [], start: null, hasLeft: false, starts: [], arrivals: [], count: 0, waves: {}, absent: [], stopped: [], ran: {}, before: [], isFinished: false,
+});
+
+/** A prova é longa: até um segundo, a diferença entre os dois relógios do celular não quer dizer que ele dormiu */
+const MAX_DRIFT_MS = 1000;
+/** Milissegundos desde a primeira largada */
+export const readClock = ({ start, hasLeft }: Pick<FinishDraft, 'hasLeft'> & { start: Instant }, at: Instant) =>
+  Math.max(0, Math.round(hasLeft && getDrift(start, at) > MAX_DRIFT_MS ? at.wall - start.wall : at.mono - start.mono));
+
+/** "0:45", "25:14", "1:05:12". Na pista, "2:03,4". */
+export function showTime(ms: number, decimals = 0): string {
+  const text = describeTime(ms, decimals);
+  return text.endsWith(' s') ? `0:${text.slice(0, -2).replace(/^\d(?!\d)/, '0$&')}` : text;
+}
 
 export const getRacerKey = (raceId: number, id: string) => `${raceId}:${id}`;
 export const getGroup = ({ raceId, wave }: Pick<Racer, 'raceId' | 'wave'>) => `${raceId}:${wave ?? ''}`;
@@ -103,7 +122,7 @@ export const getStartAt = ({ starts }: FinishDraft, racer: Racer) => starts.find
 
 /** Quem ainda vai largar. A onda em que todos já têm resultado ficou para trás. */
 export const listWaitingTurns = (draft: FinishDraft, racers: Racer[]) =>
-  listTurns(draft, racers).filter(turn => turn.racers.some(racer => !racer.saved && getStartAt(draft, racer) === undefined));
+  listTurns(draft, racers).filter(turn => turn.racers.some(racer => !racer.saved && !racer.isOut && getStartAt(draft, racer) === undefined));
 
 export const depart = (draft: FinishDraft, { racers }: Turn, at: number): FinishDraft =>
   ({ ...draft, starts: [...draft.starts, { groups: [...new Set(racers.map(getGroup))], at }] });
@@ -126,6 +145,10 @@ export function arrive(draft: FinishDraft, at: number): FinishDraft {
   const batch = (last?.batch ?? 0) + (getWaiting(draft).length === 0 ? 1 : 0);
   return { ...draft, count: draft.count + 1, arrivals: [...draft.arrivals, { id: draft.count + 1, at: Math.max(at, last?.at ?? 0), batch }] };
 }
+
+/** Uma linha da folha. O tempo é o que está escrito, mesmo menor que o da linha de cima. */
+export const arriveOnPaper = (draft: FinishDraft, at: number): FinishDraft =>
+  ({ ...draft, count: draft.count + 1, arrivals: [...draft.arrivals, { id: draft.count + 1, at, batch: draft.count + 1 }] });
 
 /** Mais gente no mesmo instante, logo depois de quem o juiz tocou */
 export function arriveTogether(draft: FinishDraft, id: number, extra: number): FinishDraft {
@@ -254,7 +277,7 @@ export function getResults(draft: FinishDraft, racers: Racer[], { hasPacks, deci
 /** Quem largou e não chegou. Com todas as ondas na rua, também quem ficou sem onda. */
 export function getMissing(draft: FinishDraft, racers: Racer[]): Racer[] {
   const isLastTurn = listWaitingTurns(draft, racers).length === 0;
-  return racers.filter(racer => !hasArrived(draft, racer) && (racer.isUnplaced ? isLastTurn : getStartAt(draft, racer) !== undefined));
+  return racers.filter(racer => !racer.isOut && !hasArrived(draft, racer) && (racer.isUnplaced ? isLastTurn : getStartAt(draft, racer) !== undefined));
 }
 
 interface ResultKeys {

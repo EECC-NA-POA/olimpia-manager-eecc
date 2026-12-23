@@ -39,7 +39,7 @@ export const race: Template<RaceAnswers> = {
     lanes: isSwimming(text) ? 6 : 8,
     hasFinal: !isSwimming(text),
     together: [],
-    perTeam: Number(text.match(/\b(\d{1,2})\s*x\s*\d{2,}/)?.[1]) || null,
+    perTeam: Number(text.match(/\b(\d{1,2})\s*x\s*\d/)?.[1]) || null,
   }),
   read: ({ fields }, suggested) => {
     const heats = getHeatSettings(fields);

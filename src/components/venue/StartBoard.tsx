@@ -3,6 +3,7 @@ import type { RaceVenue } from '@/lib/venues';
 import { Bib, type BibPiece } from './Bib';
 import { Grass } from './Grass';
 import { MATERIALS as M } from './materials';
+import { Figure, paint } from './Piece';
 
 const WIDTH = 328;
 const HEIGHT = 64;
@@ -182,3 +183,21 @@ export const WavePreview = ({ venue, size }: { venue: RaceVenue | null; size: nu
     <StartScene venue={venue} hasCourse={false}><SmallCrowd people={createCrowd(size)} limit={PREVIEW_LIMIT} /></StartScene>
   </div>
 );
+
+interface StartMiniProps {
+  venue: RaceVenue | null;
+  number?: string;
+  isWoman?: boolean;
+}
+
+/** A pessoa na linha, com o número dela no peito e a turma dos dois lados */
+export const StartMini = ({ venue, number, isWoman }: StartMiniProps) => {
+  const [a, b, c, d] = [0, 1, 2, 3].map(color => <span key={color} style={paint(color + 1)}><Figure pose="stand" isWoman={color % 2 === 1} /></span>);
+  return (
+    <div className="board board-track" role="img" aria-label={number ? `Largada, com o número ${number}` : 'Largada'}>
+      <StartScene venue={venue}>
+        <div className="start-you">{a}{b}<Bib name="Atleta" number={number} isWoman={isWoman} />{c}{d}</div>
+      </StartScene>
+    </div>
+  );
+};

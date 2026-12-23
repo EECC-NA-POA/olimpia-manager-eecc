@@ -1,5 +1,5 @@
 /* A largada de frente: o percurso lá atrás, o pórtico e a turma com o número no peito */
-.start-scene { --ground: #3A4048; --on-ground: #fff; position: relative; overflow: hidden; border-radius: 9px; box-shadow: 0 0 0 1.5px #0003; }
+.start-scene { --ground: #3A4048; --on-ground: #fff; --face: #FFFDF6; --side: #CDBE9F; --ink: #15241C; position: relative; overflow: hidden; border-radius: 9px; box-shadow: 0 0 0 1.5px #0003; }
 .start-scene.is-trail { --ground: #7A5230; }
 .start-scene.is-track { --ground: #B34A2B; }
 .start-scene.is-open, .start-scene.is-pool { --ground: #EBD9AC; --on-ground: #1A1206; }
@@ -67,3 +67,11 @@ button.bib:active .bib-paper { translate: 0 2px; }
 .is-small .board-fig { height: 30px; top: 0; }
 .is-small .bib-paper { left: calc(50% - 13px); width: 26px; height: 22px; font-size: 14px; line-height: 19px; background: var(--face); }
 .is-small .bib-paper::after { height: 4px; }
+
+/* O atleta na linha: ele de pé na frente, e a turma dos lados */
+.start-you { display: flex; justify-content: center; align-items: flex-end; gap: 4px; }
+.start-you > span:not(.bib) { --fig: 38px; flex: none; width: var(--fig); opacity: .55; }
+.start-you .bib { --fig: 70px; flex: none; width: 74px; height: 82px; }
+.start-you .bib .board-fig { height: 67px; }
+.start-you .bib-paper { left: 0; width: 74px; height: 48px; border-radius: 6px; font-size: 36px; line-height: 42px; }
+@media (max-width: 359px) { .start-you > span:first-child, .start-you > span:last-child { display: none; } }

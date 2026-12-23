@@ -8,7 +8,8 @@ export const DEFAULT_HEAT_KEY = 'bateria';
 export const SITUATION_KEY = 'sem_resultado';
 export const MISSED = 'Não compareceu';
 export const DISQUALIFIED = 'Desclassificado';
-export const SITUATIONS = [MISSED, 'Não terminou', 'Sem marca válida', DISQUALIFIED];
+export const STOPPED = 'Não terminou';
+export const SITUATIONS = [MISSED, STOPPED, 'Sem marca válida', DISQUALIFIED];
 
 /** Gravado quando o juiz confere: até lá, o resultado do atleta é provisório */
 export const CONFIRMED_KEY = 'conferida';
