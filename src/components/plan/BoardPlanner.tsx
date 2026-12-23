@@ -412,7 +412,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(20.5rem,1fr))] items-start gap-x-5 gap-y-7">
             {panels.map(panel => (
-              <section key={panel.key} aria-label={panel.label}>
+              <section key={panel.key} aria-label={panels.length > 1 ? panel.label : undefined}>
                 {panels.length > 1 && (
                   <h2 className="mb-1.5 flex items-center gap-2 font-display text-2xl font-bold">
                     {panel.label}
