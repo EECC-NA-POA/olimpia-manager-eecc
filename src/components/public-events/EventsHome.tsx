@@ -153,7 +153,7 @@ export function EventsHome() {
       return (
         <HomeBand
           titleRef={titleRef}
-          label={branch.nome && `A sua sede é ${branch.nome}`}
+          label={branch.nome && `A sua sede é ${keepHyphen(branch.nome)}`}
           title="Eventos de outras sedes"
           action={<Button variant="outline" className={BAND_BUTTON} onClick={() => { setParams({}, { replace: true }); goToTop(); }}>Ver a minha sede</Button>}
         />
