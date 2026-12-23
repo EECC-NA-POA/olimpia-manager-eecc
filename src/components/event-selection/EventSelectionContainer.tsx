@@ -1,5 +1,4 @@
 
-import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
 import { EventSelection } from '@/components/auth/EventSelection';
@@ -9,11 +8,10 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Plus, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
-import { CreateEventDialog } from '@/components/events/CreateEventDialog';
+import { CREATE_EVENT_ROUTE } from '@/constants/routes';
 
 export function EventSelectionContainer() {
   const { user, signOut, currentEventId } = useAuth();
-  const [createEventOpen, setCreateEventOpen] = useState(false);
   const { canCreateEvents } = useCanCreateEvents();
 
   const { data: needsBranchSelection } = useNeedsBranch(user?.id);
@@ -62,12 +60,14 @@ export function EventSelectionContainer() {
           </div>
           {canCreateEvents && (
             <Button
+              asChild
               size="sm"
-              onClick={() => setCreateEventOpen(true)}
               className="bg-white/10 hover:bg-white/20 text-white border border-white/20 h-9 gap-1.5 text-sm"
             >
-              <Plus className="w-3.5 h-3.5" />
-              Criar Evento
+              <Link to={CREATE_EVENT_ROUTE}>
+                <Plus className="w-3.5 h-3.5" />
+                Criar evento
+              </Link>
             </Button>
           )}
         </div>
@@ -93,7 +93,6 @@ export function EventSelectionContainer() {
         </div>
       </div>
 
-      {createEventOpen && <CreateEventDialog onClose={() => setCreateEventOpen(false)} />}
     </div>
   );
 }

@@ -1,0 +1,70 @@
+import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { CreateEventForm } from '@/components/events/CreateEventForm';
+import { EventCreated } from '@/components/events/EventCreated';
+import type { CreatedEvent } from '@/components/events/services/eventCreationService';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
+import { useAuth } from '@/contexts/AuthContext';
+import { useBranchData } from '@/hooks/dashboard/useBranchData';
+import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
+
+export default function CreateEvent() {
+  const { user } = useAuth();
+  const { key } = useLocation();
+  const navigate = useNavigate();
+  const permission = useCanCreateEvents();
+  const { branches, isLoading, refetch } = useBranchData();
+  const [created, setCreated] = useState<CreatedEvent | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  // Quem abriu direto por este endereço não tem para onde voltar
+  const leave = () => key === 'default' ? navigate(EVENT_SELECTION_ROUTE, { replace: true }) : navigate(-1);
+  const exitButton = (
+    <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={leave}>
+      <ArrowLeft className="mr-2 h-4 w-4" />
+      Voltar
+    </Button>
+  );
+
+  const renderContent = () => {
+    if (created) return <EventCreated created={created} />;
+    if (!user || isLoading || permission.isLoading) return <LoadingState />;
+    if (permission.isError) return <ErrorState compact onRetry={permission.refetch} message="Não conseguimos conferir a sua permissão" />;
+    if (!permission.canCreateEvents) {
+      return (
+        <div className="space-y-3">
+          {exitButton}
+          <p className="rounded-lg bg-muted p-3 text-base">A sua conta não pode criar eventos. Peça a permissão para quem administra o sistema.</p>
+        </div>
+      );
+    }
+    if (!branches) return <ErrorState compact onRetry={() => refetch()} message="Não conseguimos carregar as sedes" />;
+    return (
+      <CreateEventForm
+        key={attempt}
+        userId={user.id}
+        branches={branches}
+        ownBranch={branches.find(branch => branch.id === user.filial_id)}
+        exitButton={exitButton}
+        onRestart={() => setAttempt(count => count + 1)}
+        onCreated={setCreated}
+      />
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-olimpics-background px-4 py-4 md:py-10">
+      <div className="mx-auto w-full max-w-lg">
+        <h1 className="sr-only">Criar evento</h1>
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="px-4 pt-3 sm:px-6">{renderContent()}</CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

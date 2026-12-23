@@ -11,15 +11,15 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { EventsHome } from "@/components/public-events/EventsHome";
+import { CREATE_EVENT_ROUTE } from "@/constants/routes";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { toast } from "sonner";
 
 import Index from "./pages/Index";
-import OlimpiadasNacionais from "./pages/OlimpiadasNacionais";
-import TorneioConcordia from "./pages/TorneioConcordia";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import AthleteDashboard from "./pages/AthleteDashboard";
+import CreateEvent from "./pages/CreateEvent";
 import EventSelectionPage from "./pages/EventSelectionPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
 import PublicEventPage from "./pages/PublicEventPage";
@@ -110,8 +110,9 @@ function AppContent() {
           <Routes>
             {/* Públicas: ao incluir uma aqui, incluir também em constants/routes.ts */}
             <Route path="/" element={<Index />} />
-            <Route path="/olimpiadas-nacionais" element={<OlimpiadasNacionais />} />
-            <Route path="/torneio-concordia" element={<TorneioConcordia />} />
+            {/* Divulgação de eventos de 2025: o endereço ainda circula */}
+            <Route path="/olimpiadas-nacionais" element={<Navigate to="/events" replace />} />
+            <Route path="/torneio-concordia" element={<Navigate to="/events" replace />} />
             <Route path="/login" element={<RedirectIfLoggedIn><Login /></RedirectIfLoggedIn>} />
             <Route path="/events" element={<EventsHome />} />
             <Route path="/event/:slug" element={<PublicEventPage />} />
@@ -126,6 +127,7 @@ function AppContent() {
             {/* Com login, sem menu */}
             <Route path="/events/:eventId" element={<RequireAuth><EventDetailsPage /></RequireAuth>} />
             <Route path="/event-selection" element={<RequireAuth><EventSelectionPage /></RequireAuth>} />
+            <Route path={CREATE_EVENT_ROUTE} element={<RequireAuth><CreateEvent /></RequireAuth>} />
 
             {/* Com login e menu */}
             <Route element={<RequireAuth><MainNavigation /></RequireAuth>}>

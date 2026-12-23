@@ -28,11 +28,11 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 
 Checklist do organizador antes de todos começarem:
 
-- [ ] **Reabrir o evento para teste.** *Administração → Informações Básicas*:
+- [ ] **Reabrir o evento para teste.** *Administração → Informações Básicas*, tocando em **Mudar** ao lado de cada resposta:
   - **Situação** = **Em teste** (o evento está "Encerrado" hoje).
   - **Datas de inscrição** abertas (início no passado, fim no futuro).
   - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar).
-  - Botões **Pontuação** e **Chamada** **ligados** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
+  - Em **Recursos**, **Pontuação** e **Chamada** **ligadas** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
 - [ ] **Conferir Perfis e Taxas.** *Administração → Perfis e Taxas*: existem perfis com taxa (ex.: **Atleta**, **Público Geral**) e o perfil **Juiz** cadastrado.
 - [ ] **Conferir as regras de pontuação.** *Administração → Regras de Pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Sem regras, o juiz não consegue dar nota.
 - [ ] **Atribuir papéis aos voluntários.** *Administração → Perfis de usuários*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)

@@ -9,9 +9,10 @@ export interface ReviewItem {
   step: number;
 }
 
-interface DependentReviewProps {
+interface AnswerReviewProps {
   items: ReviewItem[];
-  disabled: boolean;
+  disabled?: boolean;
+  actionLabel?: string;
   onCorrect: (step: number) => void;
 }
 
@@ -19,13 +20,13 @@ export const formatReviewDate = (date: Date | undefined) =>
   date && !isNaN(date.getTime()) ? format(date, 'dd/MM/yyyy') : '';
 
 /** Tudo o que foi respondido, com um atalho para corrigir cada resposta */
-export const DependentReview = ({ items, disabled, onCorrect }: DependentReviewProps) => (
+export const AnswerReview = ({ items, disabled, actionLabel = 'Corrigir', onCorrect }: AnswerReviewProps) => (
   <dl className="divide-y rounded-lg border">
     {items.map(({ label, value, step }) => (
       <div key={label} className="flex items-center justify-between gap-3 py-1.5 pl-3 pr-1">
         <div className="min-w-0">
           <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="break-words font-medium text-foreground">{value || 'Não informado'}</dd>
+          <dd className="whitespace-pre-line break-words font-medium text-foreground">{value || 'Não informado'}</dd>
         </div>
         <dd className="shrink-0">
           <Button
@@ -33,10 +34,10 @@ export const DependentReview = ({ items, disabled, onCorrect }: DependentReviewP
             variant="ghost"
             className="px-3 text-primary underline"
             disabled={disabled}
-            aria-label={`Corrigir ${label.toLowerCase()}`}
+            aria-label={`${actionLabel} ${label.toLowerCase()}`}
             onClick={() => onCorrect(step)}
           >
-            Corrigir
+            {actionLabel}
           </Button>
         </dd>
       </div>

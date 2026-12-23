@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useMenuItems } from '@/components/navigation/hooks/useMenuItems';
-import { EVENT_SELECTION_ROUTE, isPublicPath } from '@/constants/routes';
+import { isOutsideEventPath, isPublicPath } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { getHomePath } from '@/lib/access/roles';
 import { cn } from '@/lib/utils';
@@ -28,7 +28,7 @@ export const MobileNavigationLink = () => {
   const { user } = useAuth();
   const { pathname } = useLocation();
 
-  if (!user || isPublicPath(pathname) || pathname === EVENT_SELECTION_ROUTE) return null;
+  if (!user || isPublicPath(pathname) || isOutsideEventPath(pathname)) return null;
   return <MobileNavigation currentPath={pathname} />;
 };
 

@@ -20,6 +20,7 @@ export const PUBLIC_ROUTES = [
   '/acesso-negado',
 ] as const;
 
+export const CREATE_EVENT_ROUTE = '/criar-evento';
 export const EVENT_SELECTION_ROUTE = '/event-selection';
 
 /** Na página do evento, abre direto a janela de inscrição */
@@ -27,6 +28,9 @@ export const ENROLL_PARAM = 'inscrever';
 
 export const isPublicPath = (pathname: string): boolean =>
   PUBLIC_ROUTES.some(pattern => matchPath({ path: pattern, end: true }, pathname) !== null);
+
+/** Telas com login que não são de um evento: abrem sem evento escolhido e sem o menu dele */
+export const isOutsideEventPath = (pathname: string): boolean => [EVENT_SELECTION_ROUTE, CREATE_EVENT_ROUTE].includes(pathname);
 
 /** Páginas públicas que mostram eventos */
 export const isEventsPath = (pathname: string): boolean =>

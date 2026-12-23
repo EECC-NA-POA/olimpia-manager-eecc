@@ -1,4 +1,5 @@
 
+import { isOutsideEventPath } from "@/constants/routes";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,12 +17,7 @@ export const Footer = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
-  // Only hide the footer on the event selection page
-  const isEventSelectionPage = location.pathname === '/event-selection';
-
-  if (isEventSelectionPage) {
-    return null;
-  }
+  if (isOutsideEventPath(location.pathname)) return null;
 
   return (
     <>
@@ -39,7 +35,7 @@ export const Footer = () => {
       </footer>
       
       {/* Mobile navigation - always render when user is logged in and not on event selection */}
-      {user && !isEventSelectionPage && <MobileNavigationLink />}
+      {user && <MobileNavigationLink />}
     </>
   );
 };

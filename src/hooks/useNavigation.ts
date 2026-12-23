@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { EVENT_SELECTION_ROUTE, isPublicPath } from '@/constants/routes';
+import { EVENT_SELECTION_ROUTE, isOutsideEventPath, isPublicPath } from '@/constants/routes';
 import { hasRole } from '@/lib/access/roles';
 
 export const useNavigation = () => {
@@ -24,7 +24,7 @@ export const useNavigation = () => {
   useEffect(() => {
     const { pathname } = location;
     const needsEvent = !isPublicPath(pathname)
-      && pathname !== EVENT_SELECTION_ROUTE
+      && !isOutsideEventPath(pathname)
       && !pathname.startsWith('/events/');
     if (!loading && user && !currentEventId && needsEvent) {
       navigate(EVENT_SELECTION_ROUTE, { replace: true });
