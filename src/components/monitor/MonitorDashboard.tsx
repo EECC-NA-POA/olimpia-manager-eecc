@@ -4,9 +4,11 @@ import { useSearchParams } from 'react-router-dom';
 import { AttendanceReport } from '@/components/attendance/AttendanceReport';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
+import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
+import { Button } from '@/components/ui/button';
 import { type Section, SectionTabs } from '@/components/ui/section-tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRollCalls } from '@/hooks/useAttendance';
@@ -87,7 +89,21 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
             { value: 'modalidades', label: 'Modalidades', icon: LayoutGrid, content: <MonitorModalities eventId={eventId} mine={mine} /> },
             { value: 'cronograma', label: 'Cronograma', icon: CalendarDays, content: <ScheduleSection eventId={eventId} canEdit={!isReadOnly} ownModalityIds={myModalityIds} /> },
             { value: 'notificacoes', label: 'Avisos aos atletas', icon: Bell, content: isReadOnly ? null : <MonitorNotifications eventId={eventId} userId={userId} options={options} /> },
-            { value: 'relatorios', label: 'Frequência', icon: TrendingUp, content: <AttendanceReport eventId={eventId} rollCalls={calls} /> },
+            { value: 'relatorios', label: 'Frequência', icon: TrendingUp, content: (
+              <AttendanceReport
+                eventId={eventId}
+                rollCalls={calls}
+                emptyState={
+                  <EmptyState
+                    title="Nenhuma chamada ainda"
+                    description="A frequência aparece depois da sua primeira chamada."
+                    action={!isReadOnly && mine.length > 0 && (
+                      <Button onClick={() => mine.length === 1 ? setParams({ [NEW_PARAM]: mine[0].id }) : setActiveTab('chamadas')}>Fazer nova chamada</Button>
+                    )}
+                  />
+                }
+              />
+            ) },
           ].filter(({ content }) => content);
 
           return (

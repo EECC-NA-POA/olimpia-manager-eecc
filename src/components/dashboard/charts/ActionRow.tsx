@@ -1,0 +1,33 @@
+import type { ReactNode } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface ActionRowProps {
+  count: number;
+  label: string;
+  onClick: () => void;
+  /** Só para a linha que abre ali mesmo. Sem ele, a linha leva a outra seção */
+  isOpen?: boolean;
+  className?: string;
+  children?: ReactNode;
+}
+
+/** O que espera por alguém, em uma linha que leva até lá */
+export function ActionRow({ count, label, onClick, isOpen, className, children }: ActionRowProps) {
+  const Arrow = isOpen === undefined ? ChevronRight : ChevronDown;
+  return (
+    <section className={cn('rounded-xl border bg-card', className)}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={isOpen}
+        className="flex min-h-16 w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-4"
+      >
+        <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg bg-olimpics-orange-primary px-2 font-display text-2xl font-bold text-olimpics-green-deep">{count}</span>
+        <span className="min-w-0 flex-1 font-medium">{label}</span>
+        <Arrow className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+      </button>
+      {children}
+    </section>
+  );
+}

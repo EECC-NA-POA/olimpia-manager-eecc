@@ -6,10 +6,10 @@ import { EmptyState } from "./dashboard/components/EmptyState";
 import { QuerySection } from "./dashboard/components/QuerySection";
 import { DashboardHeader } from "./dashboard/components/DashboardHeader";
 import { RequireArea } from "./auth/RequireArea";
-import { NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
+import { type AthleteFilterValues, NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
-import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
+import { OrganizerStatistics } from "./dashboard/statistics/OrganizerStatistics";
 import { RepresentativesTab } from "./dashboard/tabs/RepresentativesTab";
 import { TeamsTab } from "./dashboard/tabs/TeamsTab";
 import { NotificationManager } from "./notifications/NotificationManager";
@@ -35,10 +35,13 @@ function OrganizerDashboardContent() {
 
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
 
-  // Clicar num card de status nas Estatísticas abre a aba Atletas já filtrada
-  const handleStatusCardClick = (status: string) => {
-    setAthleteFilters({ ...NO_ATHLETE_FILTERS, payment: status });
-    setActiveTab("athletes");
+  const openFromStatistics = (section: string) => {
+    setActiveTab(section);
+    window.scrollTo(0, 0);
+  };
+  const openAthletes = (filters: Partial<AthleteFilterValues>) => {
+    setAthleteFilters({ ...NO_ATHLETE_FILTERS, ...filters });
+    openFromStatistics("athletes");
   };
 
   const { athletes, analytics, enrollments, isRefreshing, handleRefresh } = useDashboardData(currentEventId);
@@ -47,11 +50,13 @@ function OrganizerDashboardContent() {
     switch (tabName) {
       case "statistics":
         return (
-          <QuerySection query={analytics} errorMessage="Não foi possível carregar as estatísticas">
-            {data => data.length === 0
-              ? <EmptyState title="Ainda não há estatísticas" description="Elas aparecem quando o evento tiver inscrições." />
-              : <StatisticsTab data={data} onStatusClick={handleStatusCardClick} />}
-          </QuerySection>
+          <OrganizerStatistics
+            eventId={currentEventId}
+            athletes={athletes}
+            analytics={analytics}
+            onOpenAthletes={openAthletes}
+            onOpenEnrollments={() => openFromStatistics("enrollments")}
+          />
         );
 
       case "athletes":
