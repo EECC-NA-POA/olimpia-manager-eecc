@@ -11,8 +11,12 @@ interface StepLocationState {
 }
 
 /** Passo guardado nesta entrada do histórico */
-export const getFormStep = (locationState: unknown) =>
+const getFormStep = (locationState: unknown) =>
   (locationState as StepLocationState | null)?.formStep ?? 0;
+
+/** Quantas entradas voltar para chegar à primeira do formulário */
+export const getFormDepth = (locationState: unknown) =>
+  (locationState as StepLocationState | null)?.formDepth ?? 0;
 
 /**
  * Cada passo é uma entrada no histórico: o "voltar" do celular volta uma pergunta em vez de sair do formulário.
@@ -42,7 +46,9 @@ export function useFormSteps(restoredStep = 0) {
   };
 
   useEffect(() => {
-    if (requestedStep > furthestStep || (furthestStep === 0 && formCorrecting !== null)) goTo(furthestStep, { replace: true });
+    // Sem ter como seguir de onde parou, recomeça na primeira entrada: senão o "voltar" passaria pelas outras sem mudar nada
+    if (furthestStep === 0 && depth > 0) goBackScreens(depth);
+    else if (requestedStep > furthestStep) goTo(furthestStep, { replace: true });
     // Só ao abrir o formulário
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

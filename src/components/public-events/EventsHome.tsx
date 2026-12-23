@@ -4,6 +4,7 @@ import { useEventQuery } from '@/components/auth/event-selection/useEventQuery';
 import { Button } from '@/components/ui/button';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useChosenBranch } from '@/hooks/useChosenBranch';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
@@ -103,7 +104,7 @@ export function EventsHome() {
     getOwner: !branch || isElsewhere ? event => describeOwner(event) ?? '' : undefined,
   });
   const canEnroll = (event: Event) => {
-    const { action } = getEventAction(getPublicSituation(event), getViewer(!!user, needsBranch, personal.get(event.id)));
+    const { action } = getEventAction(getPublicSituation(event), getViewer(user, needsBranch, personal.get(event.id)));
     return action === 'sign-in' || action === 'enroll';
   };
   const countOpenEvents = (branchId: string) =>
@@ -113,14 +114,24 @@ export function EventsHome() {
     openerRef.current = document.activeElement as HTMLElement;
     setIsPicking(true);
   };
-  const goToTop = () => {
+  // No quadro seguinte: ao voltar no histórico, o navegador ainda põe a página na rolagem antiga
+  const goToTop = () => requestAnimationFrame(() => {
     window.scrollTo(0, 0);
-    requestAnimationFrame(() => titleRef.current?.focus());
-  };
+    titleRef.current?.focus();
+  });
   const chooseBranch = (picked: PublicBranch | null) => {
-    choose(picked);
     openerRef.current = null;
     setIsPicking(false);
+    choose(picked, goToTop);
+  };
+  const openElsewhere = () => {
+    setParams({ [ELSEWHERE_PARAM]: '1' }, { state: { fromList: true } });
+    goToTop();
+  };
+  const closeElsewhere = () => {
+    if (window.history.state?.usr?.fromList) return goBackScreens(1, goToTop);
+    // Quem abriu direto por este endereço não tem a própria sede antes no histórico
+    setParams({}, { replace: true });
     goToTop();
   };
 
@@ -155,7 +166,7 @@ export function EventsHome() {
           titleRef={titleRef}
           label={branch.nome && `A sua sede é ${branch.nome}`}
           title="Eventos de outras sedes"
-          action={<Button variant="outline" className={BAND_BUTTON} onClick={() => { setParams({}, { replace: true }); goToTop(); }}>Ver a minha sede</Button>}
+          action={<Button variant="outline" className={BAND_BUTTON} onClick={closeElsewhere}>Ver a minha sede</Button>}
         />
       );
     }
@@ -226,7 +237,7 @@ export function EventsHome() {
         )}
         <EventList registered={isElsewhere ? [] : registered} blocks={blocks} describeOwner={describeOwner} canEnroll={canEnroll} empty={renderEmpty()} />
         {others.length > 0 && !isElsewhere && (
-          <Button variant="link" className="mt-6 h-auto min-h-12 whitespace-normal px-0 text-left text-base underline lg:mt-8" onClick={() => { setParams({ [ELSEWHERE_PARAM]: '1' }); goToTop(); }}>
+          <Button variant="link" className="mt-6 h-auto min-h-12 whitespace-normal px-0 text-left text-base underline lg:mt-8" onClick={openElsewhere}>
             Ver eventos de outras sedes
           </Button>
         )}
