@@ -15,6 +15,8 @@ export function InstantButton({ onTouch, className, ...props }: InstantButtonPro
       onPointerDown={event => { if (event.button === 0) touch(event); }}
       // O teclado e o leitor de tela só mandam o clique, sem dedo
       onClick={event => { if (event.detail === 0) touch(event); }}
+      // O Enter segurado repete o clique, e cada um contaria mais uma chegada
+      onKeyDown={event => { if (event.repeat) event.preventDefault(); }}
       onContextMenu={event => event.preventDefault()}
       className={cn(
         'w-full touch-none select-none rounded-xl font-display font-bold uppercase leading-none tracking-wide [-webkit-touch-callout:none]',

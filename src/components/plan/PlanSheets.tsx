@@ -89,7 +89,7 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
         >
           <table className={cn('w-full border-collapse text-left', isLandscape && 'text-sm leading-tight')}>
             <thead>
-              <tr>{headers.map(header => <th key={header} className={cn('border border-gray-500 px-2 py-1', columns.includes(header) && 'min-w-14')}>{header}</th>)}</tr>
+              <tr>{headers.map(header => <th key={header} className={cn('border border-gray-500 px-2 py-1', columns.includes(header) && (columns.length > 2 ? 'min-w-14' : 'min-w-28'))}>{header}</th>)}</tr>
             </thead>
             <tbody>
               {getRows(heat).map(({ lane, runner }, index) => {
