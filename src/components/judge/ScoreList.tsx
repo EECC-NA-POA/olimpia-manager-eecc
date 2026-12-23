@@ -160,7 +160,8 @@ function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
     if (isHere(entry)) return isLate(entry) ? [] : [entry];
     if (side !== 'missing' || !firstIds.has(entry.id) || settled.ids.has(entry.id)) return [];
     const result = describeScore(entry.score!);
-    return [{ ...entry, score: null, ...(entry.isMine ? { note: `Salva: ${result}` } : { note: entry.isUnsaved ? entry.note : null, news: `Outro juiz: ${result}` }) }];
+    const note = entry.isUnsaved ? entry.note : entry.isMine ? `Salva: ${result}` : null;
+    return [{ ...entry, score: null, note, news: entry.isMine ? undefined : `Outro juiz: ${result}` }];
   });
   const shown = [...inPlace, ...entries.filter(entry => isHere(entry) && isLate(entry))];
   const hasNumbers = entries.some(({ number }) => number);
