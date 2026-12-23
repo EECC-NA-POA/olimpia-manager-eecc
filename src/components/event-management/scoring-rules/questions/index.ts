@@ -1,0 +1,29 @@
+import { z } from 'zod';
+import { parseDecimal } from '@/lib/scoring';
+import type { TemplateKind } from '@/lib/scoringTemplates';
+import { getAttemptQuestions } from './attempts';
+import { getCriteriaQuestions } from './criteria';
+import { getGameQuestions } from './games';
+import type { GetQuestions } from './question';
+import { getRaceQuestions } from './race';
+import { getRoundQuestions } from './rounds';
+
+/** As perguntas de cada jeito de ganhar, depois de "Quem ganha?" e do lugar da prova */
+export const QUESTIONS: Record<TemplateKind, GetQuestions> = {
+  race: getRaceQuestions,
+  attempts: getAttemptQuestions,
+  rounds: getRoundQuestions,
+  criteria: getCriteriaQuestions,
+  games: getGameQuestions,
+};
+
+const createNumberCheck = (max: number, message: string) =>
+  z.string().refine(text => { const number = parseDecimal(text); return number !== null && number > 0 && number <= max; }, message);
+
+/** Só o que se digita ou marca: as outras respostas são botões */
+export const setupSchema = z.object({
+  maxDistance: createNumberCheck(100, 'Digite a medida em metros, até 100. Exemplo: 9.'),
+  shotValue: createNumberCheck(1000, 'Digite só o número. Exemplo: 10.'),
+  criteria: z.array(z.any()).min(1, 'Marque pelo menos um.'),
+  newCriterion: z.string().refine(text => !text.trim(), 'Toque em Adicionar para incluir, ou apague o que escreveu.'),
+}).passthrough();

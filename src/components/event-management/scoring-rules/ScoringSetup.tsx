@@ -6,7 +6,9 @@ import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useScoreCounts } from '@/hooks/useScoring';
+import { readAnswers } from '@/lib/scoringTemplates';
 import { CopyRulesDialog } from './CopyRulesDialog';
+import { RulesArt } from './RulesArt';
 import { RulesSummary } from './RulesSummary';
 import { ScoringRulesDialog } from './ScoringRulesDialog';
 import { SetupForm } from './SetupForm';
@@ -94,6 +96,7 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
   const [isCopying, setIsCopying] = useState(false);
   useEffect(() => titleRef.current?.focus(), []);
 
+  const answers = readAnswers(rules.modality, rules.fields);
   const missing = others.filter(item => !isReady(item));
   const [next] = missing;
 
@@ -104,6 +107,7 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
         <h2 ref={titleRef} tabIndex={-1} className="text-xl font-bold outline-none">A ficha do juiz está pronta</h2>
         <p className="break-words text-lg font-semibold">{rules.name}</p>
       </div>
+      {answers && <RulesArt answers={answers} />}
       <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
       <p className="text-center">
         {!next ? 'Todas as modalidades já podem receber nota.' : missing.length === 1 ? 'Falta 1 modalidade.' : `Faltam ${missing.length} modalidades.`}

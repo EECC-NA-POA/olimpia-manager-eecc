@@ -1,0 +1,43 @@
+import type { CampoModelo } from '@/types/dynamicScoring';
+import { FINAL_HEAT, getScoringFields } from './scoring';
+import type { TemplateKind } from './scoringTemplates';
+
+interface Noun {
+  one: string;
+  many: string;
+}
+
+/** Como cada modalidade chama a vez e o lugar de quem compete */
+export interface PlanText {
+  /** Quem compete junto: "bateria", "turno", "grupo" */
+  turn: Noun & { isMasculine?: boolean };
+  /** "raia 4", "alvo 3, letra B" */
+  getLane: (lane: number) => string;
+}
+
+export const HEAT_TEXT: PlanText = {
+  turn: { one: 'bateria', many: 'baterias' },
+  getLane: lane => `raia ${lane}`,
+};
+
+/** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
+const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {};
+
+export const getPlanText = (fields: CampoModelo[]): PlanText => {
+  const kind = getScoringFields(fields).find(({ metadados }) => metadados?.modelo)?.metadados?.modelo;
+  return (kind && PLAN_TEXTS[kind]?.(fields)) ?? HEAT_TEXT;
+};
+
+export const toSentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+export const countNoun = (count: number, { one, many }: Noun) => `${count} ${count === 1 ? one : many}`;
+
+/** "bateria 2" */
+export const describeTurn = ({ turn }: PlanText, heat: number) => heat === FINAL_HEAT ? `${turn.one} final` : `${turn.one} ${heat}`;
+
+/** "bateria 2, raia 4". Com uma vez só, não precisa dizer qual. */
+export const describePlace = (text: PlanText, { heat, lane }: { heat: number | null; lane: number | null }, turnCount: number) =>
+  [
+    heat !== null && (turnCount > 1 || heat === FINAL_HEAT || lane === null) && describeTurn(text, heat),
+    lane !== null && text.getLane(lane),
+  ].filter(Boolean).join(', ');
