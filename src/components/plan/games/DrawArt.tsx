@@ -38,9 +38,9 @@ function Groups({ colors, count }: { colors: string[]; count: number }) {
         const center: Point = [6 + width * (group % columns + 0.5), height * (Math.floor(group / columns) + 0.5)];
         return <Web key={group} center={center} reach={Math.min(width, height) / 2 - dot - 3} dot={dot} colors={colors.filter((_, index) => index % count === group)} />;
       })}
-      <path d="M240 58L252 70L240 82" {...LINE} strokeWidth="4" stroke="#B9C9BF" />
-      <path d="M262 28H276V60H276M262 92H276V60M262 48H276M262 112H276V92M276 38H290V102H276M290 70H298" {...LINE} strokeWidth="2.500" />
-      <Cup at={[313, 70]} />
+      <path d="M233 58L245 70L233 82" {...LINE} strokeWidth="4" stroke="#B9C9BF" />
+      <path d="M255 28H269V60M255 92H269V60M255 48H269M255 112H269V92M269 38H283V102H269M283 70H291" {...LINE} strokeWidth="2.500" />
+      <Cup at={[306, 70]} />
     </>
   );
 }

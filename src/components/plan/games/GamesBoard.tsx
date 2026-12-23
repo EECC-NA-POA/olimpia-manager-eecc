@@ -23,7 +23,7 @@ import { type GameTab, getGroupTitle, listTabs } from './gamePages';
 import { CourtsDialog, GroupDialog, TieDialog } from './GamesDialogs';
 import { GameSheets } from './GameSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot } from './words';
+import { describeBypassed, describeOpenSlot } from './words';
 
 const SEARCH_FROM = 8;
 /** Quantos aparecem na espera antes de "Ver mais" */
@@ -127,8 +127,8 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const benchLimit = showsAll ? Infinity : BENCH_SIZE;
   const benchPeople = unplaced.filter(({ id }, index) => index < benchLimit || hand?.id === id);
   const benchWord = isGrouped && family !== 'court' ? 'grupo' : noun.one;
-  // No computador a faixa fica sempre no alto: se aparecesse só com alguém na mão, o desenho andaria
-  const bench = canEdit && (isWide || unplaced.length > 0 || games.takeOut) && (
+  // No computador, enquanto dá para tirar alguém, a faixa fica sempre no alto: se aparecesse só com alguém na mão, o desenho andaria
+  const bench = canEdit && (unplaced.length > 0 || games.takeOut || (isWide && isGrouped && !hasStarted)) && (
     <Bench
       title={unplaced.length > 0 ? `Sem ${benchWord} (${unplaced.length})` : `${everyone} ${benchWord}`}
       people={benchPeople.map(({ id }) => ({ ...games.toEntrantPiece(id), id }))}
@@ -143,8 +143,8 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       question={!hand ? null
         : hand.id === undefined ? ['Quem vai para', `o ${games.describeGroup(hand.heat!)}?`]
         : games.isHandHeld ? ['Já jogou: só troca', `de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${hand.heat}.`]
-        : ['Para onde vai', `${games.getLabel(hand.id)}?`]}
-      text={editor.lastText ?? (canEdit ? `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.` : undefined)}
+        : ['Para onde vai', `${toSentence(games.getCall(hand.id))}?`]}
+      text={editor.lastText ?? `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.`}
       status={editor.status}
       onRetry={editor.retry}
       onCancel={games.drop}
@@ -156,8 +156,21 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
     isGrouped && plan.groups!.length > 1 && countNoun(plan.groups!.length, { one: 'grupo', many: 'grupos' }),
     `${countNoun(tournament.games.length, noun)} em ${countNoun(plan.size / 2, place)}`,
   ].filter(Boolean).join(', ');
+  const advice = games.hasGone && !games.takeOutGone
+    ? unplaced.length > 0 ? 'Toque em quem chegou e depois em quem saiu da prova. Um entra no lugar do outro, e nada mais muda.'
+      : hasStarted ? `Quem saiu da prova perde por W.O. o que falta. O juiz marca na hora ${noun.isMasculine ? 'do' : 'da'} ${noun.one}.`
+      : 'Quem saiu da prova ainda está na chave. Sorteie tudo de novo ou deixe assim: o adversário passa por W.O.'
+    : unplaced.length > 0 && !games.fillMissing && (hasStarted
+      ? `${toSentence(noun.many)} já com resultado: quem chegou agora só entra no lugar de quem não vem mais. Toque em quem chegou e depois em quem vai sair.`
+      : `Para dar ${noun.one} a quem falta, sorteie tudo de novo.`);
+  /** Só a organização resolve: aqui ela fica sabendo em qual jogo, e embaixo dele lê as duas versões */
+  const doubts = tournament.games.flatMap(({ number, conflicts, bypassed }) => [
+    conflicts.length > 0 && `${number}: dois juízes marcaram diferente. Combine com eles qual vale.`,
+    bypassed.length > 0 && `${number}. ${describeBypassed(rules, bypassed.map(games.getCall))}. Para refazer, o juiz apaga o resultado.`,
+  ]).filter(Boolean);
   const notices = canEdit && (
     <>
+      {doubts.length > 0 && <Notice>{doubts.map(doubt => <p key={doubt}>{toSentence(noun.one)} {doubt}</p>)}</Notice>}
       {ties.length > 0 && (
         <Notice>
           <p>Empate que a conta não separou. Falta dizer quem passa em {describeOpenSlot(rules, ties[0].slot)}.</p>
@@ -165,13 +178,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
         </Notice>
       )}
       {family === 'fight' && !hasStarted && <Notice>O sorteio não sabe o peso. Confira antes de mostrar.</Notice>}
-      {unplaced.length > 0 && !games.fillMissing && (
-        <Notice>
-          {hasStarted
-            ? `${toSentence(noun.many)} já com resultado: quem chegou agora só entra no lugar de quem não vem mais. Toque em quem chegou e depois em quem saiu.`
-            : `Para dar ${noun.one} a quem falta, sorteie tudo de novo.`}
-        </Notice>
-      )}
+      {advice && <Notice>{advice}</Notice>}
     </>
   );
   const actions = (
@@ -244,7 +251,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
               {isWide && finder}
             </div>
             {notices}
-            {ask}
+            {canEdit && ask}
             <div {...room}>
               {tabs.length > 1 && (
                 <PlanTabs surface="games" label="O que ver">
@@ -277,7 +284,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
         {dragged?.id !== undefined && (
           <div className="board-drag is-selected">
-            <Piece name={games.getCall(dragged.id)} color={games.getColor(dragged.id)} figure={<Figure pose="stand" isWoman={games.byId.get(dragged.id)?.isWoman} />} hole={null} />
+            <Piece name={toSentence(games.getCall(dragged.id))} color={games.getColor(dragged.id)} figure={<Figure pose="stand" isWoman={games.byId.get(dragged.id)?.isWoman} />} hole={null} />
           </div>
         )}
       </DragOverlay>
