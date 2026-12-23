@@ -46,15 +46,12 @@ interface ReportProps {
 function Report({ rollCalls, marks, people, numbers }: ReportProps) {
   const [modalityId, setModalityId] = useState(ALL);
   const marksByRollCall = groupBy(marks, ({ rollCallId }) => rollCallId);
+  const getMarks = (ofCalls: RollCall[]) => ofCalls.flatMap(({ id }) => marksByRollCall.get(id) ?? []);
   const modalities = [...groupBy(rollCalls, ({ representation }) => representation.modalityId.toString())]
     .map(([id, calls]) => ({ id, calls, label: getRepresentationLabel(calls[0].representation), rate: summarizeMarks(getMarks(calls)).rate }))
     .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   const calls = modalities.find(({ id }) => id === modalityId)?.calls ?? rollCalls;
   const showsAll = modalityId === ALL && modalities.length > 1;
-
-  function getMarks(ofCalls: RollCall[]) {
-    return ofCalls.flatMap(({ id }) => marksByRollCall.get(id) ?? []);
-  }
 
   const athletes: AttendancePerson[] = getAthleteAttendance(calls, getMarks(calls))
     .map(athlete => ({ ...athlete, name: people.get(athlete.id)?.name ?? 'Pessoa sem cadastro visível', number: numbers.get(athlete.id) }))
@@ -120,7 +117,6 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
       value={`${summarizeMarks(marks).rate}%`}
       label={`vieram, em ${countText(markedCount, 'chamada', 'chamadas')}`}
       note="Quem chegou atrasado conta como quem veio."
-      className="md:col-span-2"
       action={calls.length > 1 && (
         <Button variant="outline" className="w-full md:w-auto" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
           Ver todas as chamadas ({calls.length})

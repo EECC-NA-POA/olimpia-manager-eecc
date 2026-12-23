@@ -49,7 +49,6 @@ interface HeroCardProps {
   /** O que o número conta: "pessoas no evento" */
   label: string;
   note?: string | null;
-  className?: string;
   /** As colunas: embaixo no celular, ao lado no computador */
   children: ReactNode;
   action?: ReactNode;
@@ -57,10 +56,10 @@ interface HeroCardProps {
   footer?: ReactNode;
 }
 
-/** O número da tela. Um só por página: todo o resto é menor que ele. */
-export function HeroCard({ value, label, note, className, children, action, footer }: HeroCardProps) {
+/** O número da tela. Um só por página, em duas colunas da grade: todo o resto é menor que ele. */
+export function HeroCard({ value, label, note, children, action, footer }: HeroCardProps) {
   return (
-    <StatCard className={cn('md:grid md:grid-cols-[19rem_1fr] md:grid-rows-[auto_1fr] md:gap-x-8', className)}>
+    <StatCard className="md:col-span-2 md:grid md:grid-cols-[19rem_1fr] md:grid-rows-[auto_1fr] md:gap-x-8">
       <div>
         <h2>
           <span className="block font-display text-7xl font-bold leading-[0.85] text-olimpics-green-deep">{value}</span>{' '}

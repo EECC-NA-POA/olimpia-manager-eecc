@@ -24,7 +24,7 @@ export function PeopleHero({ people, event, label }: PeopleHeroProps) {
   const [previous, current] = weeks.slice(-2).map(({ count }) => count);
 
   return (
-    <HeroCard value={people.length.toLocaleString('pt-BR')} label={label} note={getDeadlineText(event)} className="md:col-span-2">
+    <HeroCard value={people.length.toLocaleString('pt-BR')} label={label} note={getDeadlineText(event)}>
       {isOpen ? <LastWeek current={current ?? 0} previous={previous ?? 0} /> : weeks.length > 0 && <p className="font-semibold">Quando as inscrições chegaram</p>}
       {weeks.length > 0 && (
         <Columns
