@@ -16,7 +16,7 @@ interface EventActionButtonProps {
 /** O botão principal da página do evento */
 export function EventActionButton({ action: { action, label }, isInBar, shareUrl, handlers }: EventActionButtonProps) {
   if (!action) return null;
-  const size = cn('h-auto whitespace-normal py-2 font-semibold', isInBar ? 'min-h-12 grow px-5 text-base' : 'min-h-14 w-full px-8 text-lg md:w-auto');
+  const size = cn('h-auto whitespace-normal py-2 text-center font-semibold', isInBar ? 'min-h-12 grow px-5 text-base' : 'min-h-14 w-full px-8 text-lg md:w-auto');
   if (action === 'own-events' || action === 'all-events') {
     return (
       <Button asChild size="lg" variant="outline" className={cn(size, isInBar ? 'border-primary text-primary' : 'border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white')}>

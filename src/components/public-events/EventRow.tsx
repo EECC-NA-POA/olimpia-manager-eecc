@@ -59,14 +59,14 @@ export function EventRow({ event, owner, isRegistered, canEnroll }: EventRowProp
     <article className="group relative border-t-[3px] border-olimpics-green-deep pb-6 pt-2 lg:pb-9">
       {owner === undefined
         ? <Skeleton className="mb-3 mt-1 h-5 w-40" />
-        : owner && <p className="break-words font-display text-[1.375rem]/7 font-semibold text-olimpics-green-deep">{keepHyphen(owner)}</p>}
+        : owner && <p className="text-balance break-words font-display text-[1.375rem]/7 font-semibold text-olimpics-green-deep">{keepHyphen(owner)}</p>}
       <div className={cn(ROW_GRID, 'mt-2')}>
         <EventPoster event={event} />
         <div className="space-y-2">
           <h3 className={cn(NAME_CLASS, 'text-[min(1.625rem,7.2vw)]/[1.02] lg:text-[2rem]/[1.02]')}><EventLink event={event} /></h3>
           <Deadline event={event} isRegistered={isRegistered} />
-          <div className="break-words leading-snug text-foreground/80">
-            <p className="text-balance font-semibold text-foreground first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
+          <div className="text-balance break-words leading-snug text-foreground/80">
+            <p className="font-semibold text-foreground first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
             {where && <p>{where}</p>}
           </div>
           {about && <p className="hidden max-w-prose break-words leading-snug text-foreground/80 lg:line-clamp-2">{about}</p>}
@@ -103,7 +103,7 @@ export function EventLine({ event, owner, isRegistered }: EventLineProps) {
         )}
       </p>
       <div className="space-y-0.5 text-[0.9375rem]/[1.35] text-foreground/80">
-        {owner === undefined ? <Skeleton className="h-5 w-32" /> : owner && <p className="break-words">{keepHyphen(owner)}</p>}
+        {owner === undefined ? <Skeleton className="h-5 w-32" /> : owner && <p className="text-balance break-words">{keepHyphen(owner)}</p>}
         <h3 className={cn(NAME_CLASS, 'text-[min(1.375rem,7vw)]/[1.05] lg:text-2xl/[1.05]')}><EventLink event={event} /></h3>
         <Deadline event={event} isRegistered={isRegistered} />
         <p className="first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
