@@ -9,7 +9,7 @@ import { useDeleteScore } from '@/hooks/useScoring';
 import { readPaperDecimals } from '@/lib/heatDraft';
 import { toSentence } from '@/lib/planText';
 import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
-import { LauncherShell } from '../LauncherShell';
+import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
 import { TimeEntry } from './TimeEntry';
 
@@ -49,7 +49,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     onClose();
   };
   const giveTo = (id: string) => {
-    const other = people.find(({ id: otherId }) => otherId === id) ?? { id, lane: null };
+    const other = people.find(({ id: otherId }) => otherId === id) ?? { id, lane: person.lane };
     const otherMark = getMark(id);
     if (otherMark) return save([{ ...other, mark: mark! }, { ...person, mark: otherMark }]);
     setOwner(other);
@@ -78,7 +78,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     >
       {question === 'reason' ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto py-1">
+          <div className={SCROLL_AREA}>
             <ChoiceList
               label="O que houve"
               choices={RACE_SITUATIONS}
@@ -90,7 +90,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
         </>
       ) : question === 'owner' ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto py-1">
+          <div className={SCROLL_AREA}>
             <ChoiceList
               label="De quem é este tempo"
               value={null}
@@ -108,7 +108,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
         </>
       ) : question === 'outsider' ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1">
+          <div className={SCROLL_AREA}>
             <PersonPicker people={race.listPeople(people.map(({ id }) => id)).filter(({ id }) => race.canSave(id))} onPick={giveTo} />
           </div>
           {backButton}

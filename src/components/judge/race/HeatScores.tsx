@@ -19,7 +19,7 @@ import { FINAL_HEAT, MISSED, SITUATION_KEY } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import { ConfirmScores } from '../ConfirmScores';
 import type { LauncherProps } from '../launchers';
-import { LauncherShell } from '../LauncherShell';
+import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
 import { describeUnmade } from './describeUnmade';
 import { EditTime } from './EditTime';
@@ -69,7 +69,7 @@ export function HeatScores(props: LauncherProps) {
   const regular = numbers.length > 0 ? numbers.sort((a, b) => a - b) : [1];
   const hasFinal = runners.some(isFinal) || !!drafts[FINAL_HEAT] || (race.allowsFinal && regular.length > 1);
   const heats: Heat[] = [...(runners.some(({ heat }) => heat === null) ? [null] : []), ...regular, ...(hasFinal ? [FINAL_HEAT] : [])];
-  const findOpen = (from: Heat[]) => from.find(heat => !isDone(heat));
+  const findOpen = (from: Heat[]) => from.find(heat => getOwn(heat).length > 0 && !isDone(heat));
   // Escolhida só ao abrir: se mudasse a cada resultado, a bateria trocaria na frente do juiz
   const [firstHeat] = useState(() => heats.find(heat => heat !== null && drafts[heat] && isRunning(drafts[heat])) ?? findOpen(heats) ?? heats.at(-1)!);
   const heat = heats.find(other => toParam(other) === params.get(HEAT_PARAM)) ?? (heats.includes(firstHeat) ? firstHeat : heats[0]);
@@ -81,7 +81,7 @@ export function HeatScores(props: LauncherProps) {
   const draft = heat === null ? undefined : drafts[heat];
   const heatName = race.describeHeat(heat);
   const nextHeat = race.hasPlan
-    ? findOpen([...heats.slice(heats.indexOf(heat) + 1), ...heats.slice(0, heats.indexOf(heat))].filter(other => other !== null && getOwn(other).length > 0)) ?? null
+    ? findOpen([...heats.slice(heats.indexOf(heat) + 1), ...heats.slice(0, heats.indexOf(heat))].filter(other => other !== null)) ?? null
     : heat === FINAL_HEAT || heat === null ? null : heat + 1;
 
   /** Quem já não veio não é esperado na chegada */
@@ -118,6 +118,9 @@ export function HeatScores(props: LauncherProps) {
   const places = people
     .flatMap(({ id }) => { const mark = readShown(id); return mark && 'ms' in mark ? [{ id, ms: mark.ms }] : []; })
     .sort((a, b) => a.ms - b.ms);
+  /** Duas pessoas na mesma raia: fica nela quem chegou, e a outra vem embaixo */
+  const hasTime = (id: string) => Number(places.some(place => place.id === id));
+  const seated = [...people].sort((a, b) => hasTime(b.id) - hasTime(a.id));
   const getPiece = ({ id, lane }: RacePerson): PieceData => {
     const mark = readShown(id);
     const onPick = canEdit && !isPending(heat) && race.canSave(id) ? () => open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
@@ -244,7 +247,7 @@ export function HeatScores(props: LauncherProps) {
             <HeatBoard
               race={race}
               label={toSentence(heatName)}
-              people={people}
+              people={seated}
               lane={null}
               isRacing={isPending(heat) || undefined}
               getPiece={getPiece}
@@ -304,7 +307,7 @@ export function HeatScores(props: LauncherProps) {
       )}
       {canEdit && kind === 'raia' && (
         <LauncherShell title={`${toSentence(heatName)}, ${race.title}`} description={`Raia ${value}`} screen="raia" onClose={close} header={<p className="font-display text-3xl font-bold leading-none">Quem está na raia {value}?</p>}>
-          <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1">
+          <div className={SCROLL_AREA}>
             <PersonPicker people={race.listPeople(people.map(({ id }) => id))} onPick={id => goToHeat(heat, { lancar: `pessoa:${id}:${value}` })} />
           </div>
         </LauncherShell>

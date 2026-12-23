@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 
 /** O segundo toque de um toque duplo cairia na tela seguinte */
 export const DOUBLE_TAP_MS = 500;
+/** A parte da tela que rola. A folga é para o anel do foco não sair cortado. */
+export const SCROLL_AREA = '-mx-1 min-h-0 flex-1 overflow-y-auto p-1';
 const FULL_SCREEN = 'max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0';
 const SIZES = { md: 'max-w-md', xl: 'max-w-5xl' };
 
@@ -29,8 +31,10 @@ export function LauncherShell({ title, description, screen, header, size = 'md',
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose?.(); }}>
       <DialogContent
-        className={cn('flex max-h-dvh flex-col gap-2 p-4 sm:p-6', SIZES[size], FULL_SCREEN, isTall && 'sm:h-[min(46rem,100dvh)]', !onClose && '[&>button:last-child]:hidden')}
+        className={cn('flex max-h-dvh flex-col gap-2 p-4 focus:outline-none sm:p-6', SIZES[size], FULL_SCREEN, isTall && 'sm:h-[min(46rem,100dvh)]', !onClose && '[&>button:last-child]:hidden')}
         onInteractOutside={event => event.preventDefault()}
+        // O foco começa na janela: o Enter do computador não pode apertar o primeiro botão sem querer
+        onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
         {...tapGuard}
       >
         <div className={cn(onClose && 'pr-10')}>

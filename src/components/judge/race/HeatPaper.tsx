@@ -6,7 +6,7 @@ import { toSentence } from '@/lib/planText';
 import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
 import { readPaperDecimals, writePaperDecimals } from '@/lib/heatDraft';
 import { LastSaved } from '../LastSaved';
-import { LauncherShell } from '../LauncherShell';
+import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
 import { describeUnmade } from './describeUnmade';
 import { HeatBoard } from './HeatBoard';
@@ -50,6 +50,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
   const [isListed] = useState(current !== null);
   const heatName = race.describeHeat(heat);
   const lastScore = last && getScore(last.id);
+  const replaced = current && race.describeReplaced(current.id, heat);
   const others = race.runners.flatMap(({ id, score }) => {
     const mark = score && id !== current?.id ? race.readMark(score) : null;
     return mark && 'ms' in mark ? [mark.ms] : [];
@@ -103,7 +104,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
         </div>
       ) : isAsking === 'person' ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1">
+          <div className={SCROLL_AREA}>
             <PersonPicker
               key={last?.id}
               people={race.listPeople(people.flatMap(({ id }) => getScore(id) ? [id] : [])).sort((a, b) => Number(people.some(({ id }) => id === b.id)) - Number(people.some(({ id }) => id === a.id)))}
@@ -114,7 +115,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
         </>
       ) : isAsking === 'reason' ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto py-1">
+          <div className={SCROLL_AREA}>
             <ChoiceList label="O que houve" choices={RACE_SITUATIONS} value={null} onPick={situation => save({ situation })} />
           </div>
           {backButton}
@@ -133,7 +134,9 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
           <div className="flex min-h-0 flex-col gap-2">
             {/* Da mesma altura com e sem marca: o teclado não pode mudar de lugar */}
             <div className="min-h-12 shrink-0">
-              {last && lastScore ? (
+              {replaced ? (
+                <p className="flex min-h-12 items-center rounded-lg bg-amber-50 px-3 text-sm text-amber-900">{replaced}. O novo fica no lugar.</p>
+              ) : last && lastScore ? (
                 <LastSaved
                   name={race.getName(last.id)}
                   text={race.describeScore(lastScore)}

@@ -14,7 +14,7 @@ import {
 } from '@/lib/race';
 import { MISSED, SITUATION_KEY } from '@/lib/scoring';
 import { InstantButton } from '../InstantButton';
-import { LauncherShell } from '../LauncherShell';
+import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
 import { describeUnmade } from './describeUnmade';
 import { HeatBoard } from './HeatBoard';
@@ -114,7 +114,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     key, title,
     body: (
       <>
-        <div className="min-h-0 flex-1 overflow-y-auto py-1"><ChoiceList label={String(key)} choices={choices} value={null} onPick={onPick} /></div>
+        <div className={SCROLL_AREA}><ChoiceList label={String(key)} choices={choices} value={null} onPick={onPick} /></div>
         {footer}
         {clock}
       </>
@@ -124,7 +124,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     key, title,
     body: (
       <>
-        <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1"><PersonPicker people={race.listPeople(without)} onPick={onPick} /></div>
+        <div className={SCROLL_AREA}><PersonPicker people={race.listPeople(without)} onPick={onPick} /></div>
         {backButton()}
         {clock}
       </>
@@ -294,7 +294,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       body: (
         <>
           {showsSearch
-            ? <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1"><PersonPicker key={timed.length} people={race.listPeople(timed)} onPick={nameArrival} /></div>
+            ? <div className={SCROLL_AREA}><PersonPicker key={timed.length} people={race.listPeople(timed)} onPick={nameArrival} /></div>
             : drawBoard(({ id }) => {
               const mark = getMark(draft, id);
               const position = timed.indexOf(id);
@@ -343,9 +343,12 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     setSent(results.filter(({ id }) => !race.canSave(id)).map(({ id }) => id));
   };
   const isUnsure = draft.hasLeft && !!draft.start && Math.abs(getDrift(draft.start, { mono: performance.now(), wall: Date.now() })) > MAX_DRIFT;
+  const replaced = people.find(({ id }) => getMark(draft, id) && race.describeReplaced(id, heat));
   const getReview = (): Screen => ({
     key: 'conferir', title: 'Está certo?',
-    hint: isUnsure ? 'A tela apagou ou a página recarregou durante a prova. Confira os tempos.' : 'Para mudar, toque na pessoa.',
+    hint: isUnsure ? 'A tela apagou ou a página recarregou durante a prova. Confira os tempos.'
+      : replaced ? `${race.getName(replaced.id)} já tem resultado em outra bateria. O novo fica no lugar dele.`
+      : 'Para mudar, toque na pessoa.',
     body: (
       <>
         {drawBoard(({ id }) => {
@@ -353,7 +356,10 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
           const onPick = () => setQuestion({ kind: 'person', id });
           if (!mark) return { onPick, detail: 'Fica para depois' };
           if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
-          return { onPick, result: race.describeMark(mark).replace(' s', ''), detail: isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º lugar` };
+          return {
+            onPick, result: race.describeMark(mark).replace(' s', ''),
+            detail: race.describeReplaced(id, heat) ?? (isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º lugar`),
+          };
         })}
         <div className="grid shrink-0 grid-cols-3 gap-2">
           {backButton(goBack)}
