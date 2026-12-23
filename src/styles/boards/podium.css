@@ -3,7 +3,7 @@
 .podium { container-type: inline-size; }
 .podium-scene {
   --face: #FFFDF6; --side: #0A2A1A;
-  position: relative; overflow: hidden; isolation: isolate; padding: 44px 8px 0; border-radius: 16px; color: #1A1206;
+  position: relative; overflow: hidden; isolation: isolate; padding: 44px 6px 0; border-radius: 16px; color: #1A1206;
   background: repeating-conic-gradient(from 5deg at 50% 74%, #1C5C39 0 10deg, #164C2F 10deg 20deg);
   box-shadow: 0 6px 0 #082516, 0 16px 18px -10px #1b2a2266;
 }
@@ -18,7 +18,7 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='150'%3E%3Cg fill='%23F7B500'%3E%3Cpath d='M12 20l8 3-3 5-8-3zM86 96l7-4 3 5-7 4zM140 34l3 8-5 2-3-8z'/%3E%3C/g%3E%3Cg fill='%23DE5A92'%3E%3Cpath d='M50 12l3 7-5 2-3-7zM118 78l8 1-1 5-8-1zM22 104l7 3-2 5-7-3z'/%3E%3C/g%3E%3Cg fill='%234DB8E8'%3E%3Cpath d='M104 16l7-3 2 5-7 3zM34 62l2 8-5 1-2-8zM150 116l7 2-2 5-7-2z'/%3E%3C/g%3E%3Cg fill='%23FFFDF6'%3E%3Cpath d='M74 44l7 2-1 5-7-2zM8 78l7-3 2 4-7 3zM60 128l3 7-4 2-3-7z'/%3E%3C/g%3E%3C/svg%3E") center top/160px 150px;
 }
 /* O primeiro lugar no meio, mais alto. As três linhas, a de cima, a dos nomes e a do resultado, são as mesmas para todos. */
-.podium-steps { display: grid; justify-content: center; align-items: end; column-gap: 5px; }
+.podium-steps { display: grid; justify-content: center; align-items: end; column-gap: 4px; }
 .podium-steps > * { min-width: 0; text-align: center; animation: podium-rise .45s ease-out backwards; }
 .podium-top { --fig: 74px; --step: 6px; grid-row: 1; }
 .podium-top.is-1 { --fig: 90px; --step: 46px; }
@@ -40,28 +40,29 @@
 
 .podium-number {
   display: block; padding: 8px 0 var(--step); border-top: 9px solid var(--lid); border-radius: 7px 7px 0 0;
-  background: var(--medal); box-shadow: inset -5px 0 0 var(--edge); font: 700 46px/.9 'Barlow Condensed', sans-serif;
+  background: var(--medal); box-shadow: inset -4px 0 0 var(--edge); font: 700 46px/.9 'Barlow Condensed', sans-serif;
 }
 .is-1 .podium-number { font-size: 60px; }
-.podium-names { grid-row: 2; align-self: stretch; padding: 0 8px 9px 3px; background: var(--medal); box-shadow: inset -5px 0 0 var(--edge); font: 500 12px/14px Inter, sans-serif; }
-.podium-names > span { display: block; }
+.podium-names { grid-row: 2; align-self: stretch; padding: 0 7px 9px 3px; background: var(--medal); box-shadow: inset -4px 0 0 var(--edge); font: 600 calc(14px * var(--branch-fit))/1.1 'Barlow Condensed', sans-serif; }
+.podium-names > span { display: block; margin: 0 -1px; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .podium-names b { display: block; margin-top: 2px; font-weight: 700; }
 .podium-names > span + span { margin-top: 7px; padding-top: 6px; border-top: 2px solid var(--edge); }
-.podium-names strong, .podium-names b, .podium-result { text-wrap: balance; }
-.podium-names strong { display: block; margin: 0 -1px 3px; overflow-wrap: anywhere; font: 700 calc(16px * var(--fit))/1.02 'Barlow Condensed', sans-serif; }
+.podium-names > *, .podium-result { text-wrap: balance; }
+.podium-names strong { display: block; margin-bottom: 3px; font-size: calc(16px * var(--name-fit)); line-height: 1.02; }
 /* A placa verde do resultado, como a de quem já chegou */
-.podium-result { grid-row: 3; align-self: stretch; min-height: 54px; padding: 12px 4px 13px; background: #12402A; color: #fff; font: 500 12px/14px Inter, sans-serif; }
-.podium-result strong { display: block; font: 700 calc(21px * var(--fit))/1.1 'Barlow Condensed', sans-serif; }
-.podium-result span { display: block; margin-top: 3px; color: #FFD27A; font-weight: 600; }
+.podium-result { grid-row: 3; align-self: stretch; min-height: 54px; padding: 12px 4px 13px; background: #12402A; color: #fff; font: 600 14px/1.1 'Barlow Condensed', sans-serif; }
+.podium-result strong { display: block; font-size: calc(21px * var(--result-fit)); }
+.podium-result span { display: block; margin-top: 3px; color: #FFD27A; }
 @supports (width: 1cqi) {
   .podium-top { --fig: min(22cqi, 150px); --step: min(2cqi, 14px); }
   .podium-top.is-1 { --fig: min(27cqi, 186px); --step: min(12cqi, 90px); }
   .podium-top.is-2 { --step: min(6cqi, 46px); }
   .podium-number { font-size: min(14cqi, 92px); }
   .is-1 .podium-number { font-size: min(18cqi, 124px); }
-  .podium-names, .podium-result { font-size: clamp(12px, 2.8cqi, 16px); line-height: 1.2; }
-  .podium-names strong { font-size: max(12px, min(5.8cqi, 32px) * var(--fit)); }
-  .podium-result strong { font-size: max(14px, min(7.6cqi, 42px) * var(--fit)); }
+  .podium-names { font-size: max(12px, min(4.4cqi, 24px) * var(--branch-fit)); }
+  .podium-names strong { font-size: max(12px, min(5.8cqi, 32px) * var(--name-fit)); }
+  .podium-result { font-size: clamp(13px, 4.2cqi, 23px); }
+  .podium-result strong { font-size: max(14px, min(7.6cqi, 42px) * var(--result-fit)); }
   .podium-scene > .podium-partial { font-size: clamp(18px, 6.4cqi, 28px); }
 }
 /* Falta alguma coisa: pode mudar. Fica em cima do degrau mais baixo, onde não cobre ninguém. */

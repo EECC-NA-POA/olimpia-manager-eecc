@@ -23,13 +23,10 @@ function listSteps(ranked: Ranked[]) {
 /** Quem aparece com nome no pódio */
 export const listNamed = (ranked: Ranked[]) => listSteps(ranked).flatMap(({ winners }) => winners.length > MAX_NAMES ? [] : winners);
 
-/** A largura de um texto dividida pelo tamanho da letra do pódio: "i" é estreito, "m" é largo */
+/** A largura de um texto dividida pelo tamanho da letra: "i" é estreito, "m" é largo */
 const measure = (text: string) => [...text].reduce((sum, letter) => sum + (/[\s.,:()ijltrfI-]/.test(letter) ? 0.26 : /[mwMW]/.test(letter) ? 0.7 : 0.47), 0);
-/** Quanto disso cabe na cena inteira, com o nome e com o resultado no tamanho normal deles */
-const NAME_ROOM = 13.4;
-const RESULT_ROOM = 10.7;
-/** Encolhe até caber: palavra partida no meio não se lê de longe */
-const shrink = (fit: number) => ({ '--fit': Math.min(1, fit) }) as CSSProperties;
+/** Quanto disso cabe na cena inteira, com cada texto no tamanho normal dele */
+const ROOM = { name: 14.4, branchName: 19, result: 11 };
 
 /** A pessoa. Na equipe, uma mulher e um homem, a não ser que ela seja toda de um dos dois. */
 const listFigures = ({ isWoman, members }: Entrant) =>
@@ -49,14 +46,17 @@ const isPartial = (situation: Situation['kind']) => situation !== 'ready' && sit
 export function Podium({ ranked, people, situation }: PodiumProps) {
   const getColor = getTeamColors([...people.values()].map(({ branchName }) => branchName));
   const steps = listSteps(ranked);
-  // Todos os nomes do mesmo tamanho: manda a palavra mais apertada
-  const nameFit = Math.min(...steps.flatMap(({ winners, width }) => winners.length > MAX_NAMES ? [] :
-    winners.flatMap(({ id }) => people.get(id)!.name.split(/\s/)).map(word => NAME_ROOM * width / measure(word))));
+  // Encolhe até caber, porque palavra partida no meio não se lê de longe. Todos do mesmo tamanho: manda a palavra mais apertada.
+  const fitWords = (key: 'name' | 'branchName') => Math.min(1, ...steps.flatMap(({ winners, width }) => winners.length > MAX_NAMES ? [] :
+    winners.flatMap(({ id }) => people.get(id)![key].split(' ')).map(word => ROOM[key] * width / measure(word))));
   return (
     <div className="podium" aria-hidden>
       <div className={`podium-scene is-${situation}`}>
         {isPartial(situation) && <span className="podium-partial">Parcial</span>}
-        <div className="podium-steps" style={{ ...shrink(nameFit), gridTemplateColumns: steps.map(({ width }) => `minmax(0, ${width}fr)`).join(' ') }}>
+        <div
+          className="podium-steps"
+          style={{ '--name-fit': fitWords('name'), '--branch-fit': fitWords('branchName'), gridTemplateColumns: steps.map(({ width }) => `minmax(0, ${width}fr)`).join(' ') } as CSSProperties}
+        >
           {steps.map(({ place, winners, width }, index) => {
             const step = { className: `is-${place}`, style: { gridColumn: index + 1, animationDelay: `${(3 - place) * 120}ms` } };
             const [{ result, detail }] = winners;
@@ -81,7 +81,7 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
                 })}
               </div>,
               <div key={`${place}-result`} {...step} className="podium-result">
-                <strong style={shrink(Math.max(0.75, RESULT_ROOM * width / measure(plate)))}>{plate}</strong>
+                <strong style={{ '--result-fit': Math.max(0.75, Math.min(1, ROOM.result * width / measure(plate))) } as CSSProperties}>{plate}</strong>
                 {winners.length === 1 && detail}
                 {winners.some(({ isConfirmed, isOpen }) => !isConfirmed && !isOpen) && <span>Falta conferir</span>}
               </div>,
