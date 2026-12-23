@@ -28,7 +28,14 @@ export interface ListedEntry {
 
 const GRID = 'grid min-h-16 w-full items-center gap-3 px-3 py-2 text-left';
 
-export function ScoreRow({ entry, hasNumbers }: { entry: ListedEntry; hasNumbers: boolean }) {
+interface ScoreRowProps {
+  entry: ListedEntry;
+  hasNumbers: boolean;
+  /** Falso com o evento encerrado: a linha abre só para ler */
+  canEdit: boolean;
+}
+
+export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
   const { name, number, details, score, isMine, isConfirmed, isWaiting, note, news, onOpen } = entry;
   const columns = hasNumbers ? 'grid-cols-[minmax(2.75rem,auto)_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]';
   const large = score && !score.situation ? score.main : null;
@@ -69,7 +76,7 @@ export function ScoreRow({ entry, hasNumbers }: { entry: ListedEntry; hasNumbers
       <button
         type="button"
         aria-label={[
-          `${isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, large ?? small,
+          `${!canEdit ? 'Ver a nota' : isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, large ?? small,
           isConfirmed && 'conferido', isWaiting ? 'falta enviar' : news ?? note,
         ].filter(Boolean).join(', ')}
         className={cn(GRID, columns, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
