@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCheck, ClipboardPen, Pencil, PlayCircle } from 'lucide-react';
+import { AlertTriangle, CheckCheck, ClipboardPen, Pencil, PlayCircle, Plus } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,7 @@ export function TargetScores(props: LauncherProps) {
 
 function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: LauncherProps & { launch: TargetLaunch }) {
   const { fields, modelFields, scores } = context;
-  const { shooters, parts, rules } = launch;
+  const { shooters, calculation, rules } = launch;
   const [search, setSearch] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(STEP);
@@ -57,7 +57,7 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
 
   const isWaiting = queue.waiting.some(({ modalityId }) => modalityId === modality.id);
   const getScores = (id: string) => scores.filter(score => getRunnerId(score) === id);
-  const hasDoubt = (id: string) => hasConflict(getScores(id), parts);
+  const hasDoubt = (id: string) => hasConflict(getScores(id), calculation.parts);
   const rule = getPlacementRule(modelFields);
   // Dois juízes lançaram a mesma série com valores diferentes: não há como saber quem ganhou
   const placements = rule && !shooters.some(({ id }) => hasDoubt(id))
@@ -130,7 +130,7 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
                   {placement ? <span className="shrink-0 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">{placement}º lugar</span>
                     : !isScored && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm">Sem nota</span>}
                 </div>
-                {isScored && <SeriesTable rules={rules} parts={parts} values={shooter.values} />}
+                {isScored && <SeriesTable rules={rules} calculation={calculation} values={shooter.values} />}
                 {hasDoubt(id) && (
                   <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                     <AlertTriangle className="h-5 w-5 shrink-0" />
@@ -140,10 +140,10 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
                 {own.length > 0 && own.every(({ values }) => isConfirmed(values)) && (
                   <p className="flex items-center gap-1.5 text-sm font-medium text-green-800"><CheckCheck className="h-4 w-4 shrink-0" />Conferido</p>
                 )}
-                {canEdit && isScored && (
-                  <Button variant="outline" className="mt-auto w-full" aria-label={`Editar a nota de ${name}`} onClick={() => openLauncher(PAPER, id)}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Editar nota
+                {canEdit && (
+                  <Button variant="outline" className="mt-auto w-full" aria-label={`${isScored ? 'Editar a nota' : 'Dar nota'} de ${name}`} onClick={() => openLauncher(PAPER, id)}>
+                    {isScored ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+                    {isScored ? 'Editar nota' : 'Dar nota'}
                   </Button>
                 )}
               </li>

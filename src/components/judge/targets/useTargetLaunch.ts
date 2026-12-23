@@ -41,7 +41,7 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
 
   const { parts, result } = calculation;
   const { plan, current, joined } = saved;
-  const shooters = entrants.map(person => readShooter(rules, parts, joined.find(score => getRunnerId(score) === person.id)?.values ?? {}, {
+  const shooters = entrants.map(person => readShooter(rules, calculation, joined.find(score => getRunnerId(score) === person.id)?.values ?? {}, {
     id: person.id, name: person.name, number: person.number, branchName: person.branchName, isWoman: person.isWoman,
   }));
   const runners = getRunners(plan, joined, entrants.map(({ id }) => id));
@@ -83,7 +83,7 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
   };
 
   return {
-    rules, parts, rounds: parts.length, shooters, stations, turnCount, device, updateDevice, save, findSeat, getOwn,
+    rules, calculation, rounds: parts.length, shooters, stations, turnCount, device, updateDevice, save, findSeat, getOwn,
     hasPlan: !!plan,
     getSeats: (turn: number, { lanes }: Station): Seat[] => lanes.map(lane => {
       const key = getSeatKey(turn, lane);

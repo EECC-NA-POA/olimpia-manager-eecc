@@ -21,7 +21,7 @@ const keepDraft = ({ updateDevice }: TargetLaunch, shooter: Shooter, round: numb
 
 /** Cada flecha fica no aparelho, e a série completa vai para a nota. Devolve o que estava gravado, para desfazer. */
 export function writeShots(launch: TargetLaunch, shooter: Shooter, spot: Spot, round: number, shots: string[]): { isOver: boolean; saved: ScoreChanges } {
-  const { rules, parts, save, clearSituation } = launch;
+  const { rules, calculation: { parts }, save, clearSituation } = launch;
   const isOver = isShotsOver(rules, shots, round);
   const changes = getSeriesChanges(rules, parts, shooter.values, round, isOver ? toRoundValue(rules, shots) : null);
   const saved = isOver || shooter.series[round - 1] ? save(shooter, spot, { ...clearSituation, ...changes }) : {};
@@ -32,7 +32,7 @@ export function writeShots(launch: TargetLaunch, shooter: Shooter, spot: Spot, r
 /** Só a soma, sem as flechas */
 export function writeSum(launch: TargetLaunch, shooter: Shooter, spot: Spot, round: number, sum: number): ScoreChanges {
   keepDraft(launch, shooter, round, null);
-  return launch.save(shooter, spot, { ...launch.clearSituation, [launch.parts[round - 1].chave_campo]: { value: sum, text: String(sum) } });
+  return launch.save(shooter, spot, { ...launch.clearSituation, [launch.calculation.parts[round - 1].chave_campo]: { value: sum, text: String(sum) } });
 }
 
 /** Volta ao que era antes do último toque */

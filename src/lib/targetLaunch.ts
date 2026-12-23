@@ -2,7 +2,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score, ScoreChanges } from './api/scores';
 import type { Runner } from './heats';
 import { type FieldValue, MISSED, SITUATION_KEY } from './scoring';
-import { getShotKeys, INNER, isBowling, isRoundOver, MISS, readLane, readSeries, scoreBowling, type Series, sortShots, type TargetRules, toLane, toSeriesValue } from './targets';
+import { getShotKeys, getTotal, INNER, isBowling, isRoundOver, MISS, readLane, readSeries, scoreBowling, type Series, sortShots, type TargetRules, toLane, toSeriesValue } from './targets';
 
 /** O juiz no alvo: quem está na linha, qual série abre e o que fica guardado no aparelho dele */
 
@@ -23,7 +23,8 @@ export interface Shooter {
 }
 
 export function readShooter(
-  rules: TargetRules, parts: CampoModelo[], values: Score['values'], person: Omit<Shooter, 'values' | 'series' | 'situation' | 'total'>,
+  rules: TargetRules, { parts, result }: { parts: CampoModelo[]; result: CampoModelo },
+  values: Score['values'], person: Omit<Shooter, 'values' | 'series' | 'situation' | 'total'>,
 ): Shooter {
   const series = parts.map(({ chave_campo: key }) => readSeries(rules, values[key]));
   const situation = values[SITUATION_KEY]?.text ?? null;
@@ -33,7 +34,7 @@ export function readShooter(
     series,
     // Outro juiz disse que a pessoa não veio, mas ela atirou: valem as flechas
     situation: situation === MISSED && series.some(Boolean) ? null : situation,
-    total: series.reduce((sum, current) => sum + (current?.sum ?? 0), 0),
+    total: getTotal(series, values[result.chave_campo]),
   };
 }
 

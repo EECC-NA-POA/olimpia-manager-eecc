@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { SeriesTable } from '@/components/venue/SeriesTable';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { ScoreChanges } from '@/lib/api/scores';
 import { DISQUALIFIED, MISSED, PASS, SITUATION_KEY } from '@/lib/scoring';
@@ -13,7 +14,7 @@ import { LaunchHeader } from './LaunchHeader';
 import { readEntry, type Spot, undoEntry, writeShots, writeSum } from './roundEntry';
 import { ShotPad } from './ShotPad';
 import { SumPad } from './SumPad';
-import { Sums } from './TargetStage';
+import { Sums, TargetStage } from './TargetStage';
 import type { TargetLaunch } from './useTargetLaunch';
 
 type Option = 'skip' | 'missed' | 'disqualify' | 'return';
@@ -35,7 +36,7 @@ interface Step { round: number; shots: string[]; saved: ScoreChanges }
 
 /** Uma pessoa inteira por vez, como está na folha */
 export function PersonPaper({ launch, shooter, spot, title, detail, letters, onDone, onClose }: PersonPaperProps) {
-  const { rules, rounds, parts, save, clearSituation } = launch;
+  const { rules, rounds, calculation, save, clearSituation } = launch;
   const words = getTargetWords(rules.venue, rules.shots);
   const keys = getShotKeys(rules);
   const findMissing = (after = 0, doneRound?: number) =>
@@ -44,6 +45,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
   const [onlySums, setOnlySums] = useState(() => shooter.series.some(series => series && !series.shots && !series.isSkipped));
   const [steps, setSteps] = useState<Step[]>([]);
   const [isAsking, setIsAsking] = useState(false);
+  const [hint, setHint] = useState<string[]>([]);
   usePauseRefresh();
 
   const canToggle = !!keys && !isBowling(rules);
@@ -63,7 +65,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
       })}
     </div>
   );
-  const name = (total: number, sum?: number) => (
+  const name = (total?: number, sum?: number) => (
     <div className="range-name" aria-live="polite">
       <div className="min-w-0 flex-1">
         <p className="truncate text-xl font-bold leading-6">{shooter.name}</p>
@@ -71,7 +73,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
           {shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.` : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
         </p>
       </div>
-      {sum !== undefined && <Sums sum={sum} total={total} />}
+      {sum !== undefined && total !== undefined && <Sums sum={sum} total={total} className="is-small" />}
     </div>
   );
 
@@ -80,9 +82,8 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
       <LauncherShell title={title} description="É o que está no papel?" screen={`igual:${shooter.id}`} header={<LaunchHeader title={title} detail={detail || 'Do papel'} />} onClose={onClose}>
         {letters}
         <QueueNotice onlyProblems />
-        {name(shooter.total)}
-        {tabs}
-        <p className="flex items-baseline justify-center gap-3 py-2 text-xl" aria-live="polite">Total <strong className="font-display text-6xl tabular-nums">{shooter.total}</strong></p>
+        {name()}
+        <SeriesTable rules={rules} calculation={calculation} values={shooter.values} onPick={setRound} />
         <div className="mt-auto space-y-3">
           <p className="text-center text-lg font-bold">É o que está no papel?</p>
           <div className="grid grid-cols-2 gap-2">
@@ -126,7 +127,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
   ];
   const pickOption = (option: Option) => {
     if (option === 'return') return mark(clearSituation);
-    if (option === 'skip') { mark({ ...clearSituation, ...getSeriesChanges(rules, parts, shooter.values, round, PASS) }); return move(round); }
+    if (option === 'skip') { mark({ ...clearSituation, ...getSeriesChanges(rules, calculation.parts, shooter.values, round, PASS) }); return move(round); }
     mark({ [SITUATION_KEY]: { value: 0, text: option === 'missed' ? MISSED : DISQUALIFIED } });
     onDone();
   };
@@ -138,10 +139,10 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
       <QueueNotice onlyProblems />
       {name(entry.total, entry.sum)}
       {tabs}
-      <div className="mt-auto" />
+      <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />
       {usesSums
         ? <SumPad key={round} max={rules.max} saved={entry.saved?.sum ?? null} isPaused={isAsking} onSave={typeSum} />
-        : <ShotPad key={round} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={[]} isPaused={isAsking} onShot={type} />}
+        : <ShotPad key={round} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={isAsking} onShot={type} />}
       <div className={canToggle ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
         <Button type="button" variant="outline" className="h-12 px-1" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
         {canToggle && <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setOnlySums(!onlySums)}>{usesSums ? toShotByShot(words.shot.one) : 'Só as somas'}</Button>}

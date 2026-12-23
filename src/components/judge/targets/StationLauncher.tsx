@@ -48,7 +48,7 @@ interface StationLauncherProps {
 
 /** Um alvo, uma série por vez: o juiz toca o que cada pessoa fez, confere e só então abre a próxima série */
 export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLabel, onClose }: StationLauncherProps) {
-  const { rules, rounds, parts, device, updateDevice, save, hasPlan, clearSituation } = launch;
+  const { rules, rounds, calculation, device, updateDevice, save, hasPlan, clearSituation } = launch;
   const words = getTargetWords(rules.venue, rules.shots);
   const keys = getShotKeys(rules);
   const stationKey = `${turn}:${station.key}`;
@@ -182,7 +182,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
             verb={rules.venue === 'bowling' || rules.venue === 'pegs' ? ['jogou', 'Joga depois'] : ['atirou', 'Atira depois']}
             onMissed={() => save(person, { turn, lane: own }, { [SITUATION_KEY]: { value: 0, text: MISSED } })}
             onLater={() => update({ later: [...line.later, person.id] })}
-            onSkip={() => save(person, { turn, lane: own }, getMissingRounds(person).reduce<ScoreChanges>((changes, missing) => ({ ...changes, ...getSeriesChanges(rules, parts, person.values, missing, PASS) }), {}))}
+            onSkip={() => save(person, { turn, lane: own }, getMissingRounds(person).reduce<ScoreChanges>((changes, missing) => ({ ...changes, ...getSeriesChanges(rules, calculation.parts, person.values, missing, PASS) }), {}))}
             onFix={() => setFixing(person.id)}
           />
         ))}

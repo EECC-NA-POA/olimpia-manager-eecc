@@ -140,6 +140,13 @@ export function getStations({ venue, targets, perTarget, shots }: TargetRules): 
 const SURFACES: Record<RoundVenue, string> = { target: 'track', pegs: 'track', range: 'gallery', bowling: 'alley' };
 export const getRangeSurface = (venue: RoundVenue | null) => SURFACES[venue ?? 'target'];
 
+/** "6 séries de 6 flechas" */
+export function describeRounds({ venue, rounds, shots }: Pick<TargetRules, 'venue' | 'rounds' | 'shots'>) {
+  const { round, shot } = getTargetWords(venue, shots);
+  const count = `${rounds} ${rounds === 1 ? round.one : round.many}`;
+  return venue === 'bowling' ? count : `${count} de ${shots} ${shots === 1 ? shot.one : shot.many}`;
+}
+
 export const getTargetText = (rules: TargetRules): PlanText => ({
   turn: { one: 'turno', many: 'turnos', isMasculine: true },
   getLane: lane => describeTargetLane(rules, lane),
@@ -212,6 +219,10 @@ export function readSeries(rules: TargetRules, saved: FieldValue | undefined): S
   const isDetailed = !!keys && shots.every(shot => keys.includes(shot)) && (isBowling(rules) || shots.length === rules.shots);
   return { sum: saved.value, shots: isDetailed ? shots : null };
 }
+
+/** O total da pessoa. Nota antiga pode ter só ele, sem as séries. */
+export const getTotal = (series: (Series | null)[], saved: FieldValue | undefined) =>
+  series.some(Boolean) ? series.reduce((sum, current) => sum + (current?.sum ?? 0), 0) : saved?.value ?? 0;
 
 /** Um "X" sozinho já quis dizer tentativa queimada: a série de uma flecha só vai como 10 */
 export const toSeriesValue = (shots: string[]): FieldValue => ({ value: sumShots(shots), text: shots.length === 1 && shots[0] === INNER ? '10' : shots.join(' ') });

@@ -11,25 +11,29 @@ const HAIR = { vectorEffect: 'non-scaling-stroke' as const, strokeWidth: 1 };
 
 interface ArtProps {
   shots: string[];
+  /** Resultado: nenhuma flecha está em jogo */
+  isSettled?: boolean;
   /** Quanto vale cada pino da argola */
   values?: number[] | null;
 }
 
 /** O que já foi lançado, fincado no lugar de cada valor. O último, laranja, é o que está em jogo. */
-function Marks({ shots, x, y, radius, missY }: ArtProps & { x: number; y: number; radius: number; missY: number }) {
+function Marks({ shots, isSettled, x, y, radius, missY }: ArtProps & { x: number; y: number; radius: number; missY: number }) {
+  // A prova inteira no mesmo alvo: marcas menores, para se ver onde elas se juntam
+  const size = shots.length > 12 ? 2.9 : 4.6;
   return (
     <>
       {shots.map((shot, index) => {
         const value = getShotValue(shot);
-        const isLast = index === shots.length - 1;
+        const isLast = !isSettled && index === shots.length - 1;
         const far = shot === 'X' ? radius / 40 : ((10.5 - value) * radius) / 10;
         const angle = TURN * (index + 1);
         const [cx, cy] = value === 0 ? [x - 30 + ((index * 13) % 60), missY] : [x + far * Math.cos(angle), y + far * Math.sin(angle)];
         const isMiss = value === 0;
         return (
           <g key={index} className={isLast ? 'range-shot' : undefined}>
-            <circle cx={cx} cy={cy} r="4.600" fill={isLast ? M.focus : isMiss ? M.miss : M.ink} stroke={isLast ? M.ink : M.line} strokeWidth="1.700" />
-            <circle cx={cx} cy={cy} r="1.100" fill={isLast ? M.ink : M.line} />
+            <circle cx={cx} cy={cy} r={size} fill={isLast ? M.focus : isMiss ? M.miss : M.ink} stroke={isLast ? M.ink : M.line} strokeWidth={size * 0.37} />
+            <circle cx={cx} cy={cy} r={size / 4} fill={isLast ? M.ink : M.line} />
           </g>
         );
       })}
@@ -37,8 +41,8 @@ function Marks({ shots, x, y, radius, missY }: ArtProps & { x: number; y: number
   );
 }
 
-function Archery({ shots }: ArtProps) {
-  const last = shots.at(-1);
+function Archery({ shots, isSettled }: ArtProps) {
+  const last = isSettled ? undefined : shots.at(-1);
   return (
     <>
       <ellipse cx="44" cy="93.500" rx="38" ry="3" fill="#000" opacity=".22" />
@@ -53,12 +57,12 @@ function Archery({ shots }: ArtProps) {
       {last !== undefined && getShotValue(last) > 0 && (
         <circle key={shots.length} className="range-ring" cx="44" cy="44" r={(10.5 - getShotValue(last)) * 4.2} fill="none" stroke={M.focus} strokeWidth="4.200" />
       )}
-      <Marks shots={shots} x={44} y={44} radius={42} missY={91} />
+      <Marks shots={shots} isSettled={isSettled} x={44} y={44} radius={42} missY={91} />
     </>
   );
 }
 
-function Shooting({ shots }: ArtProps) {
+function Shooting({ shots, isSettled }: ArtProps) {
   return (
     <>
       <ellipse cx="44" cy="93.500" rx="34" ry="2.800" fill="#000" opacity=".22" />
@@ -72,7 +76,7 @@ function Shooting({ shots }: ArtProps) {
         return <circle key={index} cx="44" cy="49" r={38 - index * 3.8} fill={index === 6 ? M.ringBlack : 'none'} stroke={isInBlack && index > 6 ? M.line : M.ink} strokeOpacity={isInBlack ? 0.85 : 0.75} {...HAIR} />;
       })}
       <circle cx="44" cy="49" r="1.300" fill={M.line} />
-      <Marks shots={shots} x={44} y={49} radius={38} missY={92} />
+      <Marks shots={shots} isSettled={isSettled} x={44} y={49} radius={38} missY={92} />
     </>
   );
 }
@@ -109,29 +113,27 @@ function Bowling({ shots }: ArtProps) {
 /** O mais difícil fica no fundo. Na ordem dos valores, do menor para o maior. */
 const PEGS = [[20, 78], [68, 78], [44, 60], [25, 42], [63, 42]];
 
-function Pegs({ shots, values }: ArtProps) {
-  const counts = PEGS.map(() => 0);
-  let misses = 0;
+function Pegs({ shots, values, isSettled }: ArtProps) {
   const sorted = values ?? [1];
-  shots.forEach((shot, index) => {
-    if (shot === '0') misses += 1;
-    // Todos valem 1: as argolas se espalham pelos pinos
-    else counts[sorted.length === 1 ? index % PEGS.length : sorted.indexOf(Number(shot))] += 1;
-  });
+  // Todos valem 1: as argolas se espalham pelos pinos
+  const pegs = shots.map((shot, index) => shot === '0' ? -1 : sorted.length === 1 ? index % PEGS.length : sorted.indexOf(Number(shot)));
+  const counts = PEGS.map((_, peg) => pegs.filter(current => current === peg).length);
+  const misses = pegs.filter(peg => peg === -1).length;
+  const lastPeg = isSettled ? undefined : pegs.at(-1);
   return (
     <>
       <path d="M12 16H76L88 95H0Z" fill="#7A5228" />
       <path d="M12 12H76L88 91H0Z" fill={M.plank} />
       <path d="M8.400 36H79.600M4.600 61H83.400" stroke="#99602C" strokeWidth="1.200" />
-      {PEGS.map(([x, y], index) => ({ x, y, count: counts[index] })).sort((a, b) => a.y - b.y).map(({ x, y, count }) => (
+      {PEGS.map(([x, y], index) => ({ x, y, count: Math.min(counts[index], 5), hasLast: index === lastPeg })).sort((a, b) => a.y - b.y).map(({ x, y, count, hasLast }) => (
         <g key={`${x}-${y}`}>
           <ellipse cx={x} cy={y} rx="8" ry="3" fill="#000" opacity=".25" />
           <rect x={x - 3.8} y={y - 28} width="7.600" height="28.500" rx="3.800" fill={M.card} stroke="#6B4A1E" strokeWidth="1" />
           <path d={`M${x - 1.3} ${y - 23}V${y - 6}`} stroke={M.line} strokeWidth="1.500" strokeLinecap="round" />
-          {Array.from({ length: Math.min(count, 5) }, (_, ring) => (
+          {Array.from({ length: count }, (_, ring) => (
             <g key={ring} className="range-shot">
               <ellipse cx={x} cy={y - 2 - ring * 4.5} rx="11" ry="4.600" fill="none" stroke={M.ink} strokeWidth="5.200" />
-              <ellipse cx={x} cy={y - 2 - ring * 4.5} rx="11" ry="4.600" fill="none" stroke={M.focus} strokeWidth="3.400" />
+              <ellipse cx={x} cy={y - 2 - ring * 4.5} rx="11" ry="4.600" fill="none" stroke={hasLast && ring === count - 1 ? M.focus : M.ringRed} strokeWidth="3.400" />
               <path d={`M${x - 3.8} ${y - 8 - ring * 4.5}h7.600v4.500h-7.600z`} fill={M.card} />
             </g>
           ))}
@@ -167,14 +169,15 @@ interface TargetFaceProps {
   /** O que já foi lançado nesta série */
   shots?: string[];
   values?: number[] | null;
+  isSettled?: boolean;
   className?: string;
 }
 
 /** Um alvo, uma pista ou uma tábua de argolas. Só mostra: quem lança são as teclas. */
-export function TargetFace({ venue, shots = [], values, className }: TargetFaceProps) {
+export function TargetFace({ venue, shots = [], values, isSettled, className }: TargetFaceProps) {
   return (
     <span className={cn('range-face', className)} aria-hidden>
-      <svg viewBox="0 0 88 96" className="block h-full w-full overflow-visible"><FaceArt venue={venue} shots={shots} values={values} /></svg>
+      <svg viewBox="0 0 88 96" className="block h-full w-full overflow-visible"><FaceArt venue={venue} shots={shots} values={values} isSettled={isSettled} /></svg>
       {/* O número de cada pino não fica dentro do desenho, para não encolher com ele */}
       {venue === 'pegs' && values && values.length > 1 && values.map((value, index) => (
         <span key={value} className="range-peg" style={{ left: `${(PEGS[index][0] / 88) * 100}%`, top: `${((PEGS[index][1] + 3) / 96) * 100}%` }}>{value}</span>

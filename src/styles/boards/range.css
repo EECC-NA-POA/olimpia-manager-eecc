@@ -182,12 +182,26 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-strip > span { display: grid; min-width: 26px; height: 26px; padding: 0 3px; place-items: center; border-radius: 6px; font: 700 18px/1 'Barlow Condensed', sans-serif; }
 
 /* As séries de uma pessoa, na lista do juiz e nas Pontuações do atleta */
-.range-table > p { display: flex; min-height: 34px; align-items: center; gap: 8px; border-bottom: 1px solid #12402A1F; padding: 3px 0; }
-.range-table > p > span:first-child { min-width: 26px; color: #3B4A41; }
+.range-table > p, .range-table > button { display: flex; width: 100%; min-height: 34px; align-items: center; gap: 8px; border-bottom: 1px solid #12402A1F; padding: 3px 0; text-align: left; }
+.range-table > button { min-height: 46px; touch-action: manipulation; }
+.range-table > button:focus-visible { outline: 3px solid #12402A; outline-offset: 1px; border-radius: 6px; }
+.range-table > * > span:first-child { min-width: 26px; color: #3B4A41; }
 .range-table .range-strip { flex: 1; margin: 0; }
 .range-table b { font: 700 22px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .range-table .is-total { justify-content: space-between; border: 0; padding-top: 6px; font-weight: 600; }
 .range-table strong { font: 700 32px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+
+.range-badge.is-square { border-radius: 7px; }
+
+/* O resultado do atleta: o alvo com todas as flechas e o total */
+.range-result { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
+.range-result.on-range { background: linear-gradient(90deg, #0000 97%, #0002 0) 0 0/52px 100%, #4A565D; }
+.range-result.on-bowling { background: repeating-linear-gradient(#3F2D1C 0 11px, #37271700 11px 12px), #3B2A1A; }
+.range-result .range-face { width: 132px; }
+.range-result .range-shot { animation: none; }
+.range-result-total { display: grid; flex: 1; min-width: 0; justify-items: center; padding: 8px 8px 10px; border-radius: 10px; background: #FFFDF6; color: #12402A; text-align: center; font-size: 14px; line-height: 18px; box-shadow: 0 3px 0 #0004; }
+.range-result-total strong { font: 700 54px/52px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.range-result-total b { font-size: 17px; line-height: 22px; }
 
 /* Celular baixo: sai o alvo, e a soma vai para o lado do nome. As teclas não mudam de tamanho. */
 @media (max-height: 640px) {
