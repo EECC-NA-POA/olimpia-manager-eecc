@@ -105,7 +105,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 ## Cronograma e notificações de quem participa (2026-12)
 
-- **Cronograma** (`/cronograma`, `src/pages/Cronograma.tsx`): lê com `useActivities`, a mesma consulta da tela da organização. No celular mostra um dia por vez e abre no dia certo; no computador, um dia ao lado do outro.
+- **Cronograma** (`/cronograma`, `src/pages/Cronograma.tsx`): lê com `useActivities`, a mesma consulta da tela da organização. No celular mostra um dia por vez e abre no dia certo; no computador, um dia ao lado do outro (com mais de quatro dias, um por vez também).
 - **Quem recebe uma notificação** é decidido na leitura, em `src/hooks/useNotifications.ts`: aviso com modalidade vale só para quem está inscrito nela (ou cadastrou uma criança que está), e aviso sem modalidade segue a sede do destino.
 
 ## Página principal e página de cada evento (2026-12)
