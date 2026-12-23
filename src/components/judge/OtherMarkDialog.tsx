@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { parseField } from '@/lib/scoring';
+import { getExampleMark } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
 interface OtherMarkDialogProps {
@@ -11,7 +12,7 @@ interface OtherMarkDialogProps {
   onClose: () => void;
 }
 
-/** Nota que não está nas teclas, como 8,7 */
+/** Nota que não está nas teclas */
 export function OtherMarkDialog({ criterion, onPick, onClose }: OtherMarkDialogProps) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function OtherMarkDialog({ criterion, onPick, onClose }: OtherMarkDialogP
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{criterion.rotulo_campo}</DialogTitle>
-            <DialogDescription>Digite a nota, como 8,7.</DialogDescription>
+            <DialogDescription>Digite a nota, como {getExampleMark(criterion)}.</DialogDescription>
           </DialogHeader>
           <Input
             aria-label="Nota"
