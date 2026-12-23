@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from '@/components/ui/button';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
-import { ConfirmEmailNotice } from './ConfirmEmailNotice';
 import { EmailField } from './form-sections/EmailField';
 import { LocationSelector } from './form-sections/location/LocationSelector';
 import { PasswordField } from './form-sections/password/PasswordField';
@@ -26,20 +25,19 @@ interface SignUpFormProps {
   onGoToLogin: (email?: string) => void;
   /** Avisa quando a pessoa passa do primeiro passo (ou volta a ele) */
   onStartedChange: (started: boolean) => void;
-  /** Só para páginas que não saem sozinhas quando a pessoa fica logada */
-  onSuccess?: () => void;
+  /** Conta criada, falta abrir o link que foi por e-mail */
+  onConfirmEmail: (email: string) => void;
 }
 
 const FINISH_MESSAGE = 'Não foi possível concluir o cadastro. Tente de novo em alguns minutos.';
 
-/** Cadastro com uma pergunta por tela. */
-export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFormProps) => {
+/** Cadastro com uma pergunta por tela. Quem tira a pessoa daqui quando ela já fica logada é o RedirectIfLoggedIn. */
+export const SignUpForm = ({ onGoToLogin, onStartedChange, onConfirmEmail }: SignUpFormProps) => {
   const { t } = useTranslation();
   const { isSubmitting, register } = useRegisterForm();
   const navigation = useFormSteps();
   const { step, correct } = navigation;
   const formRef = useRef<HTMLFormElement>(null);
-  const [emailToConfirm, setEmailToConfirm] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<RegisterFormData>({
@@ -112,7 +110,7 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
                 Entrar
               </Button>
               <Button asChild variant="outline">
-                <Link to="/forgot-password">Esqueci a senha</Link>
+                <Link to="/forgot-password" state={{ email: form.getValues('email').trim() }}>Esqueci a senha</Link>
               </Button>
             </div>
           )}
@@ -165,11 +163,10 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
     setSubmitError(null);
     try {
       const result = await register(values);
-      if (result?.status === 'signed_in') {
-        onSuccess?.();
-      } else if (result?.status === 'confirm_email') {
-        setEmailToConfirm(values.email);
-        window.scrollTo({ top: 0 });
+      if (result?.status === 'confirm_email') {
+        // Sem isto, o "voltar" do celular passaria pelas perguntas escondidas atrás do aviso
+        navigation.rewind();
+        onConfirmEmail(values.email);
       } else if (result?.status === 'user_exists') {
         showFieldError('email', 'user_exists', 'Este e-mail já tem cadastro.');
       }
@@ -182,10 +179,6 @@ export const SignUpForm = ({ onGoToLogin, onStartedChange, onSuccess }: SignUpFo
       else setSubmitError(message);
     }
   };
-
-  if (emailToConfirm) {
-    return <ConfirmEmailNotice email={emailToConfirm} onGoToLogin={() => onGoToLogin(emailToConfirm)} />;
-  }
 
   return (
     <StepForm

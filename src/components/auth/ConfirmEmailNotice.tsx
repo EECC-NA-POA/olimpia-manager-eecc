@@ -6,9 +6,10 @@ import { useAuth } from '@/contexts/AuthContext';
 interface ConfirmEmailNoticeProps {
   email: string;
   onGoToLogin: () => void;
+  onChangeEmail: () => void;
 }
 
-export const ConfirmEmailNotice = ({ email, onGoToLogin }: ConfirmEmailNoticeProps) => {
+export const ConfirmEmailNotice = ({ email, onGoToLogin, onChangeEmail }: ConfirmEmailNoticeProps) => {
   const { resendVerificationEmail } = useAuth();
   const [isResending, setIsResending] = useState(false);
 
@@ -19,19 +20,22 @@ export const ConfirmEmailNotice = ({ email, onGoToLogin }: ConfirmEmailNoticePro
   };
 
   return (
-    <div className="space-y-4 text-center" role="status">
-      <MailCheck className="mx-auto h-12 w-12 text-olimpics-green-primary" />
-      <h2 className="text-xl font-bold text-gray-900">Falta só confirmar seu e-mail</h2>
-      <p className="text-gray-700">
+    <div className="space-y-4" role="status">
+      <MailCheck className="h-12 w-12 text-primary" />
+      <h2 className="font-display text-[2rem] font-bold leading-tight">Falta só confirmar o seu e-mail</h2>
+      <p>
         Enviamos uma mensagem para <strong className="break-words">{email}</strong>. Abra o seu e-mail, toque no link e
-        depois volte aqui para entrar.
+        entre com a sua senha.
       </p>
-      <p className="text-sm text-gray-600">Não chegou? Olhe na caixa de spam ou peça de novo.</p>
-      <div className="space-y-2">
-        <Button type="button" className="w-full" onClick={onGoToLogin}>Já confirmei, entrar</Button>
-        <Button type="button" variant="outline" className="w-full" onClick={handleResend} disabled={isResending}>
-          {isResending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Reenviar e-mail
+      <p>Não chegou? Olhe na caixa de spam ou peça de novo.</p>
+      <div className="space-y-3">
+        <Button type="button" size="lg" className="min-h-12 w-full text-base" onClick={onGoToLogin}>Já confirmei, entrar</Button>
+        <Button type="button" size="lg" variant="outline" className="min-h-12 w-full text-base" onClick={handleResend} disabled={isResending}>
+          {isResending && <Loader2 className="animate-spin" />}
+          Mandar o e-mail de novo
+        </Button>
+        <Button type="button" variant="link" className="min-h-12 w-full text-base underline" onClick={onChangeEmail}>
+          O e-mail está errado
         </Button>
       </div>
     </div>

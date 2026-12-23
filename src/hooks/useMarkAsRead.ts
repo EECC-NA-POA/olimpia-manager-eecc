@@ -1,41 +1,24 @@
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { markNotificationAsRead } from '@/components/notifications/services/notificationService';
+import { toast } from 'sonner';
+import { getActionErrorDescription } from '@/lib/api/actionErrors';
+import { supabase } from '@/lib/supabase';
+
+const ALREADY_READ = '23505';
 
 export function useMarkAsRead() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ notificationId, userId }: { notificationId: string; userId: string }) => {
-      console.log('=== MUTATION START ===');
-      console.log('useMarkAsRead mutation called with:', { notificationId, userId });
-      console.log('Current timestamp:', new Date().toISOString());
-      return markNotificationAsRead(notificationId, userId);
+    mutationFn: async ({ notificationId, userId }: { notificationId: string; userId: string }) => {
+      const { error } = await supabase
+        .from('notificacao_leituras')
+        .insert({ notificacao_id: notificationId, usuario_id: userId, lido_em: new Date().toISOString() });
+      if (error && error.code !== ALREADY_READ) throw error;
     },
-    onSuccess: (data, variables) => {
-      console.log('=== MUTATION SUCCESS ===');
-      console.log('Notification marked as read successfully', variables, data);
-      
-      // Invalidar todas as queries de notificações
-      console.log('Invalidating all notification queries...');
-      queryClient.invalidateQueries({ 
-        queryKey: ['notifications'],
-        exact: false 
-      });
-      
-      // Forçar refetch imediato das notificações
-      queryClient.refetchQueries({ 
-        queryKey: ['notifications'],
-        exact: false 
-      });
-      
-      console.log('Queries invalidated and refetched successfully');
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onError: error => {
+      console.error('Erro ao marcar o aviso como lido:', error);
+      toast.error('Este aviso continua como não lido', { description: getActionErrorDescription(error) });
     },
-    onError: (error, variables) => {
-      console.error('=== MUTATION ERROR ===');
-      console.error('Error marking notification as read:', error, variables);
-      console.error('Error type:', typeof error);
-      console.error('Error constructor:', error.constructor.name);
-    }
   });
 }
