@@ -17,6 +17,8 @@ window.addEventListener('click', event => {
   if (hasJustClosed && !isRepeat && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
     event.preventDefault();
     event.stopPropagation();
+    // Quem segue tocando sem parar ainda não viu a tela nova
+    lastClose = time;
   } else {
     lastTap = { time, x, y, target };
   }
