@@ -46,7 +46,8 @@ export const markdownComponents: Components = {
   thead: ({ children }) => <thead className="bg-muted">{children}</thead>,
   tbody: ({ children }) => <tbody className="divide-y divide-border">{children}</tbody>,
   th: ({ children }) => <th className="text-left font-semibold px-4 py-2 whitespace-nowrap">{children}</th>,
-  td: ({ children }) => <td className="min-w-[9rem] px-4 py-2 align-top">{children}</td>,
+  // No celular a tabela rola de lado, mas a primeira coluna (número ou nome) não toma metade da tela
+  td: ({ children }) => <td className="min-w-[9rem] px-4 py-2 align-top first:min-w-0 xl:min-w-0">{children}</td>,
   code: ({ className, children }) => {
     const isBlock = !!className && className.includes('language-');
     if (isBlock) {
