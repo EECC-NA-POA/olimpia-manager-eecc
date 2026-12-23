@@ -23,11 +23,13 @@ function listSteps(ranked: Ranked[]) {
 /** Quem aparece com nome no pódio */
 export const listNamed = (ranked: Ranked[]) => listSteps(ranked).flatMap(({ winners }) => winners.length > MAX_NAMES ? [] : winners);
 
-/** Texto comprido encolhe até caber: quebrado no meio da palavra, não se lê de longe */
-const shrink = (fit: number) => ({ '--fit': Math.max(0.6, Math.min(1, fit)) }) as CSSProperties;
-/** Quantas letras cabem em uma cena inteira, no tamanho normal de cada texto */
-const NAME_LETTERS = 30;
-const RESULT_LETTERS = 25.5;
+/** A largura de um texto dividida pelo tamanho da letra do pódio: "i" é estreito, "m" é largo */
+const measure = (text: string) => [...text].reduce((sum, letter) => sum + (/[\s.,:()ijltrfI-]/.test(letter) ? 0.26 : /[mwMW]/.test(letter) ? 0.7 : 0.47), 0);
+/** Quanto disso cabe na cena inteira, com o nome e com o resultado no tamanho normal deles */
+const NAME_ROOM = 13.4;
+const RESULT_ROOM = 10.7;
+/** Encolhe até caber: palavra partida no meio não se lê de longe */
+const shrink = (fit: number) => ({ '--fit': Math.min(1, fit) }) as CSSProperties;
 
 /** A pessoa. Na equipe, uma mulher e um homem, a não ser que ela seja toda de um dos dois. */
 const listFigures = ({ isWoman, members }: Entrant) =>
@@ -49,7 +51,7 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
   const steps = listSteps(ranked);
   // Todos os nomes do mesmo tamanho: manda a palavra mais apertada
   const nameFit = Math.min(...steps.flatMap(({ winners, width }) => winners.length > MAX_NAMES ? [] :
-    winners.flatMap(({ id }) => people.get(id)!.name.split(' ')).map(word => NAME_LETTERS * width / word.length)));
+    winners.flatMap(({ id }) => people.get(id)!.name.split(/\s/)).map(word => NAME_ROOM * width / measure(word))));
   return (
     <div className="podium" aria-hidden>
       <div className={`podium-scene is-${situation}`}>
@@ -79,7 +81,7 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
                 })}
               </div>,
               <div key={`${place}-result`} {...step} className="podium-result">
-                <strong style={shrink(RESULT_LETTERS * width / plate.length)}>{plate}</strong>
+                <strong style={shrink(Math.max(0.75, RESULT_ROOM * width / measure(plate)))}>{plate}</strong>
                 {winners.length === 1 && detail}
                 {winners.some(({ isConfirmed, isOpen }) => !isConfirmed && !isOpen) && <span>Falta conferir</span>}
               </div>,
