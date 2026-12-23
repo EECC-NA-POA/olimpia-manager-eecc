@@ -16,7 +16,7 @@ export function useUnsavedNotice(isUnsaved: () => boolean, title: string) {
       if (!isUnsavedRef.current() || !localStorage.getItem(AUTH_STORAGE_KEY)) return;
       toast.warning(title, {
         id: title,
-        description: 'O que você fez continua guardado neste aparelho.',
+        description: 'O que você fez continua guardado enquanto o site estiver aberto.',
         action: { label: 'Voltar e terminar', onClick: () => navigate({ pathname, search }) },
       });
     };
