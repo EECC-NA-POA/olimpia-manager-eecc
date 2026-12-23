@@ -167,7 +167,8 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
   };
 
   const renderFees = () => {
-    if (isLoadingFees) return <Skeleton className="h-12 w-52 bg-white/15" />;
+    // O espaço em branco segura o nome do dado na primeira linha
+    if (isLoadingFees) return <>{'\u00a0'}<Skeleton className="absolute inset-y-0 left-0 w-52 bg-white/15" /></>;
     if (fees.length === 0) return user && !feesFailed ? 'A organização ainda não informou o valor' : 'Aparece antes de você confirmar a inscrição';
     return fees.map(({ code, amount }) => (
       <span key={code} className="block"><strong>{amount > 0 ? formatToCurrency(amount) : 'Gratuito'}</strong> {FEE_PURPOSE[code]}</span>
@@ -209,7 +210,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
                 {place || 'Local a confirmar'}
                 {isLoadingBranches || isLoadingLinks ? <Skeleton className="mt-1 h-5 w-48 bg-white/15" /> : <strong className="block font-semibold">{keepHyphen(audience)}</strong>}
               </Fact>
-              {isJoinable && <Fact label="Valor" className="min-h-12">{renderFees()}</Fact>}
+              {isJoinable && <Fact label="Valor" className="relative min-h-12">{renderFees()}</Fact>}
             </dl>
 
             <div ref={mainActionRef} className="mt-5 space-y-3 lg:mt-7">
