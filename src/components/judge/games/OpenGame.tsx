@@ -3,7 +3,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import { CourtBoard } from '@/components/venue/CourtBoard';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useWakeLock } from '@/hooks/useWakeLock';
-import { describeResult, describeTouch, formatPair, getPartLabel } from '@/lib/gameText';
+import { describeTouch, endSentence, formatPair, getPartLabel } from '@/lib/gameText';
 import type { Tournament, TournamentGame } from '@/lib/games';
 import { addTouch, getLiveGame, type Touch } from '@/lib/liveGame';
 import { getGoal, getPart, type Side } from '@/lib/sports';
@@ -150,7 +150,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
         : format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.index} names={names} />}
       <LiveBoard rules={rules} pieces={pieces} live={live} onPoint={score} />
       {live.server !== null && <p className="h-6 shrink-0 truncate text-center text-base leading-6">Saca: <strong>{names[live.server]}</strong></p>}
-      <p className="sr-only" role="status">{last?.type === 'point' && `${describeTouch(rules, last, names, getTouchUnit(rules, live.index))}. ${names[0]} ${live.points[0]}, ${names[1]} ${live.points[1]}.`}</p>
+      <p className="sr-only" role="status">{last?.type === 'point' && `${endSentence(describeTouch(rules, last, names, getTouchUnit(rules, live.index)))} ${names[0]} ${live.points[0]}, ${names[1]} ${live.points[1]}.`}</p>
       <div className="grid shrink-0 gap-2">
         <UndoButton label={last ? describeTouch(rules, last, names, getTouchUnit(rules, live.index)) : null} onClick={undo} />
         <div className="grid grid-cols-2 gap-2">

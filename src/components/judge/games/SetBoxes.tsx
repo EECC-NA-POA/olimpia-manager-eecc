@@ -22,7 +22,7 @@ export function SetBoxes({ rules, sets, left = 0, current, names, onPick }: SetB
       {Array.from({ length: rules.format.melhor_de! }, (_, index) => {
         const set = sets[index];
         const isDone = index < sets.length;
-        const text = !isDone ? index === current ? 'agora' : '...' : isPull ? names[set![0] > set![1] ? 0 : 1] : set ? formatPair(set, left) : 'feito';
+        const text = !isDone ? index === current && 'agora' : isPull ? names[set![0] > set![1] ? 0 : 1] : set ? formatPair(set, left) : 'feito';
         const Box = onPick && isDone ? 'button' : 'div';
         return (
           <li key={index} className="min-w-0 flex-1">
@@ -31,7 +31,7 @@ export function SetBoxes({ rules, sets, left = 0, current, names, onPick }: SetB
               className={cn('flex h-12 w-full flex-col items-center justify-center rounded-lg border-2 px-1 text-center leading-4', isDone ? 'border-olimpics-green-deep bg-olimpics-green-deep text-white' : index === current ? 'border-primary bg-primary/10' : 'border-input/50 bg-white text-gray-600')}
             >
               <span className="text-xs">{getPartLabel(rules, index)}</span>
-              <span className={cn('block w-full truncate font-bold', isDone ? 'font-display text-lg leading-5' : 'text-sm leading-5')}>{text}</span>
+              {text && <span className={cn('block w-full truncate font-bold', isDone ? 'font-display text-lg leading-5' : 'text-sm leading-5')}>{text}</span>}
             </Box>
           </li>
         );

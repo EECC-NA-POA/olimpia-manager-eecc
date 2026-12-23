@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import { CourtGround, CourtPlayers, type CourtSide } from '@/components/venue/CourtBoard';
+import { COURTS } from '@/components/venue/courts';
 import { paint } from '@/components/venue/Piece';
 import { ServeBall } from '@/components/venue/ServeBall';
 import type { LiveGame } from '@/lib/liveGame';
@@ -13,7 +15,7 @@ export const getTouchUnit = (rules: GameRules, index: number): Noun => rules.for
 const getButton = ({ one }: Noun) => one === 'puxada' ? 'Ganhou a puxada' : one === 'queimado' ? 'Queimou +1' : `+1 ${one}`;
 
 const Flip = ({ value }: { value: number }) => (
-  <span className="board-flip live-flip">{String(value).split('').map((digit, index) => <span key={`${index}${digit}`} className="board-digit">{digit}</span>)}</span>
+  <span className={`board-flip live-flip ${value > 99 ? 'is-long' : ''}`}>{String(value).split('').map((digit, index) => <span key={`${index}${digit}`} className="board-digit">{digit}</span>)}</span>
 );
 
 interface LiveBoardProps {
@@ -31,7 +33,7 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
   const score = sport.unit === sport.part ? live.wins : live.points;
   const order: Side[] = live.left === 0 ? [0, 1] : [1, 0];
   return (
-    <div className="live" role="group" aria-label="Placar">
+    <div className="live" role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
       <span className="live-floor"><CourtGround venue={venue} /></span>
       {order.map((side, index) => {
         const { name, color, isPair, isWoman } = pieces[side]!;

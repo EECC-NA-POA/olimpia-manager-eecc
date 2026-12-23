@@ -10,15 +10,24 @@ import { type ModalityResults, useAthleteResults } from '@/hooks/useAthleteResul
 import { useDependents } from '@/hooks/useDependents';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { readOwnGames } from '@/lib/ownGames';
 import { isConfirmed } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 
 const FINISHED = ['encerrado', 'encerrado_oculto'];
 
-const getResultArt = ({ fields }: ModalityResults) => {
+const getResultArt = ({ fields, scores }: ModalityResults) => {
   const kind = getRulesKind(fields);
-  return kind ? RESULT_ART[kind] : undefined;
+  // Nota de jogo antes de a regra ter o formato: só diz quem ganhou, na lista de valores
+  if (!kind || (kind === 'games' && readOwnGames(fields, scores).length === 0)) return undefined;
+  return RESULT_ART[kind];
 };
+
+/** Nos jogos, cada um tem a sua conferência, e só conta a versão que vale */
+function isOfficial({ fields, scores }: ModalityResults) {
+  const games = getRulesKind(fields) === 'games' ? readOwnGames(fields, scores) : [];
+  return games.length > 0 ? games.every(game => game.isConfirmed) : scores.every(({ values }) => isConfirmed(values));
+}
 
 export default function Scores() {
   const { user, currentEventId } = useAuth();
@@ -52,7 +61,7 @@ export default function Scores() {
             );
           }
           const isProvisional = !isFinished && data.some(({ modalities }) =>
-            modalities.some(({ scores }) => scores.some(({ values }) => !isConfirmed(values)))
+            modalities.some(item => !isOfficial(item))
           );
           return (
             <div className="space-y-6">

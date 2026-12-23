@@ -28,6 +28,12 @@ export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
     if (game.result) return `${getGameLabel(rules, game.number)}: ${describeResult(rules, game.result, desk.getNames(game.result.ids))}`;
     return game.court > 0 ? describeGame(desk, game) : courts > 0 ? `${noun.isMasculine ? 'Não está marcado: vira um jogo' : 'Não está marcada: vira uma luta'} extra` : 'Toque para começar';
   };
+  /** Primeiro quem tem jogo marcado com a pessoa */
+  const listRivals = () => {
+    const isMarked = ({ id }: { id: string }) => { const { court, result } = desk.getGameBetween([first!, id]); return court > 0 && !result; };
+    const rivals = listPeople(desk, describeRival).filter(({ id }) => id !== first);
+    return [...rivals.filter(isMarked), ...rivals.filter(rival => !isMarked(rival))];
+  };
   const open = (second: string) => {
     const game = desk.getGameBetween([first!, second]);
     const target = { view: { name: 'game' as const, number: game.number, ids: game.sides.map(({ id }) => id) as OpenIds } };
@@ -43,7 +49,7 @@ export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
       onClose={launch.close}
     >
       <div className={SCROLL_AREA}>
-        <PersonPicker key={first} people={listPeople(desk, first ? describeRival : describePerson).filter(({ id }) => id !== first)} onPick={first ? open : setFirst} />
+        <PersonPicker key={first} people={first ? listRivals() : listPeople(desk, describePerson)} onPick={first ? open : setFirst} />
       </div>
     </Screen>
   );

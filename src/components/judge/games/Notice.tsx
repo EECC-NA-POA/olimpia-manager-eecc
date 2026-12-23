@@ -1,4 +1,4 @@
-import { describeResult, getGameLabel } from '@/lib/gameText';
+import { describeResult, endSentence, getGameLabel } from '@/lib/gameText';
 import { useSendStatus } from '../LastSaved';
 import { getDraftMode } from './gameDraft';
 import { Strip } from './parts';
@@ -32,7 +32,7 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   if (game?.result) {
     return (
       <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number } })}>
-        {describeResult(rules, game.result, desk.getNames(game.result.ids))}. <strong className="whitespace-nowrap">{status}</strong>
+        {endSentence(describeResult(rules, game.result, desk.getNames(game.result.ids)))} <strong className="whitespace-nowrap">{status}</strong>
       </Strip>
     );
   }

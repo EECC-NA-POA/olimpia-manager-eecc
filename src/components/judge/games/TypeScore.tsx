@@ -112,7 +112,7 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
     <Screen id={id} title={title} question={scale === 'long' ? `Como acabou ${setLabel}?` : `${names[loser]}: quantos ${unit.many}?`} onBack={back} onClose={launch.close}>
       {boxes}
       <CourtBoard
-        venue={venue} label={title} className="game-board is-low"
+        venue={venue} label={title} className="game-board"
         sides={pieces.map((piece, side) => piece && (side === winner ? { ...piece, result: typed ? String(typed[side]) : scale === 'grid' ? String(goal.to) : '?' } : { ...piece, tone: 'target' as const, badge: digits || '?' })) as [CourtSide, CourtSide]}
       />
       <div className="mt-auto grid shrink-0 gap-2 pt-1">

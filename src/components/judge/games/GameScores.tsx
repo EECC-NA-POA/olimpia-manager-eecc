@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { paint } from '@/components/venue/Piece';
 import { isGameKey } from '@/lib/gameKeys';
-import { describeResult, describeSets, formatTouchTime, getGameLabel, getGameNoun, getPlaceLabel } from '@/lib/gameText';
+import { describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getPlaceLabel } from '@/lib/gameText';
 import { describeSlot, isPending, isReady, type TournamentGame } from '@/lib/games';
 import { type GameRules, readGameRules, type Side } from '@/lib/sports';
 import { DefaultScores } from '../DefaultScores';
@@ -31,7 +31,11 @@ function describeState({ rules, tournament: { games, extras }, courts }: Desk): 
   const check = unchecked > 0 ? `${unchecked === 1 ? 'Falta' : 'Faltam'} conferir ${unchecked}.` : '';
   if (courts === 0) return [extras.length > 0 ? `${extras.length} ${extras.length === 1 ? one : many}` : 'Sem montagem', check || `Ninguém montou ${isMasculine ? 'os' : 'as'} ${many}: você escolhe quem joga.`];
   if (pending === 0) return ['Está tudo lançado', check || `${games.length} ${games.length === 1 ? one : many}.`];
-  return [`${pending === 1 ? 'Falta' : 'Faltam'} ${pending} de ${games.length}`, check || `${isMasculine ? 'Todo resultado lançado já foi conferido' : 'Toda luta lançada já foi conferida'}.`];
+  const hasStarted = pending < games.length;
+  return [
+    hasStarted ? `${pending === 1 ? 'Falta' : 'Faltam'} ${pending} de ${games.length}` : `${games.length} ${games.length === 1 ? one : many}`,
+    check || (hasStarted ? 'O que já foi lançado está conferido.' : 'Nenhum resultado ainda.'),
+  ];
 }
 
 function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
@@ -125,7 +129,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
         {!result && !isReady(game) && <span className="block text-sm text-gray-700">{describeWait(desk, game)}</span>}
         {result && other && (
           <span className="mt-1 block rounded bg-amber-100 px-2 py-1 text-sm text-amber-950">
-            Vale esse, das {formatTouchTime(result.time)}. Outro juiz marcou: {describeResult(rules, other, desk.getNames(other.ids))}.
+            Vale esse, das {formatTouchTime(result.time)}. Outro juiz marcou: {endSentence(describeResult(rules, other, desk.getNames(other.ids)))}
           </span>
         )}
       </span>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { describeResult, describeSets, formatTouchTime, getGameLabel } from '@/lib/gameText';
+import { describeResult, describeSets, endSentence, formatTouchTime, getGameLabel } from '@/lib/gameText';
 import type { PlayedGame, Tournament, TournamentGame } from '@/lib/games';
 import type { GameRules, Side } from '@/lib/sports';
 import { useSendStatus } from '../LastSaved';
@@ -66,7 +66,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
         <p>{isConfirmed ? `Conferido às ${formatTouchTime(time)}. Já é o resultado oficial.` : 'Mostre para os dois. Os atletas já veem, com o aviso de que falta conferir.'} <strong className="whitespace-nowrap">{status}</strong></p>
         {others.map(other => (
           <p key={other.judgeId} className="rounded-lg bg-amber-100 p-2 text-amber-950">
-            {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {describeResult(rules, other, desk.getNames(other.ids))}.
+            {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {endSentence(describeResult(rules, other, desk.getNames(other.ids)))}
           </p>
         ))}
         <QueueNotice onlyProblems />
@@ -79,7 +79,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
       {isErasing && (
         <ConfirmDialog
           title={`Apagar o resultado: ${getGameLabel(rules, number).toLowerCase()}?`}
-          description={`${describeResult(rules, shown, names)}. O jogo volta para a lista dos que faltam.`}
+          description={`${endSentence(describeResult(rules, shown, names))} Volta para a lista dos que faltam.`}
           confirmLabel="Apagar" destructive onConfirm={() => save(null)} onClose={() => setIsErasing(false)}
         />
       )}

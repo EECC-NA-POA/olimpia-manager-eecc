@@ -41,7 +41,7 @@ export function AskPair({ id, title, venue, pieces, names, noun, intro = '', isD
     <Screen id={id} title={title} question={`${names[side]}: quantos ${noun}?`} onBack={onBack} onClose={onClose}>
       <p role="status" className={`h-6 shrink-0 truncate text-base leading-6 ${problem ? 'font-bold text-red-700' : ''}`}>{problem ? `${problem} Confira.` : `${intro}Digite e toque em OK.`}</p>
       <CourtBoard
-        venue={venue} label={title} className="game-board is-low"
+        venue={venue} label={title} className="game-board"
         sides={[0, 1].map(index => ({
           ...pieces[index],
           ...(digits[index] || index !== side ? { result: digits[index] || '?' } : {}),

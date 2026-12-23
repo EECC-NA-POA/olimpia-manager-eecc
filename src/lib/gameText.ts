@@ -8,6 +8,8 @@ import { type GameRules, getPart, type Noun, type Pair, type Side } from './spor
 export type Names = [string, string];
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** "Ana L." e "W.O." já trazem o ponto */
+export const endSentence = (text: string) => text.endsWith('.') ? text : `${text}.`;
 
 /** "jogo" ou "luta" */
 export const getGameNoun = ({ sport }: GameRules): Noun => sport.moves ? { one: 'luta', many: 'lutas' } : { one: 'jogo', many: 'jogos', isMasculine: true };

@@ -16,6 +16,9 @@ interface ScreenProps {
   children: ReactNode;
 }
 
+/** O que cabe em uma linha com a letra grande. Nome comprido passa para duas, sem mudar a altura do alto. */
+const ONE_LINE = 23;
+
 /** Uma tela do jogo. O alto tem sempre a mesma altura, longe do X de fechar. */
 export const Screen = ({ id, title, question, onBack, onClose, children }: ScreenProps) => (
   <LauncherShell
@@ -24,11 +27,11 @@ export const Screen = ({ id, title, question, onBack, onClose, children }: Scree
     screen={id}
     onClose={onClose}
     header={
-      <div className="-my-1 flex h-[52px] items-center gap-1">
+      <div className="-my-1 flex h-16 items-center gap-1">
         {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-12 w-11 shrink-0" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Button>}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 self-start">
           <p className="truncate text-sm font-medium leading-5">{title}</p>
-          <p className="truncate font-display text-[28px] font-bold leading-8 max-[359px]:text-2xl max-[359px]:leading-8" aria-live="polite">{question}</p>
+          <p className={cn('line-clamp-2 font-display font-bold [text-wrap:balance]', question.length > ONE_LINE ? 'text-[22px] leading-[22px]' : 'text-[28px] leading-9 max-[359px]:text-2xl max-[359px]:leading-9')} aria-live="polite">{question}</p>
         </div>
       </div>
     }
@@ -49,10 +52,10 @@ interface ActionProps {
 
 /** O que quase sempre vem a seguir: um por tela */
 export const Main = ({ children, onClick, isDisabled, className }: ActionProps) => (
-  <Button type="button" className={cn('h-16 whitespace-normal px-3 text-lg font-bold leading-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
+  <Button type="button" className={cn('h-16 whitespace-normal px-3 text-lg font-bold leading-6 [text-wrap:balance]', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 export const Second = ({ children, onClick, isDisabled, className }: ActionProps) => (
-  <Button type="button" variant="outline" className={cn('h-14 whitespace-normal border-2 px-3 text-base font-semibold leading-5', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
+  <Button type="button" variant="outline" className={cn('h-14 whitespace-normal border-2 px-3 text-base font-semibold leading-5 [text-wrap:balance]', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 export const Third = ({ children, onClick, isDisabled, className }: ActionProps) => (
   <Button type="button" variant="ghost" className={cn('h-12 whitespace-normal px-2 text-base font-semibold leading-5 underline decoration-1 underline-offset-4', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
