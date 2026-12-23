@@ -6,13 +6,14 @@ import { EnrollmentDialog } from '@/components/auth/event-selection/EnrollmentDi
 import { useEventEntry } from '@/components/auth/event-selection/useEventEntry';
 import { useEventQuery } from '@/components/auth/event-selection/useEventQuery';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { BranchPicker } from '@/components/public-events/BranchPicker';
 import { EventActionButton } from '@/components/public-events/EventActionButton';
 import { EventImage } from '@/components/public-events/EventImage';
 import { AboutEvent, EventBranches, EventContact, EventLocation, EventModalities, EventRegulationSection, PageSection } from '@/components/public-events/EventSections';
 import { SchoolFooter } from '@/components/public-events/HomeSections';
 import { TorchArt, TrackField } from '@/components/public-events/HomeTop';
 import { PAGE_WIDTH } from '@/components/public-events/pageWidth';
-import { ShareEvent } from '@/components/public-events/ShareEvent';
+import { ShareEvent, useEventShareUrl } from '@/components/public-events/ShareEvent';
 import { SignInChoice } from '@/components/public-events/SignInChoice';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,8 +26,10 @@ import { usePublicEventBranches, usePublicEvents } from '@/hooks/usePublicEvents
 import { saveReturnTo } from '@/lib/access/returnTo';
 import { fetchEventFees } from '@/lib/api/publicEvents';
 import { parseEventDescription } from '@/lib/eventInfo';
-import { getEventAction } from '@/lib/publicEventAction';
-import { findEventByAddress, formatEventDates, getEventBranches, getEventPath, getEventPlace, getPublicSituation, keepHyphen } from '@/lib/publicEvents';
+import { getEventAction, getViewer } from '@/lib/publicEventAction';
+import {
+  canStillEnroll, describeAudience, findEventByAddress, formatEventDates, getEventBranches, getEventPath, getEventPlace, getPublicSituation, keepHyphen,
+} from '@/lib/publicEvents';
 import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { formatToCurrency } from '@/utils/formatters';
@@ -37,11 +40,11 @@ const LONG_NAME = 60;
 const FEE_PURPOSE = { ATL: 'para competir', PGR: 'para assistir' } as const;
 const COVER_CLASS = 'md:grid md:grid-cols-[minmax(0,1fr)_18.75rem] md:gap-x-10 lg:grid-cols-[minmax(0,1fr)_27.5rem] lg:gap-x-16';
 
-/** O nome do dado fica só para quem ouve a tela: escrito, ele se explica sozinho */
+/** O nome do dado fica à vista: são duas datas, a do evento e a da inscrição */
 const Fact = ({ label, className, children }: { label: string; className?: string; children: ReactNode }) => (
-  <div className={className}>
-    <dt className="sr-only">{label}</dt>
-    <dd className="text-balance break-words first-letter:uppercase">{children}</dd>
+  <div className="contents">
+    <dt className="text-base text-white/80">{label}</dt>
+    <dd className={cn('min-w-0 text-balance break-words first-letter:uppercase', className)}>{children}</dd>
   </div>
 );
 
@@ -100,17 +103,18 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
   const navigate = useNavigate();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [dialog, setDialog] = useState<'sign-in' | 'enroll' | null>(null);
+  const [dialog, setDialog] = useState<'sign-in' | 'enroll' | 'branch' | null>(null);
   const [showBar, setShowBar] = useState(false);
   const [hasPoster, setHasPoster] = useState(!!event.foto_evento);
   const mainActionRef = useRef<HTMLDivElement>(null);
   const { openEvent, enroll } = useEventEntry();
+  const shareUrl = useEventShareUrl(event);
 
   const { data: needsBranch = false, isLoading: isCheckingBranch } = useNeedsBranch(user?.id);
   const { data: branches, isLoading: isLoadingBranches } = usePublicBranches();
   const { data: links = null, isLoading: isLoadingLinks } = usePublicEventBranches([event.id]);
-  const { branch: remembered } = useChosenBranch(branches);
-  const { data: feeData, isLoading: isLoadingFees } = useQuery({
+  const { branch: remembered, choose } = useChosenBranch(branches);
+  const { data: feeData, isLoading: isLoadingFees, isError: feesFailed } = useQuery({
     queryKey: ['public-event-fees', event.id, !!user],
     queryFn: () => fetchEventFees(event.id),
     retry: 1,
@@ -120,22 +124,17 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
   const situation = getPublicSituation(event);
   const place = getEventPlace(event);
   const fees = feeData?.fees ?? [];
-  const canStillEnroll = situation.canEnroll || situation.kind === 'upcoming';
+  const isJoinable = canStillEnroll(situation);
+  const audience = describeAudience(event, branches ?? [], links);
   const enrollmentPath = `${getEventPath(event)}?${ENROLL_PARAM}=1`;
 
   const participating = links && getEventBranches(event.id, branches ?? [], links);
   const ownBranchId = user ? userEvent?.userBranchId : remembered?.id;
   const ownBranchName = branches?.find(({ id }) => id === ownBranchId)?.nome;
-  const ownParticipates = user ? userEvent?.hasBranchPermission : participating?.some(({ id }) => id === ownBranchId);
+  const ownParticipates = user ? userEvent?.hasBranchPermission : remembered ? links?.get(event.id)?.includes(remembered.id) : undefined;
 
-  const action = getEventAction(situation, {
-    isLoggedIn: !!user,
-    needsBranch,
-    isRegistered: !!userEvent?.isRegistered,
-    canAccess: !!userEvent?.canAccess,
-    hasBranchPermission: userEvent?.hasBranchPermission,
-    hasOptions: !!userEvent?.enrollmentOptions.length,
-  });
+  const action = getEventAction(situation, { ...getViewer(!!user, needsBranch, userEvent), hasBranchPermission: ownParticipates, branchName: ownBranchName });
+  const barText = action.note === situation.text || action.action === 'share' ? situation.deadline : action.note;
 
   useEffect(() => {
     document.title = event.nome;
@@ -150,9 +149,9 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
     setParams(current => { current.delete(ENROLL_PARAM); return current; }, { replace: true });
   }, [wantsToEnroll, user, isCheckingBranch, action.action, setParams]);
 
-  // O botão fixo só aparece quando o do topo sai da tela, para não haver dois iguais
+  // O botão fixo só aparece depois que a pessoa passou pelo do topo: antes, cobriria a primeira tela
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting));
+    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
     if (mainActionRef.current) observer.observe(mainActionRef.current);
     return () => observer.disconnect();
   }, []);
@@ -166,7 +165,7 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
 
   const renderFees = () => {
     if (isLoadingFees) return <Skeleton className="h-12 w-52 bg-white/15" />;
-    if (fees.length === 0) return user ? 'A organização ainda não informou o valor' : 'O valor aparece antes de você confirmar a inscrição';
+    if (fees.length === 0) return user && !feesFailed ? 'A organização ainda não informou o valor' : 'Aparece antes de você confirmar a inscrição';
     return fees.map(({ code, amount }) => (
       <span key={code} className="block"><strong>{amount > 0 ? formatToCurrency(amount) : 'Gratuito'}</strong> {FEE_PURPOSE[code]}</span>
     ));
@@ -176,8 +175,13 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
     <div className="bg-white pt-14">
       <header>
         <TrackField
-          art={!hasPoster && <TorchArt className="max-md:hidden" tallUntil={1535} />}
-          className={cn('pt-1.5 md:pb-10 lg:pb-14 lg:pt-4', hasPoster && COVER_CLASS)}
+          art={!hasPoster && (
+            <TorchArt
+              tallWhen="(min-width: 768px) and (max-width: 1535px)"
+              className="aspect-[900/668] max-h-[80vh] max-md:order-last md:absolute md:left-1/2 md:right-0 md:aspect-auto md:max-h-none md:[&>img]:object-[50%_29%]"
+            />
+          )}
+          className={cn('pt-1.5 md:pb-10 lg:pb-14 lg:pt-4', hasPoster ? COVER_CLASS : 'pb-6')}
         >
           <Link to="/events" className="-ml-1 inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-md px-1 hover:underline md:col-span-2 lg:mb-3">
             <ArrowLeft className="h-5 w-5" aria-hidden />Todos os eventos
@@ -196,25 +200,31 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
               {situation.countdown && <span className="rounded-sm bg-olimpics-orange-primary px-2 py-0.5 text-foreground">{situation.countdown}</span>}
               <span className="text-balance">{situation.text}</span>
             </p>
-            <dl className="mt-3 space-y-1.5 text-[1.0625rem]/snug lg:mt-4 lg:text-lg/snug">
+            <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-[1.0625rem]/snug lg:mt-4 lg:gap-x-5 lg:text-lg/snug">
               <Fact label="Quando" className="font-display text-[1.625rem]/[1.1] font-semibold lg:text-[2.125rem]/[1.1]">{formatEventDates(event) || 'Data a confirmar'}</Fact>
-              {place && <Fact label="Onde">{place}</Fact>}
-              {canStillEnroll && <Fact label="Valor" className="min-h-12">{renderFees()}</Fact>}
+              <Fact label="Onde">
+                {place || 'Local a confirmar'}
+                {isLoadingBranches || isLoadingLinks ? <Skeleton className="mt-1 h-5 w-48 bg-white/15" /> : <strong className="block font-semibold">{keepHyphen(audience)}</strong>}
+              </Fact>
+              {isJoinable && <Fact label="Valor" className="min-h-12">{renderFees()}</Fact>}
             </dl>
 
             <div ref={mainActionRef} className="mt-5 space-y-3 lg:mt-7">
               {userFailed ? (
                 <div className="text-foreground"><ErrorState compact onRetry={onRetryUser} message="Não conseguimos conferir a sua inscrição" /></div>
-              ) : (
+              ) : !user && remembered && isLoadingLinks ? <Skeleton className="h-14 bg-white/15 md:w-56" /> : (
                 <>
                   {action.note && action.note !== situation.text && <p className="text-balance text-lg/snug font-semibold">{action.note}</p>}
-                  <EventActionButton action={action} handlers={handlers} />
+                  <EventActionButton action={action} shareUrl={shareUrl} handlers={handlers} />
+                  {!user && action.action === 'own-events' && (
+                    <Button variant="link" className="block px-0 text-base text-white underline" onClick={() => setDialog('branch')}>Trocar de sede</Button>
+                  )}
                 </>
               )}
             </div>
             {action.childHint && <p className="mt-3 max-w-lg leading-snug">{action.childHint}</p>}
           </div>
-          {hasPoster ? <EventImage event={event} onBroken={() => setHasPoster(false)} /> : <TorchArt className="-mx-4 mt-6 aspect-[900/668] md:hidden" />}
+          {hasPoster && <EventImage event={event} onBroken={() => setHasPoster(false)} />}
         </TrackField>
       </header>
 
@@ -225,20 +235,21 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
             participating={participating}
             hostBranch={info.hostBranch}
             own={ownBranchName && ownParticipates !== undefined ? { name: ownBranchName, participates: ownParticipates } : undefined}
+            canStillEnroll={isJoinable}
             isLoggedIn={!!user}
             isLoading={isLoadingBranches || isLoadingLinks}
           />
         </div>
         <div className="min-w-0 border-t border-border lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-t-0">
-          <EventModalities eventId={event.id} isLoggedIn={!!user} onSignIn={() => setDialog('sign-in')} hasFee={fees.some(({ code, amount }) => code === 'ATL' && amount > 0)} />
-          {about && <AboutEvent text={about} />}
+          <EventModalities eventId={event.id} isLoggedIn={!!user} onSignIn={() => setDialog('sign-in')} hasFee={isJoinable && fees.some(({ code, amount }) => code === 'ATL' && amount > 0)} />
+          {about && <AboutEvent eventName={event.nome} text={about} />}
           <EventLocation event={event} info={info} />
           <EventRegulationSection eventId={event.id} isLoggedIn={!!user} />
         </div>
         <div className="min-w-0 border-t border-border lg:col-start-2">
           <EventContact eventName={event.nome} text={info.contact} person={user ? feeData?.contact : null} />
-          <PageSection title="Convide mais gente">
-            <ShareEvent event={event} />
+          <PageSection title={isJoinable ? 'Convide mais gente' : 'Compartilhar'}>
+            <ShareEvent event={event} className="lg:flex-col [&>*]:h-12" />
           </PageSection>
         </div>
       </div>
@@ -246,14 +257,22 @@ const EventPage = ({ event, userEvent, userFailed, onRetryUser }: EventPageProps
 
       {showBar && action.action && !userFailed && (
         <div className="safe-area-inset-bottom sticky bottom-0 z-40 border-t bg-white">
-          <div className={cn(PAGE_WIDTH, 'flex items-center justify-between gap-4 py-3')}>
-            <p className="min-w-0 text-balance text-sm font-semibold md:text-base">{action.note === situation.text ? situation.deadline : action.note}</p>
-            <EventActionButton isInBar action={action} handlers={handlers} />
+          {/* Com letra grande, o texto e o botão ficam um embaixo do outro */}
+          <div className={cn(PAGE_WIDTH, 'flex flex-wrap items-center gap-x-4 gap-y-2 py-3')}>
+            <p className="min-w-0 flex-[999_1_7rem] text-balance text-sm font-semibold md:text-base">{barText}</p>
+            <EventActionButton isInBar action={action} shareUrl={shareUrl} handlers={handlers} />
           </div>
         </div>
       )}
 
-      {dialog === 'sign-in' && <SignInChoice returnTo={enrollmentPath} eventName={event.nome} onClose={() => setDialog(null)} />}
+      {dialog === 'sign-in' && <SignInChoice returnTo={enrollmentPath} eventName={event.nome} audience={audience} onClose={() => setDialog(null)} />}
+      <BranchPicker
+        isOpen={dialog === 'branch'}
+        chosen={remembered}
+        onChoose={branch => { choose(branch); setDialog(null); }}
+        onClose={() => setDialog(null)}
+        onClosed={() => mainActionRef.current?.querySelector<HTMLElement>('a, button')?.focus()}
+      />
       {dialog === 'enroll' && userEvent && (
         <EnrollmentDialog
           eventName={event.nome}

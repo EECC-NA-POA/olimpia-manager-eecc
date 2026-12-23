@@ -4,13 +4,15 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 interface SignInChoiceProps {
   eventName: string;
+  /** "Para a sede Caxias do Sul" */
+  audience: string;
   /** Para onde voltar depois de entrar */
   returnTo: string;
   onClose: () => void;
 }
 
 /** Antes de se inscrever: entrar ou criar a conta. Depois a pessoa volta para o mesmo evento. */
-export function SignInChoice({ eventName, returnTo, onClose }: SignInChoiceProps) {
+export function SignInChoice({ eventName, audience, returnTo, onClose }: SignInChoiceProps) {
   const navigate = useNavigate();
   const goTo = (tab: 'login' | 'register') => navigate(`/login?tab=${tab}`, { state: { from: returnTo, eventName } });
 
@@ -21,6 +23,7 @@ export function SignInChoice({ eventName, returnTo, onClose }: SignInChoiceProps
           <DialogTitle className="text-xl">Você já tem conta?</DialogTitle>
           <DialogDescription className="text-base">Depois de entrar, você volta para este evento e confirma a inscrição.</DialogDescription>
         </DialogHeader>
+        <p>{audience && <strong>{audience}. </strong>}Cada pessoa se inscreve pela sede que frequenta.</p>
         <Button size="lg" className="h-14 text-base" onClick={() => goTo('login')}>Já tenho conta</Button>
         <Button size="lg" variant="outline" className="h-14 text-base" onClick={() => goTo('register')}>É a minha primeira vez</Button>
         <p>Vai inscrever uma criança de até 12 anos? Entre com a sua conta: o cadastro dela vem depois.</p>

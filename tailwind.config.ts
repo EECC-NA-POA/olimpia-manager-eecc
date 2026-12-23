@@ -39,6 +39,8 @@ export default {
             // Laranja para TEXTO em fundo claro. Os outros, como fundo, pedem texto escuro.
             strong: "#B45309",
           },
+          // Creme da ilustração da casa, bem claro, para fundo de menu
+          cream: "#FBF6EA",
           background: "#f8fafc",
           text: "#1f2937",
         },

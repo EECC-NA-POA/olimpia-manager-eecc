@@ -1,20 +1,22 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { EventBlock } from '@/lib/publicEvents';
+import { compareEventDates, type EventBlock } from '@/lib/publicEvents';
 import type { Event } from '@/lib/types/database';
-import { EventLine, EventRow } from './EventRow';
+import { cn } from '@/lib/utils';
+import { EventLine, EventRow, ROW_GRID } from './EventRow';
+import { focusNextItem } from './focusNextItem';
 
 const TITLE_CLASS = 'mb-2.5 font-display text-[2rem]/none font-bold text-olimpics-green-deep lg:mb-5 lg:text-[2.5rem]/none';
 const PAIRS_CLASS = 'lg:grid lg:grid-cols-2 lg:gap-x-12';
 /** No computador, dois por linha. Um evento sozinho usa a linha inteira. */
 const getGridClass = (events: Event[]) => (events.length > 1 ? PAIRS_CLASS : undefined);
-/** Os que fecham primeiro ganham cartaz; os outros vão em uma linha */
+/** Os primeiros ganham cartaz; os outros vão em uma linha */
 const POSTERS = 4;
-/** Acima disto, a lista abre só com os primeiros */
-const SHORT_LIST = 6;
+/** Acima disto, o bloco abre só com os primeiros */
+const SHORT_BLOCK = 6;
+const NEXT_EVENTS = 10;
 const SLOW_AFTER_MS = 6_000;
 
 /** Ocupa a tela inteira: o resto da página só entra depois da lista, e nada é empurrado */
@@ -35,7 +37,7 @@ export const ListSkeleton = () => {
         {[1, 2].map(row => (
           <div key={row} className="border-t-[3px] border-muted pb-6 pt-3">
             <Skeleton className="h-5 w-40" />
-            <div className="mt-3.5 grid grid-cols-[minmax(5.5rem,7rem)_minmax(0,1fr)] gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6">
+            <div className={cn(ROW_GRID, 'mt-3.5')}>
               <Skeleton className="h-[140px] rounded-none lg:h-[220px]" />
               <div className="space-y-2.5">
                 <Skeleton className="h-14" />
@@ -56,69 +58,59 @@ interface EventListProps {
   registered: Event[];
   blocks: EventBlock[];
   describeOwner: (event: Event) => string | undefined;
-  /** Aparece quando não sobrou nenhum evento fora dos encerrados */
+  canEnroll: (event: Event) => boolean;
+  /** Aparece quando não há inscrição feita, aberta nem para abrir */
   empty: ReactNode;
 }
 
-/** Os eventos por situação: abertos com cartaz, os outros em uma linha, encerrados recolhidos no fim */
-export function EventList({ registered, blocks, describeOwner, empty }: EventListProps) {
-  // No endereço, para a lista voltar do mesmo jeito quando a pessoa volta de um evento
+/** Os eventos por situação. As inscrições da pessoa e o que está acontecendo nunca ficam escondidos. */
+export function EventList({ registered, blocks, describeOwner, canEnroll, empty }: EventListProps) {
+  // Quantos foram abertos fica no endereço: a lista volta do mesmo jeito quando a pessoa volta de um evento
   const [params, setParams] = useSearchParams();
-  const toggle = (name: string, isOn: boolean) => {
-    if (params.has(name) === isOn) return;
-    if (isOn) params.set(name, '1');
-    else params.delete(name);
-    setParams(params, { replace: true });
-  };
+  const own = { kind: 'registered' as const, title: registered.length > 1 ? 'Suas inscrições' : 'Sua inscrição está feita', events: registered };
+  const current = [own, ...blocks.filter(({ kind }) => kind !== 'closed')].filter(({ events }) => events.length > 0);
+  const closed = blocks.filter(({ kind }) => kind === 'closed');
 
-  const closed = blocks.find(({ kind }) => kind === 'closed')?.events ?? [];
-  const current = blocks.filter(({ kind }) => kind !== 'closed');
-  const events = [...registered, ...current.flatMap(block => block.events)];
-  const isWhole = params.has('todos') || events.length <= SHORT_LIST;
-  const highlighted = new Set(events.slice(0, POSTERS));
-
-  const renderBlock = (title: string, blockEvents: Event[], canHavePosters: boolean, isRegistered = false) => {
-    const posters = canHavePosters ? blockEvents.filter(event => highlighted.has(event)) : [];
-    const lines = blockEvents.filter(event => !posters.includes(event) && (isWhole || highlighted.has(event)));
-    if (posters.length + lines.length === 0) return null;
+  const renderBlock = ({ kind, title, events }: typeof own | EventBlock, index: number) => {
+    const isRegistered = kind === 'registered';
+    const posters = kind === 'closed' || (kind === 'upcoming' && index > 0) ? [] : events.slice(0, POSTERS);
+    const lines = events.slice(posters.length).sort(compareEventDates);
+    const opened = Number(params.get(kind)) || 0;
+    const isWhole = isRegistered || kind === 'happening' || events.length <= SHORT_BLOCK;
+    const shown = isWhole ? lines : lines.slice(0, POSTERS - posters.length + opened);
+    const next = Math.min(lines.length - shown.length, NEXT_EVENTS);
     return (
-      <section key={title}>
+      <section key={kind}>
         <h2 className={TITLE_CLASS}>{title}</h2>
         <div className={getGridClass(posters)}>
-          {posters.map(event => <EventRow key={event.id} event={event} owner={describeOwner(event)} isRegistered={isRegistered} />)}
+          {posters.map(event => <EventRow key={event.id} event={event} owner={describeOwner(event)} isRegistered={isRegistered} canEnroll={canEnroll(event)} />)}
         </div>
-        <div className={getGridClass(lines)}>
-          {lines.map(event => <EventLine key={event.id} event={event} owner={describeOwner(event)} />)}
+        <div className={getGridClass(shown)}>
+          {shown.map(event => <EventLine key={event.id} event={event} owner={describeOwner(event)} isRegistered={isRegistered} />)}
         </div>
+        {next > 0 && (
+          <Button
+            size="lg"
+            variant="outline"
+            className="h-12 w-full border-primary text-base font-semibold text-primary lg:w-auto"
+            onClick={({ currentTarget }) => {
+              focusNextItem(currentTarget.closest('section')!, 'a');
+              params.set(kind, String(opened + NEXT_EVENTS));
+              setParams(params, { replace: true });
+            }}
+          >
+            {next === 1 ? 'Ver mais 1 evento' : `Ver mais ${next} eventos`}
+          </Button>
+        )}
       </section>
     );
   };
 
   return (
     <div className="space-y-5 lg:space-y-10">
-      {renderBlock('Você está inscrito', registered, true, true)}
-      {current.map(({ kind, title, events: blockEvents }, index) => renderBlock(title, blockEvents, kind === 'open' || (index === 0 && registered.length === 0)))}
-      {events.length === 0 && empty}
-      {!isWhole && (
-        <Button size="lg" variant="outline" className="h-12 w-full border-primary text-base font-semibold text-primary lg:w-auto" onClick={() => toggle('todos', true)}>
-          Ver todos os {events.length} eventos
-        </Button>
-      )}
-      {closed.length > 0 && (
-        <details
-          className="group/closed border-t-[3px] border-olimpics-green-deep"
-          open={events.length === 0 || params.has('encerradas')}
-          onToggle={({ currentTarget }) => { if (events.length > 0) toggle('encerradas', currentTarget.open); }}
-        >
-          <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-2 marker:content-none [&::-webkit-details-marker]:hidden">
-            <h2 className="font-display text-2xl/none font-bold text-olimpics-green-deep">Inscrições encerradas ({closed.length})</h2>
-            <ChevronDown className="h-5 w-5 shrink-0 text-primary transition-transform group-open/closed:rotate-180" aria-hidden />
-          </summary>
-          <div className={getGridClass(closed)}>
-            {closed.map(event => <EventLine key={event.id} event={event} owner={describeOwner(event)} />)}
-          </div>
-        </details>
-      )}
+      {current.map(renderBlock)}
+      {current.length === 0 && empty}
+      {closed.map(renderBlock)}
     </div>
   );
 }
