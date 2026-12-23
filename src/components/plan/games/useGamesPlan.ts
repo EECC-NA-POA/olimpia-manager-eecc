@@ -30,7 +30,8 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const rules = useMemo(() => readGameRules(fields)!, [fields]);
   const editor = usePlanEditor(modelId, useMemo(() => readHeatPlan(fields), [fields]));
   const [picked, setPicked] = useState<Seat | null>(null);
-  const { plan } = editor;
+  // Desfeito o primeiro sorteio, não há montagem nenhuma: voltam as perguntas
+  const plan = editor.plan?.places.length ? editor.plan : null;
   const { family, place } = rules.sport;
   const isTeam = entrants.some(({ members }) => members);
   const noun = getGameNoun(rules);
