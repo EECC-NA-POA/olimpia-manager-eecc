@@ -41,6 +41,9 @@ const GAME: Noun = { one: 'jogo', many: 'jogos', isMasculine: true };
 /** No tatame não há jogo: há luta */
 export const getGameNoun = (rules: GameRules) => rules.sport.family === 'fight' ? getPart(rules) : GAME;
 
+/** Na luta, de que cor é a roupa do primeiro e a do segundo */
+export const getSuitNames = ({ venue }: GameRules) => [venue === 'judo' ? 'branco' : 'vermelho', 'azul'];
+
 /** Nos jogos a vez é o jogo, e cada lugar é um lado: 1 e 2 são os dois da quadra 1 */
 function getGameText(fields: CampoModelo[]): PlanText {
   const rules = readGameRules(fields);

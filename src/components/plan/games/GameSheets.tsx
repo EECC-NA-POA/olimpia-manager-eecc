@@ -1,5 +1,5 @@
 import { getGroupLetter, type PlayedGame, type TournamentGame } from '@/lib/games';
-import { countNoun, toSentence } from '@/lib/planText';
+import { countNoun, getSuitNames, toSentence } from '@/lib/planText';
 import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import { Paper, PaperSheet, PaperTitle } from '../PlanSheets';
@@ -30,7 +30,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const columns = moves ? ['Quem ganhou', 'Como ganhou']
     : hasOneScore ? [tempos ? 'Placar' : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
     : Array.from({ length: melhor_de }, (_, index) => `${index + 1}${part.isMasculine ? 'º' : 'ª'} ${part.one}`);
-  const sideHeaders = moves ? [rules.venue === 'judo' ? 'De branco' : 'De vermelho', 'De azul'] : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
+  const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
   const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
   // Uma mesa a menos no meio da prova: o que já foi jogado nela continua no papel
   const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(plan!.size / 2, place)}`, own: tournament.games }]

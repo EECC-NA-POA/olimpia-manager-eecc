@@ -44,7 +44,7 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .is-courts .court-side:not(.is-done) .board-plate { padding-right: 10px; }
 .can-move:is(.games-seat, .court-side) .board-piece:not(.is-hole) .board-plate::after { right: 2px; }
 /* O nome vem primeiro: o que o toque faz fica no selo, e em palavras para o leitor de tela */
-.games-seat .board-piece .board-name, .is-courts .board-piece .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; overflow-wrap: anywhere; }
+.games-seat .board-piece .board-name, .is-courts .board-piece .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-block: -2px -1px; padding-block: 2px 1px; line-height: 17px; white-space: normal; overflow-wrap: anywhere; }
 .games-seat .board-second, .is-courts .board-second { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .games-seat.is-muted .board-name, .is-courts .is-muted .board-name { font-size: 14px; font-weight: 600; }
 .games-seat.is-done .board-piece .board-plate { gap: 5px; margin: 0; padding: 0 8px 0 14px; }
