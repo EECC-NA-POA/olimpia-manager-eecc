@@ -112,7 +112,7 @@
 
 /* O salão das perguntas: a altura vem da caixa, e as mesas crescem até encher */
 .chess-preview { display: grid; height: 100%; padding: 0; container-type: size; }
-.chess-preview ol { --table: 60px; display: grid; grid-template-columns: repeat(var(--columns), var(--table)); place-content: center; gap: 10px 8px; }
+.chess-preview ol { --table: min(60px, 280px / var(--columns) - 8px, (150px / var(--rows) - 10px) * 1.25); display: grid; grid-template-columns: repeat(var(--columns), var(--table)); place-content: center; gap: 10px 8px; }
 @supports (width: 1cqw) {
   .chess-preview ol { --table: min(120px, (100cqw - 12px) / var(--columns) - 8px, ((100cqh - 8px) / var(--rows) - 10px) * 1.25); }
 }

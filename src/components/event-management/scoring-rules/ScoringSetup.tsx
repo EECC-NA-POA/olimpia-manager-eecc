@@ -37,8 +37,8 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
     if (!isSaved || dialog.value) return;
     if (depth > 0) goBackScreens(depth);
     else if (questions.value) questions.close();
-    // O navegador devolve a rolagem de antes logo depois da volta
-    else requestAnimationFrame(() => window.scrollTo(0, 0));
+    // O navegador devolve a rolagem de antes no quadro seguinte à volta: a tela só sobe depois dele
+    else requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, 0)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSaved, dialog.value, depth, questions.value]);
 

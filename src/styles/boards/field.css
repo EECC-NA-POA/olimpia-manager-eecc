@@ -41,6 +41,8 @@ button.field-plate:focus-visible { outline: 3px solid #fff; outline-offset: 2px;
 @container (min-height: 44px) { .field-strip .field-ruler { display: block; } }
 /* Sobrou pouco, como no celular baixo com nome comprido: uma lasca do campo só confunde */
 @container (max-height: 35px) { .field-strip > svg { display: none; } }
+/* iPhone parado no iOS 15 não sabe quanto sobrou: vale a altura da tela */
+@supports not (width: 1cqw) { @media (max-height: 630px) { .field-strip > svg { display: none; } } }
 
 .field-moving { transition: transform .3s ease-out, top .3s ease-out; }
 @keyframes field-drop { from { scale: .6; } }
