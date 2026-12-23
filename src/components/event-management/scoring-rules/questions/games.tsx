@@ -1,7 +1,7 @@
 import { type Choice, ChoiceList, NumberChoice } from '@/components/ui/choice-list';
 import { GamePreview } from '@/components/venue/GamePreview';
 import { VenueMini } from '@/components/venue/VenueMini';
-import { toSentence } from '@/lib/planText';
+import { getGameNoun, toSentence } from '@/lib/planText';
 import { describeParts, type GameRules, getNeeded, getPart, isSport, toGameRules } from '@/lib/sports';
 import { type GameResult, getGameRules } from '@/lib/templates/games';
 import { cn } from '@/lib/utils';
@@ -18,9 +18,9 @@ const Plate = ({ children, unit }: { children: string; unit: string }) => (
 );
 
 const RESULTS: Choice<GameResult>[] = [
-  { value: 'wins', label: 'As vitórias', hint: 'Ganha quem vencer mais jogos', art: <Plate unit="vitórias">3</Plate> },
+  { value: 'wins', label: 'As vitórias', hint: 'Ganha quem vencer mais', art: <Plate unit="vitórias">3</Plate> },
   { value: 'points', label: 'Os pontos', hint: 'Exemplo: vitória vale 3 e empate vale 1', art: <Plate unit="pontos">7</Plate> },
-  { value: 'match', label: 'O placar', hint: 'Quando é um jogo só', art: <Plate unit="placar">2 x 1</Plate> },
+  { value: 'match', label: 'O placar', hint: 'Quando só se enfrentam uma vez', art: <Plate unit="placar">2 x 1</Plate> },
 ];
 
 /** Uma caixa por set, ou o tempo dividido */
@@ -66,7 +66,7 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue }) => {
         <ChoiceList<GameResult | 'games'>
           label="O que o juiz anota"
           // Regra de antes: dá para passar para o placar jogo a jogo
-          choices={isSport(venue) ? [{ value: 'games', label: 'O placar de cada jogo', hint: 'A tabela e os próximos jogos saem sozinhos', art: <VenueMini venue={venue} /> }, ...RESULTS] : RESULTS}
+          choices={isSport(venue) ? [{ value: 'games', label: `O placar de cada ${getGameNoun(toGameRules(venue)).one}`, hint: 'A tabela e as finais saem sozinhas', art: <VenueMini venue={venue} /> }, ...RESULTS] : RESULTS}
           value={values.gameResult}
           onPick={value => answer(() => value === 'games' ? set('gameFormat', {}) : set('gameResult', value))}
         />
@@ -84,7 +84,7 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue }) => {
         <>
           <GamePreview rules={rules} />
           <ChoiceList
-            label="Como o jogo se divide"
+            label="Como se divide"
             choices={parts.map(toPartChoice)}
             value={describeParts(rules)}
             onPick={value => answer(() => {

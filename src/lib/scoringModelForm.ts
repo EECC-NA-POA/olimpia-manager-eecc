@@ -75,7 +75,9 @@ const isOption = ({ chave_campo: key }: CampoModelo) => ['baterias', 'pontuacao'
 export function toForm(modelFields: CampoModelo[]): ModelForm {
   const rule: Record<string, any> = modelFields.find(({ chave_campo: key }) => key === 'pontuacao')?.metadados ?? {};
   const visible = modelFields.filter(field => !isOption(field) && !isInternalField(field) && !isHeatKey(field.chave_campo));
-  const savedType = [rule.regra_tipo, visible.find(({ chave_campo: key }) => key === MAIN_KEY)?.metadados?.formato_resultado]
+  const saved = visible.find(({ chave_campo: key }) => key === MAIN_KEY);
+  // Modelo antigo sem o tipo gravado: o nome do campo diz qual é
+  const savedType = [rule.regra_tipo, ...(saved ? [saved.metadados?.formato_resultado] : [rule.campo_referencia, ...visible.map(({ chave_campo: key }) => key)])]
     .find(type => ['tempo', 'distancia', 'pontos'].includes(type));
   const resultType: ResultType = savedType ?? 'pontos';
 

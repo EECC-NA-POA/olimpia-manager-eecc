@@ -107,7 +107,9 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     const last = Math.max(0, ...inUse);
     // Com todos numerados, o lugar do fim só abriria uma página vazia: para lá leva a barra de baixo
     const all = queue ? listLanes(queue === 'numbered' && last > 0 && unplaced.length === 0 ? last : last + 1) : [...new Set([...board.getLanes(size, heat)!, ...inUse])].sort((a, b) => a - b);
-    return all.map(lane => placed.find(seat => seat.lane === lane) ?? { heat, lane });
+    // A nota lançada sem montagem não diz a raia: quem correu aparece embaixo das raias, e não some da bateria
+    const unseated = queue ? [] : current.filter(runner => runner.lane === null && !canMove(runner)).map(({ id }): Seat => ({ id, heat, lane: null }));
+    return [...all.map((lane): Seat => placed.find(seat => seat.lane === lane) ?? { heat, lane }), ...unseated];
   };
   const allowsFinal = !!FinalPicker && (runners.some(isFinal) || (getHeatSettings(fields).allowsFinal && numbers.length > 1));
   const panels = [...turns, ...(allowsFinal ? [FINAL_HEAT] : [])].flatMap((heat): Panel[] => {
@@ -358,12 +360,12 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     );
   };
 
-  const ask = (
+  const ask = canEdit && (
     <PlanAsk
       question={!hand ? null
         : hand.id === undefined ? ['Quem vai para', `${describeSeat(hand)}?`]
         : ['Para onde vai', `${isTeam ? getName(hand.id) : shortenName(getName(hand.id), 18)}?`]}
-      text={editor.lastText ?? (canEdit && (waiting.length > 0 || runners.some(canMove)) ? words.help : undefined)}
+      text={editor.lastText ?? (waiting.length > 0 || runners.some(runner => !isLocked(runner)) ? words.help : undefined)}
       status={editor.status}
       onRetry={editor.retry}
       onCancel={() => setPicked(null)}

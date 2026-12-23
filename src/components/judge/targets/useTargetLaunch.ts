@@ -52,7 +52,7 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
   const runners = getRunners(plan, joined, entrants.map(({ id }) => id));
   const seats = listSeats(runners, device);
   const stations = getStations(rules);
-  const heatKey = getHeatSettings(modelFields).key;
+  const { key: heatKey, enabled: hasTurns } = getHeatSettings(modelFields);
 
   const places = [...seats.keys()].map(key => Number(key.split(':')[0]));
   const inTurn = rules.targets * rules.perTarget;
@@ -77,9 +77,12 @@ export function useTargetLaunch({ judgeId, modality, context, entrants }: Launch
   /** Devolve o que estava gravado, para desfazer */
   const save = ({ id }: Shooter, seat: { turn: number; lane: number } | null, changes: ScoreChanges): ScoreChanges => {
     setHasSaved(true);
-    const own = getOwn(id).at(-1)?.values ?? {};
-    // Sem o turno, a nota que a pessoa já tem não seria achada e nasceria outra
-    const place = seat
+    const mine = getOwn(id);
+    const own = mine.at(-1)?.values ?? {};
+    // Regra de antes não tem turno: a tela antiga, aberta em outra aba, não acha a nota que diz um e grava outra. Vale a última
+    const saysTurn = !!own[heatKey] || (hasTurns && mine.length < 2);
+    // Sem o turno, a nota que já diz um não seria achada e nasceria outra
+    const place = seat && saysTurn
       ? { [heatKey]: { value: seat.turn, text: String(seat.turn) }, [LANE_KEY]: { value: seat.lane, text: String(seat.lane) } }
       : Object.fromEntries([heatKey, LANE_KEY].flatMap(key => own[key] ? [[key, own[key]]] : []));
     const athleteIds = entrants.find(person => person.id === id)?.members?.map(({ athleteId }) => athleteId) ?? [id];

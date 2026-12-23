@@ -12,8 +12,8 @@ import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { hasRole } from '@/lib/access/roles';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { readOwnGames } from '@/lib/ownGames';
-import { SITUATION_KEY } from '@/lib/scoring';
-import { getRulesKind } from '@/lib/scoringTemplates';
+import { getTimeField, hasExtraFields, SITUATION_KEY } from '@/lib/scoring';
+import { getMainField, getRulesKind } from '@/lib/scoringTemplates';
 import { cn } from '@/lib/utils';
 
 const FINISHED = ['encerrado', 'encerrado_oculto'];
@@ -22,6 +22,9 @@ const getResultArt = ({ fields, scores }: ModalityResults) => {
   const kind = getRulesKind(fields);
   // Nota de jogo antes de a regra ter o formato: só diz quem ganhou, na lista de valores
   if (!kind || (kind === 'games' && readOwnGames(fields, scores).length === 0)) return undefined;
+  // O desenho só tem o resultado e as partes dele: com mais algum campo, como "Faltas", fica a lista, que tem todos
+  const main = getMainField(fields) ?? getTimeField(fields);
+  if (main && hasExtraFields(fields, main.chave_campo)) return undefined;
   return RESULT_ART[kind];
 };
 

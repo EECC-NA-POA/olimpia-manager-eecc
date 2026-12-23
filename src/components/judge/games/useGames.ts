@@ -9,7 +9,7 @@ import type { Names } from '@/lib/gameText';
 import {
   FIRST_EXTRA, type GameNote, getGameOf, getPlayerName, getTournament, type PlayedGame, readGames, readSeats, toChanges, type Tournament, type TournamentGame,
 } from '@/lib/games';
-import { isWoman } from '@/lib/gender';
+import { isWomenOnly } from '@/lib/gender';
 import { readHeatPlan } from '@/lib/heats';
 import { getLiveGame, type Touch } from '@/lib/liveGame';
 import { keepTeamLetter, shortenName, trimMiddle } from '@/lib/names';
@@ -32,7 +32,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
 
   const people = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const getColor = getTeamColors(entrants.map(({ branchName }) => branchName));
-  const teamFigure = isWoman(modality.categoria) ?? (/^masc/i.test(modality.categoria ?? '') ? false : undefined);
+  const teamFigure = isWomenOnly(modality.categoria);
 
   /** Curto, para as frases. O fim de "Vôlei A" e "Ana L." não cai sozinho na linha de baixo. */
   const getName = (id: string | null) => {

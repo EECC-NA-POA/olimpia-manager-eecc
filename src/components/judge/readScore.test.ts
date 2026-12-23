@@ -24,6 +24,8 @@ describe('readScore', () => {
       .toEqual({ main: '4,10 m', situation: null, rest: '1ª\u00a04,10\u00a0m, 2ª\u00a0Queimou' }));
   it('mostra o motivo no lugar do número para quem não teve resultado', () =>
     expect(readScore(jump, { [SITUATION_KEY]: { value: 0, text: 'Desclassificado' }, tentativa_1: meters(4.1) })).toMatchObject({ main: null, situation: 'Desclassificado' }));
+  it('sem resultado, uma tentativa só não vai para o lugar dele: fica embaixo do nome, com qual foi', () =>
+    expect(readScore(jump, { tentativa_1: { value: 0, text: 'X' } })).toEqual({ main: null, situation: null, rest: '1ª\u00a0Queimou' }));
   it('não escolhe um resultado quando a regra não diz qual é', () =>
     expect(readScore(free, { gols: { value: 3, text: '3' }, faltas: { value: 2, text: '2' } })).toEqual({ main: null, situation: null, rest: 'Gols: 3, Faltas: 2' }));
 });

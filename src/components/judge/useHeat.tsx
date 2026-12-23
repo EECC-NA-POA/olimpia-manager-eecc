@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import type { Score } from '@/lib/api/scores';
 import { describeTurn, getPlanText } from '@/lib/planText';
 import { FINAL_HEAT, getHeatSettings } from '@/lib/scoring';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { HeatPicker } from './HeatPicker';
 
@@ -41,7 +42,8 @@ export function useHeat({ modelFields, scores, canEdit, onChange }: HeatOptions)
       text={text}
       scoredHeats={scoredHeats}
       allowsFinal={settings.allowsFinal}
-      lanes={settings.lanes}
+      // No arco e no boliche o número gravado é de alvos e pistas, e não de raias
+      lanes={getRulesKind(modelFields) === 'race' ? settings.lanes : 0}
       canCreate={canEdit}
       value={heat}
       onChange={value => { setChosenHeat(value); onChange?.(); }}

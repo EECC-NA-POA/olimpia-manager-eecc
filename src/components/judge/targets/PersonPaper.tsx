@@ -8,7 +8,7 @@ import { useBackButton } from '@/hooks/useBackButton';
 import type { ScoreChanges } from '@/lib/api/scores';
 import { DISQUALIFIED, MISSED, PASS, SITUATION_KEY } from '@/lib/scoring';
 import { getSeriesChanges, type Shooter } from '@/lib/targetLaunch';
-import { getShotKeys, getTargetWords, isBowling } from '@/lib/targets';
+import { formatPoints, getShotKeys, getTargetWords, isBowling } from '@/lib/targets';
 import { LauncherScreen } from '../LauncherShell';
 import { QueueNotice } from '../QueueNotice';
 import { LaunchHeader } from './LaunchHeader';
@@ -59,7 +59,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
     <div className="range-rounds" role="group" aria-label={words.round.many}>
       {shooter.series.map((series, index) => {
         const entry = readEntry(launch, shooter, index + 1);
-        const text = series?.isSkipped ? 'não' : entry.isDone || entry.shots.length > 0 ? entry.sum : '';
+        const text = series?.isSkipped ? 'não' : entry.isDone || entry.shots.length > 0 ? formatPoints(entry.sum) : '';
         return (
           <button key={index} type="button" aria-pressed={round === index + 1} aria-label={`${index + 1}ª ${words.round.one}${text === '' ? '' : `, ${text}`}`} onClick={() => setRound(index + 1)}>
             <span>{index + 1}ª</span><b>{text}</b>
@@ -88,7 +88,8 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
         {name()}
         <div className="range-paper">
           <SeriesTable rules={rules} calculation={calculation} values={shooter.values} onPick={next => { setIsWrong(false); setRound(next); }} />
-          <div className="mt-auto space-y-3">
+          {/* Dez rodadas não cabem em celular baixo: a folha rola, e a resposta fica sempre à mão */}
+          <div className="sticky -bottom-4 -mb-4 mt-auto space-y-3 bg-background pb-4 pt-2 sm:-bottom-6 sm:-mb-6 sm:pb-6 lg:static">
             <p className="text-center text-lg font-bold" role="status">{isWrong ? `Toque na ${words.round.one} errada.` : 'É o que está no papel?'}</p>
             <div className="grid grid-cols-2 gap-2">
               <Button size="lg" variant="outline" className="h-14 border-2 text-lg" aria-pressed={isWrong} onClick={() => setIsWrong(true)}>Não é</Button>

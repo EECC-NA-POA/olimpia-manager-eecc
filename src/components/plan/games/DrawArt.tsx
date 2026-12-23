@@ -91,7 +91,7 @@ export function DrawArt({ groupCount, colors }: DrawArtProps) {
   const shown = colors.slice(0, 64);
   const matches = Math.max(1, 2 ** Math.ceil(Math.log2(shown.length)) / 4);
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" aria-hidden>
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-full w-full" aria-hidden>
       {groupCount === 1 ? <Web center={[WIDTH / 2, HEIGHT / 2]} reach={56} dot={colors.length > 8 ? 7 : 9} colors={colors} />
         : groupCount > 1 ? <Groups colors={colors} count={groupCount} />
         : (

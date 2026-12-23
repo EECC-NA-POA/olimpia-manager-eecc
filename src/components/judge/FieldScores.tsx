@@ -4,11 +4,11 @@ import { isJump, type MarkPlace } from '@/components/venue/MarksVenue';
 import { goBackScreens } from '@/hooks/useBackButton';
 import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
-import type { Score } from '@/lib/api/scores';
+import { applyChanges, type Score } from '@/lib/api/scores';
 import { getNextTurn, mergeJudges } from '@/lib/attempts';
 import { type CallGroup, getCallGroups } from '@/lib/callOrder';
 import { readHeatPlan } from '@/lib/heats';
-import { getHeightField, isOut, mergeHeights } from '@/lib/heights';
+import { getHeightField, isOut, mergeHeights, readOldJump } from '@/lib/heights';
 import { countNoun, GROUP_TEXT } from '@/lib/planText';
 import { getCalculation, getFieldFormat } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
@@ -95,14 +95,25 @@ interface FieldLauncherProps extends LauncherProps {
 /** Escolhe o grupo e abre a tela do salto, do lançamento ou da barra */
 function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing, group, onGroup, onClose }: FieldLauncherProps) {
   const { modelId, modelFields, fields, scores } = context;
-  // A ordem de quando a tela abriu: se mudasse no meio, o juiz chamaria alguém duas vezes
-  const [groups] = useState(() => getCallGroups(entrants, readHeatPlan(modelFields)));
+  // A ordem de quando a tela abriu: se mudasse no meio, o juiz chamaria alguém duas vezes.
+  // Quem é confirmado depois entra no fim do grupo dele ou, se o grupo é novo, do último.
+  const live = getCallGroups(entrants, readHeatPlan(modelFields));
+  const [opened] = useState(live);
+  const known = new Set(opened.flatMap(({ people }) => people.map(({ id }) => id)));
+  const groups = opened.map((item, index) => ({
+    ...item,
+    people: [...item.people, ...live
+      .filter(({ number }) => number === item.number || (index === opened.length - 1 && !opened.some(other => other.number === number)))
+      .flatMap(({ people }) => people.filter(({ id }) => !known.has(id)))],
+  }));
   const heightField = getHeightField(fields);
   const calculation = getCalculation(fields);
   const marks = useMarks({
     judgeId, modelId, fields, modalityId: modality.id,
     people: groups.flatMap(({ people }) => people),
-    scores: scores.filter(({ teamId }) => teamId === null),
+    scores: scores.filter(({ teamId }) => teamId === null).map(score => heightField
+      ? { ...score, values: applyChanges(score.values, readOldJump(score.values, heightField.chave_campo)) }
+      : score),
     merge: heightField ? mergeHeightScores : mergeJudges,
   });
 

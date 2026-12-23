@@ -45,6 +45,9 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
   const isOwn = score?.judgeId === race.judgeId;
   const refusal = race.getRefusal(person.id);
   const isWaiting = race.isWaiting(person.id);
+  const times = people.flatMap(({ id }) => { const saved = getMark(id); return saved && 'ms' in saved ? [{ id, ...saved }] : []; });
+  // Bateria que já tem 13,12 se corrige com duas casas, mesmo onde o nosso cronômetro só mostra uma
+  const [decimals] = useState(() => Math.max(readPaperDecimals(race.judgeId, race.modality.id) ?? race.decimals, ...times.map(time => time.decimals ?? 0)));
 
   const save = (results: RaceResult[]) => {
     const crowded = results.find(({ id, mark: next, ran }) => 'ms' in next && !ran && !race.getRan(id, heat));
@@ -144,8 +147,8 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
           )}
           <TimeEntry
             name={call}
-            decimals={readPaperDecimals(race.judgeId, race.modality.id) ?? race.decimals}
-            others={people.flatMap(({ id }) => { const other = id === person.id ? null : getMark(id); return other && 'ms' in other ? [other.ms] : []; })}
+            decimals={decimals}
+            others={times.filter(({ id }) => id !== person.id).map(({ ms }) => ms)}
             isPaused={question === 'delete'}
             onSave={time => save([{ ...person, mark: time }])}
           />

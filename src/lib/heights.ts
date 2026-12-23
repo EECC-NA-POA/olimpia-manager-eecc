@@ -39,6 +39,10 @@ export const getHeightMarks = (values: Values): HeightMark[] =>
 export const toJump = (bar: number, text: string): ScoreChanges =>
   ({ [getHeightKey(bar)]: text ? { value: isCleared(text) ? bar / 100 : 0, text } : null });
 
+/** Nota de antes das alturas tem só o resultado: ele vale como a passagem daquela barra */
+export const readOldJump = (values: Values, resultKey: string): ScoreChanges =>
+  values[resultKey] && getHeightMarks(values).length === 0 ? toJump(Math.round(values[resultKey].value * 100), CLEARED) : {};
+
 export const isCleared = (text: string) => text.endsWith(CLEARED);
 export const countMisses = (marks: HeightMark[]) => marks.reduce((sum, { text }) => sum + text.split(MISSED).length - 1, 0);
 

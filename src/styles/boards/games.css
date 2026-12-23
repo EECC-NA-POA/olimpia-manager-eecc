@@ -79,6 +79,12 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-place .court-ground { border-radius: 0; }
 .games-place-number { position: absolute; left: 50%; bottom: 6%; min-width: 30px; translate: -50% 0; padding: 0 7px; border-radius: 8px; background: #FFFDF6; color: #15241C; box-shadow: 0 2px 0 #CDBE9F; font: 700 21px/27px 'Barlow Condensed', sans-serif; text-align: center; }
 .games-figure { padding: 14px 10px; border-radius: 16px; background: #EAF1EC; animation: board-land .22s ease-out; }
+/* No celular o desenho cede altura, para as opções e o botão caberem na tela sem rolar. O 9rem é das barras de cima e de baixo. */
+@media (max-width: 1023px) {
+  .games-start { display: flex; flex-direction: column; min-height: calc(100vh - 9rem); min-height: calc(100svh - 9rem); }
+  .games-figure { position: relative; flex: 1 1 5.5rem; min-height: 5.5rem; max-height: 10rem; }
+  .games-figure svg { position: absolute; inset: 12px 10px; width: calc(100% - 20px); height: calc(100% - 24px); }
+}
 
 /* A tabela de um grupo. A linha inteira se toca e se arrasta. */
 .games-standings { overflow: hidden; border-radius: 14px; background: #fff; color: #15241C; box-shadow: 0 0 0 1.5px #CFD6D2, 0 4px 0 1px #C3CCC7; }
@@ -125,6 +131,8 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-standing > b { font-size: 20px; }
   .games-standing strong { font-size: 15px; }
 }
+/* "Vasconcellos" não cabe em uma linha da placa: melhor menor do que partido no meio */
+@media (max-width: 480px) { .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; } }
 @media (min-width: 1024px) {
   .board-tabs.is-games button { flex: 0 1 200px; }
   .games-hall { padding: 10px 6px 20px; }

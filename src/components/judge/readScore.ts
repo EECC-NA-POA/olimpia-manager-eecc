@@ -35,7 +35,8 @@ export function readScore(fields: CampoModelo[], values: Values, modelFields = f
   const situation = values[SITUATION_KEY]?.text ?? null;
   const shown = getShownValues(fields, values).filter(({ key }) => key !== SITUATION_KEY);
   const mainKey = (getHeightField(fields) ?? getCalculation(fields)?.result)?.chave_campo ?? getPlacementRule(modelFields)?.key;
-  const result = shown.find(({ key }) => key === mainKey) ?? (shown.length === 1 ? shown[0] : undefined);
+  // Quem falhou na única altura que tentou não tem resultado: "XXX" em letra grande não diria em qual
+  const result = mainKey ? shown.find(({ key }) => key === mainKey) : shown.length === 1 ? shown[0] : undefined;
   const main = !situation && result && result.text.length <= MAX_LARGE ? result : undefined;
   return {
     main: main?.text ?? null,

@@ -13,7 +13,7 @@ export interface GameSeat extends PieceData {
 
 /** A placa de uma pessoa, com a faixa da cor dela */
 const Seat = ({ id, tag, className = '', ...piece }: GameSeat & { className?: string }) => (
-  <Spot {...piece} figure={null} hole={null} className={`games-seat ${piece.color === undefined ? 'is-plain' : ''} ${piece.badge ? 'is-ranked' : ''} ${className}`}>
+  <Spot {...piece} figure={null} hole={null} className={`games-seat ${piece.color === undefined ? 'is-plain' : ''} ${piece.badge ? 'is-ranked' : ''} ${/\S{11}/.test(piece.name ?? '') ? 'has-long-name' : ''} ${className}`}>
     {tag && <span className="games-tag">{tag}</span>}
   </Spot>
 );

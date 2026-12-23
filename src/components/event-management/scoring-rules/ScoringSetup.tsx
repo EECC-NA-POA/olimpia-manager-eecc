@@ -5,7 +5,7 @@ import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
 import { goBackScreens } from '@/hooks/useBackButton';
-import { useScoreCounts } from '@/hooks/useScoring';
+import { useJudgeCounts } from '@/hooks/useScoring';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesOverview } from './RulesOverview';
@@ -19,7 +19,7 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
   const navigate = useNavigate();
   const { state } = useLocation();
   const query = useModalityRules(eventId);
-  const scoreCounts = useScoreCounts(eventId);
+  const judgeCounts = useJudgeCounts(eventId);
   const questions = useUrlPanel('mudar');
   const dialog = useUrlPanel('acao');
   const [isSaved, setIsSaved] = useState(false);
@@ -65,7 +65,7 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
                     <SetupForm
                       rules={rules}
                       others={others}
-                      hasScores={(scoreCounts.data?.get(modalityId) ?? 0) > 0}
+                      judgeCount={judgeCounts.data?.get(modalityId) ?? 0}
                       onCustom={() => dialog.open('ajustar')}
                       onSaved={() => setIsSaved(true)}
                     />

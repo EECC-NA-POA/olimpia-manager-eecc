@@ -34,7 +34,8 @@ function TimeField({ label, saved, isDisabled, onSave }: TimeFieldProps) {
 /** A que horas começa cada turno. Sem isto, quem é do último turno chega horas antes. */
 export function TurnTimes({ text, plan, canEdit, onChange }: BelowProps & { text: PlanText }) {
   const turns = [...new Set(plan?.places.map(({ heat }) => heat))].sort((a, b) => a - b);
-  if (!plan || turns.length < 2) return null;
+  // Só para consultar, sem hora marcada não há o que mostrar
+  if (!plan || turns.length < 2 || (!canEdit && !turns.some(turn => plan.times?.[turn]))) return null;
   const setTime = (turn: number, time: string) => {
     const { [turn]: _old, ...others } = plan.times ?? {};
     const name = toSentence(describeTurn(text, turn));

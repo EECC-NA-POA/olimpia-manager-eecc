@@ -229,6 +229,9 @@ export function readSeries(rules: TargetRules, saved: FieldValue | undefined): S
 export const getTotal = (series: (Series | null)[], saved: FieldValue | undefined) =>
   series.some(Boolean) ? series.reduce((sum, current) => sum + (current?.sum ?? 0), 0) : saved?.value ?? 0;
 
+/** A soma como se lê: regra feita antes aceita meio ponto */
+export const formatPoints = (points: number) => String(Math.round(points * 100) / 100).replace('.', ',');
+
 /** Um "X" sozinho já quis dizer tentativa queimada: a série de uma flecha só vai como 10 */
 export const toSeriesValue = (shots: string[]): FieldValue => ({ value: sumShots(shots), text: shots.length === 1 && shots[0] === INNER ? '10' : shots.join(' ') });
 

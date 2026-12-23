@@ -12,7 +12,7 @@ import { listLanes } from '@/lib/heats';
 import { toSentence } from '@/lib/planText';
 import { DISQUALIFIED, isConfirmed, MISSED, PASS, SITUATION_KEY } from '@/lib/scoring';
 import { getDraftKey, getMissingRounds, getOpenRound, getSeriesChanges, isPending, type Shooter, type StationState } from '@/lib/targetLaunch';
-import { describeTargetLane, getPositionLabel, getShotKeys, getTargetWords, readLane, type Station } from '@/lib/targets';
+import { describeTargetLane, formatPoints, getPositionLabel, getShotKeys, getTargetWords, readLane, type Station } from '@/lib/targets';
 import { LauncherScreen } from '../LauncherShell';
 import { QueueNotice } from '../QueueNotice';
 import { LaunchHeader } from './LaunchHeader';
@@ -122,8 +122,9 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     if (!shooter || !seat) return;
     const absent = [...line.absent, shooter.id];
     const others = shooters.filter(({ id }) => !absent.includes(id));
-    // Sem nada lançado aqui, a série certa é a de quem está na linha: é o que acerta quem trocou de aparelho
-    const next = { ...state, absent, round: steps.length > 0 ? round : getOpenRound(others, rounds, line) ?? round };
+    // Sem nada lançado aqui, a série certa é a de quem está na linha: é o que acerta quem trocou de aparelho.
+    // Sem montagem, dizer quem está na letra apaga os toques, e a série continua sendo a do título.
+    const next = { ...state, absent, round: steps.length > 0 || !hasPlan ? round : getOpenRound(others, rounds, line) ?? round };
     update({ ...next, steps: addStep(shooter.id, entry?.shots ?? [], {}) });
     goTo(findNext(next, seat.lane));
   };
@@ -165,15 +166,17 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   }
 
   if (isOver && lane === null) {
+    // Com uma pessoa por alvo, o juiz cuida de vários: "Alvos 1 a 3 terminaram"
+    const doneTitle = `${toSentence(station.label)} ${rules.perTarget === 1 && station.lanes.length > 1 ? 'terminaram' : 'terminou'}`;
     return (
-      <LauncherScreen title={`${toSentence(station.label)} terminou`} description={turnText || 'Os totais'} screen={`fim:${stationKey}`} header={<LaunchHeader launch={launch} title={`${toSentence(station.label)} terminou`} detail={turnText} />}>
+      <LauncherScreen title={doneTitle} description={turnText || 'Os totais'} screen={`fim:${stationKey}`} header={<LaunchHeader launch={launch} title={doneTitle} detail={turnText} />}>
         <QueueNotice onlyProblems />
         <ul className="space-y-2">
           {seats.map(({ lane: own, shooter: person }) => person && (
             <li key={own} className="flex min-h-12 items-center gap-3 rounded-lg border bg-white px-3">
               <Letter rules={rules} lane={own} />
               <span className="line-clamp-2 min-w-0 flex-1 break-words leading-tight">{person.name}</span>
-              <strong className="shrink-0 font-display text-3xl tabular-nums">{person.situation ? <span className="font-sans text-sm font-medium">{person.situation}</span> : person.total}</strong>
+              <strong className="shrink-0 font-display text-3xl tabular-nums">{person.situation ? <span className="font-sans text-sm font-medium">{person.situation}</span> : formatPoints(person.total)}</strong>
             </li>
           ))}
         </ul>
@@ -208,13 +211,13 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
             const series = person?.series[round - 1];
             return person && (
               <li key={own}>
-                <button type="button" className="range-check" onClick={() => pickSeat(current)} aria-label={`${person.name}, ${series ? series.sum : 'sem nota'}. Corrigir`}>
+                <button type="button" className="range-check" onClick={() => pickSeat(current)} aria-label={`${person.name}, ${series ? formatPoints(series.sum) : 'sem nota'}. Corrigir`}>
                   <Letter rules={rules} lane={own} />
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 break-words leading-tight">{person.name}</span>
                     {series ? <ShotStrip venue={rules.venue} series={series} /> : <span className="block text-sm text-gray-700">{person.situation ?? 'Não está aqui'}</span>}
                   </span>
-                  <strong className="shrink-0 font-display text-4xl tabular-nums">{series && !series.isSkipped ? series.sum : ''}</strong>
+                  <strong className="shrink-0 font-display text-4xl tabular-nums">{series && !series.isSkipped ? formatPoints(series.sum) : ''}</strong>
                 </button>
               </li>
             );
@@ -244,7 +247,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
         if (!person) return isNobody || hasPlan ? 'vaga' : '';
         if (line.absent.includes(person.id) || person.situation) return 'fora';
         const { isDone, sum, saved: series } = readEntry(launch, person, round);
-        return !isDone ? '' : series?.isSkipped ? 'não' : String(sum);
+        return !isDone ? '' : series?.isSkipped ? 'não' : formatPoints(sum);
       }}
     />
   );

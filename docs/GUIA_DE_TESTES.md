@@ -119,6 +119,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 5.3 | Abrir a lista a partir do número | Visão geral → tocar em **Ainda não confirmado** ou em uma sede | Vai para Atletas já filtrado, do alto da página | A lista abre com a mesma quantidade que estava no cartão |
 | 5.4 | Delegação confere a própria sede | **Visão geral** → tocar em "pessoas ainda não escolheram modalidade" | Os nomes abrem ali mesmo; tocar em um nome abre a ficha da pessoa, e fechar a ficha volta para os nomes | Quem é Público Geral ou cancelou não entra nessa conta |
 | 5.5 | Ver quem está faltando | **Frequência** (organização ou monitor) | Quem faltou nas 2 últimas chamadas da mesma modalidade aparece no alto, com as últimas 5 | Falta só conta na chamada da sede da pessoa. Uma chamada feita por monitor de outra sede não gera falta |
+| 5.6 | Organizador vê quem ganhou | **Classificação** → tocar na prova | O pódio, a lista e, em cima, "Pronta para a premiação" ou o que ainda falta | Só a organização abre esta tela. Sem internet, ela continua aberta e diz "Sem atualizar desde" e a hora |
 
 ---
 

@@ -51,14 +51,15 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
     );
   }
   if (step === 'erase') {
+    const { one, isMasculine } = getGameNoun(rules);
     const erase = () => {
       if (game.result) desk.save({ number, ids, outcome: null, isConfirmed: false });
       writeDraft(desk.judgeId, desk.modality.id, number, null);
       launch.reset();
     };
     return (
-      <Screen {...shell} id="opcoes:apagar" question={`Apagar ${getGameNoun(rules).isMasculine ? 'este jogo' : 'esta luta'}?`}>
-        <p className="text-base">Tudo o que você marcou some, e o jogo volta para a lista dos que faltam.</p>
+      <Screen {...shell} id="opcoes:apagar" question={`Apagar ${isMasculine ? 'este' : 'esta'} ${one}?`}>
+        <p className="text-base">Tudo o que você marcou some, e {isMasculine ? 'o' : 'a'} {one} volta para a lista do que falta.</p>
         <Footer>
           <Main className="bg-red-700 hover:bg-red-800" onClick={erase}>Apagar</Main>
           <Second onClick={() => setStep('menu')}>Não apagar</Second>
@@ -80,7 +81,7 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
     ...(isLive ? [{ value: 'type', label: 'Só digitar o placar', hint: format.tempos ? 'Você digita o placar final' : 'O que acabou fica. Digite o resto.', run: typeRest }] : []),
     { value: 'gaveUp', label: `${who} desistiu`, run: () => setStep('gaveUp') },
     { value: 'disqualified', label: 'Desclassificar', run: () => setStep('disqualified') },
-    { value: 'leave', label: 'Sair e continuar depois', hint: 'O jogo fica guardado neste aparelho', run: launch.close },
+    { value: 'leave', label: 'Sair e continuar depois', hint: 'Fica guardado neste aparelho', run: launch.close },
     { value: 'erase', label: 'Apagar e começar do zero', run: () => setStep('erase') },
   ];
   return (

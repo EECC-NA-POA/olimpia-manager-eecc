@@ -4,11 +4,11 @@ import { VenueMini } from '@/components/venue/VenueMini';
 import { isSport, SPORTS } from '@/lib/sports';
 import type { Venue } from '@/lib/venues';
 
-const isRacketOrFight = (venue: Venue | null) => isSport(venue) && SPORTS[venue].family !== 'court';
+const isRacketOrFight = (venue: Venue | 'other' | null) => isSport(venue) && SPORTS[venue].family !== 'court';
 
 interface GameGridProps {
   options: { venue: Venue; label: string }[];
-  venue: Venue | null;
+  venue: Venue | 'other' | null;
   /** Nulo é um jogo que não está na lista */
   onPick: (venue: Venue | null) => void;
 }

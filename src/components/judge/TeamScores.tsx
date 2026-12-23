@@ -4,6 +4,7 @@ import type { Team } from '@/lib/api/teams';
 import { getTeamSize } from '@/lib/relay';
 import { summarizeScore } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
+import { normalizeText } from '@/lib/text';
 import { latestByJudge } from './latestByJudge';
 import { type ScoredEntry, ScoreSheets } from './ScoreSheets';
 import { type ScoringContext, ScoringData } from './ScoringData';
@@ -55,15 +56,19 @@ function TeamScoreList({
   const teamScores = applyQueued(scores.filter(({ teamId, judgeId: owner }) => teamId !== null && (!isPanel || owner === judgeId)), judgeId, queued);
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: teamScores, canEdit });
 
+  const names = teams.map(({ name }) => normalizeText(name));
+
   const entries = teams.filter(({ id }) => !shownIds || shownIds.includes(id)).map((team): ScoredEntry => {
     const target = { athleteIds: team.members.map(({ athleteId }) => athleteId), teamId: team.id, heat };
     const current = teamScores.filter(score => isScoreOf(score, target));
     // A mais nova de cada atleta: em registro antigo pode haver mais de uma
     const own = [...new Map(current.filter(score => score.judgeId === judgeId).map(score => [score.athleteId, score])).values()];
     const count = team.members.length;
+    const isRepeated = names.filter(name => name === normalizeText(team.name)).length > 1;
     return {
       id: String(team.id),
-      name: team.name,
+      // Duas delegações podem ter escolhido o mesmo nome: o primeiro atleta diz qual é qual
+      name: count > 0 && isRepeated ? `${team.name} (${team.members[0].name})` : team.name,
       detail: count === 0 ? '' : count === 1 ? '1 atleta' : `${count} atletas`,
       members: team.members.map(({ name }) => name),
       target,

@@ -22,11 +22,14 @@ const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
 const OTHER = 'other';
 
 /** O desenho sai daqui. Só pergunta quando o nome da modalidade não diz, e na revisão dá para trocar. */
-export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
+export function getVenueQuestion({ form, values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
   // Xadrez e dama têm o próprio jeito de ganhar: nos jogos, só aparecem em regra antiga
   const options = kind ? VENUES[kind].filter(option => kind !== 'games' || option.venue !== 'chess' || venue === 'chess') : [];
+  /** "Outro" também é resposta: continua marcado para quem volta a esta pergunta */
+  const isOther = !venue && (!!form.formState.touchedFields.venue || getRulesKind(rules.fields) === kind);
   const pick = (next: Venue | null) => {
+    form.setValue('venue', venue, { shouldTouch: true });
     if (next === venue) return;
     set('venue', next);
     // Cada prova tem os seus números mais comuns: a maior medida, a barra, as séries e as flechas
@@ -49,10 +52,10 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
     title,
     fields: [],
     isChoice: true,
-    content: answer => kind === 'games' ? <GameGrid options={options} venue={venue} onPick={value => answer(() => pick(value))} /> : (
+    content: answer => kind === 'games' ? <GameGrid options={options} venue={venue ?? (isOther ? OTHER : null)} onPick={value => answer(() => pick(value))} /> : (
       <ChoiceGrid<Venue | typeof OTHER>
         label={label}
-        value={venue}
+        value={venue ?? (isOther ? OTHER : null)}
         choices={[
           ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="aspect-[5/2] h-auto w-full rounded-none" /> })),
           // Mais alto é sempre uma barra
