@@ -10,7 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAttendanceReport } from '@/hooks/useAttendance';
+<<<<<<< HEAD
 import { useSingleTap } from '@/hooks/useSingleTap';
+=======
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
+>>>>>>> 5f6d25258f962ce691364b06c55af08f7e88bbea
 import type { MarkedPerson, RollCall, RollCallMark } from '@/lib/api/attendance';
 import { getAthleteAttendance, getRollCallPoints, getWeekPoints, groupBy, summarizeMarks } from '@/lib/attendanceReport';
 import { countText, joinNames } from '@/lib/text';
@@ -137,7 +141,11 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
       label={`vieram, em ${countText(markedCount, 'chamada', 'chamadas')}`}
       note="Quem chegou atrasado conta como quem veio."
       action={calls.length > 1 && (
+<<<<<<< HEAD
         <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal px-2 md:w-auto md:px-4" aria-expanded={isListOpen} onClick={() => tapOnce(() => setIsListOpen(!isListOpen))}>
+=======
+        <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal px-2 md:w-auto md:px-4" aria-expanded={isListOpen} onClick={() => { ignoreSecondTap(); setIsListOpen(!isListOpen); }}>
+>>>>>>> 5f6d25258f962ce691364b06c55af08f7e88bbea
           Ver todas as chamadas
           <ChevronDown className={cn('ml-2 h-5 w-5 transition-transform', isListOpen && 'rotate-180')} />
         </Button>
