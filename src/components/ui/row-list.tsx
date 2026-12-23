@@ -39,7 +39,7 @@ export function RowList<T>({ columns, gridClassName, rows, rowKey, onPick, label
   return (
     <div ref={listRef} className="scroll-mt-20 space-y-4">
       <div>
-        <div aria-hidden className={cn("hidden gap-4 pb-2 pl-4 pr-12 text-sm font-medium text-muted-foreground md:grid", gridClassName)}>
+        <div aria-hidden className={cn("grid gap-4 pb-2 pl-4 pr-12 text-sm font-medium text-muted-foreground", gridClassName, "max-md:hidden")}>
           {columns.map(({ header }) => <span key={header}>{header}</span>)}
         </div>
         <ul aria-label={label} className={listClass}>
