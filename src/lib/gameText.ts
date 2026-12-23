@@ -1,6 +1,7 @@
 import type { Outcome } from './games/notes';
 import { describeSlot, FIRST_EXTRA } from './games/plan';
 import type { LiveGame, Touch } from './liveGame';
+import { agree } from './names';
 import { joinNames } from './text';
 import { type GameRules, getPart, type Noun, type Pair, type Side } from './sports';
 
@@ -62,7 +63,7 @@ export function describeResult(rules: GameRules, outcome: Outcome, names: Names)
   const { sport } = rules;
   const { winner, score, penalties, move, reason } = toFinalScore(rules, outcome);
   if (winner === null) return reason ? 'Ninguém veio' : `Empate, ${formatPair(score)}`;
-  const won = `${names[winner]} ganhou`;
+  const won = agree(names[winner], 'ganhou', 'ganharam');
   if (move) return `${won} por ${move.toLowerCase().replace(/^por /, '')}`;
   if (reason && (reason === 'missed' || sport.moves)) return `${won} ${ENDINGS[reason]}`;
   return [
@@ -73,7 +74,7 @@ export function describeResult(rules: GameRules, outcome: Outcome, names: Names)
 }
 
 /** "Norte fez quantos gols?" ou "Norte queimou quantos?" */
-export const askHowMany = (name: string, many: string) => many === 'queimados' ? `${name} queimou quantos?` : `${name} fez quantos ${many}?`;
+export const askHowMany = (name: string, many: string) => many === 'queimados' ? `${name} queimou quantos?` : `${agree(name, 'fez', 'fizeram')} quantos ${many}?`;
 
 /** "ponto de Ana L.", "3 pontos de Norte" ou "Norte queimou 1" */
 const describePoint = ({ one, many }: Noun, name: string, value = 1) =>

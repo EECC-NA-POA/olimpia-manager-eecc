@@ -1,6 +1,7 @@
 import { isLongName } from '@/components/venue/CourtBoard';
 import { DragRow } from '@/components/venue/DragRow';
 import { paint } from '@/components/venue/Piece';
+import { agree } from '@/lib/names';
 import { toSentence } from '@/lib/planText';
 import { getPart, type Pair } from '@/lib/sports';
 import type { GamesPlan } from './useGamesPlan';
@@ -46,7 +47,7 @@ export function Standings({ games, group, title, isReadOnly, onAsk }: StandingsP
       })}
       {choices[group].map(({ slot }) => (
         <button key={slot} type="button" className="games-redo" onClick={() => { askTie(slot); onAsk?.(); }}>
-          {getLabel(slot)} passa por escolha da organização. <u>Escolher de novo</u>
+          {agree(getLabel(slot), 'passa', 'passam')} por escolha da organização. <u>Escolher de novo</u>
         </button>
       ))}
     </section>

@@ -11,7 +11,7 @@ import {
 import { toFinalScore } from '@/lib/gameText';
 import { isWomenOnly } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
-import { getFirstName } from '@/lib/names';
+import { agree, getFirstName } from '@/lib/names';
 import { countEntrants, countNoun, getGameNoun, toSentence } from '@/lib/planText';
 import { readGameRules } from '@/lib/sports';
 import type { PlannerProps } from '../board';
@@ -127,13 +127,13 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const go = (from: Seat, to: Seat): void => {
     if (from.id === undefined) return go(to, from);
     const name = getCall(from.id);
-    if (to.id === undefined) return save(moveToGroup(rules, plan!, from.id, to.heat!, played), `${name} entrou no ${describeGroup(to.heat!)}.`);
+    if (to.id === undefined) return save(moveToGroup(rules, plan!, from.id, to.heat!, played), `${agree(name, 'entrou', 'entraram')} no ${describeGroup(to.heat!)}.`);
     const other = getCall(to.id);
     if (isInSameGame(from, to)) return save(swapSides(plan!, to.heat!), `${name} e ${other} trocaram de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${to.heat}.`);
     if (isOut(from.id) || isOut(to.id)) {
       const [arriving, leaving] = isOut(from.id) ? [from.id, to.id] : [to.id, from.id];
-      const message = hasPlayed(plan!, leaving, played) ? `faz os ${noun.many} que faltam de` : 'entrou no lugar de';
-      return save(replaceEntrant(plan!, leaving, arriving, played), `${getCall(arriving)} ${message} ${getCall(leaving)}.`);
+      const message = hasPlayed(plan!, leaving, played) ? `${agree(getCall(arriving), 'faz', 'fazem')} os ${noun.many} que faltam de` : `${agree(getCall(arriving), 'entrou', 'entraram')} no lugar de`;
+      return save(replaceEntrant(plan!, leaving, arriving, played), `${message} ${getCall(leaving)}.`);
     }
     const isInSameGroup = plan!.groups?.some(group => group.includes(from.id!) && group.includes(to.id!));
     save(swapEntrants(plan!, from.id, to.id), `${name} e ${other} trocaram ${
@@ -216,7 +216,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     const tied = rows.filter(({ id, isOut }) => !isOut && !chosen.includes(id)).map(({ id }) => id);
     return canEdit && tied.length > 0 ? listChosen(tournament.games.filter(({ result }) => !result)).map(slot => ({ slot, tied })) : [];
   });
-  const describePass = (slot: string) => `passa ${parseSlot(slot) ? `em ${describeOpenSlot(rules, slot)}` : `no lugar de ${getCall(slot)}`}`;
+  const describePass = (slot: string) => parseSlot(slot) ? `em ${describeOpenSlot(rules, slot)}` : `no lugar de ${getCall(slot)}`;
 
   /** Com um jogo só, tirar alguém apagaria a montagem inteira */
   const canTakeOut = !!hand?.id && !isOut(hand.id) && !!plan?.groups && plan.places.length > 2 && !hasStarted && !parseSlot(hand.id);
@@ -228,7 +228,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
       return group === undefined ? current : moveToGroup(rules, current, id, group, played);
     }, plan!);
     save(next, unplaced.length === 1
-      ? `${getCall(unplaced[0].id)} entrou no ${describeGroup(next.groups!.findIndex(group => group.includes(unplaced[0].id)))}.`
+      ? `${agree(getCall(unplaced[0].id), 'entrou', 'entraram')} no ${describeGroup(next.groups!.findIndex(group => group.includes(unplaced[0].id)))}.`
       : `${countEntrants(unplaced.length, isTeam)} entraram nos grupos.`);
   };
   const draw = (choice: DrawChoice) => save(
@@ -248,7 +248,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     /** Na luta a cor é a da roupa: só dá para saber a dos dois que entram primeiro */
     getSuits: () => SUITS[rules.venue],
     getWins: (id: string) => tournament.games.filter(({ group, result }) => group >= 0 && result && result.winner !== null && result.ids[result.winner] === id).length,
-    takeOut: canTakeOut ? () => takeOut([hand!.id!], `${getCall(hand!.id!)} está sem grupo.`) : undefined,
+    takeOut: canTakeOut ? () => takeOut([hand!.id!], `${agree(getCall(hand!.id!), 'está', 'estão')} sem grupo.`) : undefined,
     /** Saiu da prova e ainda tem jogo por fazer */
     hasGone: gone.some(id => getPendingGames(tournament, id).length > 0),
     takeOutGone: canEdit && gone.length > 0 && plan?.groups && !hasStarted
@@ -256,7 +256,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     fillMissing: canEdit && unplaced.length > 0 && openGroups.length > 0 ? fillMissing : undefined,
     draw,
     setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), `Agora ${courts === 1 ? 'é' : 'são'} ${countNoun(courts, place)}.`),
-    choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} ${describePass(slot)}.`),
+    choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${agree(getCall(id), 'passa', 'passam')} ${describePass(slot)}.`),
   };
 }
 
