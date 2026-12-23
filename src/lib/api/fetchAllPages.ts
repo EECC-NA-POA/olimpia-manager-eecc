@@ -29,6 +29,14 @@ export async function fetchAllPages<T>(
   }
 }
 
+/** O que só completa a tela não a derruba: se o banco recusar, ela aparece sem isso */
+export const withoutRefused = <T>(rows: Promise<T[]>): Promise<T[]> =>
+  rows.catch(error => {
+    // Sem código é internet, e aí a tela inteira pede para tentar de novo
+    if (!error.code) throw error;
+    return [];
+  });
+
 /** O gênero só escolhe o desenho da pessoa: se o banco não deixar ler essa coluna, a lista vem sem ela */
 export const fetchWithGender = <T>(fetchRows: (gender: string) => Promise<T[]>): Promise<T[]> =>
   fetchRows('genero, ').catch(error => {

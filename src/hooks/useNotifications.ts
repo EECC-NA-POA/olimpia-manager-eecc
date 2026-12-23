@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchByIds } from '@/lib/api/fetchAllPages';
+import { fetchAllPages, fetchByIds, withoutRefused } from '@/lib/api/fetchAllPages';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
 import { parseTimestamp } from '@/lib/dates';
+import { isFromStaff } from '@/lib/notices';
 import { supabase } from '@/lib/supabase';
 import type { Notification } from '@/types/notifications';
 
@@ -19,10 +20,10 @@ const COLUMNS = 'id, evento_id, autor_id, autor_nome, tipo_autor, titulo, mensag
 
 /** Modalidades da pessoa e das crianças que ela cadastrou: criança não entra no sistema, quem lê o aviso é o responsável */
 async function fetchModalityIds(eventId: string, userId: string): Promise<Set<number>> {
-  const { data: dependents, error } = await supabase.from('usuarios').select('id').eq('usuario_registrador_id', userId);
-  if (error) throw error;
-
-  const enrollments = await fetchByIds<{ modalidade_id: number; status: string }>(
+  const dependents = await withoutRefused(fetchAllPages<{ id: string }>((from, to) =>
+    supabase.from('usuarios').select('id').eq('usuario_registrador_id', userId).order('id').range(from, to)
+  ));
+  const enrollments = await withoutRefused(fetchByIds<{ modalidade_id: number; status: string }>(
     [userId, ...dependents.map(({ id }) => id)],
     (ids, from, to) =>
       supabase
@@ -32,7 +33,7 @@ async function fetchModalityIds(eventId: string, userId: string): Promise<Set<nu
         .in('atleta_id', ids)
         .order('id')
         .range(from, to)
-  );
+  ));
   return new Set(enrollments.filter(({ status }) => isActiveEnrollment(status)).map(({ modalidade_id }) => modalidade_id));
 }
 
@@ -44,25 +45,27 @@ async function fetchNotifications(eventId: string, userId: string): Promise<Noti
       .from('notificacoes')
       .select(`${COLUMNS}, notificacao_destinatarios(filial_id, modalidade_id)`)
       .eq('evento_id', eventId)
-      .eq('visivel', true)
-      // Recado de atleta é a desistência antiga, com nome e justificativa: não é aviso para ninguém
-      .neq('tipo_autor', 'atleta'),
-    supabase.from('notificacao_leituras').select('notificacao_id').eq('usuario_id', userId),
-    supabase.from('notificacoes_excluidas').select('notificacao_id').eq('usuario_id', userId),
+      .eq('visivel', true),
+    withoutRefused(fetchAllPages<{ notificacao_id: string }>((from, to) =>
+      supabase.from('notificacao_leituras').select('notificacao_id').eq('usuario_id', userId).order('notificacao_id').range(from, to)
+    )),
+    withoutRefused(fetchAllPages<{ notificacao_id: string }>((from, to) =>
+      supabase.from('notificacoes_excluidas').select('notificacao_id').eq('usuario_id', userId).order('notificacao_id').range(from, to)
+    )),
   ]);
-  const error = person.error ?? sent.error ?? reads.error;
+  const error = person.error ?? sent.error;
   if (error) throw error;
 
   // Aviso de modalidade vem com a sede vazia, e sede vazia sozinha quer dizer "todas"
   const isForPerson = ({ filial_id, modalidade_id }: Destination) =>
     modalidade_id ? modalityIds.has(modalidade_id) : filial_id === null || filial_id === person.data.filial_id;
 
-  const readIds = new Set(reads.data.map(({ notificacao_id }) => notificacao_id));
-  const removedIds = new Set(removed.data?.map(({ notificacao_id }) => notificacao_id));
+  const readIds = new Set(reads.map(({ notificacao_id }) => notificacao_id));
+  const removedIds = new Set(removed.map(({ notificacao_id }) => notificacao_id));
 
   return sent.data
-    .filter(({ id, autor_id, notificacao_destinatarios }) =>
-      !removedIds.has(id) && (autor_id === userId || (notificacao_destinatarios as Destination[] | null)?.some(isForPerson))
+    .filter(({ id, autor_id, tipo_autor, notificacao_destinatarios }) =>
+      isFromStaff(tipo_autor) && !removedIds.has(id) && (autor_id === userId || (notificacao_destinatarios as Destination[] | null)?.some(isForPerson))
     )
     .map(({ notificacao_destinatarios, ...notice }) => ({
       ...notice,
