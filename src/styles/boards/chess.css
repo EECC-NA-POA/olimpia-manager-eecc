@@ -67,6 +67,8 @@
 
 /* O tabuleiro grande: moldura de madeira, nome dos dois lados, 3 + 2 + 3 fileiras */
 .chess-big { width: min(100%, 100dvh - 324px); margin: 0 auto; padding: 0 6px; border-radius: 12px; background: #E2B97C; box-shadow: 0 6px 0 #A9793F, 0 16px 18px -10px #1b2a2266; }
+/* No computador a janela para em 46rem: a mesa inteira cabe nela sem rolar */
+@media (min-width: 640px) { .chess-big { width: min(100%, min(46rem, 100dvh) - 340px); } }
 .chess-squares { position: absolute; inset: 50px 6px; background: repeating-conic-gradient(#6D4C2E 0 25%, #F2E3C6 0 50%) 0 0/25% 25%; }
 .chess-side, .chess-draw { position: relative; display: block; width: 100%; touch-action: manipulation; }
 .chess-name { display: flex; align-items: center; height: 50px; padding: 0 4px; --fig: 38px; font: 700 26px/34px 'Barlow Condensed', sans-serif; color: #1A1206; text-align: left; }
