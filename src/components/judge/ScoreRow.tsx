@@ -62,7 +62,8 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
           {news && <span className="col-start-1 row-start-1 min-w-0 break-words font-medium text-amber-800">{news}</span>}
         </span>
         {(isWaiting || note) && (
-          <span className="flex items-start gap-1 text-sm font-medium leading-snug text-amber-800">
+          // Deste juiz e ainda na lista de quem falta: acabou de subir
+          <span className={cn('flex items-start gap-1 text-sm font-medium leading-snug', isMine && !score ? 'text-green-800' : 'text-amber-800')}>
             {isWaiting && <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
             <span className="min-w-0 break-words">{isWaiting ? 'Falta enviar' : note}</span>
           </span>
