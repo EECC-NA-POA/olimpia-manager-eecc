@@ -6,7 +6,7 @@
   --face: #FFFDF6; --side: #CDBE9F; --ink: #15241C; --ink-soft: #45524A;
   color: var(--ink);
 }
-.board { position: relative; padding: 9px 9px 10px; border-radius: 16px; }
+.board { --lane: 50px; position: relative; padding: 9px 9px 10px; border-radius: 16px; }
 .board-pool {
   --hole: #0B5C8A; --hole-side: #07466B; --shade: #07466b59; --rope: 6px;
   background: linear-gradient(#E7DCC5 1px, #0000 1px) 0 0/15px 15px, linear-gradient(90deg, #E7DCC5 1px, #0000 1px) 0 0/15px 15px, #F4ECDC;
@@ -163,6 +163,15 @@ button.board-row:active .board-piece { translate: 0 2px; }
 
 .board-more { pointer-events: auto; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #fff; box-shadow: 0 0 0 1.5px #0003, 0 3px 0 1px #0003; }
 
+/* Na tela do juiz, quem está sem raia fica embaixo, do mesmo tamanho das outras */
+.board-outside-title { padding: 6px 0 2px 2px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.board-track .board-outside-title { color: #fff; }
+.board-outside li { height: var(--lane); }
+
+/* A altura que sobra na tela, dividida pelas raias, sem ficar pequena para o dedo nem espalhada */
+.board-fit { container-type: size; }
+@supports (height: 1cqh) { .board-fit .board { --lane: clamp(44px, calc((100cqh - 30px) / var(--rows)), 56px); } }
+
 /* A faixa que conduz a montagem e as abas presas no tabuleiro, com a mesma espessura das peças */
 .board-ask { display: flex; align-items: center; gap: 10px; height: 62px; }
 .board-ask.is-hand { position: sticky; z-index: 20; top: calc(var(--shell-top) + 8px); padding: 0 8px 3px 14px; border-radius: 14px; background: #EE7E01; color: #201400; box-shadow: inset 0 -4px 0 #994F0099, 0 8px 14px -8px #0006; }
@@ -206,6 +215,7 @@ button.board-row:active .board-piece { translate: 0 2px; }
 /* Placar de virar */
 .board-flip { display: inline-flex; flex: none; align-items: flex-end; gap: 3px; padding: 6px 8px 6px 6px; border-radius: 12px; background: #12402A; box-shadow: 0 4px 0 #082516; font: 700 60px/1 'Barlow Condensed', sans-serif; color: #FFFDF6; }
 .board-digit { animation: board-turn .25s ease-out; width: 38px; height: 62px; border-radius: 6px; text-align: center; line-height: 62px; background: linear-gradient(#2A3832 calc(50% - 1px), #050B08 0 calc(50% + 1px), #1D2924 0); }
+.board-digit.is-fast { animation: none; }
 .board-sign:last-child { font-size: 28px; padding: 0 0 4px 2px; }
 
 @media (hover: hover) { button.board-row:hover:not(:active) .board-piece:not(.is-hole) { translate: 0 -2px; } }
@@ -219,5 +229,12 @@ button.board-row:active .board-piece { translate: 0 2px; }
   .board-flip { font-size: 52px; }
   .board-digit { width: 32px; height: 54px; line-height: 54px; }
   .board-result { font-size: 22px; }
+}
+/* Tela estreita, quase sempre letra aumentada: o nome vale mais que o boneco */
+@media (max-width: 300px) {
+  .board-lanes .board-fig { display: none; }
+  .board-lanes .board-plate { margin-left: 2px; }
+  .is-done .board-spot { margin-right: 4px; }
+  .is-done .board-piece .board-plate { padding: 0 8px 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .board *, .board-flip * { transition: none; animation: none !important; } }

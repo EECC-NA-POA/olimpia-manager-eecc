@@ -1,5 +1,5 @@
 import type { ScoreChanges } from './api/scores';
-import { DISQUALIFIED, FINAL_HEAT, FINAL_PREFIX, formatTime, LANE_KEY, MISSED, SITUATION_KEY } from './scoring';
+import { DISQUALIFIED, type FieldValue, FINAL_HEAT, FINAL_PREFIX, formatTime, LANE_KEY, MISSED, parseTime, SITUATION_KEY } from './scoring';
 
 /** Os dois relógios do celular: o contínuo, que não muda com o acerto da hora, e a hora */
 export interface Instant {
@@ -149,11 +149,13 @@ export function getMark(draft: HeatDraft, id: string): Mark | null {
   return getSaid(draft).untimed.includes(id) ? { situation: NO_TIME } : null;
 }
 
-/** O tempo de um era do outro. Quem não tinha tempo passa a ter, e vice-versa. */
+/** O tempo de um era do outro. Quem ficar sem resposta volta a ser perguntado. */
 export function swapMarks(draft: HeatDraft, a: string, b: string): HeatDraft {
   const turn = (id: string) => id === a ? b : id === b ? a : id;
   return {
     ...draft,
+    leavesRest: false,
+    people: draft.people.some(({ id }) => id === b) ? draft.people : [...draft.people, { id: b, lane: null }],
     said: draft.said.map(item => 'arrived' in item ? { arrived: turn(item.arrived) } : 'untimed' in item ? { untimed: turn(item.untimed) } : item),
     manual: Object.fromEntries(Object.entries(draft.manual).map(([id, mark]) => [turn(id), mark])),
   };
@@ -162,12 +164,11 @@ export function swapMarks(draft: HeatDraft, a: string, b: string): HeatDraft {
 /** Uma raia só: a chegada é dela, e os outros toques foram a mais */
 export const closeSingle = (draft: HeatDraft, id: string, ms: number): HeatDraft => ({
   ...draft,
-  people: draft.people.some(person => person.id === id) ? draft.people : [...draft.people, { id, lane: null }],
   said: [{ arrived: id }, ...draft.taps.filter(tap => tap !== ms).map(extraTap => ({ extraTap }))],
   isClosed: true,
 });
 
-/** Troca quem está em uma raia. Sem `id`, a raia fica livre. */
+/** Põe a pessoa na raia, no lugar de quem estava nela */
 export const setLane = (draft: HeatDraft, lane: number | null, id: string): HeatDraft => ({
   ...draft,
   people: [...draft.people.filter(person => person.id !== id && (lane === null || person.lane !== lane)), { id, lane }],
@@ -198,6 +199,17 @@ export const roundTime = (ms: number, decimals: number) => {
 /** O tempo como vai para a nota. O do papel já vem pronto. */
 export const toOfficial = (mark: { ms: number; decimals?: number }, decimals: number) =>
   mark.decimals === undefined ? { ms: roundTime(mark.ms, decimals), decimals } : { ms: mark.ms, decimals: mark.decimals };
+
+/** O que está gravado, para trocar de dono sem perder o milissegundo medido */
+export function readMark(values: Record<string, FieldValue>, timeKey: string): Mark | null {
+  if (values[SITUATION_KEY]) return { situation: values[SITUATION_KEY].text };
+  const saved = values[timeKey];
+  const shown = saved ? parseTime(saved.text) : null;
+  if (shown === null) return null;
+  // Tempo antigo, ou do papel: vale o texto, com as casas dele
+  if (saved.value === shown || Math.abs(shown - saved.value) >= 100) return { ms: shown, decimals: saved.text.split('.')[1]?.length ?? 0 };
+  return { ms: saved.value };
+}
 
 interface MarkKeys {
   heatKey: string;

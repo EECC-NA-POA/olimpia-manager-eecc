@@ -24,13 +24,15 @@ interface ConfirmScoresProps {
   context: string;
   fields: CampoModelo[];
   entries: ConfirmableEntry[];
+  /** Quem acabou de enviar já veio para conferir */
+  startsOpen?: boolean;
 }
 
 const isPending = ({ scores }: ConfirmableEntry) => scores.some(({ values }) => !isConfirmed(values));
 
 /** O juiz compara com o papel e confirma. Até lá, o atleta vê o resultado como provisório. */
 export function ConfirmScores(props: ConfirmScoresProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(!!props.startsOpen);
   const scored = props.entries.filter(({ scores }) => scores.length > 0);
   const pending = scored.filter(isPending);
 
@@ -73,7 +75,7 @@ function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, en
         <DialogHeader>
           <DialogTitle>Conferir resultados</DialogTitle>
           <DialogDescription>
-            {context}. Compare com o papel e marque os que estão certos. Eles passam a ser oficiais para o atleta.
+            {context}. Compare com o papel, se houver, e marque os que estão certos. Eles passam a ser oficiais para o atleta.
           </DialogDescription>
         </DialogHeader>
         <PersonChecklist

@@ -120,13 +120,13 @@ interface SpotProps extends PieceData {
 
 /** Um lugar do tabuleiro: o encaixe, a peça em cima dele e o toque */
 export function Spot({ figure, hole, className = '', children, ...piece }: SpotProps) {
-  const { name, result, tone, badge, onPick, drag } = piece;
+  const { name, result, tone, onPick, drag } = piece;
   const Row = drag ? DragRow : onPick ? 'button' : 'div';
   return (
     <Row
       {...(onPick && { type: 'button' as const, onClick: onPick, 'aria-pressed': tone === 'selected' })}
       {...(drag && { seat: drag })}
-      className={`board-row ${onPick && !badge && !result ? 'can-move' : ''} ${tone ? `is-${tone}` : ''} ${result ? 'is-done' : ''} ${className}`}
+      className={`board-row ${drag ? 'can-move' : ''} ${tone ? `is-${tone}` : ''} ${result ? 'is-done' : ''} ${className}`}
     >
       {children}
       <span className="board-spot">

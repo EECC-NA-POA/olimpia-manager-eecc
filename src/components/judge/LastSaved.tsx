@@ -6,10 +6,11 @@ interface LastSavedProps {
   name: string;
   text: string;
   onUndo?: () => void;
+  undoLabel?: string;
 }
 
 /** A última marca. Sempre da mesma altura: se o teclado mudasse de lugar, o juiz erraria a tecla. */
-export function LastSaved({ name, text, onUndo }: LastSavedProps) {
+export function LastSaved({ name, text, onUndo, undoLabel = 'Desfazer' }: LastSavedProps) {
   const { waiting, refused, isOffline, isStored } = useScoreQueue();
   const status = waiting.length === 0 ? 'Enviado'
     : refused || !isStored ? 'Falta enviar'
@@ -24,7 +25,7 @@ export function LastSaved({ name, text, onUndo }: LastSavedProps) {
       {onUndo && (
         <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={onUndo}>
           <Undo2 className="mr-1 h-4 w-4" />
-          Desfazer
+          {undoLabel}
         </Button>
       )}
     </div>
