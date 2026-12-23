@@ -88,6 +88,8 @@
 .court-card:active { translate: 0 2px; }
 .court-card:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
 .court-card.is-off { background: #F1F3F2; box-shadow: 0 0 0 1.5px #D6DCD8; }
+/* A mesa aparece inteira no cartão, com quem está em volta */
+.court-card-art.is-table :is(.court-ground, .court-players) { height: 100%; aspect-ratio: auto; translate: none; }
 .court-card.is-off .court-card-art { filter: grayscale(1); opacity: .55; }
 .court-card-art { position: relative; flex: none; width: calc(100% + 12px); aspect-ratio: 328 / 126; margin-bottom: 4px; overflow: hidden; }
 /* Só a faixa em que as pessoas estão */

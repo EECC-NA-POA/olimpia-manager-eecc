@@ -1,4 +1,4 @@
-import { CourtGround, CourtPlayers } from '@/components/venue/CourtBoard';
+import { CourtGround, CourtPlayers, getTableClass } from '@/components/venue/CourtBoard';
 import { getGameLabel, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
 import { getNextOnCourt, isPending, isReady, type TournamentGame } from '@/lib/games';
 import { getGameNoun } from '@/lib/planText';
@@ -58,7 +58,7 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
             const pieces = isOn ? desk.getPieces(ids!) : [];
             return (
               <button key={court} type="button" className={cn('court-card', !isOn && 'is-off')} disabled={!next} onClick={() => pick(court, next!)}>
-                <span className="court-card-art">
+                <span className={cn('court-card-art', getTableClass(rules.venue))}>
                   <CourtGround venue={rules.venue} />
                   {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} /></span>)}
                 </span>
