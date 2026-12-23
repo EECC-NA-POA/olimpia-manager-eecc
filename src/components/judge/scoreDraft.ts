@@ -61,15 +61,19 @@ const writeDrafts = (key: string, drafts: Drafts) => {
 
 /** O que foi digitado e não foi salvo. Fica no aparelho: recarregar ou sair da modalidade não perde nada. */
 export function useScoreDrafts(key: string) {
-  const [drafts, setDrafts] = useState(() => readDrafts(key));
+  /** Muda sem redesenhar: a lista atrás da ficha só precisa saber quando ela fecha, e não a cada tecla */
+  const [drafts] = useState(() => ({ current: readDrafts(key) }));
 
   return {
     /** Só vale por cima da mesma nota: se ela mudou, o digitado já subiu ou outro aparelho salvou por cima */
-    get: (id: string, saved: ScoreDraft) => drafts[id]?.base === JSON.stringify(saved) ? drafts[id].draft : null,
+    get: (id: string, saved: ScoreDraft) => {
+      const kept = drafts.current[id];
+      return kept?.base === JSON.stringify(saved) ? kept.draft : null;
+    },
     set: (id: string, saved: ScoreDraft, draft: ScoreDraft | null) => {
       const change = ({ [id]: _old, ...rest }: Drafts): Drafts => draft ? { ...rest, [id]: { draft, base: JSON.stringify(saved) } } : rest;
       writeDrafts(key, change(readDrafts(key)));
-      setDrafts(change);
+      drafts.current = change(drafts.current);
     },
   };
 }
