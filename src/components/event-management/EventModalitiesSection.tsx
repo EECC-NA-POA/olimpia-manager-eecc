@@ -1,9 +1,9 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { useModalitiesData } from './modalities/hooks/useModalitiesData';
 import { useModalityMutations } from './modalities/hooks/useModalityMutations';
 import { ModalityFormDialog } from './modalities/ModalityFormDialog';
@@ -52,37 +52,22 @@ export function EventModalitiesSection({ eventId }: { eventId: string | null }) 
 
   return (
     <>
-      <Card>
-        <CardContent className="px-3 sm:px-6 py-4 sm:py-6">
-          <div className="space-y-3 sm:space-y-4">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-              <div className="flex-1 max-w-md">
-                <ModalitiesSearch 
-                  searchTerm={searchTerm}
-                  onSearchChange={setSearchTerm}
-                />
-              </div>
-              <Button 
-                onClick={openAddDialog} 
-                className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary w-full sm:w-auto text-xs sm:text-sm"
-                size="sm"
-              >
-                <Plus className="h-3 w-3 sm:h-4 sm:w-4 mr-2" /> 
-                Adicionar Modalidade
-              </Button>
-            </div>
-            
-            <div className="overflow-x-auto">
-              <ModalitiesTable 
-                modalities={filteredModalities}
-                onEdit={openEditDialog}
-                onDelete={handleDelete}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      
+      <PageActions>
+        <Button size="lg" onClick={openAddDialog}>
+          <Plus />
+          Nova modalidade
+        </Button>
+      </PageActions>
+
+      <div className="space-y-3 sm:space-y-4">
+        <div className="max-w-md">
+          <ModalitiesSearch searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+        </div>
+        <div className="overflow-x-auto">
+          <ModalitiesTable modalities={filteredModalities} onEdit={openEditDialog} onDelete={handleDelete} />
+        </div>
+      </div>
+
       <ModalityFormDialog
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}

@@ -38,7 +38,7 @@ const SocialLinks = () => {
           href={link.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-gray-500 hover:text-olimpics-green-primary transition-colors"
+          className="flex min-h-[var(--tap)] min-w-[var(--tap)] items-center justify-center text-gray-500 hover:text-olimpics-green-primary transition-colors"
           title={link.label}
         >
           {link.icon}

@@ -1,9 +1,9 @@
 ﻿import { LoadingImage } from '@/components/ui/loading-image';
+import { PageActions } from '@/components/navigation/PageHeader';
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Plus, Trash2, Users, MapPin, ChevronDown, ChevronUp, Edit2, Save, X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -138,93 +138,71 @@ export function DelegationsManager({ eventId }: DelegationsManagerProps) {
     }
 
     return (
-        <div className="space-y-4">
-            <Card className="border-olimpics-green-primary/20">
-                <CardHeader className="bg-olimpics-green-primary/5 px-4 py-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <Users className="h-5 w-5 text-olimpics-green-primary flex-shrink-0" />
-                            <div className="min-w-0">
-                                <CardTitle className="text-olimpics-green-primary text-lg">
-                                    Delegações
-                                </CardTitle>
-                                <CardDescription className="text-sm">
-                                    Agrupe filiais em delegações para eventos nacionais/internacionais
-                                </CardDescription>
+        <div className="space-y-3">
+            <PageActions>
+                <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+                    <DialogTrigger asChild>
+                        <Button size="lg">
+                            <Plus />
+                            Nova delegação
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Nova delegação</DialogTitle>
+                            <DialogDescription>
+                                Crie uma delegação para agrupar várias sedes sob uma representação única.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-2">
+                            <div>
+                                <Label>Nome</Label>
+                                <Input
+                                    value={createName}
+                                    onChange={(e) => setCreateName(e.target.value)}
+                                    placeholder="Ex: Delegação Brasil"
+                                />
+                            </div>
+                            <div>
+                                <Label>Descrição (opcional)</Label>
+                                <Textarea
+                                    value={createDesc}
+                                    onChange={(e) => setCreateDesc(e.target.value)}
+                                    placeholder="Ex: Todas as sedes brasileiras"
+                                    rows={2}
+                                />
                             </div>
                         </div>
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+                                Cancelar
+                            </Button>
+                            <Button onClick={handleCreate} disabled={!createName.trim() || isSubmitting}>
+                                {isSubmitting ? 'Salvando...' : 'Criar'}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </PageActions>
 
-                        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-                            <DialogTrigger asChild>
-                                <Button size="sm" className="gap-1 w-full sm:w-auto flex-shrink-0">
-                                    <Plus className="h-4 w-4" />
-                                    Nova Delegação
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <DialogHeader>
-                                    <DialogTitle>Nova Delegação</DialogTitle>
-                                    <DialogDescription>
-                                        Crie uma delegação para agrupar várias filiais sob uma representação única.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4 py-2">
-                                    <div>
-                                        <Label>Nome</Label>
-                                        <Input
-                                            value={createName}
-                                            onChange={(e) => setCreateName(e.target.value)}
-                                            placeholder="Ex: Delegação Brasil"
-                                        />
-                                    </div>
-                                    <div>
-                                        <Label>Descrição (opcional)</Label>
-                                        <Textarea
-                                            value={createDesc}
-                                            onChange={(e) => setCreateDesc(e.target.value)}
-                                            placeholder="Ex: Todas as filiais brasileiras"
-                                            rows={2}
-                                        />
-                                    </div>
-                                </div>
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-                                        Cancelar
-                                    </Button>
-                                    <Button onClick={handleCreate} disabled={!createName.trim() || isSubmitting}>
-                                        {isSubmitting ? 'Salvando...' : 'Criar'}
-                                    </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-                </CardHeader>
-
-                <CardContent className="p-4">
-                    {delegacoes.length === 0 ? (
-                        <div className="text-center py-8 text-muted-foreground">
-                            <Users className="h-12 w-12 mx-auto mb-3 text-gray-300" />
-                            <p className="font-medium">Nenhuma delegação criada</p>
-                            <p className="text-sm mt-1">Crie uma delegação para agrupar filiais deste evento.</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            {delegacoes.map((delegacao: any) => (
-                                <DelegationCard
-                                    key={delegacao.id}
-                                    delegacao={delegacao}
-                                    eventBranches={eventBranches}
-                                    delegationReps={delegationReps}
-                                    isExpanded={expandedId === delegacao.id}
-                                    onToggle={() => setExpandedId(expandedId === delegacao.id ? null : delegacao.id)}
-                                    onDelete={() => handleDelete(delegacao.id)}
-                                    refetch={refetch}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+            {delegacoes.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                    <Users className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                    <p className="font-medium">Nenhuma delegação criada</p>
+                    <p className="text-sm mt-1">Crie uma delegação para agrupar sedes deste evento.</p>
+                </div>
+            ) : delegacoes.map((delegacao: any) => (
+                <DelegationCard
+                    key={delegacao.id}
+                    delegacao={delegacao}
+                    eventBranches={eventBranches}
+                    delegationReps={delegationReps}
+                    isExpanded={expandedId === delegacao.id}
+                    onToggle={() => setExpandedId(expandedId === delegacao.id ? null : delegacao.id)}
+                    onDelete={() => handleDelete(delegacao.id)}
+                    refetch={refetch}
+                />
+            ))}
         </div>
     );
 }
@@ -281,7 +259,7 @@ function DelegationCard({ delegacao, eventBranches, delegationReps, isExpanded, 
             await setDelegacaoFiliais(delegacao.id, newFilials);
             refetch();
         } catch (err: any) {
-            toast.error(err.message || 'Erro ao atualizar filiais');
+            toast.error(err.message || 'Erro ao atualizar sedes');
         }
     };
 
@@ -325,7 +303,7 @@ function DelegationCard({ delegacao, eventBranches, delegationReps, isExpanded, 
                     <div className="flex gap-1.5">
                         <Badge variant="secondary" className="text-xs gap-1">
                             <MapPin className="h-3 w-3" />
-                            {filialCount} {filialCount === 1 ? 'filial' : 'filiais'}
+                            {filialCount} {filialCount === 1 ? 'sede' : 'sedes'}
                         </Badge>
                         <Badge variant="outline" className="text-xs gap-1">
                             <Users className="h-3 w-3" />
@@ -349,7 +327,7 @@ function DelegationCard({ delegacao, eventBranches, delegationReps, isExpanded, 
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Remover delegação?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Esta ação removerá a delegação, suas filiais associadas e seus representantes. Não pode ser desfeita.
+                                    Esta ação removerá a delegação, suas sedes associadas e seus representantes. Não pode ser desfeita.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
@@ -402,7 +380,7 @@ function DelegationCard({ delegacao, eventBranches, delegationReps, isExpanded, 
                     <div>
                         <Label className="text-sm font-semibold mb-2 block">
                             <MapPin className="h-4 w-4 inline mr-1" />
-                            Filiais desta delegação
+                            Sedes desta delegação
                         </Label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
                             {eventBranches.map((branch: any) => {

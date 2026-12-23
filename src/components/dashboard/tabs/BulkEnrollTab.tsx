@@ -63,7 +63,6 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
         ) : (
           <div className="max-w-5xl space-y-3">
             <h2 className="text-lg font-semibold leading-snug">Em qual modalidade?</h2>
-            <p className="!mt-0 text-muted-foreground">A inscrição já entra confirmada.</p>
             <ChoiceList
               label="Modalidade"
               className="lg:grid-cols-2"
@@ -96,9 +95,9 @@ function ModalityPeople({ eventId, modality, athletes, enrollmentType, chosenIds
 
         return (
           <Tabs defaultValue="inscrever">
-            <TabsList className="mb-4 grid h-auto grid-cols-2 sm:inline-grid">
-              <TabsTrigger value="inscrever" className="whitespace-normal">Inscrever ({available.length})</TabsTrigger>
-              <TabsTrigger value="inscritos" className="whitespace-normal">Já inscritos ({enrolled.length})</TabsTrigger>
+            <TabsList aria-label="Quem mostrar">
+              <TabsTrigger value="inscrever" count={available.length}>Inscrever</TabsTrigger>
+              <TabsTrigger value="inscritos" count={enrolled.length}>Já inscritos</TabsTrigger>
             </TabsList>
             <TabsContent value="inscrever" forceMount className="data-[state=inactive]:hidden">
               <EnrollList

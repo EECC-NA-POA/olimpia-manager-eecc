@@ -31,24 +31,18 @@ export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: Enro
     refetch: () => { pending.refetch(); athletes.refetch(); },
   };
 
-  const tabs = [
-    // Pessoas, e não pedidos: é o que a lista mostra
-    { value: 'pendentes', label: 'Para aprovar', count: pending.data && new Set(pending.data.map(({ atleta_id }) => atleta_id)).size },
-    { value: 'confirmadas', label: 'Confirmadas', count: confirmed.data?.length },
-    { value: 'canceladas', label: 'Canceladas', count: cancelled.data?.length },
-  ];
+  // Pessoas, e não pedidos: é o que a lista mostra
+  const peopleToReview = pending.data && new Set(pending.data.map(({ atleta_id }) => atleta_id)).size;
 
   return (
     <div className="space-y-4">
       {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
       <Tabs defaultValue="pendentes">
-        <TabsList className="mb-4 grid h-auto grid-cols-3 sm:inline-grid sm:grid-cols-[repeat(3,auto)]">
-          {tabs.map(({ value, label, count }) => (
-            <TabsTrigger key={value} value={value} className="h-full whitespace-normal px-1 leading-tight sm:px-3">
-              {label}{!!count && ` (${count})`}
-            </TabsTrigger>
-          ))}
+        <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm">
+          <TabsTrigger value="pendentes" count={peopleToReview}>Para aprovar</TabsTrigger>
+          <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
+          <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pendentes">

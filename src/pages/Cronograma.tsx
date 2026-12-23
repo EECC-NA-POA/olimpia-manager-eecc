@@ -368,56 +368,35 @@ export default function Cronograma() {
   const totalActivities = (activities ?? []).length;
 
   return (
-    <div className="md:pb-10">
-      <div className="mx-auto max-w-7xl space-y-6 md:px-4 md:pt-4 lg:px-6">
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <p className="font-medium text-foreground">
+          {dates.length} dia{dates.length !== 1 ? 's' : ''} e {totalActivities} atividade{totalActivities !== 1 ? 's' : ''}
+        </p>
+        <Legend colorMap={colorMap} hasGlobal={hasGlobal} />
+      </div>
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-olimpics-green-primary/10 border border-olimpics-green-primary/20 p-2.5">
-              <Calendar className="h-5 w-5 text-olimpics-green-primary" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground leading-tight">Cronograma Completo</h1>
-              <p className="text-xs text-muted-foreground">
-                {dates.length} dia{dates.length !== 1 ? 's' : ''} · {totalActivities} atividade{totalActivities !== 1 ? 's' : ''}
-              </p>
-            </div>
-          </div>
-          {/* Legend chips */}
-          <div className="hidden sm:block">
-            <Legend colorMap={colorMap} hasGlobal={hasGlobal} />
-          </div>
-        </div>
+      {/* Desktop: full week grid */}
+      <div className="hidden md:block">
+        <WeekGrid
+          dates={dates}
+          timeSlots={timeSlots}
+          groupedActivities={groupedActivities}
+          colorMap={colorMap}
+        />
+      </div>
 
-        {/* Legend for mobile */}
-        <div className="sm:hidden">
-          <Legend colorMap={colorMap} hasGlobal={hasGlobal} />
-        </div>
-
-        {/* Desktop: full week grid */}
-        <div className="hidden md:block">
-          <WeekGrid
-            dates={dates}
-            timeSlots={timeSlots}
+      {/* Mobile: day sections */}
+      <div className="md:hidden space-y-6">
+        {dates.map(d => (
+          <MobileDaySection
+            key={d}
+            dayKey={d}
+            slots={timeSlots}
             groupedActivities={groupedActivities}
             colorMap={colorMap}
           />
-        </div>
-
-        {/* Mobile: day sections */}
-        <div className="md:hidden space-y-6">
-          {dates.map(d => (
-            <MobileDaySection
-              key={d}
-              dayKey={d}
-              slots={timeSlots}
-              groupedActivities={groupedActivities}
-              colorMap={colorMap}
-            />
-          ))}
-        </div>
-
+        ))}
       </div>
     </div>
   );

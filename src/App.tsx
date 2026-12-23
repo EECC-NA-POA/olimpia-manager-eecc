@@ -11,7 +11,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { EventsHome } from "@/components/public-events/EventsHome";
-import { CREATE_EVENT_ROUTE } from "@/constants/routes";
+import { CREATE_EVENT_ROUTE, isPublicPath } from "@/constants/routes";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { toast } from "sonner";
 
@@ -154,9 +154,8 @@ function AppContent() {
           </Routes>
         </ErrorBoundary>
       </main>
-      <Footer />
-
-      {/* Floating notification icon - only shows when there are unread notifications */}
+      {/* As telas com menu têm o rodapé dentro da moldura */}
+      {isPublicPath(pathname) && <Footer />}
     </div>
   );
 }

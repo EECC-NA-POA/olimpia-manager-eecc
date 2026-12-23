@@ -31,7 +31,7 @@ export function EventCreated({ created: { event, missing } }: { created: Created
       {event.visibilidade_publica ? (
         <ShareEvent event={event} />
       ) : (
-        <p className="text-base">A página está desligada. Ligue em Administração, Informações Básicas, quando quiser divulgar.</p>
+        <p className="text-base">A página está desligada. Ligue em Dados do evento quando quiser divulgar.</p>
       )}
 
       <div className="grid gap-3 border-t pt-5">
