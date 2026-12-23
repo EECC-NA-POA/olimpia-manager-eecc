@@ -7,10 +7,12 @@ export interface KeyHint {
   onPress?: (key: string) => void;
 }
 
+const ARROWS: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓' };
+
 /** Só no computador: as teclas desta tela, para passar a folha sem o mouse */
 export function KeyHints({ hints, isPaused }: { hints: KeyHint[]; isPaused: boolean }) {
   useKeys((pressed, isRepeat) => {
-    const key = pressed.toUpperCase();
+    const key = ARROWS[pressed] ?? pressed.toUpperCase();
     const hint = isPaused || isRepeat ? undefined : hints.find(({ keys, onPress }) => onPress && keys.includes(key));
     hint?.onPress!(key);
     return !!hint;

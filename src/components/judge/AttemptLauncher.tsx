@@ -23,6 +23,7 @@ import { MeasureKeypad } from './MeasureKeypad';
 import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
 import { PersonPicker } from './PersonPicker';
 import { SavedSlot } from './SavedSlot';
+import { SheetColumns } from './SheetColumns';
 import type { MarkEntry, Marks } from './useMarks';
 
 /** Celular baixo, com a barra do navegador: a medida aparece só no botão de salvar */
@@ -171,6 +172,15 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
       : [{ value: 'missing' as const, label: MISSED, hint: 'Sai da lista de chamada' }]),
     { value: 'disqualify', label: 'Desclassificar', hint: 'Fica sem resultado' },
   ];
+  const listPeople = (list: MarkEntry[]) =>
+    list.map(item => ({ id: item.id, label: getPersonLabel(item), hint: describeMarks(parts, item.values), number: item.person.number }));
+  const pickPerson = (id: string) => {
+    const { values } = marks.entries.find(current => current.id === id)!;
+    // A final só abre para quem está nela
+    const open = parts.find(({ chave_campo, metadados }) => !values[chave_campo] && (!metadados?.final || finalists?.includes(id)));
+    goTo({ athleteId: id, part: open ?? parts[0] });
+    setQuestion(null);
+  };
   const pickOption = (option: Option) => {
     if (option === 'other') setQuestion('people');
     else if (option === 'disqualify') setQuestion('disqualify');
@@ -189,86 +199,94 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
       title={title}
       description={<TurnLine text={`${part.rotulo_campo}, ${Math.min(doneCount + (marked ? 0 : 1), called.length)} de ${called.length}`} after={after} />}
       screen="tentativas"
+      size="columns"
       onClose={onClose}
     >
-      {isTooFar ? (
-        // No lugar da última marca: em outro, empurraria o teclado
-        <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-50 px-3 text-sm font-medium leading-tight text-red-700">
-          {formatMeters(meters)} passa do maior valor possível, que é {formatMeters(max)}. Confira.
-        </p>
-      ) : (
-        <SavedSlot
-          last={marks.last}
-          hint={isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32 m.' : 'Digite só os números: 4, 3 e 2 viram 4,32 m.'}
-          onUndo={undo}
-        />
-      )}
-      <PersonHeader entry={entry} />
-
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(parts.length, 6)}, minmax(0, 1fr))` }}>
-        {parts.map((current, index) => {
-          const saved = entry.values[current.chave_campo];
-          const isCurrent = current === part;
-          return (
-            <button
-              key={current.chave_campo}
-              type="button"
-              aria-pressed={isCurrent}
-              aria-label={`${current.rotulo_campo}: ${saved ? formatSaved(current, saved.text) : 'sem marca'}`}
-              onClick={() => goTo({ athleteId: entry.id, part: current })}
-              className={cn('min-h-12 rounded-lg border-2 px-0.5 py-1 leading-tight', isCurrent ? 'border-primary bg-primary/10' : 'border-input bg-white')}
-            >
-              <span className="block text-xs">{index + 1}ª</span>
-              <span className={cn('block whitespace-nowrap font-semibold', parts.length > 5 && 'max-sm:text-sm')}>{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? 'agora' : '...'}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Só a sobra da tela: o teclado fica sempre no mesmo lugar */}
-      <div className="mb-auto max-h-36 min-h-0 flex-1 basis-[108px]">
-        {isDrawn && (
-          <MarksStrip
-            place={place}
-            typed={meters}
-            others={others}
-            best={Math.max(0, ...others, ...marks.entries.filter(({ id }) => id !== entry.id).flatMap(({ values }) => listMarks(values, parts)))}
-            max={max}
+      <SheetColumns
+        slot={isTooFar ? (
+          // No lugar da última marca: em outro, empurraria o teclado
+          <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-50 px-3 text-sm font-medium leading-tight text-red-700">
+            {formatMeters(meters)} passa do maior valor possível, que é {formatMeters(max)}. Confira.
+          </p>
+        ) : (
+          <SavedSlot
+            last={marks.last}
+            hint={isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32 m.' : 'Digite só os números: 4, 3 e 2 viram 4,32 m.'}
+            onUndo={undo}
           />
         )}
-      </div>
-      <p className={cn('text-center text-4xl font-bold tabular-nums', HIDDEN_ON_SHORT, !digits && 'text-gray-500')} aria-live="polite">{formatMeters(meters)}</p>
-      <MeasureKeypad digits={digits} onChange={type} onEnter={() => checkMeasure(true)} isPaused={question !== null} />
-
-      <div className="grid grid-cols-3 gap-2">
-        <Button type="button" variant="outline" className="h-14 border-2 border-red-700 text-base font-bold text-red-700 hover:bg-red-50 hover:text-red-700" onClick={() => saveFoul()}>
-          Queimou
-        </Button>
-        <Button type="button" className="col-span-2 h-14 text-xl font-bold tabular-nums" disabled={!digits} onClick={() => checkMeasure()}>
-          {digits ? `Salvar ${formatMeters(meters)}` : 'Digite a medida'}
-        </Button>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {chosen ? (
-          <Button type="button" variant="ghost" onClick={() => goTo(null)}>Voltar à ordem</Button>
-        ) : byPerson ? (
-          <Button type="button" variant="ghost" onClick={() => setQuestion('people')}>Outra pessoa</Button>
-        ) : (
-          <Button type="button" variant="ghost" onClick={() => { setPostponed(current => [...current.filter(item => item !== getTurnKey(turn)), getTurnKey(turn)]); goTo(null); }}>
-            Chamar depois
-          </Button>
-        )}
-        <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
-      </div>
-      <KeyHints
+        people={listPeople(called)}
+        currentId={entry.id}
+        onPick={pickPerson}
         isPaused={question !== null}
-        hints={[
-          { keys: ['Enter'], label: 'salva' },
-          { keys: ['X'], label: 'queimou', onPress: () => saveFoul(true) },
-          { keys: ['-'], label: 'passou a vez', onPress: () => savePass(true) },
-          ...(hasMarks ? [] : [{ keys: ['F'], label: 'não compareceu', onPress: () => saveMissing(true) }]),
-        ]}
-      />
+      >
+        <PersonHeader entry={entry} />
+
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(parts.length, 6)}, minmax(0, 1fr))` }}>
+          {parts.map((current, index) => {
+            const saved = entry.values[current.chave_campo];
+            const isCurrent = current === part;
+            return (
+              <button
+                key={current.chave_campo}
+                type="button"
+                aria-pressed={isCurrent}
+                aria-label={`${current.rotulo_campo}: ${saved ? formatSaved(current, saved.text) : 'sem marca'}`}
+                onClick={() => goTo({ athleteId: entry.id, part: current })}
+                className={cn('min-h-12 rounded-lg border-2 px-0.5 py-1 leading-tight', isCurrent ? 'border-primary bg-primary/10' : 'border-input bg-white')}
+              >
+                <span className="block text-xs">{index + 1}ª</span>
+                <span className={cn('block whitespace-nowrap font-semibold', parts.length > 5 && 'max-sm:text-sm')}>{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? 'agora' : '...'}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Só a sobra da tela: o teclado fica sempre no mesmo lugar */}
+        <div className="mb-auto max-h-36 min-h-0 flex-1 basis-[108px]">
+          {isDrawn && (
+            <MarksStrip
+              place={place}
+              typed={meters}
+              others={others}
+              best={Math.max(0, ...others, ...marks.entries.filter(({ id }) => id !== entry.id).flatMap(({ values }) => listMarks(values, parts)))}
+              max={max}
+            />
+          )}
+        </div>
+        <p className={cn('text-center text-4xl font-bold tabular-nums', HIDDEN_ON_SHORT, !digits && 'text-gray-500')} aria-live="polite">{formatMeters(meters)}</p>
+        <MeasureKeypad digits={digits} onChange={type} onEnter={() => checkMeasure(true)} isPaused={question !== null} />
+
+        <div className="grid grid-cols-3 gap-2">
+          <Button type="button" variant="outline" className="h-14 border-2 border-red-700 text-base font-bold text-red-700 hover:bg-red-50 hover:text-red-700" onClick={() => saveFoul()}>
+            Queimou
+          </Button>
+          <Button type="button" className="col-span-2 h-14 text-xl font-bold tabular-nums" disabled={!digits} onClick={() => checkMeasure()}>
+            {digits ? `Salvar ${formatMeters(meters)}` : 'Digite a medida'}
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {chosen ? (
+            <Button type="button" variant="ghost" onClick={() => goTo(null)}>Voltar à ordem</Button>
+          ) : byPerson ? (
+            <Button type="button" variant="ghost" onClick={() => setQuestion('people')}>Outra pessoa</Button>
+          ) : (
+            <Button type="button" variant="ghost" onClick={() => { setPostponed(current => [...current.filter(item => item !== getTurnKey(turn)), getTurnKey(turn)]); goTo(null); }}>
+              Chamar depois
+            </Button>
+          )}
+          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
+        </div>
+        <KeyHints
+          isPaused={question !== null}
+          hints={[
+            { keys: ['Enter'], label: 'salva' },
+            { keys: ['X'], label: 'queimou', onPress: () => saveFoul(true) },
+            { keys: ['-'], label: 'passou a vez', onPress: () => savePass(true) },
+            ...(hasMarks ? [] : [{ keys: ['F'], label: 'não compareceu', onPress: () => saveMissing(true) }]),
+          ]}
+        />
+      </SheetColumns>
 
       {(question === 'options' || question === 'people') && (
         <Dialog open onOpenChange={open => { if (!open) setQuestion(null); }}>
@@ -280,14 +298,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
             {question === 'options' ? (
               <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
             ) : (
-              <PersonPicker
-                people={marks.entries.map(item => ({ id: item.id, label: getPersonLabel(item), hint: describeMarks(parts, item.values), number: item.person.number }))}
-                onPick={id => {
-                  const { values } = marks.entries.find(current => current.id === id)!;
-                  goTo({ athleteId: id, part: parts.find(({ chave_campo }) => !values[chave_campo]) ?? parts[0] });
-                  setQuestion(null);
-                }}
-              />
+              <PersonPicker people={listPeople(marks.entries)} onPick={pickPerson} />
             )}
           </DialogContent>
         </Dialog>

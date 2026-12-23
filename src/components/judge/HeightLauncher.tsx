@@ -23,6 +23,7 @@ import { LauncherShell } from './LauncherShell';
 import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
 import { PersonPicker } from './PersonPicker';
 import { SavedSlot } from './SavedSlot';
+import { SheetColumns } from './SheetColumns';
 import type { MarkEntry, Marks } from './useMarks';
 
 /** Os dois botões da prova. Em celular alto, ainda maiores. */
@@ -182,6 +183,9 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     else open({ editing: id });
   };
 
+  const listPeople = (list: MarkEntry[]) =>
+    list.map(entry => ({ id: entry.id, number: entry.person.number, label: getPersonLabel(entry), hint: describeRow(entry.values) }));
+
   const dialogs = (
     <>
       {(question === 'options' || question === 'people' || question === 'bar') && (
@@ -198,10 +202,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
             </DialogHeader>
             {question === 'options' && <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />}
             {question === 'people' && (
-              <PersonPicker
-                people={marks.entries.map(entry => ({ id: entry.id, number: entry.person.number, label: getPersonLabel(entry), hint: describeRow(entry.values) }))}
-                onPick={pickPerson}
-              />
+              <PersonPicker people={listPeople(marks.entries)} onPick={pickPerson} />
             )}
             {question === 'bar' && (row && rowBar !== null ? (
               <BarPicker place={place} initial={rowBar} min={(own.filter(mark => mark.bar < rowBar).at(-1)?.bar ?? 0) + 1} getLabel={text => `Usar ${text}`} onPick={value => { setColumn(value); setQuestion(null); }} />
@@ -241,45 +242,53 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
         title={title}
         description={editing ? 'Toque em uma altura para corrigir' : `Folha: ${passed} de ${entries.length} já ${passed === 1 ? 'passada' : 'passadas'}`}
         screen={`folha ${editing ? 'de uma pessoa' : ''}`}
+        size="columns"
         onClose={closeEditing}
       >
-        <SavedSlot last={marks.last} hint={editing ? 'As alturas de cima saem se não puderem mais ter acontecido.' : 'Copie a linha da folha, uma altura de cada vez.'} onUndo={undo} />
-        <PersonHeader entry={row} />
-        <HeightSheet
-          entry={row}
-          place={place}
-          color={marks.entries.indexOf(row)}
-          bar={rowBar}
-          next={nextBar}
-          onChooseBar={setColumn}
-          onChangeBar={() => setQuestion('bar')}
-          onAnswer={text => answer(text)}
-        />
-        <div className="mt-auto grid grid-cols-2 gap-2">
-          {editing ? (
-            <Button type="button" variant="outline" onClick={closeEditing}>Pronto</Button>
-          ) : nextBar === null ? (
-            <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>Voltar à ordem</Button>
-          ) : own.length > 0 ? (
-            <Button type="button" variant="ghost" onClick={() => stop()}>Acabou a linha</Button>
-          ) : (
-            <Button type="button" variant="ghost" onClick={() => setSituation(NOT_PRESENT, 'não compareceu')}>{NOT_PRESENT}</Button>
-          )}
-          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
-        </div>
-        <KeyHints
+        <SheetColumns
+          slot={<SavedSlot last={marks.last} hint={editing ? 'As alturas de cima saem se não puderem mais ter acontecido.' : 'Copie a linha da folha, uma altura de cada vez.'} onUndo={undo} />}
+          people={listPeople(entries)}
+          currentId={row.id}
+          onPick={pickPerson}
           isPaused={question !== null}
-          hints={[
-            ...(jumps.length === 0 ? [] : [
-              { keys: clears.map((_, index) => String(index + 1)), label: 'em que tentativa passou', onPress: (key: string) => answer(clears[Number(key) - 1], true) },
-              { keys: ['X'], label: 'não passou', onPress: () => answer(jumps[clears.length], true) },
-              { keys: ['-'], label: 'não tentou', onPress: () => answer(SKIPPED, true) },
-            ]),
-            ...(editing || nextBar === null ? [] : own.length > 0
-              ? [{ keys: ['R'], label: 'acabou a linha', onPress: () => stop(true) }]
-              : [{ keys: ['F'], label: 'não compareceu', onPress: () => setSituation(NOT_PRESENT, 'não compareceu', true) }]),
-          ]}
-        />
+        >
+          <PersonHeader entry={row} />
+          <HeightSheet
+            entry={row}
+            place={place}
+            color={marks.entries.indexOf(row)}
+            bar={rowBar}
+            next={nextBar}
+            onChooseBar={setColumn}
+            onChangeBar={() => setQuestion('bar')}
+            onAnswer={text => answer(text)}
+          />
+          <div className="mt-auto grid grid-cols-2 gap-2">
+            {editing ? (
+              <Button type="button" variant="outline" onClick={closeEditing}>Pronto</Button>
+            ) : nextBar === null ? (
+              <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>Voltar à ordem</Button>
+            ) : own.length > 0 ? (
+              <Button type="button" variant="ghost" onClick={() => stop()}>Acabou a linha</Button>
+            ) : (
+              <Button type="button" variant="ghost" onClick={() => setSituation(NOT_PRESENT, 'não compareceu')}>{NOT_PRESENT}</Button>
+            )}
+            <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
+          </div>
+          <KeyHints
+            isPaused={question !== null}
+            hints={[
+              ...(jumps.length === 0 ? [] : [
+                { keys: clears.map((_, index) => String(index + 1)), label: 'em que tentativa passou', onPress: (key: string) => answer(clears[Number(key) - 1], true) },
+                { keys: ['X'], label: 'não passou', onPress: () => answer(jumps[clears.length], true) },
+                { keys: ['-'], label: 'não tentou', onPress: () => answer(SKIPPED, true) },
+              ]),
+              ...(editing || nextBar === null ? [] : own.length > 0
+                ? [{ keys: ['R'], label: 'acabou a linha', onPress: () => stop(true) }]
+                : [{ keys: ['F'], label: 'não compareceu', onPress: () => setSituation(NOT_PRESENT, 'não compareceu', true) }]),
+            ]}
+          />
+        </SheetColumns>
         {dialogs}
       </LauncherShell>
     );
@@ -321,39 +330,47 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
       title={title}
       description={<TurnLine text={`${formatBar(bar)}, ${jumpers.length === 1 ? 'falta 1' : `faltam ${jumpers.length}`}`} after={after} />}
       screen="altura"
+      size="columns"
       onClose={onClose}
     >
-      <SavedSlot last={marks.last} hint="Toque em PASSOU ou DERRUBOU. A próxima pessoa já aparece." onUndo={undo} />
-      <PersonHeader entry={person} />
-      <div className="field-slot">
-        <BarVenue place={place} bar={bar} isWoman={person.person.isWoman} color={marks.entries.indexOf(person)} onPickBar={() => setQuestion('bar')} />
-      </div>
-      <ol className="grid grid-cols-3 gap-2" aria-label="Erros seguidos">
-        {Array.from({ length: CHANCES }, (_, index) => (
-          <li
-            key={index}
-            className={cn('flex h-12 items-center justify-center gap-2 rounded-lg border-2', index < misses ? 'border-red-700 bg-red-50 text-red-700' : index === misses ? 'border-primary bg-primary/10' : 'border-input bg-white')}
-          >
-            <span className="text-sm">{index + 1}ª</span>
-            <strong className={cn(index < misses && 'font-display text-2xl')}>{index < misses ? <>X<span className="sr-only"> derrubou</span></> : index === misses ? 'agora' : '...'}</strong>
-          </li>
-        ))}
-      </ol>
-      <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className={cn(JUMP_CLASS, 'border-2 border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700')} onClick={() => jump(MISSED, misses + 1 === CHANCES ? 'saiu, com 3 erros' : 'derrubou')}>
-          DERRUBOU
-        </Button>
-        <Button type="button" className={JUMP_CLASS} onClick={() => jump(CLEARED, `passou ${formatBar(bar)}`)}>PASSOU</Button>
-      </div>
-      <Button type="button" variant="outline" className="h-14 shrink-0 text-base" onClick={() => jump(SKIPPED, `deixou ${formatBar(bar)}`)}>Deixa para a próxima altura</Button>
-      <div className="grid grid-cols-2 gap-2">
-        {chosenId ? (
-          <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>Voltar à ordem</Button>
-        ) : (
-          <Button type="button" variant="ghost" disabled={jumpers.length === 1} onClick={() => { const key = getCallKey(person, bar); setPostponed(list => [...list.filter(item => item !== key), key]); }}>Chamar depois</Button>
-        )}
-        <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
-      </div>
+      <SheetColumns
+        slot={<SavedSlot last={marks.last} hint="Toque em PASSOU ou DERRUBOU. A próxima pessoa já aparece." onUndo={undo} />}
+        people={listPeople(entries)}
+        currentId={person.id}
+        onPick={pickPerson}
+        isPaused={question !== null}
+      >
+        <PersonHeader entry={person} />
+        <div className="field-slot">
+          <BarVenue place={place} bar={bar} isWoman={person.person.isWoman} color={marks.entries.indexOf(person)} onPickBar={() => setQuestion('bar')} />
+        </div>
+        <ol className="grid grid-cols-3 gap-2" aria-label="Erros seguidos">
+          {Array.from({ length: CHANCES }, (_, index) => (
+            <li
+              key={index}
+              className={cn('flex h-12 items-center justify-center gap-2 rounded-lg border-2', index < misses ? 'border-red-700 bg-red-50 text-red-700' : index === misses ? 'border-primary bg-primary/10' : 'border-input bg-white')}
+            >
+              <span className="text-sm">{index + 1}ª</span>
+              <strong className={cn(index < misses && 'font-display text-2xl')}>{index < misses ? <>X<span className="sr-only"> derrubou</span></> : index === misses ? 'agora' : '...'}</strong>
+            </li>
+          ))}
+        </ol>
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" className={cn(JUMP_CLASS, 'border-2 border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700')} onClick={() => jump(MISSED, misses + 1 === CHANCES ? 'saiu, com 3 erros' : 'derrubou')}>
+            DERRUBOU
+          </Button>
+          <Button type="button" className={JUMP_CLASS} onClick={() => jump(CLEARED, `passou ${formatBar(bar)}`)}>PASSOU</Button>
+        </div>
+        <Button type="button" variant="outline" className="h-14 shrink-0 text-base" onClick={() => jump(SKIPPED, `deixou ${formatBar(bar)}`)}>Deixa para a próxima altura</Button>
+        <div className="grid grid-cols-2 gap-2">
+          {chosenId ? (
+            <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>Voltar à ordem</Button>
+          ) : (
+            <Button type="button" variant="ghost" disabled={jumpers.length === 1} onClick={() => { const key = getCallKey(person, bar); setPostponed(list => [...list.filter(item => item !== key), key]); }}>Chamar depois</Button>
+          )}
+          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
+        </div>
+      </SheetColumns>
       {dialogs}
     </LauncherShell>
   );

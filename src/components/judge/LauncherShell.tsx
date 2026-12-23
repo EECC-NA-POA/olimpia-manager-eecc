@@ -7,10 +7,10 @@ export const DOUBLE_TAP_MS = 500;
 /** A parte da tela que rola. A folga é para o anel do foco não sair cortado. */
 export const SCROLL_AREA = '-mx-1 min-h-0 flex-1 overflow-y-auto p-1';
 const FULL_SCREEN = 'max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0';
-const SIZES = { md: 'max-w-md', xl: 'max-w-5xl' };
+const SIZES = { md: 'max-w-md', xl: 'max-w-5xl', columns: 'max-w-md lg:max-w-5xl' };
 
 interface LauncherWindowProps {
-  /** No computador. `xl` é para passar a folha de papel. */
+  /** No computador. `xl` é para passar a folha de papel. `columns` só alarga onde cabem duas colunas. */
   size?: keyof typeof SIZES;
   /** Janela de altura fixa no computador: o botão de baixo não muda de lugar de uma tela para outra */
   isTall?: boolean;
