@@ -31,10 +31,12 @@ export function ChessResult({ modality, fields, scores, isFinished }: ResultArtP
   const isOver = isTournamentOver(scores, resultKey);
   return (
     <div className="space-y-3">
-      <p>
-        <strong className="block font-display text-[32px] leading-9 text-olimpics-green-deep">{isOver && 'Acabou. '}{describePoints(getOwnPoints(rounds))}</strong>
-        em {rounds.length === 1 ? '1 rodada' : `${rounds.length} rodadas`}
-      </p>
+      {played.length > 0 && (
+        <p>
+          <strong className="block font-display text-[32px] leading-9 text-olimpics-green-deep">{describePoints(getOwnPoints(rounds))}</strong>
+          {isOver ? 'Acabou, depois de' : 'em'} {played.length === 1 ? '1 rodada' : `${played.length} rodadas`}
+        </p>
+      )}
       <ol className="board board-chess chess-own">
         {rounds.map(round => (
           <li key={round.round}>
@@ -47,7 +49,8 @@ export function ChessResult({ modality, fields, scores, isFinished }: ResultArtP
           </li>
         ))}
       </ol>
-      {played.length > 0 && <ResultStatus isConfirmed={isOver || played.every(round => round.isConfirmed)} isFinished={isFinished} />}
+      {/* Entre uma rodada e outra, o que já foi conferido ainda não é o total */}
+      {(isOver || played.some(round => !round.isConfirmed)) && <ResultStatus isConfirmed={isOver} isFinished={isFinished} />}
     </div>
   );
 }

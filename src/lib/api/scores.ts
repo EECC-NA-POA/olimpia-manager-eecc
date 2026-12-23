@@ -106,6 +106,18 @@ export interface ScoredModality {
 
 export const getTeamKey = (teamId: number) => `equipe-${teamId}`;
 
+/** Das disputas em rodadas, as que já têm o total. Nelas todos têm nota desde a rodada 1. */
+export async function fetchClosedModalities(eventId: string, modalityIds: number[], resultKeys: string[]): Promise<Set<number>> {
+  const { data, error } = await supabase
+    .from('pontuacoes')
+    .select('modalidade_id, tentativas_pontuacao!inner(id)')
+    .eq('evento_id', eventId)
+    .in('modalidade_id', modalityIds)
+    .in('tentativas_pontuacao.chave_campo', resultKeys);
+  if (error) throw error;
+  return new Set(data.map(({ modalidade_id: id }) => id));
+}
+
 /** Quem já tem nota em cada modalidade, e de quais juízes */
 export async function fetchScoredModalities(eventId: string): Promise<Map<number, ScoredModality>> {
   const rows = await fetchAllPages<any>((from, to) =>

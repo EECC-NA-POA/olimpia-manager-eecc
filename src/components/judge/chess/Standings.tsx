@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { ChessPiece, type Shape } from '@/components/venue/ChessPiece';
 import { type Criterion, describePoints, rankPlayers } from '@/lib/boardGames';
+import { getShortName } from '@/lib/names';
 import { QueueNotice } from '../QueueNotice';
 import { type Desk, Extra, Footer, Main, Side, Top } from './parts';
 
@@ -11,6 +13,9 @@ const REASONS: Record<Criterion, string> = {
   beaten: 'Ganhou de gente com menos pontos',
   wins: 'Teve menos vitórias',
 };
+
+/** Do 1º ao 3º lugar */
+const SHAPES: Shape[] = ['king', 'queen', 'rook'];
 
 interface StandingsProps {
   desk: Desk;
@@ -24,7 +29,7 @@ interface StandingsProps {
 }
 
 /** 6. Acabou: quem ficou na frente e por quê. O atleta não vê. */
-export function Standings({ desk: { tournament, getName }, isRoundRobin, hasClosed, canContinue, onFinish, onCorrect, onContinue }: StandingsProps) {
+export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, hasClosed, canContinue, onFinish, onCorrect, onContinue }: StandingsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const ranked = rankPlayers(tournament, isRoundRobin);
   const podium = ranked.filter(({ place }) => place <= 3);
@@ -32,6 +37,18 @@ export function Standings({ desk: { tournament, getName }, isRoundRobin, hasClos
     <>
       <Top title={hasClosed ? 'Acabou' : 'Falta encerrar'} side={<Side>Só juízes e<br />organização veem</Side>} />
       <QueueNotice />
+      {!isOpen && (
+        <div className="board board-chess chess-podium" aria-hidden>
+          {/* Quem ganhou fica no meio */}
+          {[ranked[1], ranked[0], ranked[2]].map(player => player && (
+            <div key={player.id} className={`is-${player.place}`}>
+              <ChessPiece venue={venue} color="white" shape={SHAPES[player.place - 1]} />
+              <span>{getShortName(getName(player.id))}</span>
+              <strong>{player.place}º</strong>
+            </div>
+          ))}
+        </div>
+      )}
       <ol className="space-y-2">
         {(isOpen ? ranked : podium).map(({ id, points, place, decidedBy }) => (
           <li key={id} className="flex items-center gap-3 rounded-xl border-2 bg-white px-3 py-2">

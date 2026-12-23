@@ -35,7 +35,8 @@
 .chess-table .board-seal { right: -4px; top: -7px; width: 24px; height: 24px; padding: 3px; }
 .chess-table .board-seal.is-text { width: auto; min-width: 24px; padding: 0 7px; border-radius: 12px; font-size: 16px; line-height: 23px; }
 .chess-table .is-done .board-piece .board-fig { position: relative; top: 0; right: auto; }
-.chess-table .is-done .board-piece .board-plate { margin-left: -6px; padding: 0 7px 0 9px; }
+.chess-table .is-done .board-piece .board-plate { margin-left: -6px; gap: 2px; padding: 0 6px 0 8px; }
+.chess-table .is-done .board-name { font-size: 15px; letter-spacing: -.01em; }
 .chess-table .can-move .board-piece:not(.is-hole) .board-plate::after { display: none; }
 
 /* A seta de trocar não cobre o fim do nome */
@@ -84,6 +85,15 @@
 .won-draw .chess-draw > span { background: #12402A; box-shadow: 0 4px 0 #082516; color: #fff; }
 .chess-draw > span { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 10px; --fig: 32px; background: #FFFDF6; color: #1A1206; font: 700 28px/1 'Barlow Condensed', sans-serif; box-shadow: 0 4px 0 #CDBE9F, 0 6px 0 #0003; }
 
+/* Quem ficou na frente: o rei, a dama e a torre no pódio de madeira */
+.chess-podium { --fig: 58px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 12px 12px 0; }
+.chess-podium > div { display: grid; justify-items: center; }
+.chess-podium .board-fig { margin: 0; }
+.chess-podium span { max-width: 100%; margin: 2px 0 6px; overflow: hidden; color: #fff; font: 700 20px/22px 'Barlow Condensed', sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+.chess-podium strong { width: 100%; height: 40px; border-radius: 8px 8px 0 0; background: repeating-conic-gradient(#6D4C2E 0 25%, #F2E3C6 0 50%) 0 0/16px 16px repeat-x, #E2B97C; padding-top: 10px; color: #1A1206; font: 700 24px/30px 'Barlow Condensed', sans-serif; text-align: center; }
+.chess-podium .is-1 strong { height: 74px; font-size: 40px; line-height: 60px; }
+.chess-podium .is-2 strong { height: 56px; font-size: 32px; line-height: 44px; }
+
 /* Atleta: a mesa dele, vista de onde ele senta */
 .chess-seat .chess-table { --lane: 60px; --fig: 38px; width: min(100%, 300px); margin: 0 auto 5px; padding: 0 10px 5px; }
 .chess-seat .chess-strip { height: 32px; margin: 0 -10px; background-size: 32px 32px; }
@@ -114,7 +124,7 @@
 
 /* Atleta: uma casa do tabuleiro por rodada */
 .chess-trail { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 60px)); justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 6px; border-radius: 10px; background: #E2B97C; box-shadow: 0 5px 0 #A9793F; }
-.chess-trail > span { --hole: #0000; --hole-side: #0000; position: relative; display: grid; place-items: center; min-width: 36px; aspect-ratio: 3 / 4; padding-bottom: 28%; background: #6D4C2E; }
+.chess-trail > span { position: relative; display: grid; place-items: center; min-width: 36px; aspect-ratio: 3 / 4; padding-bottom: 28%; background: #6D4C2E; }
 .chess-trail > span:nth-child(even) { background: #F2E3C6; }
 .chess-trail .board-fig { width: 82%; height: auto; margin: 0; }
 .chess-trail .is-lost .board-fig { rotate: 90deg; opacity: .75; }
