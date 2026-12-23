@@ -79,7 +79,7 @@
 }
 @media (max-height: 639px) {
   .stage-now { margin-bottom: 0; } .stage-now .stage-scene { height: 46px; }
-  .marks { margin-bottom: 0; } .marks button { grid-template-rows: 22px 26px; height: 52px; }
+  .marks { margin-bottom: 0; } .marks button { grid-template-rows: 22px 26px; height: 52px; } .marks strong { font-size: 23px; line-height: 20px; }
   .mark-area { --key: 44px; --title: 22px; }
 }
 
@@ -87,6 +87,8 @@
 .work-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
 .work-keys button { display: grid; place-content: center; justify-items: center; width: 100%; height: 58px; border-radius: 9px; background: #fff; border: 2px solid #8FA598; color: #12402A; }
 .work-keys button.is-done { background: #DCEBE1; border-color: #0B7A37; }
+/* Evento fechado: é só para ler, e não parece botão */
+.work-keys button:disabled { border: 1px solid #D5DED8; }
 .work-keys strong { font: 700 26px/26px 'Barlow Condensed', sans-serif; } .work-keys span { font-size: 12px; line-height: 15px; font-weight: 600; }
 
 /* A montagem: o lugar em cima, a fila embaixo */
