@@ -25,8 +25,12 @@ export const listNamed = (ranked: Ranked[]) => listSteps(ranked).flatMap(({ winn
 
 /** A largura de um texto dividida pelo tamanho da letra: "i" é estreito, "m" é largo */
 const measure = (text: string) => [...text].reduce((sum, letter) => sum + (/[\s.,:()ijltrfI-]/.test(letter) ? 0.26 : /[mwMW]/.test(letter) ? 0.7 : 0.47), 0);
+/** Cada palavra, com a cidade e o resto do nome da sede em linhas separadas */
+const listWords = (texts: string[]) => texts.flatMap(text => text.split(/\s-\s| /));
 /** Quanto disso cabe na cena inteira, com cada texto no tamanho normal dele */
-const ROOM = { name: 14.4, branchName: 19, result: 11 };
+const ROOM = { name: 13.1, branchName: 19, result: 11 };
+/** Quanto encolher cada texto para caber em uma parte da cena */
+const getFit = (room: number, texts: string[]) => Math.min(1, ...texts.map(text => room / measure(text)));
 
 /** A pessoa. Na equipe, uma mulher e um homem, a não ser que ela seja toda de um dos dois. */
 const listFigures = ({ isWoman, members }: Entrant) =>
@@ -47,15 +51,16 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
   const getColor = getTeamColors([...people.values()].map(({ branchName }) => branchName));
   const steps = listSteps(ranked);
   // Encolhe até caber, porque palavra partida no meio não se lê de longe. Todos do mesmo tamanho: manda a palavra mais apertada.
-  const fitWords = (key: 'name' | 'branchName') => Math.min(1, ...steps.flatMap(({ winners, width }) => winners.length > MAX_NAMES ? [] :
-    winners.flatMap(({ id }) => people.get(id)![key].split(' ')).map(word => ROOM[key] * width / measure(word))));
+  const fitWords = (key: 'name' | 'branchName') => Math.min(...steps.map(({ winners, width }) =>
+    winners.length > MAX_NAMES ? 1 : getFit(ROOM[key] * width, listWords(winners.map(({ id }) => people.get(id)![key])))));
+  const isRepeated = ({ id, name }: Entrant) => [...people.values()].some(other => other.id !== id && other.name === name);
   return (
     <div className="podium" aria-hidden>
       <div className={`podium-scene is-${situation}`}>
         {isPartial(situation) && <span className="podium-partial">Parcial</span>}
         <div
           className="podium-steps"
-          style={{ '--name-fit': fitWords('name'), '--branch-fit': fitWords('branchName'), gridTemplateColumns: steps.map(({ width }) => `minmax(0, ${width}fr)`).join(' ') } as CSSProperties}
+          style={{ '--name-fit': fitWords('name'), '--branch-fit': fitWords('branchName'), gridTemplateColumns: steps.map(({ width }) => `minmax(min-content, ${width * 100}%)`).join(' ') } as CSSProperties}
         >
           {steps.map(({ place, winners, width }, index) => {
             const step = { className: `is-${place}`, style: { gridColumn: index + 1, animationDelay: `${(3 - place) * 120}ms` } };
@@ -76,12 +81,20 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
               </div>,
               <div key={`${place}-names`} {...step} className={`podium-names is-${place}`}>
                 {winners.length > MAX_NAMES ? <strong>{winners.length} empatados</strong> : winners.map(winner => {
-                  const { name, branchName } = people.get(winner.id)!;
-                  return <span key={winner.id}><strong>{name}</strong>{branchName}{winners.length > 1 && <b>{isSame ? winner.detail : winner.result}</b>}</span>;
+                  const entrant = people.get(winner.id)!;
+                  const lines = [isRepeated(entrant) && entrant.number && `Nº ${entrant.number}`, ...entrant.branchName.split(/\s-\s/)];
+                  return (
+                    <span key={winner.id}>
+                      <strong>{entrant.name}</strong>
+                      {lines.map(line => line && <span key={line}>{line}</span>)}
+                      {winners.length > 1 && <b>{isSame ? winner.detail : winner.result}</b>}
+                    </span>
+                  );
                 })}
               </div>,
               <div key={`${place}-result`} {...step} className="podium-result">
-                <strong style={{ '--result-fit': Math.max(0.75, Math.min(1, ROOM.result * width / measure(plate))) } as CSSProperties}>{plate}</strong>
+                {/* Em uma linha até perder um quarto do tamanho. Depois quebra, e aí manda a palavra maior. */}
+                <strong style={{ '--result-fit': Math.min(Math.max(0.75, getFit(ROOM.result * width, [plate])), getFit(ROOM.result * width, listWords([plate]))) } as CSSProperties}>{plate}</strong>
                 {winners.length === 1 && detail}
                 {winners.some(({ isConfirmed, isOpen }) => !isConfirmed && !isOpen) && <span>Falta conferir</span>}
               </div>,
