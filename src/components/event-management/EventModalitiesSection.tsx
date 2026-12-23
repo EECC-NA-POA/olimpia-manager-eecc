@@ -35,7 +35,7 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
   const [openId, setOpenId] = useState<number | null>(null);
   const openRules = modalities.find(({ modalityId }) => modalityId === openId);
   const found = modalities.filter(({ modality }) => matchesSearch(`${modality.nome} ${describeModality(modality)}`, search));
-  const create = () => navigate({ search: `${LIST_SEARCH}&${NEW_MODALITY_PARAM}=1` }, { state: { fromList: true } });
+  const create = () => navigate({ search: `${LIST_SEARCH}&${NEW_MODALITY_PARAM}=1` });
 
   if (modalities.length === 0) {
     return (

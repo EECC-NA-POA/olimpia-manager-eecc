@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AUTH_STORAGE_KEY } from '@/lib/supabase';
 
 /** Quem sai da tela sem salvar fica sabendo, e volta com um toque para onde estava. `isUnsaved` responde na hora da saída. */
 export function useUnsavedNotice(isUnsaved: () => boolean, title: string) {
@@ -11,7 +12,8 @@ export function useUnsavedNotice(isUnsaved: () => boolean, title: string) {
   useEffect(() => {
     const { pathname, search } = window.location;
     return () => {
-      if (!isUnsavedRef.current()) return;
+      // Quem saiu da conta não tem para onde voltar, e o rascunho é apagado
+      if (!isUnsavedRef.current() || !localStorage.getItem(AUTH_STORAGE_KEY)) return;
       toast.warning(title, {
         description: 'O que você fez continua guardado neste aparelho.',
         action: { label: 'Voltar e terminar', onClick: () => navigate({ pathname, search }) },

@@ -47,21 +47,21 @@ async function readModality(id: number): Promise<ModalityAnswers | null> {
 
 const REFUSED_TEXT = 'O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.';
 
-/** Devolve o número da modalidade nova, lido do banco depois de gravar */
+async function readIdsByName(eventId: string, name: string): Promise<number[]> {
+  const { data, error } = await supabase.from('modalidades').select('id').eq('evento_id', eventId).eq('nome', name);
+  if (error) throw error;
+  return data.map(({ id }) => id);
+}
+
+/** Devolve o número da modalidade nova. O banco pode recusar sem acusar erro, e já pode haver outra com o mesmo nome. */
 export async function createModality(eventId: string, answers: ModalityAnswers): Promise<number> {
+  const idsBefore = await readIdsByName(eventId, answers.nome);
   await runOrFallback('criar_modalidade', { evento_id_param: eventId, ...toParams(answers) },
     () => supabase.from('modalidades').insert({ ...answers, evento_id: eventId, vagas_ocupadas: 0 }));
 
-  const { data, error } = await supabase
-    .from('modalidades')
-    .select('id')
-    .eq('evento_id', eventId)
-    .eq('nome', answers.nome)
-    .order('id', { ascending: false })
-    .limit(1);
-  if (error) throw error;
-  if (!data.length) throw new ActionError(REFUSED_TEXT);
-  return data[0].id;
+  const createdId = (await readIdsByName(eventId, answers.nome)).find(id => !idsBefore.includes(id));
+  if (!createdId) throw new ActionError(REFUSED_TEXT);
+  return createdId;
 }
 
 /** Parte do que está gravado agora: outra pessoa pode ter mudado as outras respostas */

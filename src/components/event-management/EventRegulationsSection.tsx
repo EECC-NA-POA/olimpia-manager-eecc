@@ -123,7 +123,7 @@ function RegulationList({ eventId, regulations }: { eventId: string; regulations
                     <Button variant="outline" className="flex-1 sm:flex-none" aria-label={`Mais opções de ${titulo}`}><MoreHorizontal />Mais</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {isShown || (is_ativo && shown) ? (
+                    {is_ativo ? (
                       <DropdownMenuItem className="min-h-11 text-base" onSelect={() => setAsking({ action: 'unpublish', regulation })}>Tirar do ar</DropdownMenuItem>
                     ) : (
                       <DropdownMenuItem
