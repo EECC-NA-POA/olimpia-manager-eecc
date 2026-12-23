@@ -1,5 +1,5 @@
 import type { ScoreChanges } from './api/scores';
-import { DISQUALIFIED, type FieldValue, FINAL_HEAT, FINAL_PREFIX, formatTime, LANE_KEY, MISSED, parseTime, SITUATION_KEY } from './scoring';
+import { DISQUALIFIED, type FieldValue, FINAL_HEAT, FINAL_PREFIX, formatTime, getTimeDecimals, LANE_KEY, MISSED, parseTime, SITUATION_KEY } from './scoring';
 
 /** Os dois relógios do celular: o contínuo, que não muda com o acerto da hora, e a hora */
 export interface Instant {
@@ -209,7 +209,7 @@ export function readMark(values: Record<string, FieldValue>, timeKey: string): M
   const shown = saved ? parseTime(saved.text) : null;
   if (shown === null) return null;
   // Tempo antigo, ou do papel: vale o texto, com as casas dele
-  if (saved.value === shown || Math.abs(shown - saved.value) >= 100) return { ms: shown, decimals: saved.text.split('.')[1]?.length ?? 0 };
+  if (saved.value === shown || Math.abs(shown - saved.value) >= 100) return { ms: shown, decimals: getTimeDecimals(saved.text) };
   return { ms: saved.value };
 }
 
