@@ -68,7 +68,7 @@ export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
 
   return (
     <header className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto] lg:mb-7">
-      <div className={cn('max-w-2xl max-lg:mb-5', !notice && 'max-lg:hidden')}>
+      <div className={cn('max-w-2xl max-lg:mb-5', !notice && 'max-lg:hidden print:block')}>
         {back && (
           <button
             type="button"
@@ -80,7 +80,7 @@ export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
             {back.label}
           </button>
         )}
-        <h1 className="hidden break-words font-display text-[2.5rem] font-semibold leading-none text-olimpics-green-deep lg:block">{title}</h1>
+        <h1 className="hidden break-words font-display text-[2.5rem] font-semibold leading-none text-olimpics-green-deep lg:block print:block">{title}</h1>
         {(notice ?? hint) && <p className="leading-snug text-gray-700 lg:mt-2">{notice ?? hint}</p>}
       </div>
 

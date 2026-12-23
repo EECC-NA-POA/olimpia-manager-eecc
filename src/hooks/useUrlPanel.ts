@@ -10,7 +10,8 @@ export function useUrlPanel(param: string) {
 
   return {
     value: params.get(param),
-    open: (value: string) => setParams({ ...Object.fromEntries(params), [param]: value }, { state: { fromList: true } }),
+    // Aberta de dentro de uma janela (useBackButton), entra no lugar dela: o voltar cai direto na lista
+    open: (value: string) => setParams({ ...Object.fromEntries(params), [param]: value }, { state: { fromList: true }, replace: !!window.history.state?.dialogEntry }),
     close: () => {
       // Quem abriu direto por este endereço não tem a lista antes no histórico. Cada passo de um formulário é uma entrada a mais.
       if (state?.fromList) {
