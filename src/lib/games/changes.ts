@@ -77,13 +77,15 @@ export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteCo
   const after = applyQueued(scores, judgeId, results.map(change => ({ ...change, fields: [] })));
   const seats = readSeats(after);
   const { games } = getTournament(rules, plan, readGames(rules, after, players));
-  const moved = games.filter(({ phase, result }) => phase && !result).flatMap(({ number, court, sides }) => {
+  const moved = games.filter(({ phase }) => phase).flatMap(({ number, court, result, sides: all }) => {
+    // Contra ninguém não há jogo: quem está do outro lado passa direto
+    const sides = all.some(({ isEmpty }) => isEmpty) ? [] : all;
     const held = seats.filter(seat => seat.number === number);
     const conferida = toChecked(false, getTime(number));
     const { one } = rules.sport.place;
     const left = held.filter(({ id }) => findPlayer(id) && !sides.some(side => side.id === id))
       .map(({ athleteId, id }) => write(athleteId, findPlayer(id)!, number, { lugar: null, equipe: null, conferida }));
-    const arrived = sides.flatMap(({ id, slot, isProvisional }, index) => {
+    const arrived = result ? [] : sides.flatMap(({ id, slot, isProvisional }, index) => {
       const player = id && id !== slot && !isProvisional ? findPlayer(id) : undefined;
       const lane = court * 2 - 1 + index;
       const lugar = { value: lane, text: `${one.charAt(0).toUpperCase()}${one.slice(1)} ${court}` };
