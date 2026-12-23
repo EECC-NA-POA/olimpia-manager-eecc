@@ -1,16 +1,17 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { ModalityGroup, ModalityRow } from '@/components/dashboard/components/ModalityRow';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
+import { useKeptSearch } from '@/hooks/useKeptSearch';
 import type { PlanItem } from '@/hooks/usePlans';
 import { useTeams } from '@/hooks/useTeams';
 import { fetchScoredModalities, getTeamKey } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { countEntrants } from '@/lib/planText';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { getRankingPath, type RankingLinkState } from './rankingPath';
 
@@ -22,17 +23,20 @@ interface Row {
   scored: number;
   /** Quantas pessoas ou equipes competem */
   total: number;
+  /** Aqui só se sabe quem tem nota. No jogo, isso não diz que acabou. No xadrez, a mesa mostrada já é uma nota. */
+  tournament?: 'games' | 'chess';
 }
 
+const isOpen = ({ scored, total, tournament }: Row) => scored > 0 && (scored < total || !!tournament);
 const GROUPS: { title: string; has: (row: Row) => boolean }[] = [
-  { title: 'Com resultado de todos', has: ({ scored, total }) => scored > 0 && scored === total },
-  { title: 'Em andamento', has: ({ scored, total }) => scored > 0 && scored < total },
+  { title: 'Com resultado de todos', has: row => row.scored > 0 && !isOpen(row) },
+  { title: 'Em andamento', has: isOpen },
   { title: 'Sem resultado ainda', has: ({ scored }) => scored === 0 },
 ];
 
 /** Todas as modalidades, começando pelas que já podem ter premiação */
 export function RankingList({ eventId, items }: { eventId: string; items: PlanItem[] }) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useKeptSearch();
   const teams = useTeams(eventId);
   // Só de quem é cada nota, sem os valores: as notas do evento inteiro pesariam no celular
   const scored = useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoredModalities(eventId), refetchInterval: 30_000 });
@@ -66,19 +70,31 @@ export function RankingList({ eventId, items }: { eventId: string; items: PlanIt
 
 function toRow(item: PlanItem, teams: Team[], targets: Set<string>): Row {
   const ids = isTeamModality(item.modality)
-    ? teams.filter(({ modalityId }) => modalityId === item.modalityId).map(({ id }) => getTeamKey(id))
+    ? teams.filter(({ modalityId, members }) => modalityId === item.modalityId && members.length > 0).map(({ id }) => getTeamKey(id))
     : item.enrollments.filter(({ status }) => isConfirmedEnrollment(status)).map(({ athleteId }) => athleteId);
-  // Nota de quem saiu da modalidade não conta
-  return { item, name: getModalityLabel(item.modality), scored: ids.filter(id => targets.has(id)).length, total: ids.length };
+  const kind = getRulesKind(item.fields);
+  return {
+    item, name: getModalityLabel(item.modality), total: ids.length,
+    // Nota de quem saiu da modalidade não conta
+    scored: ids.filter(id => targets.has(id)).length,
+    tournament: kind === 'games' || kind === 'chess' ? kind : undefined,
+  };
 }
 
-function RankingRow({ item: { modalityId, modality, fields }, scored, total }: Row) {
-  const isTeam = isTeamModality(modality);
-  const isPartial = scored > 0 && scored < total;
+function describeRow(row: Row) {
+  const { item, scored, total, tournament } = row;
+  const isTeam = isTeamModality(item.modality);
+  if (total === 0) return isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda';
+  if (!isOpen(row) || tournament === 'chess') return countEntrants(total, isTeam);
+  return `${scored} de ${total} ${tournament ? 'já jogaram' : 'com resultado'}`;
+}
+
+function RankingRow(row: Row) {
+  const { item: { modalityId, modality, fields }, scored, total, tournament } = row;
   return (
     <ModalityRow modality={modality} fields={fields} to={getRankingPath(modalityId)} state={{ isFromApp: true } satisfies RankingLinkState} isCompact>
-      {isPartial ? `${scored} de ${total} com resultado` : total > 0 ? countEntrants(total, isTeam) : isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda'}
-      {isPartial && (
+      {describeRow(row)}
+      {!tournament && isOpen(row) && (
         <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-accent md:max-w-96" aria-hidden>
           <span className="block h-full rounded-full bg-primary" style={{ width: `${(scored / total) * 100}%` }} />
         </span>
