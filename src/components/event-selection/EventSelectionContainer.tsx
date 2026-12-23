@@ -1,6 +1,8 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { EventSelection } from '@/components/auth/EventSelection';
 import { hasPendingEventPage, takeReturnTo } from '@/lib/access/returnTo';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
@@ -14,9 +16,12 @@ export function EventSelectionContainer() {
   const { user, signOut, currentEventId } = useAuth();
   const { canCreateEvents } = useCanCreateEvents();
 
-  const { data: needsBranchSelection } = useNeedsBranch(user?.id);
+  const { data: needsBranchSelection, isLoading: isCheckingBranch, isLoadingError: branchFailed, refetch: recheckBranch } = useNeedsBranch(user?.id);
 
   if (!user) return null;
+  // Sem saber a sede, a lista mostraria os eventos de todas como se fossem dela
+  if (isCheckingBranch) return <LoadingState />;
+  if (branchFailed) return <ErrorState message="Não foi possível carregar os eventos" onRetry={() => recheckBranch()} />;
 
   // Recarrega tudo: o perfil guardado ainda está sem a sede
   const finishBranchChoice = () => {

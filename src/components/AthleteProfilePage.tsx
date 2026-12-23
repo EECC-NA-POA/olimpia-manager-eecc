@@ -1,35 +1,36 @@
-import { ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Edit, Lock, UserPlus } from 'lucide-react';
+import { ChildrenSection } from '@/components/athlete-dashboard/components/ChildrenSection';
+import { CARD, Section } from '@/components/athlete-dashboard/components/Section';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
 import { useEventData } from '@/hooks/useEventData';
-import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
+import { hasRole } from '@/lib/access/roles';
 import { formatDateOnly } from '@/lib/dates';
-import { getEnrollmentClosedMessage } from '@/lib/eventEnrollment';
 import { formatDocument, formatPhone } from '@/lib/masks';
-import { formatToCurrency } from '@/utils/formatters';
-import { DependentsTable } from './athlete/DependentsTable';
-import { EditProfileDialog } from './athlete/EditProfileDialog';
+import { cn } from '@/lib/utils';
+import { EditProfileDialog, type ProfileField } from './athlete/EditProfileDialog';
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <Card className="border-border/50 shadow-sm">
-    <CardHeader className="px-4 pb-3 sm:px-6">
-      <CardTitle className="text-lg font-semibold">{title}</CardTitle>
-    </CardHeader>
-    <CardContent className="space-y-4 px-4 sm:px-6">{children}</CardContent>
-  </Card>
-);
+interface InfoRowProps {
+  label: string;
+  children: ReactNode;
+  onChange?: () => void;
+}
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div>
-    <dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className="break-words font-medium text-foreground">{children || 'Não informado'}</dd>
+const InfoRow = ({ label, children, onChange }: InfoRowProps) => (
+  <div className="flex min-h-16 items-center justify-between gap-3 py-2 pl-4 pr-2">
+    <div className="min-w-0">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="break-words text-base text-foreground">{children || 'Não informado'}</dd>
+    </div>
+    {onChange && (
+      <dd className="shrink-0">
+        <Button variant="link" className="px-3 text-base underline" aria-label={`Mudar ${label.toLowerCase()}`} onClick={onChange}>Mudar</Button>
+      </dd>
+    )}
   </div>
 );
 
@@ -37,88 +38,64 @@ export default function AthleteProfilePage() {
   const navigate = useNavigate();
   const { user, currentEventId } = useAuth();
   const { data: profile, isLoading, isLoadingError, refetch } = useAthleteProfile(user?.id, currentEventId);
-  const [isEditing, setIsEditing] = useState(false);
-  const { data: event, isLoading: isLoadingEvent } = useEventData(currentEventId);
-  const closedMessage = event && getEnrollmentClosedMessage(event);
+  const { data: event } = useEventData(currentEventId);
+  const [editingField, setEditingField] = useState<ProfileField | null>(null);
 
   if (isLoading) return <LoadingState />;
   if (isLoadingError || !profile || !user) {
     return <ErrorState onRetry={() => refetch()} message="Não foi possível abrir o seu perfil" />;
   }
 
-  const paymentStatus = getPaymentStatusDisplay(profile.pagamento_status);
-  const isExempt = profile.pagamento_status?.toLowerCase() === 'isento';
   const roleNames = user.papeis?.map(papel => papel.nome).join(', ');
+  // Quem só trabalha no evento não tem o painel do atleta no menu: as crianças dele ficam aqui
+  const hasAthleteDashboard = hasRole(user, 'atleta', 'publico') || user.papeis?.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 md:px-4 md:py-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 md:px-4 md:py-6">
       <h1 className="text-2xl font-bold text-foreground">Meu perfil</h1>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
         <Section title="Meus dados">
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nome">{profile.nome_completo}</Field>
-            <Field label="Documento">{formatDocument(profile.tipo_documento, profile.numero_documento)}</Field>
-            <Field label="Data de nascimento">{formatDateOnly(profile.data_nascimento)}</Field>
-            <Field label="Gênero">{profile.genero}</Field>
-            <Field label="Telefone">{formatPhone(profile.telefone)}</Field>
-            <Field label="E-mail">{profile.email}</Field>
+          <dl className={cn('divide-y divide-border', CARD)}>
+            <InfoRow label="Nome" onChange={() => setEditingField('nome')}>{profile.nome_completo}</InfoRow>
+            <InfoRow label="Nascimento" onChange={() => setEditingField('data_nascimento')}>{formatDateOnly(profile.data_nascimento)}</InfoRow>
+            <InfoRow label="Gênero" onChange={() => setEditingField('genero')}>{profile.genero}</InfoRow>
+            <InfoRow label="Telefone" onChange={() => setEditingField('telefone')}>{formatPhone(profile.telefone)}</InfoRow>
+            <InfoRow label="Senha" onChange={() => navigate('/reset-password', { state: { fromProfile: true } })}>••••••••</InfoRow>
+            <InfoRow label="E-mail">{profile.email}</InfoRow>
+            <InfoRow label="Documento">{formatDocument(profile.tipo_documento, profile.numero_documento)}</InfoRow>
           </dl>
-          <Button variant="outline" className="w-full" onClick={() => setIsEditing(true)}>
-            <Edit />
-            Editar meus dados
-          </Button>
+          <p className="text-sm text-muted-foreground">Para mudar o e-mail ou o documento, fale com a organização.</p>
         </Section>
 
-        <Section title="Neste evento">
-          <dl className="grid gap-3 sm:grid-cols-2">
-            {roleNames && <Field label="Participa como">{roleNames}</Field>}
-            {profile.numero_identificador && <Field label="Número">{profile.numero_identificador}</Field>}
-            {profile.filial_nome && (
-              <Field label="Sede">
-                {profile.filial_nome}
-                <span className="block text-sm font-normal text-muted-foreground">
-                  {[profile.filial_cidade, profile.filial_estado].filter(Boolean).join(', ')}
-                </span>
-              </Field>
+        <div className="space-y-8">
+          <Section title="Neste evento">
+            <dl className={cn('divide-y divide-border', CARD)}>
+              {profile.numero_identificador && <InfoRow label="Número">{profile.numero_identificador}</InfoRow>}
+              {roleNames && <InfoRow label="Participa como">{roleNames}</InfoRow>}
+              {profile.filial_nome && (
+                <InfoRow label="Sede">
+                  {profile.filial_nome}
+                  <span className="block text-sm text-muted-foreground">
+                    {[profile.filial_cidade, profile.filial_estado].filter(Boolean).join(', ')}
+                  </span>
+                </InfoRow>
+              )}
+            </dl>
+            {hasAthleteDashboard && (
+              <p className="text-sm text-muted-foreground">
+                Pagamento, modalidades e crianças ficam no{' '}
+                <Link to="/athlete-dashboard" className="tap-area font-medium text-primary underline">Início</Link>.
+              </p>
             )}
-            {profile.pagamento_status && (
-              <Field label="Pagamento">
-                <span className="flex flex-wrap items-center gap-2">
-                  {!isExempt && !!profile.pagamento_valor && formatToCurrency(profile.pagamento_valor)}
-                  <Badge variant="outline" className={`border-transparent ${paymentStatus.className}`}>
-                    {paymentStatus.label}
-                  </Badge>
-                </span>
-              </Field>
-            )}
-          </dl>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => navigate('/reset-password', { state: { fromProfile: true } })}
-          >
-            <Lock />
-            Mudar a senha
-          </Button>
-        </Section>
+          </Section>
+          {!hasAthleteDashboard && event && <ChildrenSection userId={user.id} event={event} branchId={profile.filial_id} />}
+        </div>
       </div>
 
-      <Section title="Dependentes">
-        <p className="text-sm text-muted-foreground">
-          Inscreva aqui as crianças de até 12 anos que vão competir. A partir dos 13, cada pessoa faz o próprio cadastro.
-        </p>
-        {currentEventId && <DependentsTable userId={user.id} eventId={currentEventId} />}
-        {closedMessage ? (
-          <p className="rounded-lg bg-muted p-3 text-sm">{closedMessage}</p>
-        ) : !isLoadingEvent && (
-          <Button asChild variant="outline" className="w-full">
-            <Link to="/cadastrar-dependente"><UserPlus />Cadastrar dependente</Link>
-          </Button>
-        )}
-      </Section>
-
-      {isEditing && <EditProfileDialog userId={user.id} profile={profile} onClose={() => setIsEditing(false)} />}
+      {editingField && (
+        <EditProfileDialog field={editingField} userId={user.id} profile={profile} onClose={() => setEditingField(null)} />
+      )}
     </div>
   );
 }

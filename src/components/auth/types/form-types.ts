@@ -80,7 +80,7 @@ export const dependentRegisterSchema = z.object({
   data_nascimento: birthDateSchema(
     { required: 'Digite a data completa: dia, mês e ano', invalid: 'Esta data não existe. Confira o dia, o mês e o ano' },
     date => differenceInYears(new Date(), date) > MAX_DEPENDENT_AGE
-      ? 'O dependente precisa ter até 12 anos. A partir de 13, a pessoa faz o próprio cadastro'
+      ? 'A criança precisa ter até 12 anos. A partir dos 13, cada pessoa faz o próprio cadastro'
       : null
   ),
   modalidades: z.array(z.string()).min(1, 'Escolha pelo menos uma modalidade'),

@@ -5,14 +5,16 @@ import { AnswerReview, formatReviewDate, type ReviewItem } from '@/components/au
 import { BirthDateField } from '@/components/auth/form-sections/personal-info/BirthDateField';
 import { DocumentFields } from '@/components/auth/form-sections/personal-info/DocumentFields';
 import { FullNameField } from '@/components/auth/form-sections/personal-info/FullNameField';
-import { GenderField } from '@/components/auth/form-sections/personal-info/GenderField';
 import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { type DependentRegisterFormData, dependentRegisterSchema } from '@/components/auth/types/form-types';
-import { getModalityLabel } from '@/hooks/useEventModalities';
-import { ModalitiesField } from './ModalitiesField';
+import { ChoiceList } from '@/components/ui/choice-list';
+import { hasVacancy } from '@/lib/modalityEligibility';
+import { ALL_FULL, ModalitiesField } from './ModalitiesField';
 import { useChildrenModalities } from './useChildrenModalities';
 import { useDependentRegistration } from './useDependentRegistration';
+
+const GENDERS = ['Feminino', 'Masculino'].map(gender => ({ value: gender, label: gender }));
 
 interface DependentFormProps {
   guardianId: string;
@@ -52,14 +54,13 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
     if (kept.length < chosen.length) form.setValue('modalidades', kept);
   }, [openIds, form]);
 
-  if (modalities.all?.length === 0) {
+  if (modalities.all && !modalities.all.some(hasVacancy)) {
     return (
-      <div className="space-y-4">
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
-          Este evento não tem modalidades infantis abertas, então ainda não dá para cadastrar dependentes. Fale com a
-          organização do evento.
-        </p>
+      <div className="space-y-3">
         {exitButton}
+        <p className="rounded-lg bg-muted p-3 text-base">
+          {modalities.all.length > 0 ? ALL_FULL : 'Este evento não tem modalidade infantil aberta. Fale com a organização.'}
+        </p>
       </div>
     );
   }
@@ -67,13 +68,10 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
   const chosenModalities = modalities.forChild?.filter(({ id }) => values.modalidades.includes(id.toString())) ?? [];
   const reviewItems: ReviewItem[] = [
     { label: 'Nome', value: values.nome.trim(), step: 0 },
-    {
-      label: 'Nascimento e gênero',
-      value: [formatReviewDate(values.data_nascimento), values.genero.toLowerCase()].filter(Boolean).join(', '),
-      step: 1,
-    },
-    { label: 'Documento', value: values.numero_documento.trim(), step: 2 },
-    { label: 'Modalidades', value: chosenModalities.map(getModalityLabel).join(', '), step: 3 },
+    { label: 'Nascimento', value: formatReviewDate(values.data_nascimento), step: 1 },
+    { label: 'Gênero', value: values.genero, step: 2 },
+    { label: 'Documento', value: values.numero_documento.trim(), step: 3 },
+    { label: 'Modalidades', value: chosenModalities.map(({ nome }) => nome).join('\n'), step: 4 },
   ];
 
   const steps: FormStep<DependentRegisterFormData>[] = [
@@ -87,13 +85,23 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
     },
     {
       title: 'Quando a criança nasceu?',
-      fields: ['data_nascimento', 'genero'],
+      fields: ['data_nascimento'],
       focus: 'data_nascimento',
-      content: (
-        <>
-          <BirthDateField form={form} autoComplete="off" />
-          <GenderField form={form} />
-        </>
+      hideLabels: true,
+      content: <BirthDateField form={form} autoComplete="off" />,
+    },
+    {
+      title: 'Qual é o gênero da criança?',
+      hint: 'É por ele que aparecem as modalidades dela.',
+      fields: ['genero'],
+      isChoice: true,
+      content: answer => (
+        <ChoiceList
+          label="Gênero da criança"
+          choices={GENDERS}
+          value={values.genero}
+          onPick={gender => answer(() => form.setValue('genero', gender))}
+        />
       ),
     },
     {
@@ -107,11 +115,11 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
       title: 'Em que modalidades a criança vai competir?',
       hint: 'Marque uma ou mais.',
       fields: ['modalidades'],
-      content: <ModalitiesField form={form} modalities={modalities} />,
+      content: <ModalitiesField form={form} eventId={eventId} modalities={modalities} />,
     },
     {
       title: 'Está tudo certo?',
-      hint: 'Confira antes de cadastrar. A criança fica na mesma sede que você.',
+      hint: 'Confira antes de inscrever. A criança fica na mesma sede que você.',
       fields: [],
       content: <AnswerReview items={reviewItems} disabled={isSubmitting} onCorrect={navigation.correct} />,
     },
@@ -128,9 +136,9 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
         type: 'document_taken',
         message: submitted.numero_documento
           ? 'Já existe um cadastro com este documento. Confira o número.'
-          : 'Não deu para cadastrar sem documento. Digite o CPF ou outro documento da criança.',
+          : 'Não deu para inscrever sem documento. Digite o CPF ou outro documento da criança.',
       });
-      navigation.correct(2);
+      navigation.correct(3);
     } else if (result) {
       setSubmitError(result.message);
     }
@@ -142,8 +150,8 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
       steps={steps}
       navigation={navigation}
       startLabel={exitButton}
-      submitLabel="Cadastrar"
-      submittingLabel="Cadastrando..."
+      submitLabel="Inscrever"
+      submittingLabel="Inscrevendo..."
       isSubmitting={isSubmitting}
       error={submitError}
       onSubmit={onSubmit}
