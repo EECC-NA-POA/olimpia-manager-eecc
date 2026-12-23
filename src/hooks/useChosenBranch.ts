@@ -1,31 +1,52 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { PublicBranch } from '@/lib/publicEvents';
+import type { ChosenBranch, PublicBranch } from '@/lib/publicEvents';
 
 const KEY = 'olimpia_public_branch';
 const PARAM = 'sede';
 
-const readStored = () => {
-  try { return localStorage.getItem(KEY); } catch { return null; }
+const readStored = (): ChosenBranch | null => {
+  try {
+    const stored = localStorage.getItem(KEY);
+    if (!stored) return null;
+    // Visita antiga guardou só o id
+    return stored.startsWith('{') ? JSON.parse(stored) : { id: stored };
+  } catch {
+    return null;
+  }
 };
 
-/** Sede escolhida na página pública, lembrada no aparelho. O link com ?sede= vale mais que a lembrança. */
-export function useChosenBranch(branches: PublicBranch[]) {
-  const [params, setParams] = useSearchParams();
-  const [storedId, setStoredId] = useState(readStored);
-  const chosenId = params.get(PARAM) ?? storedId;
+const store = (branch: ChosenBranch | null) => {
+  try {
+    if (branch) localStorage.setItem(KEY, JSON.stringify(branch));
+    else localStorage.removeItem(KEY);
+  } catch { /* navegação privada */ }
+};
 
-  const choose = (branchId: string | null) => {
-    setStoredId(branchId);
-    try {
-      if (branchId) localStorage.setItem(KEY, branchId);
-      else localStorage.removeItem(KEY);
-    } catch { /* navegação privada */ }
-    if (params.has(PARAM)) {
+/**
+ * Sede escolhida na página pública, lembrada no aparelho. O link com ?sede= vale mais que a lembrança.
+ * Antes de a lista de sedes chegar, ou se ela falhar, vale o que está guardado: a página já abre certa.
+ */
+export function useChosenBranch(branches: PublicBranch[] | undefined) {
+  const [params, setParams] = useSearchParams();
+  const [stored, setStored] = useState(readStored);
+  const linkedId = params.get(PARAM);
+  const remembered = linkedId && linkedId !== stored?.id ? { id: linkedId } : stored;
+  const branch: ChosenBranch | null = branches ? branches.find(({ id }) => id === remembered?.id) ?? null : remembered;
+
+  const choose = (chosen: PublicBranch | null) => {
+    setStored(chosen);
+    store(chosen);
+    if (linkedId) {
       params.delete(PARAM);
       setParams(params, { replace: true });
     }
   };
 
-  return { branch: branches.find(({ id }) => id === chosenId) ?? null, choose };
+  // Para a próxima visita abrir com o nome, e com o nome novo se a sede mudou de nome
+  useEffect(() => {
+    if (branch?.nome && branch.id === stored?.id && branch.nome !== stored.nome) store(branch);
+  }, [branch, stored]);
+
+  return { branch, choose };
 }

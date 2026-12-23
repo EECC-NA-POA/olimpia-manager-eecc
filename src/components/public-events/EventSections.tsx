@@ -1,21 +1,25 @@
 import { type ReactNode, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, Map as MapIcon, MapPin } from 'lucide-react';
+import { ExternalLink, Map as MapIcon, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
+import { isTeamModality } from '@/hooks/useEventModalities';
 import { fetchEventModalities, fetchEventRegulation, type PublicModality } from '@/lib/api/publicEvents';
 import type { EventInfo } from '@/lib/eventInfo';
+import { onlyDigits } from '@/lib/masks';
 import { hasVacancy, isListedModality } from '@/lib/modalityEligibility';
+import { describeBranches, getEventCity, type PublicBranch } from '@/lib/publicEvents';
 import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
 import type { Event } from '@/lib/types/database';
+import { getWhatsAppUrl } from '@/lib/whatsapp';
 import '@/styles/regulation-display.css';
 
 export const PageSection = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="border-t border-border py-8">
-    <h2 className="mb-4 font-display text-3xl font-bold leading-none text-olimpics-green-deep">{title}</h2>
+  <section className="border-t border-border py-6 first:border-t-0 lg:py-9">
+    <h2 className="mb-2.5 font-display text-[2rem]/none font-bold text-olimpics-green-deep lg:mb-4 lg:text-[2.5rem]/none">{title}</h2>
     {children}
   </section>
 );
@@ -38,7 +42,7 @@ export function AboutEvent({ text }: { text: string }) {
 /** Local, endereço e mapa. O mapa do Google só carrega quando a pessoa pede: é pesado e prende a rolagem. */
 export function EventLocation({ event, info }: { event: Event; info: EventInfo }) {
   const [showMap, setShowMap] = useState(false);
-  const city = [event.cidade, event.estado].filter(Boolean).join(', ');
+  const city = getEventCity(event);
   const hasExactPlace = !!(info.place || info.address);
   if (!city && !hasExactPlace) return null;
 
@@ -51,15 +55,15 @@ export function EventLocation({ event, info }: { event: Event; info: EventInfo }
         {city && <p>{city}</p>}
       </address>
       {!hasExactPlace && <p className="mt-2 text-base text-foreground/80">O endereço exato ainda não foi informado.</p>}
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <Button asChild size="lg" variant="outline" className="border-primary text-base text-primary">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <Button asChild size="lg" variant="outline" className="h-12 border-primary text-base text-primary">
           <a href={`https://www.google.com/maps/search/?api=1&query=${search}`} target="_blank" rel="noopener noreferrer">
             <MapPin />
             {hasExactPlace ? 'Abrir no mapa' : 'Ver a cidade no mapa'}
           </a>
         </Button>
         {!showMap && (
-          <Button size="lg" variant="ghost" className="text-base text-primary" onClick={() => setShowMap(true)}>
+          <Button size="lg" variant="ghost" className="h-12 text-base text-primary" onClick={() => setShowMap(true)}>
             <MapIcon />
             Ver o mapa aqui
           </Button>
@@ -78,9 +82,14 @@ export function EventLocation({ event, info }: { event: Event; info: EventInfo }
 }
 
 const FIRST_MODALITIES = 8;
-const AGE_GROUPS = [
-  { title: 'Infantil', matches: ({ faixa_etaria }: PublicModality) => faixa_etaria === 'infantil' },
-  { title: 'Adulto', matches: ({ faixa_etaria }: PublicModality) => faixa_etaria !== 'infantil' },
+const isChildModality = ({ faixa_etaria }: PublicModality) => faixa_etaria === 'infantil';
+const BY_AGE = [
+  { title: 'Infantil', matches: isChildModality },
+  { title: 'Adulto', matches: (modality: PublicModality) => !isChildModality(modality) },
+];
+const BY_TYPE = [
+  { title: 'Individuais', matches: (modality: PublicModality) => !isTeamModality(modality) },
+  { title: 'Em equipe', matches: isTeamModality },
 ];
 
 interface EventModalitiesProps {
@@ -88,9 +97,11 @@ interface EventModalitiesProps {
   /** Quem não entrou pode receber lista vazia só por não ter acesso: a tela não pode dizer que não há modalidades */
   isLoggedIn: boolean;
   onSignIn: () => void;
+  /** Quando competir é pago */
+  hasFee: boolean;
 }
 
-export function EventModalities({ eventId, isLoggedIn, onSignIn }: EventModalitiesProps) {
+export function EventModalities({ eventId, isLoggedIn, onSignIn, hasFee }: EventModalitiesProps) {
   const [showAll, setShowAll] = useState(false);
   const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['public-event-modalities', eventId, isLoggedIn],
@@ -105,7 +116,7 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn }: EventModaliti
       return (
         <PageSection title="Modalidades">
           <p className="mb-4 text-lg">Entre na sua conta para ver as modalidades.</p>
-          <Button size="lg" variant="outline" className="w-full border-primary text-base text-primary sm:w-auto" onClick={onSignIn}>Entrar</Button>
+          <Button size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={onSignIn}>Entrar</Button>
         </PageSection>
       );
     }
@@ -113,25 +124,28 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn }: EventModaliti
     return <PageSection title="Modalidades"><p className="text-lg">A organização ainda não divulgou as modalidades.</p></PageSection>;
   }
 
-  const groups = AGE_GROUPS.map(({ title, matches }) => ({ title, items: modalities.filter(matches) })).filter(({ items }) => items.length > 0);
+  const hasAges = modalities.some(isChildModality);
+  const groups = (hasAges ? BY_AGE : BY_TYPE).map(({ title, matches }) => ({ title, items: modalities.filter(matches) })).filter(({ items }) => items.length > 0);
   const ordered = groups.flatMap(({ items }) => items);
-  const visible = new Set((showAll ? ordered : ordered.slice(0, FIRST_MODALITIES)).map(({ id }) => id));
+  const visible = new Set(showAll ? ordered : ordered.slice(0, FIRST_MODALITIES));
+  const describe = (modality: PublicModality) => [
+    modality.categoria?.toLowerCase(),
+    hasAges && isTeamModality(modality) && 'em equipe',
+    !hasVacancy(modality) && 'sem vagas',
+  ].filter(Boolean).join(', ');
 
   return (
     <PageSection title="Modalidades">
-      <div className="space-y-6">
+      <div className="space-y-4">
         {groups.map(({ title, items }) => {
-          const shown = items.filter(({ id }) => visible.has(id));
+          const shown = items.filter(modality => visible.has(modality));
           return shown.length > 0 && (
             <div key={title}>
-              {groups.length > 1 && <h3 className="mb-1 text-lg font-semibold">{title}</h3>}
-              <ul className="sm:columns-2 sm:gap-x-10">
+              <h3 className="font-semibold text-foreground/75">{title}</h3>
+              <ul className="md:columns-2 md:gap-x-10">
                 {shown.map(modality => (
-                  <li key={modality.id} className="flex break-inside-avoid items-baseline justify-between gap-4 border-b border-border py-3">
-                    <span className="min-w-0 break-words text-lg">{getModalityLabel(modality)}</span>
-                    <span className="shrink-0 text-base text-foreground/75">
-                      {hasVacancy(modality) ? (isTeamModality(modality) ? 'Em equipe' : 'Individual') : 'Sem vagas'}
-                    </span>
+                  <li key={modality.id} className="break-inside-avoid break-words border-b border-border py-2 font-display text-[1.75rem]/[1.12] font-semibold text-olimpics-green-deep">
+                    {modality.nome} <span className="font-sans text-base font-normal text-foreground/75">{describe(modality)}</span>
                   </li>
                 ))}
               </ul>
@@ -140,8 +154,77 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn }: EventModaliti
         })}
       </div>
       {!showAll && ordered.length > FIRST_MODALITIES && (
-        <Button size="lg" variant="outline" className="mt-5 w-full text-base sm:w-auto" onClick={() => setShowAll(true)}>
+        <Button size="lg" variant="outline" className="mt-5 h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={() => setShowAll(true)}>
           Ver todas as {ordered.length} modalidades
+        </Button>
+      )}
+      {hasFee && <p className="mt-3 text-foreground/80">O valor é por pessoa, não por modalidade.</p>}
+    </PageSection>
+  );
+}
+
+interface EventBranchesProps {
+  allBranches: PublicBranch[];
+  /** Nulo quando não dá para saber quais participam */
+  participating: PublicBranch[] | null;
+  hostBranch: string;
+  /** A sede da pessoa, quando dá para dizer se ela participa */
+  own?: { name: string; participates: boolean };
+  isLoggedIn: boolean;
+  isLoading: boolean;
+}
+
+/** Quem pode se inscrever: a lista inteira de sedes, para a pessoa achar a dela antes de entrar */
+export function EventBranches({ allBranches, participating, hostBranch, own, isLoggedIn, isLoading }: EventBranchesProps) {
+  const names = participating?.map(({ nome }) => nome) ?? [];
+  const isEveryone = names.length === allBranches.length;
+  return (
+    <PageSection title="Quem pode se inscrever">
+      {isLoading ? <Skeleton className="h-24" /> : (
+        <div className="space-y-2 break-words text-lg/snug">
+          {names.length > 0 && <p className="font-semibold">{describeBranches(participating!, allBranches)}</p>}
+          {names.length > 2 && !isEveryone && <p>{names.join(', ')}</p>}
+          <p>
+            Cada pessoa se inscreve pela sede que frequenta.
+            {!participating && !isLoggedIn && ' Depois de entrar, você vê se a sua participa.'}
+          </p>
+          {own && !isEveryone && <p>A sua sede, <strong>{own.name}</strong>, {own.participates ? 'participa.' : 'não participa deste evento.'}</p>}
+          {own && !own.participates && <p><Link to="/events" className="tap-area font-semibold text-primary underline underline-offset-4">Ver outros eventos</Link></p>}
+          {hostBranch && <p>Organizado pela sede <strong>{hostBranch}</strong>.</p>}
+        </div>
+      )}
+    </PageSection>
+  );
+}
+
+/** Telefone com DDD no meio do texto que a organização escreveu */
+const PHONE = /\(?\d{2}\)?[\s-]*9?\d{4}[\s-]?\d{4}/;
+const MOBILE_DIGITS = 11;
+
+interface EventContactProps {
+  eventName: string;
+  text: string;
+  /** Quem atende sobre a inscrição: só para quem entrou */
+  person?: { name: string; phone: string } | null;
+}
+
+export function EventContact({ eventName, text, person }: EventContactProps) {
+  const phone = onlyDigits(person?.phone ?? text.match(PHONE)?.[0]);
+  const isMobile = !!person || phone.length === MOBILE_DIGITS;
+  if (!text && !phone) return null;
+
+  return (
+    <PageSection title="Fale com a organização">
+      {text && <p className="break-words text-lg">{text}</p>}
+      {phone && (
+        <Button asChild size="lg" variant="outline" className="mt-4 h-12 w-full border-primary text-base text-primary sm:w-auto lg:w-full">
+          <a
+            href={isMobile ? getWhatsAppUrl(phone, `Olá! Tenho uma dúvida sobre o evento ${eventName}.`) : `tel:+55${phone}`}
+            {...(isMobile && { target: '_blank', rel: 'noopener noreferrer' })}
+          >
+            {isMobile ? <MessageCircle /> : <Phone />}
+            {!isMobile ? 'Ligar' : person?.name ? `Falar com ${person.name}` : 'Chamar no WhatsApp'}
+          </a>
         </Button>
       )}
     </PageSection>
@@ -163,9 +246,9 @@ export function EventRegulationSection({ eventId, isLoggedIn }: { eventId: strin
   return (
     <PageSection title="Regulamento">
       {text ? (
-        <Button size="lg" variant="outline" className="w-full text-base sm:w-auto" onClick={() => setIsOpen(true)}>Ler o regulamento</Button>
+        <Button size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={() => setIsOpen(true)}>Ler o regulamento</Button>
       ) : (
-        <Button asChild size="lg" variant="outline" className="w-full text-base sm:w-auto">
+        <Button asChild size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto">
           <a href={link!} target="_blank" rel="noopener noreferrer"><ExternalLink />Abrir o regulamento</a>
         </Button>
       )}

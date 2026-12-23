@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import type { EventBranchLinks } from '@/lib/publicEvents';
 import type { Event } from '@/lib/types/database';
 import type { EventModality } from '@/hooks/useEventModalities';
+import { fetchByIds } from './fetchAllPages';
 import { publicFetch } from './publicFetch';
 
 /** O servidor respondeu que não pode, diferente de não ter respondido */
@@ -29,12 +30,18 @@ export async function fetchPublicEvents(): Promise<Event[]> {
 
 /** Sedes de cada evento. Nulo quando quem não entrou não pode ler: é diferente de "nenhuma sede". */
 export async function fetchPublicEventBranches(eventIds: string[]): Promise<EventBranchLinks> {
-  if (eventIds.length === 0) return null;
   try {
-    const rows = await publicFetch<{ evento_id: string; filial_id: string }>('eventos_filiais', {
-      select: 'evento_id,filial_id',
-      evento_id: `in.(${eventIds.join(',')})`,
-    });
+    // Em partes: o servidor corta lista grande sem avisar, e uma sede perderia eventos
+    const rows = await fetchByIds(eventIds, async (ids, from, to) => ({
+      data: await publicFetch<{ evento_id: string; filial_id: string }>('eventos_filiais', {
+        select: 'evento_id,filial_id',
+        evento_id: `in.(${ids.join(',')})`,
+        order: 'evento_id,filial_id',
+        offset: String(from),
+        limit: String(to - from + 1),
+      }),
+      error: null,
+    }));
     if (rows.length === 0) return null;
     const links = new Map<string, string[]>();
     rows.forEach(({ evento_id, filial_id }) => links.set(evento_id, [...(links.get(evento_id) ?? []), filial_id]));

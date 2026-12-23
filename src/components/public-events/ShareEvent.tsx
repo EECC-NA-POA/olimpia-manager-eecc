@@ -8,14 +8,14 @@ import { getWhatsAppShareUrl } from '@/lib/whatsapp';
 export const ShareEvent = ({ event }: { event: Event }) => {
   const url = getEventUrl(event);
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <Button asChild size="lg" variant="outline" className="border-primary text-base text-primary">
+    <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+      <Button asChild size="lg" variant="outline" className="h-12 border-primary text-base text-primary">
         <a href={getWhatsAppShareUrl(getShareMessage(event, url))} target="_blank" rel="noopener noreferrer">
           <MessageCircle />
           Enviar no WhatsApp
         </a>
       </Button>
-      <CopyButton text={url} size="lg" variant="outline" className="text-base">Copiar link</CopyButton>
+      <CopyButton text={url} size="lg" variant="outline" className="h-12 text-base">Copiar link</CopyButton>
     </div>
   );
 };
