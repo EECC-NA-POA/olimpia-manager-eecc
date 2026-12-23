@@ -143,7 +143,7 @@ export function CreateAccountForm({ onLeave, onRestart }: CreateAccountFormProps
     {
       title: 'De qual sede?',
       fields: ['state', 'branchId'],
-      content: <LocationSelector form={form} />,
+      content: <LocationSelector form={form} isForOther />,
     },
     {
       title: 'A pessoa pode criar eventos?',

@@ -81,7 +81,7 @@ function AccountList({ accounts }: { accounts: Account[] }) {
           key={`${search} ${onlyProblems}`}
           pageSize={10}
           label="Contas"
-          gridClassName="md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)]"
+          gridClassName="md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.7fr)]"
           rows={found}
           rowKey={({ id }) => id}
           onPick={({ id }) => details.open(id)}

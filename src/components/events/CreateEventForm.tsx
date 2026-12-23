@@ -7,6 +7,7 @@ import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { Button } from '@/components/ui/button';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
+import { createId } from '@/lib/rollCallDraft';
 import type { Branch } from '@/types/api';
 import { BranchesField, describeBranchChoice } from './BranchesField';
 import { clearEventDraft, readEventDraft, saveEventDraft } from './eventDraft';
@@ -49,6 +50,8 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
   const [isPicking, setIsPicking] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** O mesmo em toda tentativa, para tentar de novo não criar outro evento */
+  const [eventId] = useState(createId);
   /** Criado ou abandonado: não guarda mais nada */
   const isDoneRef = useRef(false);
 
@@ -162,7 +165,7 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
     setError(null);
     setIsSaving(true);
     try {
-      const created = await createEventWithProfiles(data, userId);
+      const created = await createEventWithProfiles(eventId, data, userId);
       isDoneRef.current = true;
       clearEventDraft();
       queryClient.invalidateQueries({ queryKey: ['public-events'] });
