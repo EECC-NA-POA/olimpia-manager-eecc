@@ -360,7 +360,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     );
   };
 
-  const ask = (
+  const ask = canEdit && (
     <PlanAsk
       question={!hand ? null
         : hand.id === undefined ? ['Quem vai para', `${describeSeat(hand)}?`]
