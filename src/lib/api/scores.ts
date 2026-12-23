@@ -40,15 +40,25 @@ export async function fetchScoringModel(modalityId: number): Promise<ScoringMode
   return { id, fields: (fields as CampoModelo[]).sort((a, b) => a.ordem_exibicao - b.ordem_exibicao) };
 }
 
-/** Uma linha do banco vira duas notas quando a pessoa também fez a final */
-const toScores = (row: any): Score[] => {
-  // Em ordem, para valer o lançamento mais novo se um campo tiver se repetido
-  const attempts = [...row.tentativas_pontuacao].sort((a, b) => a.id - b.id);
-  const saved = Object.fromEntries(attempts.map(({ chave_campo, valor, valor_formatado }): [string, FieldValue] => [
+interface Attempt {
+  id: number;
+  chave_campo: string;
+  valor: number | null;
+  valor_formatado: string | null;
+}
+
+/** Se um campo se repetir, vale o lançamento mais novo. Vazio é campo apagado (`removeAttempts`). */
+function readAttempts(attempts: Attempt[]): Score['values'] {
+  const newest = Object.fromEntries([...attempts].sort((a, b) => a.id - b.id).map(({ chave_campo, valor, valor_formatado }): [string, FieldValue] => [
     chave_campo,
     { value: Number(valor), text: String(valor_formatado ?? valor ?? '') },
   ]));
-  return splitFinal(saved).map(({ prefix, values }) => {
+  return Object.fromEntries(Object.entries(newest).filter(([, { text }]) => text !== ''));
+}
+
+/** Uma linha do banco vira duas notas quando a pessoa também fez a final */
+const toScores = (row: any): Score[] =>
+  splitFinal(readAttempts(row.tentativas_pontuacao)).map(({ prefix, values }) => {
     const heatKey = Object.keys(values).find(isHeatKey);
     return {
       id: row.id,
@@ -61,7 +71,6 @@ const toScores = (row: any): Score[] => {
       values,
     };
   });
-};
 
 /** Notas da modalidade, da mais antiga para a mais nova */
 export async function fetchScores(eventId: string, modalityId: number, judgeId?: string): Promise<Score[]> {
@@ -125,10 +134,10 @@ export async function fetchScoredModalities(eventId: string): Promise<Map<number
 
 /** Os jogos já lançados em cada modalidade, pelo número */
 export async function fetchPlayedGames(eventId: string): Promise<Map<number, Set<number>>> {
-  const rows = await fetchAllPages<{ modalidade_id: number; tentativas_pontuacao: { chave_campo: string }[] }>((from, to) =>
+  const rows = await fetchAllPages<{ modalidade_id: number; tentativas_pontuacao: Attempt[] }>((from, to) =>
     supabase
       .from('pontuacoes')
-      .select('id, modalidade_id, tentativas_pontuacao!inner(chave_campo)')
+      .select('id, modalidade_id, tentativas_pontuacao!inner(id, chave_campo, valor, valor_formatado)')
       .eq('evento_id', eventId)
       .like('tentativas_pontuacao.chave_campo', 'j%resultado')
       .order('id')
@@ -136,7 +145,7 @@ export async function fetchPlayedGames(eventId: string): Promise<Map<number, Set
   );
   const modalities = new Map<number, Set<number>>();
   rows.forEach(({ modalidade_id, tentativas_pontuacao }) => {
-    const games = readGameKeys(Object.fromEntries(tentativas_pontuacao.map(({ chave_campo }) => [chave_campo, { value: null, text: '' }])));
+    const games = readGameKeys(readAttempts(tentativas_pontuacao));
     const numbers = [...games].flatMap(([number, { resultado }]) => resultado ? [number] : []);
     modalities.set(modalidade_id, new Set([...(modalities.get(modalidade_id) ?? []), ...numbers]));
   });
@@ -192,13 +201,18 @@ const insertAttempts = async (scoreId: number, attempts: [string, FieldValue][])
   if (error) throw error;
 };
 
-const updateAttempt = async (scoreId: number, key: string, { value, text }: FieldValue) =>
-  assertChanged(await supabase
+/** O banco pode não deixar o juiz mudar uma marca já gravada. Aí entra outra, e vale a mais nova (`toScores`). */
+const updateAttempts = async (scoreIds: number[], key: string, field: FieldValue) => {
+  const { data, error } = await supabase
     .from('tentativas_pontuacao')
-    .update({ valor: value, valor_formatado: text })
-    .eq('pontuacao_id', scoreId)
+    .update({ valor: field.value, valor_formatado: field.text })
+    .in('pontuacao_id', scoreIds)
     .eq('chave_campo', key)
-    .select('id'));
+    .select('pontuacao_id');
+  if (error && error.code !== NOT_ALLOWED.code) throw error;
+  const unchanged = scoreIds.filter(id => !data?.some(({ pontuacao_id }) => pontuacao_id === id));
+  await Promise.all(unchanged.map(id => insertAttempts(id, [[key, field]])));
+};
 
 interface WriteParams extends ScoreOwner {
   modelId: number;
@@ -253,8 +267,18 @@ const touchScore = async (scoreId: number, { modelId, notes }: Pick<WriteParams,
     .eq('id', scoreId)
     .select('id'));
 
-const removeAttempts = async (scoreId: number, keys: string[]) =>
-  assertChanged(await supabase.from('tentativas_pontuacao').delete().eq('pontuacao_id', scoreId).in('chave_campo', keys).select('id'));
+/** Se o banco não deixar apagar, entra uma marca vazia por cima: na leitura dá no mesmo */
+const removeAttempts = async (scoreId: number, keys: string[]) => {
+  const { data, error } = await supabase
+    .from('tentativas_pontuacao')
+    .delete()
+    .eq('pontuacao_id', scoreId)
+    .in('chave_campo', keys)
+    .select('chave_campo');
+  if (error && error.code !== NOT_ALLOWED.code) throw error;
+  const kept = keys.filter(key => !data?.some(({ chave_campo }) => chave_campo === key));
+  await insertAttempts(scoreId, kept.map(key => [key, { value: 0, text: '' }]));
+};
 
 /** Grava só o que é diferente. Repetir com os mesmos valores não mexe em nada, nem no que já foi conferido. */
 async function updateScore(params: WriteParams, { id, prefix, notes, values: saved }: Score, values: ScoreChanges) {
@@ -265,13 +289,13 @@ async function updateScore(params: WriteParams, { id, prefix, notes, values: sav
   if (isSameResult && params.notes === notes) return;
 
   const write = async (entries: [string, FieldValue][]) => {
-    await Promise.all(entries.filter(([key]) => saved[key]).map(([key, value]) => updateAttempt(id, prefix + key, value)));
+    await Promise.all(entries.filter(([key]) => saved[key]).map(([key, value]) => updateAttempts([id], prefix + key, value)));
     await insertAttempts(id, entries.filter(([key]) => !saved[key]).map(([key, value]) => [prefix + key, value]));
   };
   // Primeiro deixa de ser oficial, depois muda e só no fim volta a ser: o atleta não pode ver como oficial um valor que ninguém conferiu
   const isCheck = ([key]: [string, FieldValue]) => key === CONFIRMED_KEY || key.endsWith(`__${CONFIRMED_KEY}`);
   const checks = attempts.filter(isCheck);
-  if (!isSameResult && isConfirmed(saved)) await updateAttempt(id, prefix + CONFIRMED_KEY, NOT_CONFIRMED);
+  if (!isSameResult && isConfirmed(saved)) await updateAttempts([id], prefix + CONFIRMED_KEY, NOT_CONFIRMED);
   await write(checks.filter(entry => entry[1].value === 0 && isNew(entry)));
   await write(attempts.filter(entry => !isCheck(entry) && isNew(entry)));
   if (cleared.length > 0) await removeAttempts(id, cleared.map(key => prefix + key));
@@ -419,13 +443,7 @@ export async function confirmScores({ eventId, modalityId, judgeId, scores }: Sc
   }
   for (const key of ['', FINAL_PREFIX]) {
     const reopened = pending.filter(({ prefix, values }) => prefix === key && values[CONFIRMED_KEY]).map(({ id }) => id);
-    if (reopened.length === 0) continue;
-    assertChanged(await supabase
-      .from('tentativas_pontuacao')
-      .update({ valor: CONFIRMED.value, valor_formatado: CONFIRMED.text })
-      .eq('chave_campo', key + CONFIRMED_KEY)
-      .in('pontuacao_id', reopened)
-      .select('id'));
+    if (reopened.length > 0) await updateAttempts(reopened, key + CONFIRMED_KEY, CONFIRMED);
   }
 }
 

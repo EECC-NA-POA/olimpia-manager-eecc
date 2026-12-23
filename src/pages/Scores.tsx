@@ -56,7 +56,7 @@ export default function Scores() {
         {data => data.length === 0 ? (
           <EmptyState
             title={hasDependents && !hasRole(user, 'atleta') ? 'O resultado das crianças aparece aqui' : 'O seu resultado aparece aqui'}
-            description="Assim que o juiz lançar, ele surge nesta tela. Não precisa atualizar."
+            description="Assim que o juiz lançar, ele surge nesta tela, sem precisar atualizar. Se já foi lançado e não apareceu, avise a organização."
           />
         ) : (
           <div className="space-y-8">

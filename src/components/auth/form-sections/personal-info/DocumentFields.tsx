@@ -1,9 +1,9 @@
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { FormField, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MaskedInput } from "@/components/ui/masked-input";
-import { maskCpf } from '@/lib/masks';
+import { cleanDocument, maskCpf } from '@/lib/masks';
 import { UseFormReturn } from 'react-hook-form';
 import { formRow, formColumn } from '@/lib/utils/form-layout';
 
@@ -72,25 +72,16 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
                   placeholder="000.000.000-00"
                   className="bg-white text-gray-900"
                 />
-              ) : tipoDocumento === 'PASSAPORTE' ? (
-                <Input
-                  {...field}
-                  placeholder="A12345678"
-                  maxLength={9}
-                  className="bg-white text-gray-900 uppercase"
-                  onChange={(e) => {
-                    const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                    field.onChange(value);
-                  }}
-                />
               ) : (
                 <Input
                   {...field}
-                  placeholder="Número do documento"
+                  placeholder={tipoDocumento === 'PASSAPORTE' ? 'A12345678' : 'Número do documento'}
                   className="bg-white text-gray-900"
+                  onChange={event => field.onChange(cleanDocument(tipoDocumento, event.target.value))}
                 />
               )}
             </FormControl>
+            {tipoDocumento === 'OUTRO' && <FormDescription className="text-gray-700">Só letras e números, sem pontos. Cabem 11.</FormDescription>}
             <FormMessage />
             {showsOnlyCpf && (
               <Button
