@@ -1,11 +1,18 @@
 import { describeSlot, type DrawOption, type Game, type PlayedGame } from '@/lib/games';
 import { joinNames } from '@/lib/names';
-import { countNoun, getGameNoun, toSentence } from '@/lib/planText';
+import { countNoun, getGameNoun, ofNoun, toSentence } from '@/lib/planText';
 import type { GameRules, Pair } from '@/lib/sports';
 
+/** "joga", "luta" ou "disputa" */
+export function getVerb(rules: GameRules) {
+  const { one, isMasculine } = getGameNoun(rules);
+  return isMasculine ? 'joga' : one;
+}
+/** "jogou", "lutou" ou "disputou" */
+export const getPastVerb = (rules: GameRules) => getVerb(rules).replace(/a$/, 'ou');
+
 /** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
-export const describeOpenSlot = (rules: GameRules, slot: string) =>
-  rules.sport.family === 'fight' ? describeSlot(slot).replace('do jogo', 'da luta') : describeSlot(slot);
+export const describeOpenSlot = (rules: GameRules, slot: string) => describeSlot(slot).replace('do jogo', ofNoun(getGameNoun(rules)));
 
 /** "Jogo 3, quadra 1" */
 export const describeGame = (rules: GameRules, { number, court }: Pick<Game, 'number' | 'court'>) =>
@@ -16,7 +23,7 @@ export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, 
   const { family, place } = rules.sport;
   const total = `${countNoun(games, getGameNoun(rules))}${courts > 1 ? `, até ${mostPerCourt} por ${place.one}` : ''}.`;
   if (groupCount === 0) return { label: 'Só mata-mata', hint: `${total} Quem perde sai.` };
-  const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${family === 'fight' ? 'luta' : 'joga'}`;
+  const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${getVerb(rules)}`;
   if (groupCount === 1) return { label: 'Todos contra todos', hint: `${total} ${each}\u00a0${leastEach}.` };
   return {
     label: `${groupCount} grupos e ${family === 'court' ? 'finais' : 'mata-mata'}`,
@@ -38,8 +45,8 @@ export const describeResult = ({ sport }: GameRules, { sets, penalties, move, re
 ].filter(Boolean).join('. ');
 
 /** Depois do jogo, uma troca ou a correção de outro mudou quem devia estar nele */
-export const describeBypassed = ({ sport }: GameRules, names: string[]) =>
-  `O lugar agora é de ${joinNames(names)}, que não ${sport.family === 'fight' ? 'lut' : 'jog'}${names.length === 1 ? 'ou' : 'aram'}`;
+export const describeBypassed = (rules: GameRules, names: string[]) =>
+  `O lugar agora é de ${joinNames(names)}, que não ${names.length === 1 ? getPastVerb(rules) : `${getVerb(rules)}ram`}`;
 
 /** "Outro juiz marcou 2 x 1: 11 x 5, 8 x 11, 11 x 9" ou "Outro juiz marcou Ippon a favor de Ana" */
 export function describeConflict(rules: GameRules, game: PlayedGame, getCall: (id: string) => string) {

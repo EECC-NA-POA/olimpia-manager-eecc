@@ -33,13 +33,15 @@ export interface Move { label: string; value: number }
 interface Sport {
   /** O jeito de montar: jogos espalhados pelas quadras, ou grupo que joga inteiro na mesma mesa. Luta começa em mata-mata. */
   family: 'court' | 'racket' | 'fight';
-  /** "quadra 1", "mesa 1", "tatame 1" */
+  /** "quadra 1", "campo 1", "mesa 1", "tatame 1" */
   place: Noun;
   /** Quantos lugares ao mesmo tempo a montagem sugere */
   courts: number;
   unit: Noun;
   /** Quando não é "set" */
   part?: Noun;
+  /** Quando não é "jogo" */
+  match?: Noun;
   /** As respostas que já vêm marcadas */
   usual: GameFormat;
   /** Tudo o que dá para responder. Sem opção, não há pergunta. */
@@ -98,7 +100,7 @@ const TENNIS: Sport = {
   decider: 10, limits: { 6: 7, 4: 5 }, serve: 'games', switchesAfter: score => sum(score) % 2 === 1,
 };
 const FIGHT: Sport = {
-  family: 'fight', place: { one: 'tatame', many: 'tatames', isMasculine: true }, courts: 1, unit: PONTO, part: LUTA, usual: { melhor_de: 1 }, options: {}, points: WINS,
+  family: 'fight', place: { one: 'tatame', many: 'tatames', isMasculine: true }, courts: 1, unit: PONTO, part: LUTA, match: LUTA, usual: { melhor_de: 1 }, options: {}, points: WINS,
 };
 
 /** Tudo o que muda de um jogo para outro está aqui, uma vez só */
@@ -113,14 +115,20 @@ export const SPORTS: Record<SportVenue, Sport> = {
     decider: 15, serve: 'scorer', switchesAt: (score, _, { to }) => sum(score) % (to / 3) === 0,
   },
   futsal: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: TIMED, points: [3, 1, 0], walkover: 5, tie: 'penalties', tieLabel: 'Pênaltis' },
-  pitch: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 25 }, options: TIMED, points: [3, 1, 0], walkover: 3, tie: 'penalties', tieLabel: 'Pênaltis' },
+  pitch: {
+    ...COURT, place: { one: 'campo', many: 'campos', isMasculine: true }, unit: GOL, usual: { tempos: 2, minutos: 25 }, options: TIMED, points: [3, 1, 0],
+    walkover: 3, tie: 'penalties', tieLabel: 'Pênaltis',
+  },
   basket: { ...COURT, unit: PONTO, usual: { tempos: 4, minutos: 8 }, options: TIMED, points: WINS, walkover: 20, tie: 'overtime', tieLabel: 'Prorrogação' },
   handball: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: TIMED, points: [2, 1, 0], walkover: 10, tie: 'penalties', tieLabel: 'Tiros de 7 metros' },
   dodgeball: {
     ...COURT, unit: { one: 'queimado', many: 'queimados', isMasculine: true }, part: { one: 'partida', many: 'partidas' },
     usual: { tempos: 2, minutos: 10 }, options: { ...TIMED, melhor_de: [3] }, points: WINS, walkover: 1, tie: 'golden', tieLabel: 'Ganha quem queimar primeiro',
   },
-  tug: { ...COURT, unit: PUXADA, part: PUXADA, usual: { melhor_de: 3 }, options: { melhor_de: [1, 3, 5] }, points: WINS },
+  tug: {
+    ...COURT, place: { one: 'cabo', many: 'cabos', isMasculine: true }, unit: PUXADA, part: PUXADA, match: { one: 'disputa', many: 'disputas' },
+    usual: { melhor_de: 3 }, options: { melhor_de: [1, 3, 5] }, points: WINS,
+  },
   table: {
     family: 'racket', place: { one: 'mesa', many: 'mesas' }, courts: 4, unit: PONTO, usual: { melhor_de: 3, ate: 11 }, options: { melhor_de: [1, 3, 5], ate: [11, 21] },
     isGoalKnown: true, points: [2, 0, 1], serve: 'turns', switchesAt: inLastSet(atHalf(Math.floor)),

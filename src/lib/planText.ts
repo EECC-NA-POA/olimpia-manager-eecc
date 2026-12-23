@@ -1,7 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { FINAL_HEAT } from './scoring';
 import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
-import { type GameRules, getPart, type Noun, readGameRules } from './sports';
+import { type GameRules, type Noun, readGameRules } from './sports';
 
 /** Como cada modalidade chama a vez e o lugar de quem compete */
 export interface PlanText {
@@ -23,8 +23,8 @@ const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: 'onda', many: 'ondas' }
 const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
 
 const GAME: Noun = { one: 'jogo', many: 'jogos', isMasculine: true };
-/** No tatame não há jogo: há luta */
-export const getGameNoun = (rules: GameRules) => rules.sport.family === 'fight' ? getPart(rules) : GAME;
+/** "jogo", "luta" no tatame ou "disputa" no cabo */
+export const getGameNoun = ({ sport }: GameRules) => sport.match ?? GAME;
 
 /** Na luta, de que cor é a roupa do primeiro e a do segundo */
 export const getSuitNames = ({ venue }: GameRules) => [venue === 'judo' ? 'branco' : 'vermelho', 'azul'];
@@ -51,6 +51,9 @@ export const getPlanText = (fields: CampoModelo[]): PlanText => {
 export const toSentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const countNoun = (count: number, { one, many }: Noun) => `${count} ${count === 1 ? one : many}`;
+
+/** "do jogo", "da quadra" */
+export const ofNoun = ({ one, isMasculine }: Noun) => `${isMasculine ? 'do' : 'da'} ${one}`;
 
 const PEOPLE: Noun = { one: 'pessoa', many: 'pessoas' };
 const TEAMS: Noun = { one: 'equipe', many: 'equipes' };
