@@ -5,18 +5,20 @@ export const DOUBLE_TAP_MS = 400;
 /** Os dois toques caem no mesmo lugar, mais ou menos */
 const TAP_SLOP = 30;
 
-let lastTap = { time: -Infinity, x: 0, y: 0 };
+let lastTap = { time: -Infinity, x: 0, y: 0, target: null as EventTarget | null };
 let lastClose = -Infinity;
 
 // O primeiro toque fechou a janela, na hora ou depois de gravar: o segundo acertaria o botão que estava atrás ou no lugar dela
 window.addEventListener('click', event => {
-  const { timeStamp: time, clientX: x, clientY: y } = event;
+  const { timeStamp: time, clientX: x, clientY: y, target } = event;
   const hasJustClosed = lastClose > lastTap.time && time - lastClose < DOUBLE_TAP_MS;
-  if (hasJustClosed && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
+  // Tocar várias vezes nos botões de página passa várias páginas
+  const isRepeat = target instanceof Element && target.closest('[data-repeatable]')?.contains(lastTap.target as Node | null);
+  if (hasJustClosed && !isRepeat && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
     event.preventDefault();
     event.stopPropagation();
   } else {
-    lastTap = { time, x, y };
+    lastTap = { time, x, y, target };
   }
 }, true);
 
