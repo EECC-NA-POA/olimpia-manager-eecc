@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import type { SportVenue } from '@/lib/sports';
-import { Racket } from './CourtPlayer';
+import { HOLDING, type Pose, Racket } from './CourtPlayer';
 import { Grass } from './Grass';
 import { MATERIALS as M } from './materials';
 import { paint, type Tint } from './Piece';
+import { TABLES } from './tables';
 
-type Point = [x: number, y: number];
+/** Quem não olha para o meio diz quanto está virado, em graus */
+type Point = [x: number, y: number, turn?: number];
 
 /** Um lugar de jogo visto de cima, em 328 x 184. Só a metade esquerda é desenhada: a direita é o espelho dela. */
 export interface CourtArt {
@@ -24,10 +26,16 @@ export interface CourtArt {
   /** Sem a placa com o nome embaixo, descem tanto e ficam no meio. Quem tem gol ou corda fica no lugar. */
   drop?: number;
   scale: number;
+  /** A mesa não enche o quadro: fica no alto, com as placas ou o placar embaixo. Sem eles, chega mais perto tantas vezes. */
+  zoom?: number;
   /** Chão claro pede contorno escuro */
   isLight?: boolean;
   /** Raquete na mão */
   gear?: ReactNode;
+  /** Quando não está correndo */
+  pose?: Pose;
+  /** O que cada lado já jogou, da cor dele */
+  pieces?: [left: ReactNode, right: ReactNode];
 }
 
 const LINE = { fill: 'none', stroke: M.line, strokeWidth: 2 };
@@ -71,6 +79,11 @@ const Sand = () => (
     <path d="M164 21.500H20V162.500H164" fill="none" stroke="#00000026" strokeWidth="4" transform="translate(0 2.500)" />
     <path d="M164 20H20V164H164" fill="none" stroke={M.mat} strokeWidth="4" />
   </>
+);
+
+/** As bochas que um lado já jogou */
+const Bowls = ({ at }: { at: [number, number][] }) => (
+  <>{at.map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><ellipse cx="1" cy="2.500" rx="6" ry="5.500" fill="#00000038" /><circle r="6" fill="var(--front)" stroke="var(--back)" strokeWidth="1.500" /><path d="M-3-2.500a4 4 0 0 1 4-1.500" fill="none" stroke="#ffffffb3" strokeWidth="1.300" strokeLinecap="round" /></g>)}</>
 );
 
 /** A corda anda com a fita quando alguém ganha a puxada */
@@ -129,6 +142,12 @@ export const COURTS: Record<SportVenue, CourtArt> = {
     middle: <Center radius={26.4} {...LINE} />,
     players: [[29, 92], [60, 32], [55, 58], [55, 88], [60, 110], [98, 34], [94, 60], [94, 88], [98, 110], [138, 58], [140, 96]],
   },
+  beachSoccer: {
+    floor: M.sand, rim: '#B4955A', hole: '#8A6A2E', scale: 1.35, isLight: true,
+    half: <><Sand /><Goal stripes={M.red} /></>,
+    middle: <><ellipse cx="165" cy="95" rx="7" ry="6" fill="#00000030" /><circle cx="164" cy="92" r="6" fill="#fff" stroke={M.ink} strokeWidth="1.500" /><path d="M164 89l2.900 2.100-1.100 3.400h-3.600l-1.100-3.400z" fill={M.ink} /></>,
+    players: [[31, 92], [80, 44], [80, 104], [128, 54], [124, 98]],
+  },
   basket: {
     floor: '#8A3B22', rim: '#5C2413', hole: '#7A4E1E', scale: 1.35, isLight: true,
     half: (
@@ -173,6 +192,20 @@ export const COURTS: Record<SportVenue, CourtArt> = {
     ),
     players: [[80, 38], [112, 34], [142, 46], [92, 70], [122, 76], [82, 102], [140, 104]], drop: 25,
   },
+  bocce: {
+    floor: M.grassB, rim: '#174A24', hole: '#1F5A2C', scale: 1.7, zoom: 1.05, isLight: true, pose: HOLDING, gear: <circle cx="8.500" cy="1" r="3" fill="var(--front)" stroke={M.ink} strokeWidth=".8" />,
+    ground: id => <Grass id={id} width={328} height={184} stripe={20.5} />,
+    half: <><path d="M164 30H10V106H164Z" fill="#00000033" /><path d="M164 26H10V102H164Z" fill="#8A5A2C" /><path d="M164 33H17V95H164Z" fill="#DDB07A" /><path d="M84 33V95" {...LINE} /></>,
+    middle: <><ellipse cx="165" cy="66" rx="4.500" ry="4" fill="#00000038" /><circle cx="164" cy="64" r="4" fill="#fff" stroke={M.ink} /></>,
+    players: [[44, 64]], pair: [[44, 64], [60, 16, 90], [96, 16, 90]],
+    pieces: [<Bowls key="a" at={[[146, 52], [152, 78], [122, 70]]} />, <Bowls key="b" at={[[150, 60], [138, 44], [108, 82]]} />],
+  },
+  field: {
+    floor: '#5F7D97', rim: '#3B5266', hole: '#33495C', scale: 1.45,
+    half: <><Court color="#48657F" /><path d="M164 20H20V164H164" {...EDGE} /></>,
+    middle: <path d="M164 20V164" {...LINE} strokeDasharray="8 7" />,
+    players: [[62, 40], [118, 48], [70, 94], [126, 100]], drop: 22,
+  },
   tug: {
     floor: M.grassB, rim: '#174A24', hole: '#1F5A2C', scale: 1.4, isLight: true,
     ground: id => <Grass id={id} width={328} height={184} stripe={20.5} />,
@@ -210,6 +243,7 @@ export const COURTS: Record<SportVenue, CourtArt> = {
     middle: <Net top={12} />, players: [[92, 72]], drop: 20, pair: [[116, 58], [62, 88]],
   },
   paddle: { ...SAND_COURT, scale: 1.8, players: [[70, 76]], drop: 16, pair: [[120, 54], [62, 86]], gear: <Racket fill={M.deep} /> },
+  ...TABLES,
   judo: { floor: '#B3261E', rim: '#7C1912', hole: '#7C1912', half: <Mats />, scale: 2.5, players: [[131, 62]], drop: 30, isLight: true },
   tatami: { floor: '#B3261E', rim: '#7C1912', hole: '#7C1912', half: <Mats />, scale: 2.5, players: [[131, 62]], drop: 30, isLight: true },
   wrestling: {

@@ -8,12 +8,10 @@ import type { LiveGame } from '@/lib/liveGame';
 import { type GameRules, getGoal, type Noun, type Side } from '@/lib/sports';
 import '@/styles/boards/game.css';
 
-const BASKETS = [1, 2, 3];
-
 /** O que um toque soma agora: no tênis é o game, e o ponto no set que decide */
 export const getTouchUnit = (rules: GameRules, index: number): Noun => rules.format.tempos ? rules.sport.unit : getGoal(rules, index).unit;
 
-const getButton = ({ one }: Noun) => one === 'puxada' ? 'Ganhou a puxada' : one === 'queimado' ? 'Queimou +1' : `+1 ${one}`;
+const getButton = ({ one }: Noun, isPart: boolean) => isPart ? `Ganhou a ${one}` : one === 'queimado' ? 'Queimou +1' : `+1 ${one}`;
 
 interface LiveBoardProps {
   rules: GameRules;
@@ -23,40 +21,41 @@ interface LiveBoardProps {
   onPoint: (side: Side, value?: number) => void;
 }
 
-/** O placar em cima da quadra. O lado inteiro é o botão, menos no basquete, onde cada cesta vale uma coisa. */
+/** O placar em cima da quadra. O lado inteiro é o botão, menos no basquete e na bocha, onde uma cesta ou uma rodada vale mais de um. */
 export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
   const { venue, sport } = rules;
+  const { steps } = sport;
   const unit = getTouchUnit(rules, live.index);
   const isPull = sport.unit === sport.part;
   const score = isPull ? live.wins : live.points;
   const order: Side[] = live.left === 0 ? [0, 1] : [1, 0];
   return (
-    <div className="live" role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
-      <span className="live-floor"><CourtGround venue={venue} /></span>
+    <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''}`} role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
+      <span className="live-floor"><CourtGround venue={venue} isWhole /></span>
       {order.map((side, index) => {
         const { name, color, isPair, isWoman } = pieces[side]!;
         const body = (
           <>
             <span className={`live-name ${isLongName(name) ? 'is-long' : ''}`}><span className="line-clamp-3">{name}</span></span>
             <span className="live-half">
-              <CourtPlayers venue={venue} isRight={index === 1} isPair={isPair} isWoman={isWoman} color={color} />
+              <CourtPlayers venue={venue} isWhole isRight={index === 1} isPair={isPair} isWoman={isWoman} color={color} />
               {live.server === side && <ServeBall venue={venue} />}
               <Flip value={score[side]} />
             </span>
           </>
         );
         const className = `live-side ${index === 1 ? 'is-right' : ''}`;
-        return venue === 'basket' ? (
+        return steps ? (
           <div key={side} className={className} style={paint(color)}>
             {body}
-            <span className="grid grid-cols-3 gap-1 min-[360px]:gap-2">
-              {BASKETS.map(value => <button key={value} type="button" className="live-plus" onClick={() => onPoint(side, value)} aria-label={`${value} ${value === 1 ? unit.one : unit.many} para ${name}`}>+{value}</button>)}
+            <span className={`grid gap-1 min-[360px]:gap-2 ${steps.length > 3 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              {steps.map(value => <button key={value} type="button" className="live-plus" onClick={() => onPoint(side, value)} aria-label={`${value} ${value === 1 ? unit.one : unit.many} para ${name}`}>+{value}</button>)}
             </span>
           </div>
         ) : (
-          <button key={side} type="button" className={className} style={paint(color)} onClick={() => onPoint(side)} aria-label={`${getButton(unit)}, ${name}, tem ${score[side]}`}>
+          <button key={side} type="button" className={className} style={paint(color)} onClick={() => onPoint(side)} aria-label={`${getButton(unit, isPull)}, ${name}, tem ${score[side]}`}>
             {body}
-            <span className={`live-plus ${isPull ? 'is-pull' : ''}`}>{getButton(unit)}</span>
+            <span className={`live-plus ${isPull ? 'is-pull' : ''}`}>{getButton(unit, isPull)}</span>
           </button>
         );
       })}

@@ -39,11 +39,11 @@ export const describeGame = (rules: GameRules, { number, court }: Pick<Game, 'nu
   `${toSentence(getGameNoun(rules).one)} ${number}, ${rules.sport.place.one} ${court}`;
 
 /** "13 grupos e mata-mata" e a conta: "3 ou 4 em cada grupo. 67 jogos, até 18 por mesa. Cada um joga pelo menos 2." */
-export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, mostPerCourt, leastEach }: DrawOption, courts: number) {
+export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, mostPerCourt, leastEach }: DrawOption, courts: number, isTeam: boolean) {
   const { family, place } = rules.sport;
   const total = `${countNoun(games, getGameNoun(rules))}${courts > 1 ? `, até ${mostPerCourt} por ${place.one}` : ''}.`;
   if (groupCount === 0) return { label: 'Só mata-mata', hint: `${total} Quem perde sai.` };
-  const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${getVerb(rules)}`;
+  const each = `${isTeam && family === 'court' ? 'Cada equipe' : 'Cada um'} ${getVerb(rules)}`;
   if (groupCount === 1) return { label: 'Todos contra todos', hint: `${total} ${each}\u00a0${leastEach}.` };
   return {
     label: `${groupCount} grupos e ${family === 'court' ? 'finais' : 'mata-mata'}`,

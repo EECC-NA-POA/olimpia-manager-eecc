@@ -25,7 +25,7 @@
 
 /* O placar ao vivo: nome, meia quadra e botão, tudo um lado só. Em tela alta, o placar tem o seu lugar embaixo da quadra. */
 .live { position: relative; display: grid; flex: 1 1 auto; grid-template-columns: 1fr 1fr; gap: 0 8px; min-height: 236px; max-height: 456px; }
-.live-floor { position: absolute; inset: 52px 0 80px; overflow: hidden; border-radius: 12px; background: var(--rim); box-shadow: 0 5px 0 #0003; }
+.live-floor { position: absolute; inset: 52px 0 var(--foot, 80px); overflow: hidden; border-radius: 12px; background: var(--rim); box-shadow: 0 5px 0 #0003; }
 .live-floor .court-ground { height: auto; aspect-ratio: 328 / 184; }
 .live-side { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 8px; border-radius: 14px; text-align: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
 .live-side:focus-visible { outline: 3px solid #12402A; outline-offset: 3px; }
@@ -45,6 +45,9 @@
 /* "Ganhou a puxada" vai em duas linhas */
 .live-plus.is-pull { font-size: 24px; line-height: 25px; }
 .live-plus:focus-visible { outline: 3px solid #12402A; outline-offset: 2px; }
+/* Quatro valores, em duas linhas */
+.has-rows { --foot: 132px; }
+.has-rows .live-plus { height: 58px; }
 @media (max-height: 600px) { .live .score-flip, .game-board .score-flip { --w: 30px; padding: 4px 6px 4px 4px; } }
 @media (min-height: 720px) { .live .score-flip:not(.is-long) { --w: 54px; } }
 @media (max-width: 340px) { .live-plus:not(.is-pull) { font-size: 25px; } .live .score-flip.is-long { --w: 26px; } }

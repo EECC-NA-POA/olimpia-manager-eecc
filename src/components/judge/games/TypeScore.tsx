@@ -139,7 +139,9 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   const loser: Side = winner === 0 ? 1 : 0;
   const unit = getTouchUnit(rules, index);
   const finish = (lost: number) => onDone(winner, toSetScore(goal, winner, lost));
-  const numbers = Array.from({ length: goal.to! - 1 }, (_, lost) => lost);
+  /** Na bocha acaba em quem chega primeiro: não há set comprido */
+  const isExact = goal.limit === goal.to;
+  const numbers = Array.from({ length: isExact ? goal.to! : goal.to! - 1 }, (_, lost) => lost);
   const typed = digits === '' || Number(digits) >= (goal.limit ?? Infinity) ? null : toSetScore(goal, winner, Number(digits));
   const back = () => { if (scale === 'grid') setWinner(null); else { setScale('grid'); setDigits(''); } };
   return (
@@ -153,7 +155,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
         {scale === 'grid' && (
           <div className={`score-grid ${numbers.length > 10 ? 'is-long' : ''}`} role="group" aria-label={askHowMany(names[loser], unit.many)}>
             {numbers.map(lost => <button key={lost} type="button" className="score-key" onClick={() => finish(lost)}>{lost}</button>)}
-            <button type="button" className="score-key" style={{ gridColumn: `span ${5 - (numbers.length % 5)}`, fontSize: 22 }} onClick={() => setScale('long')}>{goal.to! - 1} ou mais</button>
+            {!isExact && <button type="button" className="score-key" style={{ gridColumn: `span ${5 - (numbers.length % 5)}`, fontSize: 22 }} onClick={() => setScale('long')}>{goal.to! - 1} ou mais</button>}
           </div>
         )}
         {scale === 'long' && (

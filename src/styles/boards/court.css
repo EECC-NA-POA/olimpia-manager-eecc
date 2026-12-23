@@ -57,3 +57,6 @@
 .is-mini .court-side.is-you .board-plate { padding-left: 9px; }
 .is-mini .court-side .board-name { -webkit-line-clamp: 1; font: 700 17px/20px 'Barlow Condensed', sans-serif; }
 .is-mini .court-side.is-right .board-piece { justify-content: flex-end; }
+/* A mesa aparece inteira, com quem está em volta, e os nomes ficam embaixo dela */
+.is-mini.is-table { aspect-ratio: 328 / 160; }
+.is-mini.is-table :is(.court-ground, .court-players) { top: 0; }

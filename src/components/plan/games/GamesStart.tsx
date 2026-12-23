@@ -81,7 +81,7 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
         <ChoiceList
           label="Como vai ser a disputa"
           isSelection
-          choices={draws.map(option => ({ value: String(option.groupCount), ...describeDraw(rules, option, courts) }))}
+          choices={draws.map(option => ({ value: String(option.groupCount), ...describeDraw(rules, option, courts, isTeam) }))}
           value={String(draw.groupCount)}
           onPick={value => setGroupCount(Number(value))}
         />

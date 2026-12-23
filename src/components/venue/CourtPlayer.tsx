@@ -5,13 +5,36 @@ const TIE = '#FFFDF6';
 
 interface PlayerProps { isWoman: boolean; skin: string }
 
-/** Correndo, visto de cima e olhando para a direita. A mulher tem o cabelo preso. */
-export function Player({ isWoman, skin, racket }: PlayerProps & { racket?: ReactNode }) {
-  const arms = 'M0 6.200Q3 8.600 6.200 6.200M0 -6.200Q-2.600 -8.400 -5 -6.400';
+/** Como a pessoa está, vista de cima e olhando para a direita */
+export interface Pose {
+  arms: string;
+  /** Sentado, os pés ficam embaixo da mesa */
+  feet?: ReactNode;
+  /** O banco */
+  seat?: ReactNode;
+}
+const RUNNING: Pose = {
+  arms: 'M0 6.200Q3 8.600 6.200 6.200M0 -6.200Q-2.600 -8.400 -5 -6.400',
+  feet: <><ellipse cx="5" cy="-2.600" rx="2.800" ry="1.700" /><ellipse cx="-4.600" cy="2.600" rx="2.600" ry="1.700" /></>,
+};
+/** Os dois braços em cima da mesa */
+export const SEATED: Pose = {
+  arms: 'M.5 -6.200Q5 -8 9.500 -4.200M.5 6.200Q5 8 9.500 4.200',
+  seat: <><rect x="-8.500" y="-6.500" width="13" height="14.500" rx="3.500" fill="#00000038" /><rect x="-8.500" y="-7.200" width="13" height="14.400" rx="3.500" fill="#7A4B22" /><rect x="-8.500" y="-7.200" width="13" height="13" rx="3.500" fill="#A8703A" /></>,
+};
+/** Em pé, com os braços na frente do corpo */
+export const HOLDING: Pose = {
+  arms: 'M.5 -6.200Q5 -7.500 6.500 -2.500M.5 6.200Q5 8 7.500 4',
+  feet: <><ellipse cx="2.500" cy="-3.600" rx="2.800" ry="1.700" /><ellipse cx="2.500" cy="3.600" rx="2.800" ry="1.700" /></>,
+};
+
+/** A mulher tem o cabelo preso. O que está na mão fica embaixo dela. */
+export function Player({ isWoman, skin, racket, pose = RUNNING }: PlayerProps & { racket?: ReactNode; pose?: Pose }) {
+  const { arms, feet, seat } = pose;
   const tail = 'M-3 0Q-6.800 -1.800 -8.200 1.800';
-  const feet = <><ellipse cx="5" cy="-2.600" rx="2.800" ry="1.700" /><ellipse cx="-4.600" cy="2.600" rx="2.600" ry="1.700" /></>;
   return (
     <>
+      {seat}
       <ellipse className="court-shade" cx=".5" cy="2.600" rx="6.500" ry="8.600" />
       <g className="court-cut">{feet}<ellipse rx="3.800" ry="7.200" /><path d={arms} />{isWoman && <path d={tail} />}</g>
       <g fill="#28333A">{feet}</g>

@@ -31,9 +31,11 @@ const PartsArt = ({ format: { melhor_de, tempos } }: GameRules) => (
   </span>
 );
 
-/** Tudo o que dá para responder em "Quantos sets?". Na queimada há tempos e também partidas. */
-const listParts = ({ venue, sport: { options } }: GameRules) =>
-  [...(options.tempos ?? []).map(tempos => ({ tempos })), ...(options.melhor_de ?? []).map(melhor_de => ({ melhor_de }))].map(format => toGameRules(venue, format));
+/** Tudo o que dá para responder em "Quantos sets?". Na queimada e em "Outro" há tempos e também partidas: o jeito mais comum vem primeiro. */
+function listParts({ venue, sport: { options, usual } }: GameRules) {
+  const kinds = [(options.tempos ?? []).map(tempos => ({ tempos })), (options.melhor_de ?? []).map(melhor_de => ({ melhor_de }))];
+  return (usual.tempos ? kinds : kinds.reverse()).flat().map(format => toGameRules(venue, format));
+}
 
 function toPartChoice(rules: GameRules): Choice<string> {
   const { one, isMasculine } = getPart(rules);
@@ -42,7 +44,7 @@ function toPartChoice(rules: GameRules): Choice<string> {
   return {
     value: label,
     label,
-    hint: rules.format.tempos ? undefined : needed > 1 ? `Ganha quem vencer ${needed}` : `${isMasculine ? 'Um' : 'Uma'} ${one} só decide`,
+    hint: rules.format.tempos ? rules.sport.inParts && 'Vale o placar no fim' : needed > 1 ? `Ganha quem vencer ${needed}` : `${isMasculine ? 'Um' : 'Uma'} ${one} só decide`,
     art: <PartsArt {...rules} />,
   };
 }
@@ -78,7 +80,7 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue, rules: { mo
       id: 'gameParts',
       follows: ['venue', 'gameResult'],
       skip: parts.length < 2,
-      title: rules?.sport.options.tempos ? 'Quantos tempos?' : `Quant${part?.isMasculine ? 'os' : 'as'} ${part?.many}?`,
+      title: rules?.sport.inParts ? 'Como se divide o jogo?' : rules?.sport.options.tempos ? 'Quantos tempos?' : `Quant${part?.isMasculine ? 'os' : 'as'} ${part?.many}?`,
       fields: [],
       isChoice: true,
       content: answer => rules && (
@@ -95,7 +97,7 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue, rules: { mo
           />
         </>
       ),
-      answer: parts.length < 2 ? undefined : { label: rules.sport.options.tempos ? 'Tempos' : toSentence(part.many), value: describeParts(rules) },
+      answer: parts.length < 2 ? undefined : { label: rules.sport.inParts ? 'Divisão' : rules.sport.options.tempos ? 'Tempos' : toSentence(part.many), value: describeParts(rules) },
     },
     {
       id: 'gameGoal',

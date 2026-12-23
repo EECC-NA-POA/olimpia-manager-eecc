@@ -4,7 +4,7 @@ import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import { Paper, PaperSheet, PaperTitle } from '../PlanSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { REASONS, toText } from './words';
+import { getVerb, REASONS, toText } from './words';
 
 /** Linhas a mais, para o jogo que não estava marcado */
 const EXTRA_ROWS = 2;
@@ -18,7 +18,7 @@ interface GameSheetsProps {
 
 /** Para anotar à mão: na quadra, uma linha por jogo; na mesa e no tatame, uma folha para cada um, na ordem dos jogos */
 export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
-  const { rules, noun, tournament, plan, byId, getName, getLabel } = games;
+  const { rules, noun, isTeam, tournament, plan, byId, getName, getLabel } = games;
   const { sport: { family, place, unit, moves, tie, tieLabel }, format: { melhor_de, tempos } } = rules;
   const isCourt = family === 'court';
   /** Com um grupo só, todo jogo é dele */
@@ -30,7 +30,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const columns = moves ? ['Quem ganhou', 'Como ganhou']
     : hasOneScore ? [tempos ? 'Placar' : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
     : Array.from({ length: melhor_de }, (_, index) => `${index + 1}${part.isMasculine ? 'º' : 'ª'} ${part.one}`);
-  const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
+  const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt && isTeam ? ['Equipe', 'Equipe'] : [`Quem ${getVerb(rules)}`, 'Contra'];
   const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
   // Uma mesa a menos no meio da prova: o que já foi jogado nela continua no papel
   const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(plan!.size / 2, place)}`, own: tournament.games }]

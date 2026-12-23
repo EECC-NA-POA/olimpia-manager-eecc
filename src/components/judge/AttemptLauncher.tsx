@@ -34,8 +34,7 @@ type Question = 'options' | 'people' | 'doubt' | 'disqualify' | null;
 
 interface AttemptLauncherProps {
   title: string;
-  /** Nulo quando as regras não dizem em que lugar é a prova */
-  place: MarkPlace | null;
+  place: MarkPlace;
   calculation: NonNullable<ReturnType<typeof getCalculation<CampoModelo>>>;
   marks: Marks;
   /** Quem é chamado agora, na ordem. No grupo, a final fica para depois de todos eles. */
@@ -150,7 +149,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
   /** Quem vem depois desta pessoa, para ela já se preparar */
   const following = chosen ? next : getNextTurn({ ...order, entries: entries.map(item => item === entry ? { ...item, values: { ...item.values, [key]: PASS } } : item) });
   const after = following && following !== 'final' && following.athleteId !== entry.id ? entries.find(({ id }) => id === following.athleteId) : undefined;
-  const isDrawn = place !== null && place !== 'bar' && place !== 'pole';
+  const isDrawn = place !== 'bar' && place !== 'pole';
 
   const type = (value: string) => { setDraft(value ? { turn: getTurnKey(turn), digits: value } : null); setIsTooFar(false); };
   const saveMeasure = (isTyped?: boolean) => save({ [key]: { value: meters, text: formatMeters(meters) }, [SITUATION_KEY]: null }, formatMeters(meters), isTyped);

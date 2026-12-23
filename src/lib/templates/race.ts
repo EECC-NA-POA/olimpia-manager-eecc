@@ -16,7 +16,7 @@ export interface RaceAnswers {
 
 const OPEN_WATER = /travessia|aguas? abertas?|maratona aquatica/;
 export const isOpenWater = (name: string) => OPEN_WATER.test(normalizeText(name));
-const SWIMMING = /natacao|nado|piscina|borboleta|medley|crawl|costas|\bpeito\b|^(?!.*(corrida|caminhada|marcha)).*\blivre\b/;
+const SWIMMING = /natacao|nado|piscina|borboleta|medley|crawl|costas|\bpeito\b|^(?!.*(corrida|caminhada|marcha))(?=.*(^|\D)(25|50|100|200|400|800|1500)(\D|$)).*\blivre\b/;
 /** Só para prova de tempo: "50 m livre" é natação, "Corrida livre" não. Travessia a nado não tem raia. */
 export const isSwimming = (name: string) => SWIMMING.test(normalizeText(name)) && !isOpenWater(name);
 const LONG = /maratona|rustica|trilha|\brua\b|\bkm\b|\d\s*k\b|cicl|\bbike|\bbici|\bpedal|\bmtb\b|caminhada|marcha|milha|\b(?:[89]00|[1-9][.]?\d00|[1-9]\d[.]?000)\s*m/;

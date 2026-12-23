@@ -243,7 +243,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     /** A pergunta aberta, com quem pode passar agora */
     tie: [...ties, ...choices.flat()].find(({ slot }) => slot === askedSlot),
     /** Na luta a cor é a da roupa: só dá para saber a dos dois que entram primeiro */
-    getSuits: () => family === 'fight' ? SUITS[rules.venue] ?? [] : undefined,
+    getSuits: () => SUITS[rules.venue],
     getWins: (id: string) => tournament.games.filter(({ group, result }) => group >= 0 && result && result.winner !== null && result.ids[result.winner] === id).length,
     takeOut: canTakeOut ? () => takeOut([hand!.id!], `${getCall(hand!.id!)} está sem grupo.`) : undefined,
     /** Saiu da prova e ainda tem jogo por fazer */

@@ -76,7 +76,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
           // Nome e sobrenome compridos já enchem uma linha cada, sem a letra do meio
           name: owner && !owner.members ? shortenName(owner.name).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') : getName(id),
           color: colors[side],
-          isPair: rules.sport.family !== 'court' && (owner?.members?.length ?? 0) > 1,
+          isPair: (owner?.members?.length ?? 0) > 1,
           // Equipe mista tem mulheres e homens em quadra
           isWoman: owner?.members ? teamFigure : owner?.isWoman,
         };
