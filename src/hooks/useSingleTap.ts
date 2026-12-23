@@ -25,7 +25,11 @@ const guardTap = (event: MouseEvent) => {
   if (hasChanged && !isWanted && Math.hypot(x - previousPress.x, y - previousPress.y) < TAP_SLOP) {
     event.preventDefault();
     event.stopPropagation();
-    if (type === 'click') press = previousPress;
+    if (type === 'click') {
+      press = previousPress;
+      // Quem segue tocando sem parar ainda não viu a tela nova
+      lastChange = time;
+    }
   } else if (type === 'click' && target?.closest('button[aria-expanded]')) {
     // Abre ou fecha uma parte da tela: o segundo toque desfaria isso
     ignoreSecondTap();
