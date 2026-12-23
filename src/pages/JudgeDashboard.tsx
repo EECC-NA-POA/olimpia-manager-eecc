@@ -8,6 +8,7 @@ import { DefaultScores, type DefaultScoresProps } from '@/components/judge/Defau
 import { LAUNCHERS } from '@/components/judge/launchers';
 import { ModalityPicker } from '@/components/judge/ModalityPicker';
 import { QueueNotice } from '@/components/judge/QueueNotice';
+import { RunningNotice } from '@/components/judge/race/RunningNotice';
 import { ScoringData } from '@/components/judge/ScoringData';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -53,7 +54,12 @@ function JudgeDashboardContent() {
           {data => {
             const modality = data.find(({ id }) => id === modalityId);
             if (!modality) {
-              return <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => setParams({ [MODALITY_PARAM]: id.toString() })} />;
+              return (
+                <>
+                  <RunningNotice eventId={currentEventId} judgeId={user.id} modalities={data} />
+                  <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => setParams({ [MODALITY_PARAM]: id.toString() })} />
+                </>
+              );
             }
             return (
               <section key={modality.id} className="space-y-4">

@@ -185,10 +185,11 @@ export const setMark = (draft: HeatDraft, id: string, mark: Mark | null): HeatDr
 };
 
 /** Sobra na bateria só quem ainda não pôde ser enviado: a equipe sem atletas */
-export const keepOnly = (draft: HeatDraft, ids: string[]): HeatDraft => ({
-  ...newDraft(draft.people.filter(({ id }) => ids.includes(id)), Object.fromEntries(ids.map(id => [id, getMark(draft, id)!]))),
-  start: draft.start, isClosed: true,
-});
+export const keepOnly = (draft: HeatDraft, ids: string[]): HeatDraft =>
+  draft.taps.length === 0 && draft.people.every(({ id }) => ids.includes(id)) ? draft : {
+    ...newDraft(draft.people.filter(({ id }) => ids.includes(id)), Object.fromEntries(ids.map(id => [id, getMark(draft, id)!]))),
+    start: draft.start, isClosed: true,
+  };
 
 /** Corta no centésimo e sobe para o décimo, como na regra do atletismo. Na natação fica o centésimo. */
 export const roundTime = (ms: number, decimals: number) => {

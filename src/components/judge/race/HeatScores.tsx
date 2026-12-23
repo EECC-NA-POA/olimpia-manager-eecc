@@ -68,6 +68,8 @@ export function HeatScores(props: LauncherProps) {
   const [firstHeat] = useState(() => heats.find(heat => heat !== null && drafts[heat] && isRunning(drafts[heat])) ?? findOpen(heats) ?? heats.at(-1)!);
   const heat = heats.find(other => toParam(other) === params.get(HEAT_PARAM)) ?? (heats.includes(firstHeat) ? firstHeat : heats[0]);
 
+  const [kind, value, valueLane] = panel.value?.split(':') ?? [];
+
   const people = getPeople(heat);
   const own = getOwn(heat);
   const draft = heat === null ? undefined : drafts[heat];
@@ -90,7 +92,7 @@ export function HeatScores(props: LauncherProps) {
   const goToNext = () => {
     if (!race.hasPlan) setNewHeat(nextHeat);
     setLaunch(launch + 1);
-    goToHeat(nextHeat);
+    goToHeat(nextHeat, { lancar: kind === 'papel' ? kind : 'cronometro' });
   };
   const confirm = () => { setIsConfirming(true); close(); };
   /** Quem a tela já conhecia só pelo rascunho da final agora está nas notas */
@@ -99,7 +101,6 @@ export function HeatScores(props: LauncherProps) {
     then();
   };
 
-  const [kind, value, valueLane] = panel.value?.split(':') ?? [];
   const isTiming = heat !== null && canEdit && (kind === 'cronometro' || (!!draft && isRunning(draft) && leftHeat !== heat));
 
   const places = people

@@ -70,10 +70,11 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   /** As equipes que ainda não têm onde guardar o tempo. Nulo antes de enviar. */
   const [sent, setSent] = useState<string[] | null>(null);
 
-  // O rascunho só sai do aparelho depois que a fila guardou os tempos nele
+  // O rascunho só sai do aparelho quando a fila já guardou os tempos nele, ou já os enviou
+  const isSafe = queue.isStored || queue.waiting.every(({ modalityId }) => modalityId !== race.modality.id);
   useEffect(() => {
-    if (sent && queue.isStored) change(current => sent.length > 0 && current.taps.length > 0 ? keepOnly(current, sent) : sent.length > 0 ? current : null);
-  }, [sent, queue.isStored, change]);
+    if (sent && isSafe) change(current => sent.length > 0 ? keepOnly(current, sent) : null);
+  }, [sent, isSafe, change]);
 
   const { people } = draft;
   const isSingle = lane !== null;
