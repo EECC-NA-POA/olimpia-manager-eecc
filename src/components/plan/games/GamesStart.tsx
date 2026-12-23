@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { paint } from '@/components/venue/Piece';
 import type { Entrant } from '@/hooks/useEntrants';
-import { type DrawChoice, getMaxCourts, listDraws } from '@/lib/games';
+import { type DrawChoice, getMaxCourts, getRestfulCourts, listDraws } from '@/lib/games';
 import { countEntrants, countNoun, getGameNoun } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 import { askCourts, CourtsPicker } from './CourtsPicker';
@@ -28,7 +28,8 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
   const count = entrants.length;
   const isTeam = entrants.some(({ members }) => members);
   const max = getMaxCourts(rules, count);
-  const [courts, setCourts] = useState(Math.min(current?.courts ?? usual, max));
+  // A sugestão não abre já com o aviso de que falta descanso
+  const [courts, setCourts] = useState(current ? Math.min(current.courts, max) : Math.min(usual, getRestfulCourts(rules, count)));
   const [groupCount, setGroupCount] = useState(current?.groupCount);
   const [step, setStep] = useState<'courts' | 'draw'>(max > 1 ? 'courts' : 'draw');
   const titleRef = useRef<HTMLHeadingElement>(null);
