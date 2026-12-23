@@ -36,6 +36,9 @@ export interface AthleteChanges {
 
 const FIELDS: GameField[] = ['resultado', 'placar', 'set1', 'set2', 'set3', 'set4', 'set5', 'penaltis', 'situacao', 'equipe', 'adversario', 'lugar'];
 const NOTHING = Object.fromEntries(FIELDS.map(field => [field, null]));
+const MAX_NAME = 50;
+/** O nome vai na nota só para o atleta ler: quem compete é o número. Comprido demais, o banco pode recusar o jogo inteiro. */
+const cutName = (name: string) => name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1).trimEnd()}…` : name;
 
 /**
  * Tudo o que sobe com um toque do juiz, um pedido por pessoa. Lançar, corrigir, conferir e apagar são isto.
@@ -47,7 +50,7 @@ export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteCo
   /** O toque é sempre depois de tudo o que a tela mostrava deste jogo */
   const getTime = (game: number) => saved.reduce((time, games) => getTouchTime(games.get(game)?.conferida?.text, time), now);
   const findPlayer = (id: string) => players.find(player => player.id === id);
-  const toTeam = (player: Player): FieldValue | null => player.members ? { value: Number(player.id), text: getPlayerName(rules, player) } : null;
+  const toTeam = (player: Player): FieldValue | null => player.members ? { value: Number(player.id), text: cutName(getPlayerName(rules, player)) } : null;
   const listAthletes = (player: Player | undefined) => !player ? [] : player.members?.map(({ athleteId }) => athleteId) ?? [player.id];
   const write = (athleteId: string, player: Player, game: number, fields: Parameters<typeof toGameKeys>[1]): AthleteChanges => {
     // A linha que a pessoa já tem com este juiz manda na equipe: o banco não aceita uma segunda
@@ -61,7 +64,7 @@ export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteCo
       return listAthletes(own).map(athleteId => write(athleteId, own!, number, {
         ...toFields(rules, view),
         equipe: toTeam(own!),
-        adversario: { value: Number(own!.members ? otherId : other?.number) || 0, text: other ? getPlayerName(rules, other) : '' },
+        adversario: { value: Number(own!.members ? otherId : other?.number) || 0, text: other ? cutName(getPlayerName(rules, other)) : '' },
         conferida,
       }));
     };
