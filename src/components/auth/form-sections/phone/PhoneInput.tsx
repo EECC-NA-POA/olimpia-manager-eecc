@@ -17,10 +17,11 @@ const maskForeignPhone = (value: string) => onlyDigits(value).slice(0, 15);
 /** Só o número. O código do país aparece para quem diz que é de fora. */
 export const PhoneInput = ({ form }: PhoneInputProps) => {
   const isBrazilian = form.watch('ddi') === BRAZIL;
-  const [asksCountry, setAsksCountry] = useState(!isBrazilian);
+  const [saidForeign, setSaidForeign] = useState(false);
+  const asksCountry = saidForeign || !isBrazilian;
 
   const toggleCountry = () => {
-    setAsksCountry(!asksCountry);
+    setSaidForeign(!asksCountry);
     form.setValue('ddi', asksCountry ? BRAZIL : '+');
     form.setValue('telefone', '');
     form.clearErrors(['ddi', 'telefone']);
