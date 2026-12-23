@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { Score, ScoreTarget } from '@/lib/api/scores';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import { isConfirmed } from '@/lib/scoring';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
 import { describeScore, hasTwoAnswers, joinScores, readScore } from './readScore';

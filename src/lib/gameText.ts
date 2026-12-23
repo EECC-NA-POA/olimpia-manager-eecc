@@ -1,7 +1,7 @@
 import type { Outcome } from './games/notes';
 import { describeSlot, FIRST_EXTRA } from './games/plan';
 import type { LiveGame, Touch } from './liveGame';
-import { joinNames } from './names';
+import { joinNames } from './text';
 import { type GameRules, getPart, type Noun, type Pair, type Side } from './sports';
 
 /** Do primeiro e do segundo do jogo */

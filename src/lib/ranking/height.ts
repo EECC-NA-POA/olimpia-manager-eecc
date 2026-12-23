@@ -1,5 +1,5 @@
 import { countMisses, formatBar, getBestBar, getHeightMarks, hasHeightConflict, isOut, mergeHeights, rankHeights, toJump } from '../heights';
-import { joinNames } from '../names';
+import { joinNames } from '../text';
 import { getMainField } from '../scoringTemplates';
 import { NO_MARK } from './parts';
 import { describeDoubt, findNext, type Findings, groupScores, type Note, type Ranker, readNotes, type Values } from './ranker';

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Score } from '@/lib/api/scores';
 import { getHeatNumbers, getHeatRunners, isDone, isFinal, placeFinalists, suggestFinal } from '@/lib/heats';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import { describePlace, getPlanText } from '@/lib/planText';
 import { getHeatSettings, getResultText, getTimeField, parseTime } from '@/lib/scoring';
 import { isSwimming } from '@/lib/templates/race';

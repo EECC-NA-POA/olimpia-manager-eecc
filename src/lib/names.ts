@@ -18,5 +18,3 @@ export function abbreviateName(name: string) {
   const last = others.filter(part => !SUFFIXES.test(part) && !LINKS.test(part)).at(-1);
   return last ? `${first} ${last[0]}.` : first;
 }
-
-export const joinNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;

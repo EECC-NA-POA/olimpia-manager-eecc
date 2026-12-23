@@ -1,6 +1,6 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from '../api/scores';
-import { joinNames } from '../names';
+import { joinNames } from '../text';
 import { calculateResult, type FieldValue, formatSaved, type getCalculation, SITUATIONS } from '../scoring';
 import { describeDoubt, type Findings, groupScores, listValues, type RankingInput, readNotes, type Values } from './ranker';
 

@@ -2,7 +2,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from '../api/scores';
 import type { Player } from '../games';
 import { getRaceScores, getRunnerId } from '../heats';
-import { joinNames } from '../names';
+import { joinNames } from '../text';
 import { DISQUALIFIED, type FieldValue, formatSaved, getFieldFormat, isConfirmed, MISSED, parseTime, SITUATION_KEY } from '../scoring';
 import type { ModalityHints } from '../scoringTemplates';
 

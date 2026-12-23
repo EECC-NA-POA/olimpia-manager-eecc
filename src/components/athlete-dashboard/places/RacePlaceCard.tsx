@@ -3,7 +3,7 @@ import { LegMini } from '@/components/venue/RelayTrack';
 import { StartMini } from '@/components/venue/StartBoard';
 import { useAuth } from '@/contexts/AuthContext';
 import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import { getSavedStart } from '@/lib/raceStart';
 import { getTeamSize } from '@/lib/relay';
 import { getModalityVenue } from '@/lib/scoringTemplates';

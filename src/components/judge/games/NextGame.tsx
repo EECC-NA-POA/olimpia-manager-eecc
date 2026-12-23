@@ -4,7 +4,7 @@ import { CourtBoard } from '@/components/venue/CourtBoard';
 import { describeOpenSlot, describeProgress, endSentence, getGameLabel, getGameNoun, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
 import { FIRST_EXTRA, getGroupLetter, isReady as isGameReady, type TournamentGame } from '@/lib/games';
 import { getLiveGame, type Touch } from '@/lib/liveGame';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import type { Side } from '@/lib/sports';
 import { getDraftMode } from './gameDraft';
 import { Notice } from './Notice';

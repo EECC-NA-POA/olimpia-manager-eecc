@@ -1,7 +1,7 @@
 import type { MyPlace } from '@/lib/api/myPlaces';
 import { readGameKeys } from '@/lib/gameKeys';
 import { findGroup, type Game, getGroupLetter, listGames, listPhases, parseSlot, readSeats } from '@/lib/games';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import { toSentence } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 

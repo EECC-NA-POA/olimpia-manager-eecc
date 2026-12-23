@@ -16,10 +16,10 @@ import {
   canMove, closeGaps, fillHeats, getHeatNumbers, getHeatRunners, getRaceScores, getRunners, getUnplaced, isDone, isFinal, isSameSeat, keepUnknown, lendHeat,
   listLanes, type Place, readHeatPlan, type Runner, type Seat, swapSeats, toPlaces,
 } from '@/lib/heats';
-import { getFirstName, joinNames, shortenName } from '@/lib/names';
+import { getFirstName, shortenName } from '@/lib/names';
 import { countEntrants, describePlace, describeTurn, toSentence } from '@/lib/planText';
 import { FINAL_HEAT, getHeatSettings, getResultText, SITUATION_KEY } from '@/lib/scoring';
-import { matchesSearch } from '@/lib/text';
+import { joinNames, matchesSearch } from '@/lib/text';
 import type { PlanBoard, PlannerProps, SeatPiece } from './board';
 import { PlanAsk } from './PlanAsk';
 import { PlanHeader } from './PlanHeader';

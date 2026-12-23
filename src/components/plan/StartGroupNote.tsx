@@ -1,7 +1,7 @@
 import { usePlans } from '@/hooks/usePlans';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { getHeatNumbers, getHeatRunners, getRunners, readHeatPlan } from '@/lib/heats';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import { countEntrants, countNoun, getPlanText } from '@/lib/planText';
 import { getSavedStart, getStartGroup, nameRaces } from '@/lib/raceStart';
 
