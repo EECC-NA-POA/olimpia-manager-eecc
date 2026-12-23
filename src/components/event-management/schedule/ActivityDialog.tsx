@@ -87,7 +87,7 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
   return (
     <>
       <Dialog open onOpenChange={open => { if (!open) handleLeave(); }}>
-        <DialogContent className={cn('max-w-2xl content-start', FULL_SCREEN_ON_PHONE)}>
+        <DialogContent className={cn('max-w-2xl content-start md:scroll-pb-24', FULL_SCREEN_ON_PHONE)}>
           <DialogHeader className="text-left max-sm:px-0">
             <DialogTitle>{activity ? 'Mudar atividade' : 'Nova atividade'}</DialogTitle>
             <DialogDescription className="max-md:sr-only">Aparece na tela Cronograma dos atletas.</DialogDescription>

@@ -19,7 +19,7 @@ export function ActivityWindow({
   const isOnlyNightMissing = Object.keys(form.formState.errors).length === 1;
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="space-y-5">
+    <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-5">
       <NameField form={form} />
       <div role="group" aria-label="Quando acontece" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
         {REPEATS.map(option => (
@@ -42,7 +42,7 @@ export function ActivityWindow({
       {hasAudience && <AudienceFields form={form} options={options} canBeForEveryone={canBeForEveryone} />}
       {isOnlyNightMissing && <NextDayQuestion form={form} onConfirm={submit} />}
 
-      <div className="flex items-center gap-2">
+      <div className="sticky -bottom-6 -mx-6 -mb-6 flex items-center gap-2 border-t bg-background px-6 pb-6 pt-3">
         {onDelete && <DeleteActivityButton disabled={isSaving} onClick={onDelete} />}
         <Button type="button" variant="outline" className="ml-auto text-base" disabled={isSaving} onClick={onLeave}>Voltar</Button>
         <Button type="submit" className="text-base" disabled={isSaving}>

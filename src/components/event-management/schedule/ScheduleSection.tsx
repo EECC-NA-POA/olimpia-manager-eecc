@@ -26,6 +26,8 @@ const NEW = 'nova';
 /** A partir daqui a lista ganha busca, e cada dia abre e fecha */
 const LONG_FROM = 12;
 
+const getCountText = (count: number) => count === 1 ? '1 atividade' : `${count} atividades`;
+
 interface ScheduleSectionProps {
   eventId: string;
   canEdit: boolean;
@@ -124,15 +126,14 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
       Nova atividade
     </Button>
   );
-  // Na lista do evento, que é comprida, o botão fica ao alcance do polegar
-  const isButtonAtBottom = isMobile && isWholeEvent;
 
   return (
     <div className={cn('space-y-6 md:max-w-3xl', isWholeEvent && 'xl:max-w-none')}>
-      {((canCreate && !isButtonAtBottom) || isLong) && (
-        <div className="flex flex-col gap-4 md:flex-row md:items-center">
-          {!isButtonAtBottom && newButton}
-          {isLong && <div className="md:w-80"><SearchInput label="Buscar atividade" value={search} onChange={setSearch} /></div>}
+      {!isWholeEvent && newButton}
+      {isWholeEvent && !isMobile && activities.length > 0 && (
+        <div className="flex min-h-12 items-center justify-between gap-3">
+          <p>{getCountText(activities.length)}</p>
+          {newButton}
         </div>
       )}
 
@@ -143,9 +144,11 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
         </div>
       )}
 
+      {isLong && <div className="md:max-w-md"><SearchInput label="Buscar atividade" value={search} onChange={setSearch} /></div>}
+
       {activities.length === 0 ? (
         isWholeEvent
-          ? <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." />
+          ? <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." action={newButton} />
           : <EmptyState title="Nenhum treino ainda" description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'} />
       ) : found.length === 0 ? (
         <p className="py-6 text-center">Nenhuma atividade com este nome.</p>
@@ -175,7 +178,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
                 {isFolding ? (
                   <FoldedSection
                     title={heading}
-                    hint={groupActivities.length === 1 ? '1 atividade' : `${groupActivities.length} atividades`}
+                    hint={getCountText(groupActivities.length)}
                     isOpen={isOpen}
                     onToggle={() => setToggled({ ...toggled, [title]: !isOpen })}
                   >
@@ -202,7 +205,8 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
           <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
         </Link>
       )}
-      {isButtonAtBottom && newButton && <ActionBar>{newButton}</ActionBar>}
+      {/* A lista do evento é comprida: no celular o botão fica ao alcance do polegar */}
+      {isWholeEvent && isMobile && activities.length > 0 && newButton && <ActionBar>{newButton}</ActionBar>}
 
       {isFormOpen && (
         <ActivityDialog
