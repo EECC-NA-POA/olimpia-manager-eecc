@@ -91,9 +91,9 @@ function RankingContent({ item: { modality, fields }, entrants, scores }: Pick<R
   const hasPodium = ranked.some(({ place }) => place <= 3);
   const beside = [others, doubts, out, missing, ...groups.map(group => group.people)].flat().length;
   return (
-    <div className={cn('space-y-5', hasPodium && (beside === 0
-      ? 'mx-auto max-w-3xl'
-      : `lg:grid lg:items-start lg:gap-8 lg:space-y-0 ${beside > FEW ? 'lg:grid-cols-2' : 'lg:grid-cols-[3fr_2fr]'}`))}
+    <div className={hasPodium && beside > 0
+      ? cn('space-y-5 lg:grid lg:items-start lg:gap-8 lg:space-y-0', beside > FEW ? 'lg:grid-cols-2' : 'lg:grid-cols-[3fr_2fr]')
+      : 'mx-auto max-w-3xl space-y-5'}
     >
       <StillColumn>
         <SituationNote situations={situations} />
