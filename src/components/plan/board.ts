@@ -108,7 +108,7 @@ export interface PlanBoard {
   /** Embaixo do desenho, o que mais se monta nesta prova: a ordem do revezamento, a hora de cada turno */
   Below?: ComponentType<BelowProps>;
   /** Embaixo do nome, no lugar do número e da sede */
-  getDetail?: (entrant: Entrant, plan: HeatPlan | null) => string | undefined;
+  getDetail?: (entrant: Entrant, plan: HeatPlan | null) => ReactNode;
   /**
    * Fila, em que sempre cabe mais um no fim. `numbered`: cada um fica com o seu número, e quem sai
    * deixa o dele livre. `closed`: a fila anda para fechar o buraco, e depois da primeira nota só

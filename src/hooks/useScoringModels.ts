@@ -1,7 +1,7 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ActionError } from '@/lib/api/actionErrors';
-import { fetchScoringModels, type ModelFieldRow, saveScoringModel } from '@/lib/api/scoringModels';
+import { fetchScoringModels, saveScoringModel, type SaveScoringModelParams } from '@/lib/api/scoringModels';
 import { useSaveMutation } from './useSaveMutation';
 
 export const useScoringModels = (eventId: string) =>
@@ -18,7 +18,7 @@ const refresh = (queryClient: QueryClient) => Promise.all(
 
 export const useSaveScoringModel = (modalityName: string) =>
   useSaveMutation({
-    save: async (params: Parameters<typeof saveScoringModel>[0]) => {
+    save: async (params: SaveScoringModelParams) => {
       warnKept(await saveScoringModel(params));
     },
     getSuccessText: () => `Regras de ${modalityName} salvas`,
@@ -26,20 +26,18 @@ export const useSaveScoringModel = (modalityName: string) =>
     refresh,
   });
 
-export interface CopyTarget {
-  modelId: number | null;
-  modalityId: number;
+export interface CopyTarget extends SaveScoringModelParams {
   name: string;
 }
 
 /** As mesmas regras em várias modalidades, uma por vez. Pode ser repetida: copiar de novo dá no mesmo. */
 export const useCopyScoringModel = () =>
   useSaveMutation({
-    save: async ({ rows, targets }: { rows: ModelFieldRow[]; targets: CopyTarget[] }) => {
+    save: async ({ targets }: { targets: CopyTarget[] }) => {
       const kept: string[] = [];
-      for (const [index, { modelId, modalityId, name }] of targets.entries()) {
+      for (const [index, { name, ...params }] of targets.entries()) {
         try {
-          kept.push(...await saveScoringModel({ modelId, modalityId, rows }));
+          kept.push(...await saveScoringModel(params));
         } catch (error) {
           if (index === 0) throw error;
           console.error('Cópia interrompida', error);

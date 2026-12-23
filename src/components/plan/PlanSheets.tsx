@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { createPortal } from 'react-dom';
 import { getHeatNumbers, getHeatRunners, type Runner } from '@/lib/heats';
 import { describeTurn, HEAT_TEXT, type PlanText, toSentence } from '@/lib/planText';
+import { describeTeam } from '@/lib/relay';
 import { FINAL_HEAT } from '@/lib/scoring';
 import type { SheetsProps } from './board';
 
@@ -22,7 +23,7 @@ interface PlanSheetsProps extends SheetsProps {
 }
 
 /** Uma folha por vez, para anotar à mão. Só existe no papel: a tela não mostra. */
-export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TEXT, laneHeader, lanes = [], columns, isLandscape }: PlanSheetsProps) {
+export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TEXT, laneHeader, lanes = [], columns, isLandscape, plan }: PlanSheetsProps) {
   useEffect(() => { window.print(); }, []);
 
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
@@ -61,7 +62,7 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
                 const person = runner && byId.get(runner.id);
                 const cells = [
                   ...(laneHeader ? [lane ?? ''] : []),
-                  ...(isTeam ? [person?.name, person?.members?.map(({ name }) => name).join(', ')] : [person?.number, person?.name, person?.branchName]),
+                  ...(isTeam ? [person?.name, person && describeTeam(person, plan)] : [person?.number, person?.name, person?.branchName]),
                   ...columns.map(() => ''),
                 ];
                 return <tr key={index}>{cells.map((cell, column) => <td key={column} className="h-12 border border-gray-500 px-2">{cell}</td>)}</tr>;

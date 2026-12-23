@@ -8,7 +8,7 @@ export interface PieceData {
   /** Sem nome, o lugar está livre */
   name?: string;
   /** "Nº 037, Porto Alegre" */
-  detail?: string;
+  detail?: ReactNode;
   /** "11,2 s" */
   result?: string;
   tone?: 'selected' | 'target' | 'muted' | 'you';

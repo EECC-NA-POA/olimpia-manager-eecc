@@ -16,6 +16,8 @@ export interface SetupContext {
   /** Sempre um lugar deste jeito de ganhar, mesmo que a resposta de agora seja outro jeito */
   venue: Venue | null;
   rules: ModalityRules;
+  /** As outras modalidades do evento */
+  others: ModalityRules[];
 }
 
 export interface Question extends Omit<FormStep<SetupValues>, 'follows'> {

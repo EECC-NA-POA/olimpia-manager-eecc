@@ -4,13 +4,15 @@ import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { ModalityMini } from '@/components/venue/ModalityMini';
+import { toTeamEntrant } from '@/hooks/useEntrants';
 import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import type { PlanItem } from '@/hooks/usePlans';
 import type { Team } from '@/lib/api/teams';
 import { isActiveEnrollment, isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { getHeatNumbers, getRunners, getUnplaced, readHeatPlan } from '@/lib/heats';
 import { countEntrants, countNoun, getPlanText } from '@/lib/planText';
-import { getHeatSettings } from '@/lib/scoring';
+import { getSavedStart } from '@/lib/raceStart';
+import { getTeamSize, isOrderMissing } from '@/lib/relay';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { getPlanPath, type PlanLinkState } from './planLinks';
@@ -73,15 +75,15 @@ function describe(item: PlanItem, teams: Team[]): PlanCardData {
   const isTeam = isTeamModality(modality);
   const confirmed = enrollments.filter(({ status }) => isConfirmedEnrollment(status));
   const waiting = isTeam ? 0 : enrollments.filter(({ status }) => isActiveEnrollment(status)).length - confirmed.length;
-  const ids = isTeam
-    ? teams.filter(({ modalityId }) => modalityId === modality.id).map(({ id }) => String(id))
-    : confirmed.map(({ athleteId }) => athleteId);
+  const ownTeams = isTeam ? teams.filter(({ modalityId }) => modalityId === modality.id).map(toTeamEntrant) : [];
+  const ids = isTeam ? ownTeams.map(({ id }) => id) : confirmed.map(({ athleteId }) => athleteId);
   const plan = readHeatPlan(fields);
   const runners = getRunners(plan, [], ids);
   const missing = getUnplaced(ids.map(id => ({ id })), runners).length;
   const turns = getHeatNumbers(runners).length;
   /** Todos largam juntos: não há o que montar */
-  const isTogether = kind === 'race' && !getHeatSettings(fields).enabled;
+  const isTogether = kind === 'race' && getSavedStart(modality, fields) === 'single';
+  const unordered = kind === 'race' ? ownTeams.filter(team => isOrderMissing(team, plan, getTeamSize(fields))).length : 0;
   const count = ids.length > 0 ? countEntrants(ids.length, isTeam) : isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda';
   return {
     item,
@@ -90,6 +92,7 @@ function describe(item: PlanItem, teams: Team[]): PlanCardData {
     text: isTogether && ids.length > 1 ? `${count} largam juntas` : turns > 1 ? `${count}, ${countNoun(turns, getPlanText(fields).turn)}` : count,
     notes: [
       kind && turns > 0 && missing > 0 && `${countEntrants(missing, isTeam)} sem lugar`,
+      turns > 0 && unordered > 0 && `Falta a ordem de ${countEntrants(unordered, true)}`,
       kind && turns > 0 && plan!.isDraft && 'Os atletas ainda não veem',
       waiting > 0 && `${countNoun(waiting, { one: 'inscrição', many: 'inscrições' })} esperando aprovação`,
       !kind && 'Falta responder as perguntas da pontuação',

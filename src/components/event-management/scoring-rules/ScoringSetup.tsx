@@ -69,6 +69,7 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
                   <p className="break-words border-b pb-3 text-lg font-semibold text-primary">{rules.name}</p>
                   <SetupForm
                     rules={rules}
+                    others={data.filter(item => item !== rules)}
                     hasScores={(scoreCounts.data?.get(modalityId) ?? 0) > 0}
                     exitButton={exitButton}
                     onCustom={() => setIsCustom(true)}
@@ -110,7 +111,7 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
         <h2 ref={titleRef} tabIndex={-1} className="text-xl font-bold outline-none">A ficha do juiz está pronta</h2>
         <p className="break-words text-lg font-semibold">{rules.name}</p>
       </div>
-      {answers && <RulesArt answers={answers} />}
+      {answers && <RulesArt answers={answers} rules={rules} others={others} />}
       <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
       <p className="text-center">
         {!next ? 'Todas as modalidades já podem receber nota.' : missing.length === 1 ? 'Falta 1 modalidade.' : `Faltam ${missing.length} modalidades.`}
