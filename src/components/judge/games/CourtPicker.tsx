@@ -1,6 +1,7 @@
 import { CourtGround, CourtPlayers } from '@/components/venue/CourtBoard';
-import { getGameLabel, getGameNoun, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
+import { getGameLabel, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
 import { getNextOnCourt, isPending, isReady, type TournamentGame } from '@/lib/games';
+import { getGameNoun } from '@/lib/planText';
 import { cn } from '@/lib/utils';
 import { SCROLL_AREA } from '../LauncherShell';
 import { ALL_COURTS, type GameRef } from './gameDraft';

@@ -1,7 +1,7 @@
 import { ChoiceGrid } from '@/components/ui/choice-list';
 import { VenueMini } from '@/components/venue/VenueMini';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
-import { capitalize } from '@/lib/gameText';
+import { toSentence } from '@/lib/planText';
 import { isSport, SPORTS } from '@/lib/sports';
 import { getMaxDistance } from '@/lib/templates/attempts';
 import { suggestCriteria } from '@/lib/templates/criteria';
@@ -73,6 +73,6 @@ export function getVenueQuestion({ form, values: { kind, venue }, set, rules }: 
         onPick={value => answer(() => pick(value === OTHER ? null : value))}
       />
     ),
-    answer: kind ? { label: (kind === 'games' && isSport(venue) && capitalize(SPORTS[venue].match?.one ?? '')) || label, value: options.find(option => option.venue === venue)?.label ?? 'Outro' } : undefined,
+    answer: kind ? { label: (kind === 'games' && isSport(venue) && toSentence(SPORTS[venue].match?.one ?? '')) || label, value: options.find(option => option.venue === venue)?.label ?? 'Outro' } : undefined,
   };
 }

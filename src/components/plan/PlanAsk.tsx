@@ -15,11 +15,13 @@ interface PlanAskProps {
 /** A faixa que conduz a montagem. Altura fixa: o desenho embaixo não pode andar enquanto a pessoa toca nele. */
 export function PlanAsk({ question, text, status, onRetry, onCancel, onUndo }: PlanAskProps) {
   if (question) {
+    // Dupla e equipe têm nome comprido: a pergunta diminui e cabe inteira na mesma altura
+    const isLong = question[1].length > 18;
     return (
       <div className="board-ask is-hand">
-        <p className="min-w-0 flex-1 font-display text-[26px] font-bold leading-[25px]" aria-live="polite">
+        <p className={`min-w-0 flex-1 font-display font-bold ${isLong ? '-mb-1 line-clamp-3 pb-1 text-[19px] leading-[19px]' : 'text-[26px] leading-[25px]'}`} aria-live="polite">
           {/* A folga embaixo é para o corte não comer a perna do "g" e do "j" */}
-          {question.map(line => <span key={line} className="-mb-1 block truncate pb-1">{line}</span>)}
+          {isLong ? question.join(' ') : question.map(line => <span key={line} className="-mb-1 block truncate pb-1">{line}</span>)}
         </p>
         <button type="button" className="board-chip" onClick={onCancel}>Desistir</button>
       </div>

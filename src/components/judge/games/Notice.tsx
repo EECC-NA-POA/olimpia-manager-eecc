@@ -1,4 +1,4 @@
-import { describeResult, endSentence, getGameLabel } from '@/lib/gameText';
+import { endSentence, getGameLabel } from '@/lib/gameText';
 import type { TournamentGame } from '@/lib/games';
 import { useSendStatus } from '../LastSaved';
 import { type GameRef, getDraftMode } from './gameDraft';
@@ -24,7 +24,9 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   const [open] = desk.listOpen().filter(({ game, draft }) => game.number !== current?.number || !current.sides.every(({ id }) => !id || draft.ids.includes(id)));
   if (open) {
     const { game: { number }, draft } = open;
-    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}>{getGameLabel(rules, number)} ficou pela metade.</Strip>;
+    // Se a vaga deste jogo passou para outros, o número não diz qual é
+    const label = number === current?.number ? desk.getNames(draft.ids).join(' contra ') : getGameLabel(rules, number);
+    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}>{label} ficou pela metade.</Strip>;
   }
   const [unchecked] = desk.listUnchecked().filter(({ number }) => number !== current?.number);
   if (unchecked) {
@@ -33,7 +35,7 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   const game = last && last.number !== current?.number ? desk.findGame(last.number, last.ids) : null;
   if (game?.result) {
     // Só cabem duas linhas: dos pênaltis, basta quem ganhou
-    const text = describeResult(rules, game.result, desk.getNames(game.result.ids)).replace(/,.* (?=nos pênaltis)/, ' ');
+    const text = desk.describeResult(game.result).replace(/,.* (?=nos pênaltis)/, ' ');
     return (
       <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>
         {/* Se foi enviado vem antes, e o placar não quebra no meio */}

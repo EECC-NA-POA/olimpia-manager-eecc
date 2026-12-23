@@ -231,6 +231,8 @@ button.board-row:active .board-piece { translate: 0 2px; }
   .board-bench .board-name { font-size: 14px; }
 }
 @media (max-width: 340px) {
+  /* Nome com sobrenome cabe inteiro também no celular menor */
+  .board-lane .board-name { font-size: 14px; }
   .board-bench .board-plate::after { display: none; }
   .board-flip { --digit: 33px; }
   .board-flip.is-big { --digit: 42px; }
