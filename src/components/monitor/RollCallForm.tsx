@@ -52,11 +52,12 @@ const getInitial = (rollCall: RollCall | null): RollCallDraft => ({
   marks: {},
 });
 
-const getSaveLabel = (cameCount: number, missedCount: number) => {
-  if (cameCount === 0) return 'Salvar';
+/** "12 vieram, 10 faltaram" */
+const getCountText = (cameCount: number, missedCount: number) => {
+  if (cameCount === 0) return 'ninguém veio';
   const came = cameCount === 1 ? '1 veio' : `${cameCount} vieram`;
-  if (missedCount > 0) return `Salvar: ${came}, ${missedCount === 1 ? '1 faltou' : `${missedCount} faltaram`}`;
-  return cameCount === 1 ? `Salvar: ${came}` : `Salvar: os ${came}`;
+  if (missedCount > 0) return `${came}, ${missedCount === 1 ? '1 faltou' : `${missedCount} faltaram`}`;
+  return cameCount === 1 ? came : `os ${came}`;
 };
 
 export function RollCallForm({
@@ -231,10 +232,13 @@ export function RollCallForm({
           </div>
         )}
         {listed.length === 0 && !isSearching && <p>Ninguém de {representation.branchName} confirmado nesta modalidade.</p>}
-        {canMark && listed.length > 0 && !isSearching && (
+        {listed.length > 0 && !isSearching && (canMark || !isFirstMarking) && (
           <div className="flex min-h-[var(--tap-min)] items-center justify-between gap-3">
-            <p>Toque em quem veio.</p>
-            {listed.length > 1 && (
+            <div>
+              {!isFirstMarking && <p className="font-semibold first-letter:uppercase">{getCountText(cameCount, missedCount)}</p>}
+              {canMark && <p>Toque em quem veio.</p>}
+            </div>
+            {canMark && listed.length > 1 && (
               <Button
                 variant="link"
                 className="px-1 text-base font-semibold underline"
@@ -336,7 +340,7 @@ export function RollCallForm({
         <ActionBar>
           <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal px-3 text-base md:ml-auto md:flex md:w-80" disabled={save.isPending || isAllSaved} onClick={submit}>
             {save.isPending && <Loader2 className="animate-spin" />}
-            {isAllSaved ? 'Tudo salvo' : getSaveLabel(cameCount, missedCount)}
+            {isAllSaved ? 'Tudo salvo' : cameCount === 0 ? 'Salvar' : `Salvar: ${getCountText(cameCount, missedCount)}`}
           </Button>
         </ActionBar>
       )}
