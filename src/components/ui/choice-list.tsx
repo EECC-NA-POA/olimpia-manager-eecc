@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Check, ChevronRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -5,7 +6,7 @@ import { cn } from "@/lib/utils"
 export interface Choice<T extends string> {
   value: T
   label: string
-  hint?: string
+  hint?: ReactNode
 }
 
 interface ChoiceListProps<T extends string> {
@@ -16,6 +17,7 @@ interface ChoiceListProps<T extends string> {
   label: string
   /** Tocar só marca, e um botão grava depois. Sem isto, tocar já segue. */
   isSelection?: boolean
+  className?: string
 }
 
 const optionClass = (isOn: boolean) => cn(
@@ -24,9 +26,9 @@ const optionClass = (isOn: boolean) => cn(
 )
 
 /** Pergunta que se responde com um toque: botões grandes, um embaixo do outro. */
-export function ChoiceList<T extends string>({ choices, value, onPick, label, isSelection }: ChoiceListProps<T>) {
+export function ChoiceList<T extends string>({ choices, value, onPick, label, isSelection, className }: ChoiceListProps<T>) {
   return (
-    <div role="group" aria-label={label} className="space-y-3">
+    <div role="group" aria-label={label} className={cn("grid grid-cols-1 gap-3", className)}>
       {choices.map(choice => (
         <button
           key={choice.value}

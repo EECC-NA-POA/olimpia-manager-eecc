@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { MessageCircle, UserPlus, UserX } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { RowBox } from '@/components/ui/row-box';
 import type { BranchOption } from '@/hooks/useBranchOptions';
 import { type EventModality, getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
 import { useHasAttendanceSessions, useRemoveRepresentative, useRepresentatives } from '@/hooks/useModalityRepresentatives';
 import type { Representative } from '@/lib/api/representatives';
 import { formatPhone } from '@/lib/masks';
+import { joinNames } from '@/lib/text';
+import { cn } from '@/lib/utils';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { EmptyState } from '../components/EmptyState';
+import { ExpandableRow, ListRow } from '../components/ListRow';
 import { QuerySection } from '../components/QuerySection';
 import { ChooseRepresentativeDialog } from './ChooseRepresentativeDialog';
 
@@ -37,76 +41,54 @@ export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepres
         const getRepresentatives = (modalityId: number) => data.representatives
           .filter(item => item.modalityId === modalityId)
           .map(item => ({ ...item, name: item.name || 'Nome não disponível' }));
-        const visible = data.modalities.filter(({ id, status }) => status === 'Ativa' || getRepresentatives(id).length > 0);
-        if (visible.length === 0) return <EmptyState title="Nenhuma modalidade ativa neste evento" />;
+        const covered = data.modalities.filter(({ id }) => getRepresentatives(id).length > 0);
+        const missing = data.modalities.filter(({ id, status }) => status === 'Ativa' && getRepresentatives(id).length === 0);
+        if (covered.length + missing.length === 0) return <EmptyState title="Nenhuma modalidade ativa neste evento" />;
 
-        const missingCount = visible.filter(({ id }) => getRepresentatives(id).length === 0).length;
         return (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {missingCount === 0
-                ? 'Todas as modalidades têm representante'
-                : `${missingCount} de ${visible.length} modalidades sem representante`}
-            </p>
-            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {visible.map(modality => {
-                const people = getRepresentatives(modality.id);
-                const label = getModalityLabel(modality);
-                return (
-                  <li key={modality.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-                    <h3 className="break-words font-semibold">{label}</h3>
-                    {people.length === 0 ? (
-                      <p className="text-sm font-medium text-amber-800">Sem representante</p>
-                    ) : (
-                      <ul className="divide-y">
-                        {people.map(representative => (
-                          <li key={representative.id} className="space-y-2 py-3 first:pt-0">
-                            <p className="break-words font-medium">{representative.name}</p>
-                            <div className="flex flex-wrap gap-2">
-                              {representative.phone && (
-                                <Button variant="outline" className="flex-1 px-3" asChild>
-                                  <a
-                                    href={getWhatsAppUrl(representative.phone)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`WhatsApp de ${representative.name}, ${formatPhone(representative.phone)}`}
-                                  >
-                                    <MessageCircle className="mr-1.5 h-4 w-4" />
-                                    WhatsApp
-                                  </a>
-                                </Button>
-                              )}
-                              {canEdit && (
-                                <Button
-                                  variant="outline"
-                                  className="flex-1 border-red-600 px-3 text-red-700 hover:bg-red-50 hover:text-red-700"
-                                  aria-label={`Retirar ${representative.name} de ${label}`}
-                                  onClick={() => setRemoving({ representative, modality })}
-                                >
-                                  <UserX className="mr-1.5 h-4 w-4" />
-                                  Retirar
-                                </Button>
-                              )}
+          <div className={cn('grid gap-5', covered.length > 0 && missing.length > 0 && 'xl:grid-cols-2 xl:items-start xl:gap-6')}>
+            {missing.length > 0 && (
+              <section className="min-w-0 space-y-2">
+                <h3 className="font-semibold text-amber-800">Faltam ({missing.length})</h3>
+                <RowBox>
+                  {missing.map(modality => canEdit
+                    ? <ListRow key={modality.id} title={getModalityLabel(modality)} action="Escolher" onClick={() => setChoosingFor(modality)} />
+                    : <li key={modality.id} className="flex min-h-12 items-center break-words px-4 py-2 font-semibold leading-snug">{getModalityLabel(modality)}</li>
+                  )}
+                </RowBox>
+              </section>
+            )}
+            {covered.length > 0 && (
+              <section className="min-w-0 space-y-2">
+                <h3 className="font-semibold">Com representante ({covered.length})</h3>
+                <RowBox>
+                  {covered.map(modality => {
+                    const people = getRepresentatives(modality.id);
+                    return (
+                      <ExpandableRow key={modality.id} title={getModalityLabel(modality)} detail={joinNames(people.map(({ name }) => name))}>
+                        <div className="divide-y border-t bg-muted/30">
+                          {people.map(representative => (
+                            <RepresentativeContact
+                              key={representative.id}
+                              representative={representative}
+                              onRemove={canEdit ? () => setRemoving({ representative, modality }) : undefined}
+                            />
+                          ))}
+                          {canEdit && (
+                            <div className="p-1">
+                              <Button variant="ghost" className="w-full text-base text-primary" onClick={() => setChoosingFor(modality)}>
+                                <UserPlus />
+                                Escolher mais um
+                              </Button>
                             </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {canEdit && (
-                      <Button
-                        variant={people.length === 0 ? 'default' : 'outline'}
-                        className="mt-auto w-full"
-                        aria-label={`Escolher representante de ${label}`}
-                        onClick={() => setChoosingFor(modality)}
-                      >
-                        <UserPlus className="mr-2 h-4 w-4" />
-                        {people.length === 0 ? 'Escolher representante' : 'Escolher mais um'}
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                          )}
+                        </div>
+                      </ExpandableRow>
+                    );
+                  })}
+                </RowBox>
+              </section>
+            )}
 
             {choosingFor && (
               <ChooseRepresentativeDialog
@@ -125,6 +107,24 @@ export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepres
   );
 }
 
+const RepresentativeContact = ({ representative: { name, phone }, onRemove }: { representative: Representative; onRemove?: () => void }) => (
+  <div className="space-y-2 px-4 py-3">
+    <p className="break-words font-medium">{name}</p>
+    <div className="flex flex-wrap items-center gap-2">
+      {phone ? (
+        <Button variant="outline" className="flex-1 px-3" asChild>
+          <a href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer" aria-label={`Chamar ${name} no WhatsApp, ${formatPhone(phone)}`}>
+            Chamar no WhatsApp
+          </a>
+        </Button>
+      ) : <p className="flex-1 text-sm text-muted-foreground">Sem telefone no cadastro.</p>}
+      {onRemove && (
+        <Button variant="ghost" className="px-3 text-red-700 hover:bg-red-50 hover:text-red-700" aria-label={`Retirar ${name}`} onClick={onRemove}>Retirar</Button>
+      )}
+    </div>
+  </div>
+);
+
 interface RemoveRepresentativeDialogProps {
   representative: Representative;
   modality: EventModality;
@@ -139,7 +139,7 @@ function RemoveRepresentativeDialog({ representative, modality, onClose }: Remov
     <ConfirmDialog
       title="Retirar representante?"
       description={`${representative.name} deixa de representar ${getModalityLabel(modality)}. A inscrição na modalidade continua.`}
-      confirmLabel="Retirar"
+      confirmLabel="Retirar representante"
       destructive
       isSaving={remove.isPending}
       confirmDisabled={isLoading}

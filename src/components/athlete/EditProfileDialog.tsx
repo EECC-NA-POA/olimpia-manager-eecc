@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -5,17 +6,45 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { BirthDateField } from '@/components/auth/form-sections/personal-info/BirthDateField';
 import { FullNameField } from '@/components/auth/form-sections/personal-info/FullNameField';
-import { GenderField } from '@/components/auth/form-sections/personal-info/GenderField';
-import { EditProfileFormData, editProfileSchema } from '@/components/auth/types/form-types';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { type EditProfileFormData, editProfileSchema } from '@/components/auth/types/form-types';
+import { ChoiceList } from '@/components/ui/choice-list';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { MaskedInput } from '@/components/ui/masked-input';
+import { QuestionDialog } from '@/components/ui/question-dialog';
+import { useAuth } from '@/contexts/AuthContext';
 import { parseDateOnly } from '@/lib/dates';
 import { maskBrazilianPhone, onlyDigits } from '@/lib/masks';
 import { supabase } from '@/lib/supabase';
 
+export type ProfileField = keyof EditProfileFormData;
+
+const CHANGES_MODALITIES = 'Isto muda as modalidades que aparecem para você.';
+
+const QUESTIONS: Record<ProfileField, { title: string; hint?: string }> = {
+  nome: { title: 'Qual é o seu nome completo?' },
+  data_nascimento: { title: 'Quando você nasceu?', hint: CHANGES_MODALITIES },
+  genero: { title: 'Qual é o seu gênero?', hint: CHANGES_MODALITIES },
+  telefone: { title: 'Qual é o seu telefone?', hint: 'De preferência, o que tem WhatsApp.' },
+};
+
+/** O que vai para o banco: só o dado que a pessoa abriu para mudar */
+const TO_COLUMN: Record<ProfileField, (data: EditProfileFormData) => Record<string, string>> = {
+  nome: ({ nome }) => ({ nome_completo: nome.trim().replace(/\s+/g, ' ') }),
+  data_nascimento: ({ data_nascimento }) => ({ data_nascimento: format(data_nascimento, 'yyyy-MM-dd') }),
+  genero: ({ genero }) => ({ genero }),
+  telefone: ({ telefone }) => ({ telefone: onlyDigits(telefone) }),
+};
+
+const GENDERS = ['Feminino', 'Masculino'].map(gender => ({ value: gender, label: gender }));
+
+/** Telefone de fora do Brasil tem outro formato, e a máscara cortaria o número */
+const isForeignPhone = (phone: string | null) => {
+  const digits = onlyDigits(phone);
+  return digits.length > 11 && !digits.startsWith('55');
+};
+
 interface EditProfileDialogProps {
+  field: ProfileField;
   userId: string;
   profile: {
     nome_completo: string | null;
@@ -26,25 +55,17 @@ interface EditProfileDialogProps {
   onClose: () => void;
 }
 
-/** Telefone de fora do Brasil tem outro formato, e a máscara cortaria o número */
-const isForeignPhone = (phone: string | null) => {
-  const digits = onlyDigits(phone);
-  return digits.length > 11 && !digits.startsWith('55');
-};
-
-export function EditProfileDialog({ userId, profile, onClose }: EditProfileDialogProps) {
+/** Muda um dado do perfil por vez */
+export function EditProfileDialog({ field, userId, profile, onClose }: EditProfileDialogProps) {
   const queryClient = useQueryClient();
+  const { reloadProfile } = useAuth();
+  const { title, hint } = QUESTIONS[field];
 
   const saveMutation = useMutation({
     mutationFn: async (data: EditProfileFormData) => {
       const { data: saved, error } = await supabase
         .from('usuarios')
-        .update({
-          nome_completo: data.nome.trim().replace(/\s+/g, ' '),
-          telefone: onlyDigits(data.telefone),
-          data_nascimento: format(data.data_nascimento, 'yyyy-MM-dd'),
-          genero: data.genero,
-        })
+        .update(TO_COLUMN[field](data))
         .eq('id', userId)
         .select('id');
       if (error) throw error;
@@ -52,6 +73,8 @@ export function EditProfileDialog({ userId, profile, onClose }: EditProfileDialo
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['athlete-profile', userId] });
+      // O nome do menu vem daqui
+      reloadProfile();
       toast.success('Dados salvos');
       onClose();
     },
@@ -71,53 +94,64 @@ export function EditProfileDialog({ userId, profile, onClose }: EditProfileDialo
     },
   });
 
+  // Confere só a pergunta aberta: um cadastro antigo com outro dado incompleto não impede de salvar este
+  const save = async () => {
+    if (await form.trigger(field)) saveMutation.mutate(form.getValues());
+  };
+
+  const inputs: Record<ProfileField, ReactNode> = {
+    nome: <FullNameField form={form} />,
+    data_nascimento: <BirthDateField form={form} />,
+    genero: (
+      <FormField
+        control={form.control}
+        name="genero"
+        render={({ field: input }) => (
+          <FormItem>
+            <ChoiceList label={title} choices={GENDERS} value={input.value} onPick={input.onChange} isSelection />
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    ),
+    telefone: (
+      <FormField
+        control={form.control}
+        name="telefone"
+        render={({ field: input }) => (
+          <FormItem>
+            <FormLabel>Telefone</FormLabel>
+            <FormControl>
+              <MaskedInput
+                {...input}
+                mask={isForeignPhone(profile.telefone) ? onlyDigits : maskBrazilianPhone}
+                onValueChange={input.onChange}
+                type="tel"
+                autoComplete="tel-national"
+                placeholder="(51) 99999-9999"
+                className="bg-white text-gray-900"
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    ),
+  };
+
   return (
-    <Dialog open onOpenChange={open => { if (!open && !saveMutation.isPending) onClose(); }}>
-      {/* Sem foco automático: abriria o teclado com o nome selecionado, e um toque apagaria tudo */}
-      <DialogContent className="sm:max-w-[500px]" onOpenAutoFocus={event => event.preventDefault()}>
-        <DialogHeader>
-          <DialogTitle>Editar meus dados</DialogTitle>
-          <DialogDescription>Para mudar o e-mail ou o documento, fale com a organização.</DialogDescription>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit(data => saveMutation.mutateAsync(data).catch(() => undefined))} className="space-y-4">
-            <FullNameField form={form} />
-            <FormField
-              control={form.control}
-              name="telefone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-gray-700">Telefone</FormLabel>
-                  <FormControl>
-                    <MaskedInput
-                      {...field}
-                      mask={isForeignPhone(profile.telefone) ? onlyDigits : maskBrazilianPhone}
-                      onValueChange={field.onChange}
-                      type="tel"
-                      autoComplete="tel-national"
-                      placeholder="(51) 99999-9999"
-                      className="bg-white text-gray-900"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <BirthDateField form={form} />
-            <GenderField form={form} />
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={saveMutation.isPending}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? 'Salvando...' : 'Salvar'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <Form {...form}>
+      <QuestionDialog
+        title={title}
+        description={hint}
+        isDirty={form.formState.isDirty}
+        isSaving={saveMutation.isPending}
+        submitLabel={saveMutation.isPending ? 'Salvando...' : 'Salvar'}
+        onSubmit={save}
+        onClose={onClose}
+      >
+        <div data-autofocus className="[&_label]:sr-only">{inputs[field]}</div>
+      </QuestionDialog>
+    </Form>
   );
 }

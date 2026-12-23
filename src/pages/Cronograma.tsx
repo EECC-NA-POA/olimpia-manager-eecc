@@ -1,424 +1,280 @@
-import React, { useMemo } from 'react';
-import { MapPin, Clock, Calendar, Globe, Trophy } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { format } from 'date-fns';
+import { MapPin } from 'lucide-react';
+import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
-import { LoadingImage } from '@/components/ui/loading-image';
-import { useCronogramaData } from '@/components/cronograma/useCronogramaData';
-import { getDayLabel } from '@/components/cronograma/utils';
-import { ScheduleActivity } from '@/components/cronograma/types';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { NoEventSelected } from '@/components/dashboard/components/NoEventSelected';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import { useActiveEvent } from '@/hooks/useActiveEvent';
+import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
+import { useRegisteredModalities } from '@/hooks/useRegisteredModalities';
+import { useActivities } from '@/hooks/useSchedule';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
+import { type Activity, WEEKDAYS } from '@/lib/api/schedule';
+import { isActiveEnrollment } from '@/lib/athleteStatus';
+import { endOfDateOnly, formatDateOnly } from '@/lib/dates';
 import { cn } from '@/lib/utils';
-import { format, parseISO, isValid, isToday } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 
-/* ── Color palette ───────────────────────────────────────────
-   12 distinct colors assigned per modality (deterministic).
-   Index 0 reserved for "global" (emerald).
-─────────────────────────────────────────────────────────── */
-const PALETTE = [
-  { bg: 'bg-sky-100',    border: 'border-sky-300',    text: 'text-sky-800',    dot: 'bg-sky-500'    },
-  { bg: 'bg-violet-100', border: 'border-violet-300', text: 'text-violet-800', dot: 'bg-violet-500' },
-  { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-800', dot: 'bg-orange-500' },
-  { bg: 'bg-pink-100',   border: 'border-pink-300',   text: 'text-pink-800',   dot: 'bg-pink-500'   },
-  { bg: 'bg-teal-100',   border: 'border-teal-300',   text: 'text-teal-800',   dot: 'bg-teal-500'   },
-  { bg: 'bg-amber-100',  border: 'border-amber-300',  text: 'text-amber-800',  dot: 'bg-amber-500'  },
-  { bg: 'bg-red-100',    border: 'border-red-300',    text: 'text-red-800',    dot: 'bg-red-500'    },
-  { bg: 'bg-cyan-100',   border: 'border-cyan-300',   text: 'text-cyan-800',   dot: 'bg-cyan-500'   },
-  { bg: 'bg-lime-100',   border: 'border-lime-300',   text: 'text-lime-800',   dot: 'bg-lime-500'   },
-  { bg: 'bg-indigo-100', border: 'border-indigo-300', text: 'text-indigo-800', dot: 'bg-indigo-500' },
-  { bg: 'bg-rose-100',   border: 'border-rose-300',   text: 'text-rose-800',   dot: 'bg-rose-500'   },
-  { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-800', dot: 'bg-yellow-500' },
-];
-
-const GLOBAL_COLOR = { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-800', dot: 'bg-emerald-500' };
-
-/* ── Helpers ────────────────────────────────────────────────── */
-
-function fmtTime(t?: string | null): string {
-  if (!t) return '';
-  return t.slice(0, 5);
+interface Item extends Pick<Activity, 'id' | 'name' | 'start' | 'end' | 'place'> {
+  /** "Para todos", ou as modalidades com a categoria */
+  audience: string;
+  isMine: boolean;
+  repeatUntil?: string;
 }
 
-function dayLabel(dayKey: string): { short: string; num: string | null; full: string; today: boolean } {
-  const today = isISODateToday(dayKey);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) {
-    try {
-      const d = parseISO(dayKey);
-      if (isValid(d)) {
-        return {
-          short: format(d, 'EEE', { locale: ptBR }).replace('.', ''),
-          num: format(d, 'dd'),
-          full: format(d, "EEEE, dd 'de' MMMM", { locale: ptBR }),
-          today,
-        };
-      }
-    } catch { /* noop */ }
+/** Um botão da barra de dias e o que ele mostra */
+interface Section {
+  key: string;
+  shortTop: string;
+  shortBottom: string;
+  content: ReactNode;
+}
+
+const WEEKLY = 'weekly';
+const UNDATED = 'undated';
+/** Com mais dias do que isto, o computador também mostra um de cada vez */
+const MAX_DAYS_SIDE_BY_SIDE = 4;
+const COLUMNS_CLASS = 'grid gap-4 md:gap-8 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]';
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const getDayTitle = (date: string, isToday: boolean) => {
+  const title = formatDateOnly(date, "EEEE, d 'de' MMMM");
+  return isToday ? `Hoje, ${title}` : capitalize(title);
+};
+
+/** Sem horário vai para o fim */
+const byTime = (a: Item, b: Item) =>
+  Number(!a.start) - Number(!b.start) || a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.name.localeCompare(b.name);
+
+const ActivityItem = ({ name, place, audience, isMine, repeatUntil }: Item) => (
+  <li className={cn('min-w-0 break-words', isMine && 'border-l-4 border-primary bg-primary/5 py-2 pl-3 pr-2')}>
+    {isMine && <p className="text-sm font-semibold text-primary">Sua modalidade</p>}
+    <p className="font-semibold">{name}</p>
+    {place && (
+      <p className="flex items-start gap-1.5">
+        <MapPin className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="min-w-0">{place}</span>
+      </p>
+    )}
+    {audience && <p className="text-sm text-muted-foreground">{audience}</p>}
+    {repeatUntil && <p className="text-sm text-muted-foreground">Até {formatDateOnly(repeatUntil, 'dd/MM')}</p>}
+  </li>
+);
+
+/** Cada horário aparece uma vez, com tudo o que acontece nele ao lado */
+const TimeList = ({ items }: { items: Item[] }) => {
+  const sorted = [...items].sort(byTime);
+  const times = [...new Set(sorted.map(({ start, end }) => `${start}|${end}`))];
+  return (
+    <ul>
+      {times.map(time => {
+        const [start, end] = time.split('|');
+        return (
+          <li key={time} className="grid grid-cols-[4rem_1fr] gap-3 border-b py-4 last:border-b-0">
+            {start ? (
+              <p>
+                <span className="block font-display text-2xl font-bold leading-6">{start}</span>
+                {end && <span className="text-sm text-muted-foreground">às {end}</span>}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Horário a definir</p>
+            )}
+            <ul className="min-w-0 space-y-4">
+              {sorted.filter(item => item.start === start && item.end === end).map(item => <ActivityItem key={item.id} {...item} />)}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+const SectionTitle = ({ children }: { children: ReactNode }) => (
+  <h2 className="font-display text-2xl font-semibold">{children}</h2>
+);
+
+interface DayBarProps {
+  sections: Section[];
+  chosen: string;
+  onChoose: (key: string) => void;
+  className?: string;
+}
+
+function DayBar({ sections, chosen, onChoose, className }: DayBarProps) {
+  const chosenRef = useRef<HTMLButtonElement>(null);
+
+  // Evento comprido: o dia de hoje pode começar fora da tela
+  // Com chaves: no Chrome novo a rolagem devolve uma promessa, e o React a chamaria ao sair da tela
+  useEffect(() => { chosenRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
+
+  return (
+    <div role="group" aria-label="Escolha o dia" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 md:flex-wrap', className)}>
+      {sections.map(({ key, shortTop, shortBottom }) => {
+        const isChosen = key === chosen;
+        const isDate = key !== WEEKLY && key !== UNDATED;
+        return (
+          <button
+            key={key}
+            ref={isChosen ? chosenRef : undefined}
+            type="button"
+            aria-pressed={isChosen}
+            onClick={() => onChoose(key)}
+            className={cn(
+              'min-h-16 min-w-[4.5rem] shrink-0 rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              isChosen ? 'border-primary bg-primary text-primary-foreground' : 'bg-card'
+            )}
+          >
+            <span className="block">{shortTop}</span>
+            <span className={cn('block', isDate && 'font-display text-[1.375rem] font-semibold leading-6')}>{shortBottom}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Schedule({ eventId, userId }: { eventId: string; userId: string | undefined }) {
+  const activities = useActivities(eventId);
+  const modalities = useEventModalities(eventId);
+  const enrollments = useRegisteredModalities(userId, eventId);
+  const { activeEvent } = useActiveEvent();
+  const [chosenKey, setChosenKey] = useState<string | null>(null);
+
+  if (hasLoadFailed(activities) || hasLoadFailed(modalities)) {
+    return (
+      <ErrorState
+        onRetry={() => { void activities.refetch(); void modalities.refetch(); }}
+        message="Não foi possível carregar o cronograma"
+      />
+    );
   }
-  const MAP: Record<string, string> = {
-    segunda: 'Seg', terca: 'Ter', quarta: 'Qua',
-    quinta: 'Qui', sexta: 'Sex', sabado: 'Sáb', domingo: 'Dom',
-  };
-  return { short: MAP[dayKey] ?? dayKey.slice(0, 3), num: null, full: getDayLabel(dayKey), today };
-}
+  // Espera as inscrições: "Sua modalidade" não pode aparecer depois e empurrar a lista
+  if (!activities.data || !modalities.data || enrollments.isLoading) return <LoadingState />;
 
-function isISODateToday(dayKey: string): boolean {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) {
-    try { const d = parseISO(dayKey); return isValid(d) && isToday(d); } catch { /* noop */ }
-  }
-  return false;
-}
+  const labels = new Map(modalities.data.map(modality => [modality.id, getModalityLabel(modality)]));
+  const myModalityIds = new Set(
+    enrollments.data?.filter(({ status }) => isActiveEnrollment(status)).map(({ modalidade }) => modalidade.id)
+  );
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const eventEnd = activeEvent?.data_fim_evento?.split('T')[0] ?? '';
+  const hasEnded = !!eventEnd && eventEnd < today;
 
-/* Build modality→color map from all unique modality names */
-function buildColorMap(activities: ScheduleActivity[]): Map<string, typeof PALETTE[0]> {
-  const names = [...new Set(activities.map(a => a.modalidade_nome).filter(Boolean) as string[])].sort();
-  const map = new Map<string, typeof PALETTE[0]>();
-  names.forEach((name, i) => map.set(name, PALETTE[i % PALETTE.length]));
-  return map;
-}
-
-/* Deduplicate activities in a slot by (id, modalidade_nome) */
-function dedup(activities: ScheduleActivity[]): ScheduleActivity[] {
-  const seen = new Set<string>();
-  return activities.filter(a => {
-    const key = `${a.cronograma_atividade_id}-${a.modalidade_nome ?? ''}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
+  const toItem = ({ id, name, start, end, place, isForEveryone, modalityIds }: Activity): Item => ({
+    id, name, start, end, place,
+    audience: isForEveryone ? 'Para todos' : [...new Set(modalityIds.map(id => labels.get(id)).filter(Boolean))].join(', '),
+    isMine: modalityIds.some(id => myModalityIds.has(id)),
   });
-}
 
-/* ── Activity card ─────────────────────────────────────────── */
+  const single = activities.data.filter(({ isWeekly }) => !isWeekly);
+  const undated = single.filter(({ date }) => !date).map(toItem);
+  const dates = [...new Set(single.map(({ date }) => date).filter(Boolean))].sort();
 
-function ActivityCard({
-  activity,
-  colorMap,
-}: {
-  activity: ScheduleActivity;
-  colorMap: Map<string, typeof PALETTE[0]>;
-}) {
-  const color = activity.global
-    ? GLOBAL_COLOR
-    : activity.modalidade_nome
-      ? (colorMap.get(activity.modalidade_nome) ?? PALETTE[0])
-      : { bg: 'bg-gray-50', border: 'border-gray-200', text: 'text-gray-700', dot: 'bg-gray-400' };
+  const ongoing = activities.data.filter(({ isWeekly, repeatUntil }) => {
+    const end = endOfDateOnly(repeatUntil || eventEnd);
+    return isWeekly && (!end || end >= new Date());
+  });
+  const weekdays = WEEKDAYS.map(({ value, label }) => ({
+    label,
+    items: ongoing.flatMap(activity =>
+      activity.slots
+        .filter(({ weekday }) => weekday === value)
+        .map(({ start, end, place }): Item => ({ ...toItem(activity), start, end, place, repeatUntil: activity.repeatUntil }))
+    ),
+  })).filter(({ items }) => items.length > 0);
 
-  return (
-    <div className={cn(
-      'rounded-lg border px-3 py-2 transition-all',
-      color.bg, color.border,
-    )}>
-      {/* Dot + name */}
-      <div className="flex items-start gap-2">
-        <span className={cn('mt-1.5 h-2 w-2 rounded-full flex-shrink-0', color.dot)} />
-        <p className={cn('text-xs font-semibold leading-snug', color.text)}>{activity.atividade}</p>
-      </div>
+  const days: Section[] = dates.map(date => ({
+    key: date,
+    shortTop: date === today ? 'Hoje' : capitalize(formatDateOnly(date, 'EEEE').slice(0, 3)),
+    shortBottom: formatDateOnly(date, 'dd/MM'),
+    content: (
+      <>
+        <SectionTitle>{getDayTitle(date, date === today)}</SectionTitle>
+        <TimeList items={single.filter(activity => activity.date === date).map(toItem)} />
+      </>
+    ),
+  }));
 
-      {activity.local && (
-        <div className="flex items-center gap-1 mt-1.5 pl-4">
-          <MapPin className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-          <span className="text-xs text-muted-foreground leading-tight">{activity.local}</span>
-        </div>
-      )}
-      {activity.horario_inicio && (
-        <div className="flex items-center gap-1 mt-1 pl-4">
-          <Clock className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-          <span className="text-xs text-muted-foreground">
-            {fmtTime(activity.horario_inicio)}
-            {activity.horario_fim ? ` – ${fmtTime(activity.horario_fim)}` : ''}
-          </span>
-        </div>
-      )}
-      {activity.modalidade_nome && (
-        <div className="mt-1.5 pl-4">
-          <span className={cn(
-            'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium border',
-            color.bg, color.border, color.text,
-          )}>
-            {activity.modalidade_nome}
-          </span>
-        </div>
-      )}
-      {activity.global && (
-        <div className="mt-1.5 pl-4">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-700">
-            <Globe className="h-2.5 w-2.5" /> Todos
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
+  const others: Section[] = [];
+  if (weekdays.length > 0) {
+    others.push({
+      key: WEEKLY,
+      shortTop: 'Toda',
+      shortBottom: 'semana',
+      content: (
+        <>
+          <SectionTitle>Toda semana</SectionTitle>
+          <div className={cn(COLUMNS_CLASS, 'mt-3')}>
+            {weekdays.map(({ label, items }) => (
+              <section key={label}>
+                <h3 className="text-lg font-semibold">{label}</h3>
+                <TimeList items={items} />
+              </section>
+            ))}
+          </div>
+        </>
+      ),
+    });
+  }
+  if (undated.length > 0) {
+    others.push({
+      key: UNDATED,
+      shortTop: 'Dia a',
+      shortBottom: 'definir',
+      content: (
+        <>
+          <SectionTitle>Dia a definir</SectionTitle>
+          <TimeList items={undated} />
+        </>
+      ),
+    });
+  }
 
-/* ── Week Grid (desktop) ───────────────────────────────────── */
+  const sections = [...days, ...others];
+  if (sections.length === 0) {
+    return activities.data.length === 0 ? (
+      <EmptyState
+        title="A programação ainda não saiu"
+        description="Quando a organização publicar os dias e os horários, eles aparecem aqui."
+      />
+    ) : (
+      <EmptyState title="A programação deste evento já terminou" />
+    );
+  }
 
-function WeekGrid({
-  dates,
-  timeSlots,
-  groupedActivities,
-  colorMap,
-}: {
-  dates: string[];
-  timeSlots: string[];
-  groupedActivities: Record<string, Record<string, ScheduleActivity[]>>;
-  colorMap: Map<string, typeof PALETTE[0]>;
-}) {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-border shadow-sm">
-      <table className="w-full border-collapse min-w-[640px]">
-        <thead>
-          <tr>
-            {/* Time column header */}
-            <th className="w-20 sticky left-0 z-20 bg-muted/60 backdrop-blur border-b border-r border-border p-3 text-left">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Horário</span>
-            </th>
-            {dates.map(d => {
-              const { short, num, today } = dayLabel(d);
-              return (
-                <th
-                  key={d}
-                  className={cn(
-                    'border-b border-r last:border-r-0 border-border p-3 text-center min-w-[140px]',
-                    today ? 'bg-olimpics-green-primary/10' : 'bg-muted/30',
-                  )}
-                >
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{short}</span>
-                    {num && (
-                      <span className={cn(
-                        'text-lg font-bold leading-none',
-                        today ? 'text-olimpics-green-primary' : 'text-foreground',
-                      )}>{num}</span>
-                    )}
-                    {today && (
-                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-olimpics-green-primary" />
-                    )}
-                  </div>
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {timeSlots.map((slot, slotIdx) => {
-            const [start, end] = slot.split('-');
-            return (
-              <tr key={slot} className={slotIdx % 2 === 0 ? 'bg-background' : 'bg-muted/10'}>
-                {/* Time cell */}
-                <td className="sticky left-0 z-10 bg-inherit border-r border-b border-border px-3 py-3 align-top w-20">
-                  <div className="flex flex-col items-end gap-0.5">
-                    <span className="text-xs font-bold text-foreground tabular-nums">{fmtTime(start)}</span>
-                    {end && <span className="text-xs text-muted-foreground tabular-nums">{fmtTime(end)}</span>}
-                  </div>
-                </td>
-                {dates.map(d => {
-                  const { today } = dayLabel(d);
-                  const activities = dedup(groupedActivities[d]?.[slot] ?? []);
-                  return (
-                    <td
-                      key={d}
-                      className={cn(
-                        'border-r last:border-r-0 border-b border-border px-2 py-2 align-top min-w-[140px]',
-                        today && 'bg-olimpics-green-primary/5',
-                      )}
-                    >
-                      {activities.length > 0 ? (
-                        <div className="space-y-1.5">
-                          {activities.map((act, i) => (
-                            <ActivityCard key={i} activity={act} colorMap={colorMap} />
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="h-full min-h-[40px]" />
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/* ── Day section (mobile) ──────────────────────────────────── */
-
-function MobileDaySection({
-  dayKey,
-  slots,
-  groupedActivities,
-  colorMap,
-}: {
-  dayKey: string;
-  slots: string[];
-  groupedActivities: Record<string, Record<string, ScheduleActivity[]>>;
-  colorMap: Map<string, typeof PALETTE[0]>;
-}) {
-  const { full, today } = dayLabel(dayKey);
-  const relevantSlots = slots.filter(s => (groupedActivities[dayKey]?.[s] ?? []).length > 0);
-  if (relevantSlots.length === 0) return null;
+  const chosen = (sections.find(({ key }) => key === chosenKey) ?? days.find(({ key }) => key >= today) ?? sections[0]).key;
+  const showsOneDay = days.length > MAX_DAYS_SIDE_BY_SIDE;
+  const visibility = (...keys: string[]) => !keys.includes(chosen) && (showsOneDay ? 'hidden' : 'max-md:hidden');
 
   return (
-    <section>
-      <div className={cn(
-        'flex items-center gap-3 px-4 py-3 rounded-xl mb-3',
-        today
-          ? 'bg-olimpics-green-primary text-white'
-          : 'bg-muted/50 border border-border',
-      )}>
-        <Calendar className={cn('h-4 w-4 flex-shrink-0', today ? 'text-white' : 'text-muted-foreground')} />
-        <span className={cn('inline-block text-sm font-semibold first-letter:uppercase', today ? 'text-white' : 'text-foreground')}>
-          {full}
-        </span>
-        {today && (
-          <span className="ml-auto text-xs font-medium bg-white/20 rounded-full px-2 py-0.5">Hoje</span>
-        )}
-      </div>
-
-      <div className="space-y-0 relative pl-2">
-        {/* Vertical line */}
-        <div className="absolute left-[54px] top-2 bottom-2 w-px bg-border" />
-
-        {relevantSlots.map((slot, idx) => {
-          const [start, end] = slot.split('-');
-          const activities = dedup(groupedActivities[dayKey]?.[slot] ?? []);
-          return (
-            <div key={slot} className="flex gap-3 pb-5 last:pb-0">
-              {/* Time bubble */}
-              <div className="flex-shrink-0 w-[52px] flex flex-col items-center relative z-10">
-                <div className={cn(
-                  'w-[48px] rounded-2xl border-2 py-1.5 flex flex-col items-center text-center',
-                  idx === 0
-                    ? 'bg-olimpics-green-primary border-olimpics-green-primary text-white'
-                    : 'bg-background border-border text-foreground',
-                )}>
-                  <span className="text-xs font-bold leading-none tabular-nums">{fmtTime(start)}</span>
-                  {end && <span className="text-xs leading-none mt-0.5 tabular-nums">{fmtTime(end)}</span>}
-                </div>
-              </div>
-
-              {/* Cards */}
-              <div className="flex-1 space-y-2 min-w-0 pt-1">
-                {activities.map((act, i) => (
-                  <ActivityCard key={i} activity={act} colorMap={colorMap} />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-/* ── Legend ─────────────────────────────────────────────────── */
-
-function Legend({ colorMap, hasGlobal }: { colorMap: Map<string, typeof PALETTE[0]>; hasGlobal: boolean }) {
-  if (colorMap.size === 0 && !hasGlobal) return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      {hasGlobal && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-medium text-emerald-700">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          Atividade geral
-        </span>
+    <div className="space-y-5">
+      {hasEnded && <p>Este evento terminou em {formatDateOnly(eventEnd, "d 'de' MMMM 'de' yyyy")}.</p>}
+      {hasLoadFailed(enrollments) && (
+        <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+          <p>Não conseguimos marcar as suas modalidades.</p>
+          <Button variant="outline" onClick={() => enrollments.refetch()}>Tentar novamente</Button>
+        </div>
       )}
-      {[...colorMap.entries()].map(([name, color]) => (
-        <span
-          key={name}
-          className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium', color.bg, color.border, color.text)}
-        >
-          <span className={cn('h-2 w-2 rounded-full', color.dot)} />
-          {name}
-        </span>
+      {sections.length > 1 && (
+        <DayBar sections={sections} chosen={chosen} onChoose={setChosenKey} className={showsOneDay ? undefined : 'md:hidden'} />
+      )}
+      {days.length > 0 && (
+        <div className={cn(COLUMNS_CLASS, (days.length === 1 || showsOneDay) && 'max-w-2xl', visibility(...dates))}>
+          {days.map(({ key, content }) => <section key={key} className={cn(visibility(key))}>{content}</section>)}
+        </div>
+      )}
+      {others.map(({ key, content }) => (
+        <section key={key} className={cn(visibility(key), days.length > 0 && !showsOneDay && 'md:border-t md:pt-6')}>{content}</section>
       ))}
     </div>
   );
 }
 
-/* ── Main page ───────────────────────────────────────────────── */
-
+/** Programação do evento, para todos */
 export default function Cronograma() {
-  const { isLoading, isLoadingError, refetch, activities, groupedActivities, dates, timeSlots } = useCronogramaData();
-
-  const colorMap = useMemo(() => buildColorMap(activities ?? []), [activities]);
-  const hasGlobal = useMemo(() => (activities ?? []).some(a => a.global), [activities]);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <LoadingImage />
-      </div>
-    );
-  }
-
-  if (isLoadingError) {
-    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar o cronograma" />;
-  }
-
-  if (!dates.length) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[40vh] text-center gap-2 px-4">
-        <Calendar className="h-12 w-12 text-muted-foreground/30 mb-2" />
-        <p className="text-base font-semibold text-foreground">Cronograma ainda não disponível</p>
-        <p className="text-sm text-muted-foreground">As atividades do evento aparecerão aqui quando forem cadastradas.</p>
-      </div>
-    );
-  }
-
-  const totalActivities = (activities ?? []).length;
-
-  return (
-    <div className="md:pb-10">
-      <div className="mx-auto max-w-7xl space-y-6 md:px-4 md:pt-4 lg:px-6">
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-olimpics-green-primary/10 border border-olimpics-green-primary/20 p-2.5">
-              <Calendar className="h-5 w-5 text-olimpics-green-primary" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground leading-tight">Cronograma Completo</h1>
-              <p className="text-xs text-muted-foreground">
-                {dates.length} dia{dates.length !== 1 ? 's' : ''} · {totalActivities} atividade{totalActivities !== 1 ? 's' : ''}
-              </p>
-            </div>
-          </div>
-          {/* Legend chips */}
-          <div className="hidden sm:block">
-            <Legend colorMap={colorMap} hasGlobal={hasGlobal} />
-          </div>
-        </div>
-
-        {/* Legend for mobile */}
-        <div className="sm:hidden">
-          <Legend colorMap={colorMap} hasGlobal={hasGlobal} />
-        </div>
-
-        {/* Desktop: full week grid */}
-        <div className="hidden md:block">
-          <WeekGrid
-            dates={dates}
-            timeSlots={timeSlots}
-            groupedActivities={groupedActivities}
-            colorMap={colorMap}
-          />
-        </div>
-
-        {/* Mobile: day sections */}
-        <div className="md:hidden space-y-6">
-          {dates.map(d => (
-            <MobileDaySection
-              key={d}
-              dayKey={d}
-              slots={timeSlots}
-              groupedActivities={groupedActivities}
-              colorMap={colorMap}
-            />
-          ))}
-        </div>
-
-      </div>
-    </div>
-  );
+  const { user, currentEventId } = useAuth();
+  if (!currentEventId) return <NoEventSelected />;
+  return <Schedule eventId={currentEventId} userId={user?.id} />;
 }

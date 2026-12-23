@@ -27,6 +27,10 @@ export interface AthleteManagement {
   registrador_email?: string;
   modalidades: AthleteModality[];
   evento_id: string;
+  /** Quando entrou no evento */
+  registeredAt?: string;
+  /** Público Geral: só assiste, não escolhe modalidade */
+  isAudience?: boolean;
 }
 
 export interface Event {
@@ -48,66 +52,9 @@ export interface Branch {
   estado: string;
 }
 
-export interface ModalidadePopular {
-  modalidade: string;
-  total_inscritos: number;
-  status_inscricao?: string;
-  status_pagamento?: string;
-  filial?: string;
-}
-
-export interface StatusPagamento {
-  status_pagamento: string;
-  quantidade: number;
-}
-
-export interface StatusInscricao {
-  status_pagamento: string;
-  quantidade: number;
-}
-
-export interface RankingFilial {
-  total_pontos: number;
-}
-
-export interface CategoriaQuantidade {
-  categoria: string;
-  quantidade: number;
-}
-
-export interface PontuacaoModalidade {
-  modalidade: string;
-  media_pontuacao: number;
-}
-
-export interface RegistroFilial {
-  filial_nome: string;
-  status_pagamento: string;
-  quantidade: number;
-}
-
-export interface BranchAnalytics {
+/** Valores de uma sede no evento. A view pode mandar o número como texto */
+export interface BranchMoney {
   filial_id: string;
-  filial: string;
-  evento_id: string;
-  total_inscritos_geral: number;
-  total_inscritos_modalidades: number;
   valor_total_pago: number;
   valor_total_pendente: number;
-  modalidades_populares: ModalidadePopular[];
-  total_inscritos_por_status: StatusPagamento[];
-  inscritos_por_status_pagamento: StatusInscricao[];
-  ranking_filiais: RankingFilial[];
-  registros_por_filial: RegistroFilial[];
-  atletas_por_categoria: CategoriaQuantidade[];
-  media_pontuacao_por_modalidade: PontuacaoModalidade[];
-}
-
-export interface BranchRegistrationData {
-  name: string;
-  confirmados: number;
-  pendentes: number;
-  cancelados?: number;
-  isentos?: number;
-  total: number;
 }

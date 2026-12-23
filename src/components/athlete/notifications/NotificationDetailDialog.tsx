@@ -1,18 +1,13 @@
-
-import React, { useEffect, useRef } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { format, differenceInHours, differenceInDays } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
+import { useEffect } from 'react';
+import { format } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useMarkAsRead } from '@/hooks/useMarkAsRead';
+import { parseTimestamp } from '@/lib/dates';
+import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
+import { cn } from '@/lib/utils';
 import type { Notification } from '@/types/notifications';
+import { AUTHOR_LABELS } from './notificationAuthor';
 
 interface NotificationDetailDialogProps {
   notification: Notification | null;
@@ -21,89 +16,44 @@ interface NotificationDetailDialogProps {
   onClose: () => void;
 }
 
-// Função para calcular tempo relativo mais preciso
-function getTimeAgo(date: string): string {
-  const notificationDate = new Date(date);
-  const now = new Date();
-  
-  const hoursAgo = differenceInHours(now, notificationDate);
-  const daysAgo = differenceInDays(now, notificationDate);
-  
-  if (hoursAgo < 1) {
-    return 'há poucos minutos';
-  } else if (hoursAgo < 24) {
-    return `há ${hoursAgo} hora${hoursAgo > 1 ? 's' : ''}`;
-  } else if (daysAgo === 1) {
-    return 'há 1 dia';
-  } else {
-    return `há ${daysAgo} dias`;
-  }
-}
+const HTML_TAG = /<\/?[a-z]/i;
 
-export function NotificationDetailDialog({ 
-  notification, 
-  userId, 
-  isOpen, 
-  onClose 
-}: NotificationDetailDialogProps) {
-  const markAsReadMutation = useMarkAsRead();
-  const hasMarkedAsRead = useRef<Set<string>>(new Set());
+/** O aviso aberto. Abrir já marca como lido. */
+export function NotificationDetailDialog({ notification, userId, isOpen, onClose }: NotificationDetailDialogProps) {
+  const { mutate: markAsRead } = useMarkAsRead();
+  const { id, lida } = notification ?? {};
 
-  // Marcar como lida quando o dialog abrir
   useEffect(() => {
-    if (isOpen && notification && userId && !notification.lida && !hasMarkedAsRead.current.has(notification.id)) {
-      // Marcar que já tentamos para esta notificação
-      hasMarkedAsRead.current.add(notification.id);
-      
-      markAsReadMutation.mutate({
-        notificationId: notification.id,
-        userId: userId
-      });
-    }
-  }, [isOpen, notification?.id, userId, notification?.lida, markAsReadMutation]);
-
-  // Reset quando o dialog fechar
-  useEffect(() => {
-    if (!isOpen) {
-      hasMarkedAsRead.current.clear();
-    }
-  }, [isOpen]);
-
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      onClose();
-    }
-  };
+    if (isOpen && id && !lida) markAsRead({ notificationId: id, userId });
+  }, [isOpen, id, lida, userId, markAsRead]);
 
   if (!notification) return null;
 
+  const { titulo, mensagem, autor_nome, tipo_autor, criado_em } = notification;
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-left">
-            {notification.titulo}
-          </DialogTitle>
-          <DialogDescription asChild>
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
-                <span>Por: {notification.autor_nome}</span>
-                <Badge variant={notification.tipo_autor === 'organizador' ? 'default' : 'secondary'}>
-                  {notification.tipo_autor === 'organizador' ? 'Organizador' : 'Representante'}
-                </Badge>
-                <span>•</span>
-                <span>
-                  {getTimeAgo(notification.criado_em)} ({format(new Date(notification.criado_em), 'dd/MM/yyyy', { locale: ptBR })})
-                </span>
-              </div>
-              
-              <div 
-                className="ql-editor !h-auto !overflow-visible !p-0 text-left text-base text-foreground"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(notification.mensagem) }}
-              />
-            </div>
+    <Dialog open={isOpen} inHistory onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent
+        className="max-w-xl"
+        onOpenAutoFocus={event => {
+          // O primeiro foco cairia no botão do fim e rolaria o aviso até lá
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
+        <DialogHeader className="pr-8 text-left max-sm:pl-0">
+          <DialogTitle className="break-words text-xl leading-snug">{titulo}</DialogTitle>
+          <DialogDescription>
+            <span className="block break-words">{autor_nome}, {AUTHOR_LABELS[tipo_autor].toLowerCase()}</span>
+            <span className="block">{format(parseTimestamp(criado_em), "dd/MM/yyyy', às 'HH:mm")}</span>
           </DialogDescription>
         </DialogHeader>
+        {/* O aviso do monitor é texto puro: as linhas dele só aparecem com pre-line */}
+        <div
+          className={cn('rich-text min-w-0', !HTML_TAG.test(mensagem) && 'whitespace-pre-line')}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(mensagem) }}
+        />
+        <Button size="lg" className="min-h-12 w-full text-base" onClick={onClose}>Fechar</Button>
       </DialogContent>
     </Dialog>
   );

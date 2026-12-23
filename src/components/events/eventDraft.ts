@@ -8,6 +8,8 @@ const KEY = 'eventDraft';
 
 export interface EventDraft {
   userId: string;
+  /** Quem recarregou enquanto criava continua o mesmo evento, em vez de criar outro */
+  eventId: string;
   furthestStep: number;
   values: EventFormValues;
 }

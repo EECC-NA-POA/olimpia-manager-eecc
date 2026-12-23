@@ -15,7 +15,6 @@ import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
 import { getYouTubeId, splitLinks } from '@/lib/textLinks';
 import type { Event } from '@/lib/types/database';
 import { findPhone, getWhatsAppUrl } from '@/lib/whatsapp';
-import '@/styles/regulation-display.css';
 import { EventVideo } from './EventVideo';
 import { focusNextItem } from './focusNextItem';
 
@@ -279,7 +278,7 @@ export function EventRegulationSection({ eventId, isLoggedIn }: { eventId: strin
             <DialogTitle>{regulation?.titulo || 'Regulamento'}</DialogTitle>
             <DialogDescription className="sr-only">Regulamento do evento</DialogDescription>
           </DialogHeader>
-          <div className="regulation-content min-w-0" dangerouslySetInnerHTML={{ __html: sanitizeHtml(text ?? '') }} />
+          <div className="rich-text min-w-0" dangerouslySetInnerHTML={{ __html: sanitizeHtml(text ?? '') }} />
         </DialogContent>
       </Dialog>
     </PageSection>

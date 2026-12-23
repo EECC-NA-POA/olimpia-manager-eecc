@@ -32,7 +32,7 @@
 
 ### HTML Sanitization
 ```typescript
-import { sanitizeHtml, sanitizeFirstLine } from '@/lib/security/htmlSanitizer';
+import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
 
 // Use instead of dangerouslySetInnerHTML
 <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }} />

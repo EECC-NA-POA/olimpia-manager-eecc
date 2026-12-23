@@ -30,26 +30,33 @@ export const fetchModalityEnrollments = (eventId: string, modalityId: number) =>
       .range(from, to)
   );
 
-const summarize = (results: PromiseSettledResult<number>[]): BatchResult => ({
-  saved: results.reduce((total, result) => total + (result.status === 'fulfilled' ? result.value : 0), 0),
-  failures: results.filter((result): result is PromiseRejectedResult => result.status === 'rejected').map(({ reason }) => reason),
-});
+interface EnrollFailure {
+  athleteId: string;
+  error: unknown;
+}
 
-const insertEnrollments = async (rows: object[]) => {
-  const { error } = await supabase.from('inscricoes_modalidades').insert(rows);
-  if (error) throw error;
-  return rows.length;
+/** Grava uma pessoa por vez e devolve quem falhou */
+const saveEach = async (athleteIds: string[], save: (athleteId: string) => Promise<void>): Promise<EnrollFailure[]> => {
+  const results = await Promise.allSettled(athleteIds.map(save));
+  return results.flatMap((result, index) =>
+    result.status === 'rejected' ? [{ athleteId: athleteIds[index], error: result.reason }] : []
+  );
 };
 
 /** Uma inscrição recusada derruba o envio inteiro: nesse caso cada uma vai sozinha */
-const createEnrollments = async (rows: object[]): Promise<BatchResult> => {
-  if (rows.length === 0) return { saved: 0, failures: [] };
+const createEnrollments = async (athleteIds: string[], common: object): Promise<EnrollFailure[]> => {
+  if (athleteIds.length === 0) return [];
+  const insert = async (ids: string[]) => {
+    const { error } = await supabase.from('inscricoes_modalidades').insert(ids.map(id => ({ atleta_id: id, ...common })));
+    if (error) throw error;
+  };
   try {
-    return { saved: await insertEnrollments(rows), failures: [] };
+    await insert(athleteIds);
+    return [];
   } catch (error) {
     const wasRefusedByServer = !!(error as { code?: string }).code;
-    if (rows.length === 1 || !wasRefusedByServer) return { saved: 0, failures: rows.map(() => error) };
-    return summarize(await Promise.allSettled(rows.map(row => insertEnrollments([row]))));
+    if (athleteIds.length === 1 || !wasRefusedByServer) return athleteIds.map(athleteId => ({ athleteId, error }));
+    return saveEach(athleteIds, id => insert([id]));
   }
 };
 
@@ -83,25 +90,22 @@ export async function enrollAthletes({ athleteIds, modalityId, eventId, enrolled
   const toReopen = missing.filter(id => previousIds.has(id));
   const toCreate = missing.filter(id => !previousIds.has(id));
 
-  const [reopened, created] = await Promise.all([
-    Promise.allSettled(toReopen.map(async id => {
-      await updateModalityStatus(previousIds.get(id)!, 'confirmado', '');
-      return 1;
-    })).then(summarize),
-    createEnrollments(toCreate.map(athleteId => ({
-      atleta_id: athleteId,
+  const failed = (await Promise.all([
+    saveEach(toReopen, id => updateModalityStatus(previousIds.get(id)!, 'confirmado', '')),
+    createEnrollments(toCreate, {
       modalidade_id: modalityId,
       evento_id: eventId,
       status: 'confirmado',
       data_inscricao: new Date().toISOString(),
       inscrito_por: enrolledBy,
       tipo_inscricao: enrollmentType,
-    }))),
-  ]);
+    }),
+  ])).flat();
 
   return {
-    saved: reopened.saved + created.saved,
-    failures: [...reopened.failures, ...created.failures],
+    saved: missing.length - failed.length,
+    failures: failed.map(({ error }) => error),
+    failedIds: failed.map(({ athleteId }) => athleteId),
     alreadyEnrolled: athleteIds.length - missing.length,
   };
 }
@@ -111,14 +115,11 @@ export async function removeEnrollments(enrollmentIds: number[]): Promise<BatchR
   const parts: number[][] = [];
   for (let start = 0; start < enrollmentIds.length; start += 100) parts.push(enrollmentIds.slice(start, start + 100));
 
-  const { saved, failures } = summarize(await Promise.allSettled(parts.map(async part => {
-    const { data, error } = await supabase.from('inscricoes_modalidades').delete().in('id', part).select('id');
-    if (error) throw error;
-    return data.length;
-  })));
+  const results = await Promise.all(parts.map(part => supabase.from('inscricoes_modalidades').delete().in('id', part).select('id')));
 
-  const notRemoved = enrollmentIds.length - saved;
-  return { saved, failures: Array.from({ length: notRemoved }, (_, index) => failures[index] ?? failures[0] ?? { code: '42501' }) };
+  const saved = results.reduce((total, { data }) => total + (data?.length ?? 0), 0);
+  const error = results.find(result => result.error)?.error ?? { code: '42501' };
+  return { saved, failures: Array(enrollmentIds.length - saved).fill(error) };
 }
 
 export interface ConfirmedAthlete {

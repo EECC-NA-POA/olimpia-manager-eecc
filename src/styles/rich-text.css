@@ -1,0 +1,43 @@
+/* Texto do editor (regulamento e avisos) ou da política de privacidade, na leitura */
+.rich-text {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.rich-text :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.5em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rich-text h1 { font-size: 1.5em; }
+.rich-text h2 { font-size: 1.25em; }
+.rich-text h3 { font-size: 1.125em; }
+
+/* O link do índice para com o título abaixo do topo fixo */
+.rich-text [id] { scroll-margin-top: calc(var(--shell-top) + 1.5rem); }
+
+.rich-text :is(p, ol, ul, blockquote) { margin-bottom: 1em; }
+
+.rich-text > :first-child { margin-top: 0; }
+.rich-text > :last-child { margin-bottom: 0; }
+
+.rich-text :is(ol, ul) { padding-left: 1.75em; }
+.rich-text ol { list-style: decimal; }
+.rich-text ul,
+.rich-text li[data-list="bullet"] { list-style: disc; }
+.rich-text li { margin-bottom: 0.25em; }
+
+.rich-text blockquote {
+  border-left: 4px solid hsl(var(--border));
+  padding-left: 1em;
+}
+
+.rich-text a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+}
+
+.rich-text .ql-align-center { text-align: center; }
+.rich-text .ql-align-right { text-align: right; }
+.rich-text .ql-align-justify { text-align: justify; }

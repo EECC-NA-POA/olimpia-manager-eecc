@@ -11,6 +11,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { useBackButton } from "@/hooks/useBackButton"
+import { useSingleTap } from "@/hooks/useSingleTap"
 
 interface ConfirmDialogProps {
   title: string
@@ -40,6 +42,10 @@ export function ConfirmDialog({
   onClose,
   children,
 }: ConfirmDialogProps) {
+  const tapOnce = useSingleTap()
+  // O voltar do celular fecha só a pergunta
+  useBackButton(1, () => { if (!isSaving) onClose() })
+
   return (
     <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose() }}>
       <AlertDialogContent>
@@ -53,7 +59,7 @@ export function ConfirmDialog({
           <Button
             variant={destructive ? "destructive" : "default"}
             disabled={isSaving || confirmDisabled}
-            onClick={onConfirm}
+            onClick={() => tapOnce(onConfirm)}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}

@@ -1,28 +1,23 @@
 
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
+import './rich-text-editor.css';
 
 interface RichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
+  label: string;
 }
 
 const MODULES = {
-  toolbar: [
-    ['bold', 'italic', 'underline', 'strike'],
-    [{ align: [] }],
-    [{ list: 'ordered' }, { list: 'bullet' }],
-    [{ header: [1, 2, 3, 4, 5, 6, false] }],
-    [{ color: [] }, { background: [] }],
-    ['link'],
-    ['blockquote', 'code-block'],
-    ['clean'],
-  ],
+  toolbar: [[{ header: 2 }, 'bold', 'italic', { list: 'bullet' }, { list: 'ordered' }, 'link']],
 };
 
+/** Na ordem da barra */
+const BUTTON_LABELS = ['Título', 'Negrito', 'Itálico', 'Lista com pontos', 'Lista numerada', 'Link'];
+
+/** Texto antigo pode ter formatos que a barra não oferece mais */
 const FORMATS = [
   'bold', 'italic', 'underline', 'strike',
   'align', 'list',
@@ -32,7 +27,7 @@ const FORMATS = [
   'blockquote', 'code-block',
 ];
 
-export function RichTextEditor({ value, onChange, placeholder, className }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, label }: RichTextEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const quillRef = useRef<Quill | null>(null);
   const onChangeRef = useRef(onChange);
@@ -43,12 +38,19 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
 
     const quill = new Quill(containerRef.current, {
       theme: 'snow',
-      placeholder,
+      placeholder: 'Escreva ou cole o texto aqui',
       modules: MODULES,
       formats: FORMATS,
     });
 
     quillRef.current = quill;
+    quill.root.setAttribute('aria-label', label);
+    quill.root.setAttribute('role', 'textbox');
+    quill.root.setAttribute('aria-multiline', 'true');
+    containerRef.current.parentElement?.querySelectorAll<HTMLButtonElement>('.ql-toolbar button').forEach((button, index) => {
+      button.title = BUTTON_LABELS[index];
+      button.setAttribute('aria-label', BUTTON_LABELS[index]);
+    });
 
     if (value) {
       const delta = quill.clipboard.convert({ html: value });
@@ -56,20 +58,22 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
     }
 
     quill.on('text-change', () => {
-      onChangeRef.current(quill.getSemanticHTML());
+      onChangeRef.current(quill.getText().trim() ? quill.getSemanticHTML() : '');
     });
 
     return () => {
       quill.off('text-change');
       quillRef.current = null;
     };
+    // O editor é montado uma vez só
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync external value changes (e.g. form reset)
+  // Valor trocado por fora
   useEffect(() => {
     const quill = quillRef.current;
     if (!quill) return;
-    const current = quill.getSemanticHTML();
+    const current = quill.getText().trim() ? quill.getSemanticHTML() : '';
     if (current !== value) {
       const delta = quill.clipboard.convert({ html: value || '' });
       quill.setContents(delta, 'silent');
@@ -77,7 +81,7 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
   }, [value]);
 
   return (
-    <div className={`${className || ''} rich-text-editor`}>
+    <div className="rich-text-editor relative">
       <div ref={containerRef} />
     </div>
   );

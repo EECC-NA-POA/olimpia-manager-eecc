@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { ActionError } from './actionErrors';
+import { fetchAllPages } from './fetchAllPages';
 
 export interface Representative {
   id: string;
@@ -31,6 +32,24 @@ export const fetchRepresentatives = async (branchId: string, eventId: string): P
     name: person?.nome_completo ?? '',
     phone: person?.telefone ?? null,
   }));
+};
+
+export interface Representation {
+  branchId: string;
+  modalityId: number;
+}
+
+/** Que modalidades têm representante em cada sede, sem os nomes */
+export const fetchEventRepresentations = async (eventId: string): Promise<Representation[]> => {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('modalidade_representantes')
+      .select('id, filial_id, modalidade_id, modalidades!modalidade_representantes_modalidade_id_fkey!inner(evento_id)')
+      .eq('modalidades.evento_id', eventId)
+      .order('id')
+      .range(from, to)
+  );
+  return rows.map(({ filial_id, modalidade_id }) => ({ branchId: filial_id, modalityId: modalidade_id }));
 };
 
 export const addRepresentative = async (branchId: string, modalityId: number, athleteId: string) => {

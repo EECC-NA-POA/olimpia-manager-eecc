@@ -2,7 +2,8 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { getFormStep } from './hooks/useFormSteps';
+import { getFormDepth } from './hooks/useFormSteps';
+import { forgetSignUp } from './pendingConfirmation';
 import { saveReturnTo, takePostLoginPath } from '@/lib/access/returnTo';
 
 /** Quem já está logado não precisa ver a página inicial nem a de entrar. */
@@ -14,7 +15,7 @@ export function RedirectIfLoggedIn({ children }: { children: ReactNode }) {
   // O destino guardado só pode ser consumido uma vez
   const redirectedRef = useRef(false);
   const rewoundFromRef = useRef<string>();
-  const signUpStep = getFormStep(location.state);
+  const signUpDepth = getFormDepth(location.state);
 
   useEffect(() => {
     if (from) saveReturnTo(from);
@@ -23,15 +24,16 @@ export function RedirectIfLoggedIn({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || redirectedRef.current) return;
     // Sai dos passos do cadastro antes: senão o "voltar" do celular passaria por todos eles depois de logado
-    if (signUpStep > 0) {
+    if (signUpDepth > 0) {
       if (rewoundFromRef.current === location.key) return;
       rewoundFromRef.current = location.key;
-      navigate(-signUpStep);
+      navigate(-signUpDepth);
       return;
     }
     redirectedRef.current = true;
+    forgetSignUp();
     navigate(takePostLoginPath(currentEventId), { replace: true });
-  }, [user, currentEventId, navigate, signUpStep, location.key]);
+  }, [user, currentEventId, navigate, signUpDepth, location.key]);
 
   return user ? <LoadingState /> : <>{children}</>;
 }

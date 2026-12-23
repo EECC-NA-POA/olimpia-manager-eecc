@@ -1,19 +1,19 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { SectionTabs, type Section } from "@/components/ui/section-tabs";
-import { Users, ListChecks, BarChart, Bell, UserCheck, Globe, ClipboardCheck, UserPlus, MessageCircle } from "lucide-react";
 import { EmptyState } from "./dashboard/components/EmptyState";
 import { QuerySection } from "./dashboard/components/QuerySection";
-import { DashboardHeader } from "./dashboard/components/DashboardHeader";
+import { SECTION_PARAM } from "./navigation/tasks";
+import { useSection } from "./navigation/useSection";
 import { RequireArea } from "./auth/RequireArea";
-import { NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
+import { type AthleteFilterValues, NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
-import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
+import { OrganizerStatistics } from "./dashboard/statistics/OrganizerStatistics";
 import { RepresentativesTab } from "./dashboard/tabs/RepresentativesTab";
 import { TeamsTab } from "./dashboard/tabs/TeamsTab";
 import { NotificationManager } from "./notifications/NotificationManager";
-import { DelegationsManager } from "./event-management/DelegationsManager";
+import { DelegationsManager } from "./event-management/delegations/DelegationsManager";
 import { getAthleteBranches } from "@/hooks/useBranchOptions";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { hasRole } from "@/lib/access/roles";
@@ -31,108 +31,93 @@ export default function OrganizerDashboard() {
 
 function OrganizerDashboardContent() {
   const { user, currentEventId } = useAuth();
-  const [activeTab, setActiveTab] = useState("statistics");
-
+  const section = useSection();
+  const navigate = useNavigate();
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
+  const [bulkChosenIds, setBulkChosenIds] = useState<string[]>([]);
+  const { athletes, analytics, enrollments } = useDashboardData(currentEventId);
 
-  // Clicar num card de status nas Estatísticas abre a aba Atletas já filtrada
-  const handleStatusCardClick = (status: string) => {
-    setAthleteFilters({ ...NO_ATHLETE_FILTERS, payment: status });
-    setActiveTab("athletes");
+  const openSection = (target: string) => navigate({ search: `?${SECTION_PARAM}=${target}` });
+  const openAthletes = (filters: Partial<AthleteFilterValues>) => {
+    setAthleteFilters({ ...NO_ATHLETE_FILTERS, ...filters });
+    openSection("athletes");
   };
 
-  const { athletes, analytics, enrollments, isRefreshing, handleRefresh } = useDashboardData(currentEventId);
+  switch (section) {
+    case "statistics":
+      return (
+        <OrganizerStatistics
+          eventId={currentEventId}
+          athletes={athletes}
+          analytics={analytics}
+          onOpenAthletes={openAthletes}
+          onOpenEnrollments={() => openSection("enrollments")}
+        />
+      );
 
-  const renderTabContent = (tabName: string) => {
-    switch (tabName) {
-      case "statistics":
-        return (
-          <QuerySection query={analytics} errorMessage="Não foi possível carregar as estatísticas">
-            {data => data.length === 0
-              ? <EmptyState title="Ainda não há estatísticas" description="Elas aparecem quando o evento tiver inscrições." />
-              : <StatisticsTab data={data} onStatusClick={handleStatusCardClick} />}
-          </QuerySection>
-        );
+    case "athletes":
+      return (
+        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+          {data => data.length === 0
+            ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
+            : (
+              <AthletesTab
+                athletes={data}
+                eventId={currentEventId}
+                filters={athleteFilters}
+                onFiltersChange={setAthleteFilters}
+                enrollmentType="organizador"
+              />
+            )}
+        </QuerySection>
+      );
 
-      case "athletes":
-        return (
-          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-            {data => data.length === 0
-              ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
-              : (
-                <AthletesTab
-                  athletes={data}
-                  eventId={currentEventId}
-                  filters={athleteFilters}
-                  onFiltersChange={setAthleteFilters}
-                  enrollmentType="organizador"
-                />
-              )}
-          </QuerySection>
-        );
+    case "enrollments":
+      return <EnrollmentsTab athletes={athletes} confirmed={enrollments} eventId={currentEventId} />;
 
-      case "enrollments":
-        return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} />;
+    case "bulk-enroll":
+      return (
+        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+          {data => (
+            <BulkEnrollTab
+              eventId={currentEventId}
+              athletes={data}
+              enrollmentType="organizador"
+              chosenIds={bulkChosenIds}
+              onChosenIdsChange={setBulkChosenIds}
+            />
+          )}
+        </QuerySection>
+      );
 
-      case "bulk-enroll":
-        return (
-          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-            {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="organizador" />}
-          </QuerySection>
-        );
+    case "whatsapp-groups":
+      return (
+        <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
+          {data => <WhatsAppGroupsTab eventId={currentEventId} branches={getAthleteBranches(data)} />}
+        </QuerySection>
+      );
 
-      case "whatsapp-groups":
-        return (
-          <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
-            {data => <WhatsAppGroupsTab eventId={currentEventId} branches={getAthleteBranches(data)} />}
-          </QuerySection>
-        );
+    case "representatives":
+      return (
+        <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
+          {data => <RepresentativesTab eventId={currentEventId} branches={getAthleteBranches(data)} canEdit={hasRole(user, 'admin')} />}
+        </QuerySection>
+      );
 
-      case "representatives":
-        return (
-          <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
-            {data => <RepresentativesTab eventId={currentEventId} branches={getAthleteBranches(data)} canEdit={hasRole(user, 'admin')} />}
-          </QuerySection>
-        );
+    case "teams":
+      return <TeamsTab eventId={currentEventId} />;
 
-      case "teams":
-        return <TeamsTab eventId={currentEventId} />;
+    case "delegations":
+      return <DelegationsManager eventId={currentEventId} />;
 
-      case "delegations":
-        return <DelegationsManager eventId={currentEventId} />;
+    case "attendance-report":
+      return <EventAttendance eventId={currentEventId} userId={user?.id || ''} />;
 
-      case "notifications":
-        return (
-          <NotificationManager
-            eventId={currentEventId}
-            userId={user?.id || ''}
-            isOrganizer={true}
-          />
-        );
+    case "notifications":
+      return <NotificationManager eventId={currentEventId} userId={user?.id || ''} />;
 
-      default:
-        return null;
-    }
-  };
-
-  const sections: Section[] = [
-    { value: "statistics", label: "Estatísticas", icon: BarChart, content: renderTabContent("statistics") },
-    { value: "athletes", label: "Atletas", icon: Users, content: renderTabContent("athletes") },
-    { value: "enrollments", label: "Inscrições", icon: ListChecks, content: renderTabContent("enrollments") },
-    { value: "bulk-enroll", label: "Inscrição em lote", icon: UserPlus, content: renderTabContent("bulk-enroll") },
-    { value: "whatsapp-groups", label: "Grupos de WhatsApp", icon: MessageCircle, content: renderTabContent("whatsapp-groups") },
-    { value: "teams", label: "Equipes", icon: Users, content: renderTabContent("teams") },
-    { value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") },
-    { value: "delegations", label: "Delegações", icon: Globe, content: renderTabContent("delegations") },
-    { value: "attendance-report", label: "Frequência", icon: ClipboardCheck, content: <EventAttendance eventId={currentEventId} userId={user?.id || ''} /> },
-    { value: "notifications", label: "Notificações", icon: Bell, content: renderTabContent("notifications") },
-  ];
-
-  return (
-    <div className="w-full space-y-4 md:space-y-6 md:px-4 md:py-6">
-      <DashboardHeader onRefresh={handleRefresh} isRefreshing={isRefreshing} />
-
-      <SectionTabs sections={sections} value={activeTab} onValueChange={setActiveTab} />
-    </div>
-  );
+    // Está no menu (tasks.ts) e ninguém fez a tela: melhor o aviso de erro do que uma tela em branco
+    default:
+      throw new Error(`Seção sem tela: ${section}`);
+  }
 }

@@ -1,12 +1,15 @@
-
+import eeccLogo from '@/assets/brand/eecc.webp';
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { EventSelection } from '@/components/auth/EventSelection';
 import { hasPendingEventPage, takeReturnTo } from '@/lib/access/returnTo';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 import { CREATE_EVENT_ROUTE } from '@/constants/routes';
 
@@ -14,7 +17,7 @@ export function EventSelectionContainer() {
   const { user, signOut, currentEventId } = useAuth();
   const { canCreateEvents } = useCanCreateEvents();
 
-  const { data: needsBranchSelection } = useNeedsBranch(user?.id);
+  const { data: needsBranch, isLoading: isCheckingBranch, refetch: recheckBranch } = useNeedsBranch(user?.id);
 
   if (!user) return null;
 
@@ -24,75 +27,41 @@ export function EventSelectionContainer() {
     else window.location.reload();
   };
 
-  if (needsBranchSelection) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 flex items-center justify-center p-4">
-        <WelcomePolicyBranchModal
-          onSignOut={signOut}
-          onComplete={finishBranchChoice}
-        />
-      </div>
-    );
-  }
+  const handleExit = async () => {
+    await signOut();
+    toast.success('Você saiu da sua conta.');
+  };
 
-  const firstName = user.nome_completo?.split(' ')[0] || user.email?.split('@')[0] || 'Atleta';
+  if (needsBranch) return <WelcomePolicyBranchModal onSignOut={signOut} onComplete={finishBranchChoice} />;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
-      {/* Top nav bar */}
-      <header className="sticky top-0 z-20 bg-emerald-950/80 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {currentEventId && (
-              <Button asChild variant="ghost" className="-ml-3 px-3 text-white hover:bg-white/10 hover:text-white">
-                <Link to="/dashboard">
-                  <ArrowLeft className="mr-1 h-5 w-5" />
-                  Voltar
-                </Link>
-              </Button>
-            )}
-            <img
-              src="/lovable-uploads/EECC_marca_portugues_cores_RGB.png"
-              alt="EECC"
-              className="h-7 w-auto object-contain"
-            />
-            <span className="hidden text-sm font-semibold text-white sm:block">Olímpia Manager</span>
-          </div>
+    <div className="min-h-dvh bg-background text-foreground">
+      <header className="bg-olimpics-green-deep">
+        <div className="mx-auto flex min-h-16 max-w-4xl flex-wrap items-center gap-2 px-4">
+          {currentEventId && (
+            <Button asChild variant="ghost" className="-ml-3 px-3 text-base text-white hover:bg-white/10 hover:text-white">
+              <Link to="/dashboard"><ArrowLeft />Voltar</Link>
+            </Button>
+          )}
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white">
+            <img src={eeccLogo} alt="Escola do Esporte com Coração" className="h-9 w-auto" />
+          </span>
           {canCreateEvents && (
-            <Button
-              asChild
-              size="sm"
-              className="bg-white/10 hover:bg-white/20 text-white border border-white/20 h-9 gap-1.5 text-sm"
-            >
-              <Link to={CREATE_EVENT_ROUTE}>
-                <Plus className="w-3.5 h-3.5" />
-                Criar evento
-              </Link>
+            <Button asChild variant="ghost" className="ml-auto px-3 text-base text-white hover:bg-white/10 hover:text-white">
+              <Link to={CREATE_EVENT_ROUTE}><Plus />Criar evento</Link>
             </Button>
           )}
         </div>
       </header>
 
-      {/* Hero */}
-      <div className="max-w-4xl mx-auto px-4 pt-10 pb-6 text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/10 mb-4 border border-white/20">
-          <Trophy className="w-7 h-7 text-white" />
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">
-          Olá, {firstName}!
-        </h1>
-        <p className="text-emerald-200 text-sm sm:text-base max-w-sm mx-auto">
-          Escolha o evento que deseja acessar ou inscreva-se em um novo.
-        </p>
-      </div>
-
-      {/* Card container */}
-      <div className="max-w-4xl mx-auto px-4 pb-16">
-        <div className="bg-white rounded-3xl shadow-2xl p-5 sm:p-8">
-          <EventSelection />
-        </div>
-      </div>
-
+      <main className="mx-auto max-w-4xl space-y-8 px-4 pb-12 pt-6">
+        <h1 className="font-display text-4xl font-bold leading-none text-olimpics-green-deep">Escolha o evento</h1>
+        {/* Sem saber a sede, a lista mostraria os eventos de todas como se fossem dela */}
+        {isCheckingBranch ? <LoadingState />
+          : needsBranch === undefined ? <ErrorState message="Não foi possível carregar os eventos" onRetry={() => recheckBranch()} />
+          : <EventSelection />}
+        <Button onClick={handleExit} variant="ghost" className="-ml-4 h-12 text-base">Sair da conta</Button>
+      </main>
     </div>
   );
 }

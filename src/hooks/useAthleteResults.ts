@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import {
-  FINAL_HEAT, type FieldValue, formatSaved, getHeatLabel, isConfirmed, isHeatKey, isHiddenFromAthlete, LANE_KEY, parseHeat, SITUATION_KEY, splitFinal,
+  FINAL_HEAT, type FieldValue, formatSaved, getHeatLabel, getPlacementRule, isConfirmed, isHeatKey, isHiddenFromAthlete, LANE_KEY, parseHeat, SITUATION_KEY, splitFinal,
 } from '@/lib/scoring';
+import type { CampoModelo } from '@/types/dynamicScoring';
 import { getModalityLabel } from './useEventModalities';
 
 export interface AthleteResult {
@@ -57,7 +58,10 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
   /** A final mora na mesma linha da bateria, mas é outro resultado */
   const toResults = (row: any): AthleteResult[] => {
     const modelFields = fields.data.filter(field => field.modelo_id === row.modelo_id);
+    // Primeiro o que decide a prova: a melhor marca, e não a 1ª tentativa
+    const mainKey = getPlacementRule(modelFields as CampoModelo[])?.key;
     const order = (key: string) => {
+      if (key === mainKey) return -1;
       const index = modelFields.findIndex(field => field.chave_campo === key);
       return index === -1 ? modelFields.length : index;
     };

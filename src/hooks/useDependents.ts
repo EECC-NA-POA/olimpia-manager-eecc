@@ -11,10 +11,11 @@ export function useDependents(userId: string | undefined, eventId: string | null
         .from('usuarios')
         .select('id, nome_completo')
         .eq('usuario_registrador_id', userId!)
+        // Criança não tem e-mail. Quem tem é adulto que esta pessoa cadastrou pela administração.
+        .is('email', null)
         .order('nome_completo');
       if (error) throw error;
-      // Quem se cadastrou sozinho pode estar como o próprio responsável
-      return data.filter(({ id }) => id !== userId).map(({ id, nome_completo: name }) => ({ id, name }));
+      return data.map(({ id, nome_completo: name }) => ({ id, name }));
     },
     enabled: !!userId && !!eventId,
   });

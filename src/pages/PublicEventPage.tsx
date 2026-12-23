@@ -13,13 +13,14 @@ import { AboutEvent, EventBranches, EventContact, EventLocation, EventModalities
 import { SchoolFooter } from '@/components/public-events/HomeSections';
 import { TorchArt, TrackField } from '@/components/public-events/HomeTop';
 import { PAGE_WIDTH } from '@/components/public-events/pageWidth';
-import { ShareEvent, useEventShareUrl } from '@/components/public-events/ShareEvent';
+import { ShareEvent } from '@/components/public-events/ShareEvent';
 import { SignInChoice } from '@/components/public-events/SignInChoice';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ENROLL_PARAM, EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { useChosenBranch } from '@/hooks/useChosenBranch';
+import { useEventShareUrl } from '@/hooks/useEventShareUrl';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import { usePublicEventBranches, usePublicEvents } from '@/hooks/usePublicEvents';
@@ -133,7 +134,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
   const ownBranchName = branches?.find(({ id }) => id === ownBranchId)?.nome;
   const ownParticipates = user ? userEvent?.hasBranchPermission : remembered ? links?.get(event.id)?.includes(remembered.id) : undefined;
 
-  const action = getEventAction(situation, { ...getViewer(!!user, needsBranch, userEvent), hasBranchPermission: ownParticipates, branchName: ownBranchName });
+  const action = getEventAction(situation, { ...getViewer(user, needsBranch, userEvent), hasBranchPermission: ownParticipates, branchName: ownBranchName });
   // O botão certo depende da situação de quem entrou ou de a sede escolhida participar
   const isActionPending = isLoadingUser || (!user && !!remembered && isLoadingLinks);
   const barText = action.note === situation.text || action.action === 'share' ? situation.deadline : action.note;
@@ -152,9 +153,9 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
   }, [wantsToEnroll, user, isCheckingBranch, isLoadingUser, action.action, setParams]);
 
   // O botão fixo só aparece depois que a pessoa passou pelo do topo: antes, cobriria a primeira tela.
-  // A margem conta como visível tudo o que ainda está abaixo da tela.
+  // A margem conta como visível tudo o que ainda está abaixo da tela. Aparelho lento junta várias passagens: vale a última.
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting), { rootMargin: '0px 0px 100000px 0px' });
+    const observer = new IntersectionObserver(entries => setShowBar(!entries.at(-1)!.isIntersecting), { rootMargin: '0px 0px 100000px 0px' });
     if (mainActionRef.current) observer.observe(mainActionRef.current);
     return () => observer.disconnect();
   }, []);
@@ -274,9 +275,8 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
         isOpen={dialog === 'branch'}
         chosen={remembered}
         onChoose={branch => {
-          choose(branch);
           if (branch) setDialog(null);
-          else navigate('/events');
+          choose(branch, branch ? undefined : () => navigate('/events'));
         }}
         onClose={() => setDialog(null)}
         onClosed={() => mainActionRef.current?.querySelector<HTMLElement>('a, button')?.focus()}

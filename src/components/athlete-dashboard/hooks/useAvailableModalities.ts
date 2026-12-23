@@ -7,6 +7,7 @@ export interface AvailableModality {
   nome: string;
   categoria: string | null;
   tipo_modalidade: string;
+  tipo_pontuacao: string | null;
   faixa_etaria: string | null;
   status: string | null;
   limite_vagas: number | null;
@@ -23,7 +24,7 @@ export function useAvailableModalities(eventId: string | null) {
       const [modalities, pastActivities] = await Promise.all([
         supabase
           .from('modalidades')
-          .select('id, nome, categoria, tipo_modalidade, faixa_etaria, status, limite_vagas, vagas_ocupadas')
+          .select('id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria, status, limite_vagas, vagas_ocupadas')
           .eq('evento_id', eventId!)
           .order('nome'),
         supabase

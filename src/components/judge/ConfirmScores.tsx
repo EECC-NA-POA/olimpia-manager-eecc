@@ -4,6 +4,7 @@ import { PersonChecklist } from '@/components/dashboard/components/PersonCheckli
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useConfirmScores } from '@/hooks/useScoring';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -61,6 +62,7 @@ export function ConfirmScores(props: ConfirmScoresProps) {
 function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, entries, onClose }: ConfirmScoresProps & { onClose: () => void }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const confirm = useConfirmScores();
+  const tapOnce = useSingleTap();
   // Quem deixou de estar na lista, porque a nota mudou, não vai junto
   const selected = entries.filter(({ id }) => selectedIds.includes(id));
 
@@ -86,10 +88,10 @@ function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, en
           <Button variant="outline" onClick={onClose}>Voltar</Button>
           <Button
             disabled={selected.length === 0 || confirm.isPending}
-            onClick={() => confirm.mutate(
+            onClick={() => tapOnce(() => confirm.mutate(
               { eventId, modalityId, judgeId, scores: selected.flatMap(({ scores }) => scores) },
               { onSuccess: onClose },
-            )}
+            ))}
           >
             {confirm.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {selected.length === 0 ? 'Marque quem está certo' : `Confirmar ${selected.length}`}

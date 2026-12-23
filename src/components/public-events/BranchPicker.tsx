@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 interface BranchPickerProps {
   isOpen: boolean;
   chosen: ChosenBranch | null;
+  /** A sede é de outra pessoa, e não de quem está escolhendo */
+  isForOther?: boolean;
   /** Eventos com inscrição aberta em cada sede. Sem ela quando não dá para saber. */
   countOpenEvents?: (branchId: string) => number;
   onChoose: (branch: PublicBranch | null) => void;
@@ -24,12 +26,13 @@ interface BranchPickerProps {
 const ROW_CLASS = 'flex min-h-12 w-full items-center justify-between gap-3 border-b px-1 py-2 text-left text-base last:border-b-0 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** "Qual é a sua sede?": a lista de sedes, com busca, separada por estado */
-export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClose, onClosed }: BranchPickerProps) {
+export function BranchPicker({ isOpen, chosen, isForOther, countOpenEvents, onChoose, onClose, onClosed }: BranchPickerProps) {
   const [search, setSearch] = useState('');
   const { data: branches = [], isLoading, isLoadingError, refetch } = usePublicBranches();
 
   const found = branches.filter(({ nome, cidade, estado }) => matchesSearch([nome, cidade, estado, getStateName(estado)].join(' '), search));
-  const states = [...new Set(found.map(({ estado }) => getStateName(estado)))].sort((a, b) => a.localeCompare(b));
+  // Sem estado (sede de fora do Brasil) vai para o fim, em "Outras"
+  const states = [...new Set(found.map(({ estado }) => getStateName(estado)))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b));
 
   const renderBranch = (branch: PublicBranch) => {
     const count = countOpenEvents?.(branch.id) ?? 0;
@@ -104,8 +107,12 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
         }}
       >
         <DialogHeader className="text-left max-sm:pl-0">
-          <DialogTitle className="text-xl">Qual é a sua sede?</DialogTitle>
-          <DialogDescription className="text-base">É a sede da Nova Acrópole que você frequenta. Na dúvida, pergunte a quem convidou você.</DialogDescription>
+          <DialogTitle className="text-xl">{isForOther ? 'Qual é a sede da pessoa?' : 'Qual é a sua sede?'}</DialogTitle>
+          <DialogDescription className="text-base">
+            {isForOther
+              ? 'É a sede da Nova Acrópole que ela frequenta.'
+              : 'É a sede da Nova Acrópole que você frequenta. Na dúvida, pergunte a quem convidou você.'}
+          </DialogDescription>
         </DialogHeader>
         {renderList()}
       </DialogContent>

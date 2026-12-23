@@ -1,143 +1,63 @@
-import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-
-const ESTADOS_BRASIL = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG',
-  'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
-];
+import { TextField } from '@/components/events/eventQuestions';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useSaveMutation } from '@/hooks/useSaveMutation';
+import { STATES } from '@/lib/brazilStates';
+import { AnswerDialog } from '../AnswerDialog';
+import { createBranch } from './eventBranchesApi';
 
 const branchSchema = z.object({
-  nome: z.string()
-    .trim()
-    .min(3, 'Nome deve ter pelo menos 3 caracteres')
-    .max(100, 'Nome deve ter no máximo 100 caracteres'),
-  cidade: z.string()
-    .trim()
-    .min(3, 'Cidade deve ter pelo menos 3 caracteres')
-    .max(100, 'Cidade deve ter no máximo 100 caracteres'),
-  estado: z.string()
-    .min(2, 'Selecione um estado')
-    .max(2, 'Estado inválido')
+  nome: z.string().trim().min(3, 'Escreva o nome da sede').max(100, 'Use até 100 letras'),
+  cidade: z.string().trim().min(3, 'Escreva a cidade').max(100, 'Use até 100 letras'),
+  estado: z.string().min(1, 'Escolha o estado'),
 });
 
-type BranchFormData = z.infer<typeof branchSchema>;
+type BranchValues = z.infer<typeof branchSchema>;
 
 interface NewBranchDialogProps {
-  isOpen: boolean;
+  onCreated: (branchId: string, state: string) => void;
   onClose: () => void;
-  onSave: (data: BranchFormData) => Promise<void>;
-  isSaving: boolean;
 }
 
-export function NewBranchDialog({ isOpen, onClose, onSave, isSaving }: NewBranchDialogProps) {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-    setValue,
-    watch
-  } = useForm<BranchFormData>({
+export function NewBranchDialog({ onCreated, onClose }: NewBranchDialogProps) {
+  const form = useForm<BranchValues>({
     resolver: zodResolver(branchSchema),
-    defaultValues: {
-      nome: '',
-      cidade: '',
-      estado: ''
-    }
+    shouldFocusError: false,
+    defaultValues: { nome: '', cidade: '', estado: '' },
+  });
+  const save = useSaveMutation<BranchValues>({
+    save: async values => {
+      const { nome, cidade, estado } = branchSchema.parse(values);
+      onCreated(await createBranch({ nome, cidade, estado }), estado);
+    },
+    getSuccessText: () => 'Sede criada. Toque em Salvar para ela participar.',
+    errorText: 'A sede não foi criada',
+    refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['branches'] }),
   });
 
-  const estadoValue = watch('estado');
-
-  const onSubmit = async (data: BranchFormData) => {
-    await onSave(data);
-    reset();
-  };
-
-  const handleClose = () => {
-    reset();
-    onClose();
-  };
-
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Nova sede</DialogTitle>
-        </DialogHeader>
-        
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="nome">Nome da sede *</Label>
-            <Input
-              id="nome"
-              {...register('nome')}
-              placeholder="Ex.: Porto Alegre, Centro"
-              className={errors.nome ? 'border-destructive' : ''}
-            />
-            {errors.nome && (
-              <p className="text-sm text-destructive">{errors.nome.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="cidade">Cidade *</Label>
-            <Input
-              id="cidade"
-              {...register('cidade')}
-              placeholder="Ex: São Paulo"
-              className={errors.cidade ? 'border-destructive' : ''}
-            />
-            {errors.cidade && (
-              <p className="text-sm text-destructive">{errors.cidade.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="estado">Estado *</Label>
-            <Select 
-              value={estadoValue} 
-              onValueChange={(value) => setValue('estado', value)}
-            >
-              <SelectTrigger 
-                id="estado"
-                className={errors.estado ? 'border-destructive' : ''}
-              >
-                <SelectValue placeholder="Selecione o estado" />
-              </SelectTrigger>
+    <AnswerDialog title="Nova sede" form={form} fields={['nome', 'cidade', 'estado']} save={save} saveLabel="Criar a sede" onClose={onClose}>
+      <TextField data-autofocus form={form} name="nome" label="Nome da sede" placeholder="Porto Alegre, Centro" />
+      <TextField form={form} name="cidade" label="Cidade" placeholder="Porto Alegre" />
+      <FormField
+        control={form.control}
+        name="estado"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Estado</FormLabel>
+            <Select value={field.value} onValueChange={value => form.setValue('estado', value, { shouldDirty: true, shouldValidate: true })}>
+              <FormControl><SelectTrigger><SelectValue placeholder="Escolha o estado" /></SelectTrigger></FormControl>
               <SelectContent>
-                {ESTADOS_BRASIL.map((estado) => (
-                  <SelectItem key={estado} value={estado}>
-                    {estado}
-                  </SelectItem>
-                ))}
+                {Object.entries(STATES).map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}
               </SelectContent>
             </Select>
-            {errors.estado && (
-              <p className="text-sm text-destructive">{errors.estado.message}</p>
-            )}
-          </div>
-
-          <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={handleClose}>
-              Cancelar
-            </Button>
-            <Button 
-              type="submit" 
-              disabled={isSaving}
-              className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
-            >
-              {isSaving ? 'Criando...' : 'Criar sede'}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </AnswerDialog>
   );
 }

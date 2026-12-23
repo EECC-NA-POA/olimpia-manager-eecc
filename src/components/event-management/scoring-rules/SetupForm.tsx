@@ -30,15 +30,13 @@ const indexOf = (id: StepId) => STEP_IDS.indexOf(id);
 interface SetupFormProps {
   rules: ModalityRules;
   hasScores: boolean;
-  /** No lugar do "Voltar", no primeiro passo */
-  exitButton: ReactNode;
   /** Escolheu montar campo por campo */
   onCustom: () => void;
   onSaved: () => void;
 }
 
 /** De 1 a 4 perguntas, quase todas de um toque, já respondidas pelo nome da modalidade */
-export function SetupForm({ rules, hasScores, exitButton, onCustom, onSaved }: SetupFormProps) {
+export function SetupForm({ rules, hasScores, onCustom, onSaved }: SetupFormProps) {
   const navigation = useFormSteps();
   const { correct, rewind } = navigation;
   const save = useSaveScoringModel(rules.name);
@@ -270,7 +268,7 @@ export function SetupForm({ rules, hasScores, exitButton, onCustom, onSaved }: S
       form={form}
       steps={STEP_IDS.map(id => stepsById[id])}
       navigation={navigation}
-      startLabel={exitButton}
+      startLabel={<span className="text-sm text-gray-700">Regras de pontuação</span>}
       submitLabel="Salvar regras"
       submittingLabel="Salvando..."
       isSubmitting={save.isPending}

@@ -1,21 +1,21 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { getDependentsQueryKey } from '@/components/athlete-dashboard/hooks/useDependentEnrollments';
+import type { DependentRegisterFormData } from '@/components/auth/types/form-types';
+import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { onlyDigits } from '@/lib/masks';
-import { DEPENDENTS_QUERY_KEY } from '../DependentsTable';
-import type { DependentRegisterFormData } from '@/components/auth/types/form-types';
-import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
 
 const EVENT_NOT_READY =
-  'Este evento ainda não está pronto para receber dependentes. Avise a organização do evento.';
+  'Este evento ainda não está pronto para inscrever crianças. Avise a organização.';
 
 /** Mensagem para quem está na tela. O erro original fica no console. */
 const getErrorMessage = (error: any): string => {
   const message: string = error?.message ?? '';
   // Textos que a função do banco devolve quando faltam perfis ou taxas no evento
   if (/profiles? not found|registration fee not found/i.test(message)) return EVENT_NOT_READY;
-  return getAuthErrorMessage(error, 'Não foi possível cadastrar o dependente. Tente de novo em alguns minutos.');
+  return getAuthErrorMessage(error, 'Não foi possível inscrever a criança. Tente de novo em alguns minutos.');
 };
 
 async function createDependent(values: DependentRegisterFormData, guardianId: string, birthDate: string) {
@@ -83,7 +83,7 @@ export const useDependentRegistration = (guardianId: string, eventId: string) =>
       const birthDate = formatBirthDate(values.data_nascimento)!;
       dependentId = await createDependent(values, guardianId, birthDate);
       await enrollDependent(dependentId, eventId, birthDate, values.modalidades);
-      queryClient.invalidateQueries({ queryKey: DEPENDENTS_QUERY_KEY(guardianId, eventId) });
+      queryClient.invalidateQueries({ queryKey: getDependentsQueryKey(guardianId, eventId) });
       return { status: 'registered' };
     } catch (error) {
       console.error('Erro ao cadastrar dependente:', error);

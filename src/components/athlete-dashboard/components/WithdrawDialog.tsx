@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { useBackButton } from '@/hooks/useBackButton';
 
 const REASONS = [
   'Não vou poder participar',
@@ -33,9 +34,11 @@ export function WithdrawDialog({ modalityName, isSaving, onConfirm, onClose }: W
   const [otherReason, setOtherReason] = useState('');
 
   const reason = option === OTHER_REASON ? otherReason.trim() : option;
+  const close = () => { if (!isSaving) onClose(); };
+  useBackButton(1, close);
 
   return (
-    <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose(); }}>
+    <AlertDialog open onOpenChange={open => { if (!open) close(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Desistir de {modalityName}?</AlertDialogTitle>
@@ -48,7 +51,7 @@ export function WithdrawDialog({ modalityName, isSaving, onConfirm, onClose }: W
           {[...REASONS, OTHER_REASON].map(text => (
             <Label
               key={text}
-              className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 rounded-lg border px-3 text-base font-normal md:text-sm"
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2 text-base font-normal leading-snug"
             >
               <RadioGroupItem value={text} />
               {text}
