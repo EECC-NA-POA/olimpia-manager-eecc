@@ -1,22 +1,30 @@
-import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { ResponsiveTable } from '@/components/ui/responsive-table';
+import { RowList } from '@/components/ui/row-list';
+import { useAuth } from '@/contexts/AuthContext';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
-import { useActivities, useDeleteActivity } from '@/hooks/useSchedule';
-import { type Activity, WEEKDAYS } from '@/lib/api/schedule';
-import { formatDateOnly } from '@/lib/dates';
+import { useActivities } from '@/hooks/useSchedule';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
+import type { Activity } from '@/lib/api/schedule';
+import { cn } from '@/lib/utils';
+import type { ModalityOption } from '../ModalityChecklist';
 import { ActivityDialog } from './ActivityDialog';
+import { readActivityDraft } from './activityDraft';
+import { formatDay, getAudienceText, getPlaceText, getUntilText, getWhenLines } from './activityText';
+
+const NEW = 'nova';
 
 interface ScheduleSectionProps {
   eventId: string;
   canEdit: boolean;
   /**
-   * Modalidades do monitor. Ele vê também as atividades do evento todo, mas só
-   * muda as que são apenas das modalidades dele. Sem isto, a lista é a do evento.
+   * Modalidades do monitor. Ele vê as atividades delas e só muda as que não são
+   * também de outra modalidade. Sem isto, a lista é a do evento.
    */
   ownModalityIds?: number[];
 }
@@ -32,128 +40,161 @@ export function ScheduleSection({ eventId, canEdit, ownModalityIds }: ScheduleSe
 
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar o cronograma">
-      {data => {
-        const options = data.modalities.map(modality => ({ id: modality.id, label: getModalityLabel(modality) }));
-        return (
-          <ActivityList
-            eventId={eventId}
-            activities={ownModalityIds
-              ? data.activities.filter(({ isForEveryone, modalityIds }) => isForEveryone || modalityIds.some(id => ownModalityIds.includes(id)))
-              : data.activities}
-            options={options}
-            ownModalityIds={ownModalityIds}
-            canEdit={canEdit}
-          />
-        );
-      }}
+      {data => (
+        <ActivityList
+          eventId={eventId}
+          activities={ownModalityIds
+            ? data.activities.filter(({ isForEveryone, modalityIds }) => !isForEveryone && modalityIds.some(id => ownModalityIds.includes(id)))
+            : data.activities}
+          options={data.modalities.map(modality => ({ id: modality.id, label: getModalityLabel(modality) }))}
+          ownModalityIds={ownModalityIds}
+          canEdit={canEdit}
+        />
+      )}
     </QuerySection>
   );
 }
 
 interface ActivityListProps extends ScheduleSectionProps {
   activities: Activity[];
-  options: { id: number; label: string }[];
+  options: ModalityOption[];
 }
 
+/** O monitor procura o treino dele, que se repete. Quem administra segue os dias do evento. */
+const getGroups = (activities: Activity[], isWeeklyFirst: boolean) => {
+  const single = activities.filter(({ isWeekly }) => !isWeekly);
+  const undated = { title: 'Sem data', activities: single.filter(({ date }) => !date) };
+  const weekly = { title: 'Toda semana', activities: activities.filter(({ isWeekly }) => isWeekly) };
+  const days = [...new Set(single.map(({ date }) => date).filter(Boolean))].sort().map(date => ({
+    title: formatDay(date),
+    activities: single.filter(activity => activity.date === date).sort((a, b) => a.start.localeCompare(b.start)),
+  }));
+  return [undated, ...(isWeeklyFirst ? [weekly, ...days] : [...days, weekly])].filter(group => group.activities.length > 0);
+};
+
 function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }: ActivityListProps) {
-  const [editing, setEditing] = useState<Activity | 'new' | null>(null);
-  const [removing, setRemoving] = useState<Activity | null>(null);
-  const remove = useDeleteActivity();
+  const { user } = useAuth();
+  const isMobile = useIsMobile();
+  const panel = useUrlPanel('atividade');
 
   const labels = new Map(options.map(({ id, label }) => [id, label]));
-  const canCreate = canEdit && (!ownModalityIds || ownModalityIds.length > 0);
-  const canChange = ({ isForEveryone, modalityIds }: Activity) =>
-    canEdit && (!ownModalityIds || (!isForEveryone && modalityIds.every(id => ownModalityIds.includes(id))));
+  const canCreate = canEdit && ownModalityIds?.length !== 0;
+  const canChange = ({ modalityIds }: Activity) => canEdit && (!ownModalityIds || modalityIds.every(id => ownModalityIds.includes(id)));
+  const getDraftTarget = (activityId: string) => `${user?.id}:${eventId}:${activityId}`;
+
+  const editing = activities.find(activity => activity.id.toString() === panel.value && canChange(activity));
+  const isFormOpen = !!editing || (panel.value === NEW && canCreate);
+
+  const newButton = canCreate && (
+    <Button size="lg" className="h-12 w-full text-base md:w-auto" onClick={() => panel.open(NEW)}>
+      <Plus />
+      Nova atividade
+    </Button>
+  );
+  // Na lista do evento, que é comprida, o botão fica ao alcance do polegar
+  const isButtonAtBottom = isMobile && !ownModalityIds;
 
   return (
-    <div className="space-y-4">
-      {canCreate && (
-        <Button size="lg" className="w-full sm:w-auto" onClick={() => setEditing('new')}>
-          <Plus className="mr-2 h-5 w-5" />
-          Nova atividade
-        </Button>
+    <div className="space-y-6 md:max-w-3xl">
+      {!isButtonAtBottom && newButton}
+
+      {canCreate && !isFormOpen && readActivityDraft(getDraftTarget(NEW)) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+          <p className="min-w-[12rem] flex-1">Você começou uma atividade e não salvou.</p>
+          <Button variant="outline" className="bg-background" onClick={() => panel.open(NEW)}>Continuar</Button>
+        </div>
       )}
 
-      {activities.length === 0 ? (
-        <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." />
-      ) : (
-        <ResponsiveTable
-          rows={activities}
-          rowKey={({ id }) => id.toString()}
-          columns={[
-            { header: 'Atividade', isTitle: true, cell: ({ name }) => <span className="break-words font-medium">{name}</span> },
-            { header: 'Quando e onde', stacked: true, cell: activity => <When activity={activity} /> },
-            {
-              header: 'Para quem',
-              stacked: true,
-              cell: ({ isForEveryone, modalityIds }) =>
-                isForEveryone ? 'Todos do evento' : modalityIds.map(id => labels.get(id)).filter(Boolean).join(', ') || 'Nenhuma modalidade marcada',
-            },
-            ...(canEdit ? [{
-              header: 'Mudar',
-              stacked: true,
-              cell: (activity: Activity) => canChange(activity) ? (
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" aria-label={`Editar ${activity.name}`} onClick={() => setEditing(activity)}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Editar
-                  </Button>
-                  <Button variant="outline" size="sm" className="text-red-700 hover:text-red-700" aria-label={`Excluir ${activity.name}`} onClick={() => setRemoving(activity)}>
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Excluir
-                  </Button>
-                </div>
-              ) : <span className="text-muted-foreground">Só a organização</span>,
-            }] : []),
-          ]}
-        />
+      {activities.length === 0 && (
+        ownModalityIds
+          ? <EmptyState title="Nenhum treino ainda" description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'} />
+          : <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." />
       )}
+      {getGroups(activities, !!ownModalityIds).map(group => (
+        <section key={group.title} className="space-y-2">
+          <h2 className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{group.title}</h2>
+          <RowList>
+            {group.activities.map(activity => (
+              <li key={activity.id}>
+                <ActivityRow
+                  activity={activity}
+                  // Com uma modalidade só, é sempre a mesma
+                  audience={ownModalityIds?.length === 1 ? '' : getAudienceText(activity, labels)}
+                  hasDraft={canChange(activity) && !!readActivityDraft(getDraftTarget(activity.id.toString()))}
+                  onOpen={canChange(activity) ? () => panel.open(activity.id.toString()) : undefined}
+                />
+              </li>
+            ))}
+          </RowList>
+        </section>
+      ))}
 
-      {editing && (
+      {ownModalityIds && (
+        <Link
+          to="/cronograma"
+          className="flex min-h-[var(--tap-field)] items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2 font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Ver o cronograma do evento todo
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+        </Link>
+      )}
+      {isButtonAtBottom && newButton && <ActionBar>{newButton}</ActionBar>}
+
+      {isFormOpen && (
         <ActivityDialog
+          key={panel.value}
           eventId={eventId}
-          activity={editing === 'new' ? null : editing}
+          draftTarget={getDraftTarget(panel.value!)}
+          activity={editing ?? null}
           options={ownModalityIds ? options.filter(({ id }) => ownModalityIds.includes(id)) : options}
           canBeForEveryone={!ownModalityIds}
-          onClose={() => setEditing(null)}
-        />
-      )}
-      {removing && (
-        <ConfirmDialog
-          title="Excluir esta atividade?"
-          description={<><strong>{removing.name}</strong> sai do cronograma de todos. Não dá para desfazer.</>}
-          confirmLabel="Excluir atividade"
-          destructive
-          isSaving={remove.isPending}
-          onConfirm={() => remove.mutate(removing.id, { onSettled: () => setRemoving(null) })}
-          onClose={() => setRemoving(null)}
+          onClose={panel.close}
         />
       )}
     </div>
   );
 }
 
-const formatTimes = (start: string, end: string) => [start, end].filter(Boolean).join(' às ');
+interface ActivityRowProps {
+  activity: Activity;
+  audience: string;
+  hasDraft: boolean;
+  /** Sem isto, a linha só mostra */
+  onOpen?: () => void;
+}
 
-function When({ activity }: { activity: Activity }) {
-  const { isWeekly, slots, repeatUntil, date, start, end, place } = activity;
-  if (!isWeekly) {
-    return (
-      <div>
-        <p>{[formatDateOnly(date), formatTimes(start, end)].filter(Boolean).join(', ') || 'Sem data'}</p>
-        {place && <p className="break-words text-muted-foreground">{place}</p>}
-      </div>
-    );
-  }
+function ActivityRow({ activity, audience, hasDraft, onOpen }: ActivityRowProps) {
+  const { isWeekly, date, name, start, end } = activity;
+  const placeAndEnd = [getPlaceText(activity), getUntilText(activity)].filter(Boolean).join(', ');
+  const content = (
+    <>
+      {!isWeekly && (
+        <span className="w-16 shrink-0 text-olimpics-green-deep">
+          <span className="block font-display text-2xl font-bold leading-none tabular-nums">{start}</span>
+          {end && <span className="mt-1 block text-sm leading-tight text-muted-foreground">às {end}</span>}
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block break-words font-semibold leading-snug">{name}</span>
+        {isWeekly && getWhenLines(activity).map(line => <span key={line} className="block break-words leading-snug">{line}</span>)}
+        {placeAndEnd && <span className="block break-words text-sm text-muted-foreground">{placeAndEnd}</span>}
+        {audience && <span className="block break-words text-sm text-muted-foreground">{audience}</span>}
+        {!isWeekly && !date && <span className="block text-sm font-semibold text-olimpics-orange-strong">Falta escolher o dia</span>}
+        {hasDraft && <span className="block text-sm font-semibold text-amber-800">Você tem mudanças não salvas</span>}
+      </span>
+    </>
+  );
+  const rowClass = 'flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left';
+
+  if (!onOpen) return <div className={rowClass}>{content}</div>;
   return (
-    <div className="space-y-1">
-      {slots.map(slot => (
-        <p key={slot.weekday} className="break-words">
-          {WEEKDAYS.find(({ value }) => value === slot.weekday)!.label}, {formatTimes(slot.start, slot.end)}
-          {slot.place && <span className="text-muted-foreground">, {slot.place}</span>}
-        </p>
-      ))}
-      <p className="text-muted-foreground">{repeatUntil ? `Toda semana até ${formatDateOnly(repeatUntil)}` : 'Toda semana'}</p>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(rowClass, 'hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
+    >
+      {content}
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+    </button>
   );
 }

@@ -1,0 +1,142 @@
+import { useLayoutEffect } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
+import { AnswerReview } from '@/components/auth/AnswerReview';
+import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
+import { type FormStep, StepForm } from '@/components/auth/StepForm';
+import { ChoiceList } from '@/components/ui/choice-list';
+import type { ModalityOption } from '../ModalityChecklist';
+import { type ActivityForm, hasDayTimes, toActivityInput } from './activityForm';
+import { AudienceFields, NameField, NextDayQuestion, PlaceFields, WhenFields } from './ActivityFields';
+import { getAudienceText, getPlaceText, getUntilText, getWhenLines } from './activityText';
+import { DeleteActivityButton } from './DeleteActivityButton';
+
+export interface ActivityViewProps {
+  form: UseFormReturn<ActivityForm>;
+  options: ModalityOption[];
+  canBeForEveryone: boolean;
+  /** Com uma modalidade só, a pergunta "Para quem é?" já está respondida */
+  hasAudience: boolean;
+  isSaving: boolean;
+  onSubmit: (form: ActivityForm) => Promise<void>;
+  /** Só ao editar */
+  onDelete?: () => void;
+}
+
+interface ActivityStepsProps extends ActivityViewProps {
+  /** Se a atividade que está sendo mudada já era de toda semana. Nula na atividade nova. */
+  wasWeekly: boolean | null;
+  isRecovered: boolean;
+}
+
+const REPEATS_STEP = 1;
+
+/** No celular: uma pergunta por tela. Mudar uma atividade começa pelas respostas. */
+export function ActivitySteps({
+  form, options, canBeForEveryone, hasAudience, isSaving, wasWeekly, isRecovered, onSubmit, onDelete,
+}: ActivityStepsProps) {
+  const values = form.watch();
+  const { isWeekly, slots } = values;
+  const isEditing = wasWeekly !== null;
+  const isPerDay = hasDayTimes(values);
+  const reviewStep = hasAudience ? 5 : 4;
+  const lastStep = isEditing ? reviewStep : reviewStep - 1;
+  const navigation = useFormSteps(isEditing || isRecovered ? lastStep : 0);
+  const { step, correctingFrom, correct, continueCorrection } = navigation;
+
+  // Antes de a tela aparecer, para não piscar a primeira pergunta
+  useLayoutEffect(() => {
+    if (isEditing && step === 0 && correctingFrom === null) continueCorrection(reviewStep);
+    // Só ao abrir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const slotFields = (...names: ('start' | 'end' | 'place')[]) =>
+    isPerDay ? slots.flatMap((_, index) => names.map(name => `slots.${index}.${name}` as const)) : [];
+  // Trocar "um dia só" por "toda semana" pede de novo os dias e o lugar
+  const asksAgain = { skip: isEditing && isWeekly === wasWeekly, follows: REPEATS_STEP };
+
+  const steps: FormStep<ActivityForm>[] = [
+    { title: 'Qual é a atividade?', fields: ['name'], focus: 'name', hideLabels: true, skip: isEditing, content: <NameField form={form} /> },
+    {
+      title: 'É um dia só ou toda semana?',
+      fields: [],
+      isChoice: true,
+      skip: isEditing,
+      content: answer => (
+        <ChoiceList
+          label="Quando acontece"
+          choices={[{ value: 'once', label: 'Um dia só' }, { value: 'weekly', label: 'Toda semana', hint: 'Treino de terça e quinta, por exemplo' }]}
+          value={isWeekly ? 'weekly' : 'once'}
+          onPick={value => answer(() => form.setValue('isWeekly', value === 'weekly'))}
+        />
+      ),
+    },
+    {
+      ...asksAgain,
+      title: isWeekly ? 'Quais dias e que horas?' : 'Que dia e que horas?',
+      fields: ['date', 'start', 'end', ...(slots.length === 0 ? ['slots' as const] : slotFields('start', 'end')), 'confirmedNights'],
+      content: answer => (
+        <>
+          <WhenFields form={form} />
+          <NextDayQuestion form={form} onConfirm={() => answer(() => {})} />
+        </>
+      ),
+    },
+    {
+      ...asksAgain,
+      title: 'Onde vai ser?',
+      hint: !isWeekly && 'Se ainda não souber, deixe em branco.',
+      fields: ['place', ...slotFields('place')],
+      focus: isPerDay ? undefined : 'place',
+      hideLabels: !isPerDay,
+      content: <PlaceFields form={form} />,
+    },
+  ];
+  if (hasAudience) {
+    steps.push({
+      title: 'Para quem é?',
+      fields: ['modalityIds'],
+      skip: isEditing,
+      content: <AudienceFields form={form} options={options} canBeForEveryone={canBeForEveryone} />,
+    });
+  }
+  if (isEditing) {
+    const input = toActivityInput(values);
+    const labels = new Map(options.map(({ id, label }) => [id, label]));
+    steps.push({
+      title: 'O que você quer mudar?',
+      fields: [],
+      content: (
+        <AnswerReview
+          actionLabel="Mudar"
+          disabled={isSaving}
+          onCorrect={correct}
+          items={[
+            { label: 'Atividade', value: input.name, step: 0 },
+            { label: 'Repete', value: isWeekly ? 'Toda semana' : 'Não, é um dia só', step: REPEATS_STEP },
+            { label: isWeekly ? 'Dias e horário' : 'Dia e horário', value: [...getWhenLines(input), getUntilText(input)].filter(Boolean).join('\n'), step: 2 },
+            { label: 'Local', value: getPlaceText(input) || (isPerDay && 'Um para cada dia'), step: 3 },
+            ...(hasAudience ? [{ label: 'Para quem', value: getAudienceText(input, labels), step: 4 }] : []),
+          ]}
+        />
+      ),
+    });
+  }
+
+  return (
+    <div className="space-y-2">
+      <StepForm
+        form={form}
+        steps={steps}
+        navigation={navigation}
+        startLabel={null}
+        submitLabel="Salvar atividade"
+        submittingLabel="Salvando..."
+        isSubmitting={isSaving}
+        error={null}
+        onSubmit={onSubmit}
+      />
+      {onDelete && step === reviewStep && <DeleteActivityButton disabled={isSaving} onClick={onDelete} />}
+    </div>
+  );
+}
