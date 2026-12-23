@@ -136,6 +136,7 @@ function RemoveRepresentativeDialog({ representative, modality, onClose }: Remov
 
   return (
     <ConfirmDialog
+      closesOnBack
       title="Retirar representante?"
       description={`${representative.name} deixa de representar ${getModalityLabel(modality)}. A inscrição na modalidade continua.`}
       confirmLabel="Retirar representante"

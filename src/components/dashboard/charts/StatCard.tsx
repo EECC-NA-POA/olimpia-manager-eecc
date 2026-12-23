@@ -39,9 +39,9 @@ export function NameList({ label, names, max }: { label?: ReactNode; names: stri
  * Quando só a atualização falha, quem avisa é a página, uma vez só (veja `EventNumbers`).
  */
 export function CardQuery<T>(props: QuerySectionProps<T>) {
-  const { data, isError } = props.query;
+  const { data, isError, fetchStatus } = props.query;
   if (data !== undefined) return <>{props.children(data)}</>;
-  return isError ? <QuerySection {...props} /> : <StatCard><QuerySection {...props} /></StatCard>;
+  return isError || fetchStatus === 'paused' ? <QuerySection {...props} /> : <StatCard><QuerySection {...props} /></StatCard>;
 }
 
 interface HeroCardProps {

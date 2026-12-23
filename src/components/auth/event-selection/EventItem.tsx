@@ -74,7 +74,7 @@ export function EventItem({ event, isCurrent, onOpen, onRegister }: EventItemPro
             <h3 className="break-words text-xl font-bold leading-snug">{event.nome}</h3>
             {city && <p className="text-foreground/80">{city}</p>}
             {event.roles.length > 0 && <p>Você é: {event.roles.map(({ nome }) => nome).join(', ')}</p>}
-            {situation && <p className={cn('font-semibold', SITUATION_COLOR[kind] ?? 'text-foreground/80')}>{situation}</p>}
+            {situation && <p className={cn('font-semibold', (situation === text && SITUATION_COLOR[kind]) || 'text-foreground/80')}>{situation}</p>}
           </div>
           <div className="flex flex-col gap-1 md:flex-row md:items-center">
             {event.canAccess && (

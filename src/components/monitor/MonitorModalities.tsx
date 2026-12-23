@@ -8,7 +8,7 @@ import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import type { Representation } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { searchPeople } from '@/lib/text';
-import { getRepresentationLabel } from '@/components/attendance/representation';
+import { getRepresentationLabel, hasManyBranches } from '@/components/attendance/representation';
 import { groupByBranch } from './groupByBranch';
 import { MoreButton } from './PagedRows';
 
@@ -34,25 +34,34 @@ export function MonitorModalities({ eventId, mine }: MonitorModalitiesProps) {
   }
   return (
     <div className="space-y-3">
-      {mine.map(representation => <Modality key={representation.id} eventId={eventId} representation={representation} />)}
+      {mine.map(representation => (
+        <Modality key={representation.id} eventId={eventId} representation={representation} hasManyBranches={hasManyBranches(mine)} />
+      ))}
     </div>
   );
 }
 
-const getSummary = (athletes: NumberedAthlete[], { branchId }: Representation) => {
+const getSummary = (athletes: NumberedAthlete[], { branchId, branchName }: Representation, hasManyBranches: boolean) => {
   if (athletes.length === 0) return 'Ninguém confirmado ainda';
   const total = athletes.length === 1 ? '1 atleta' : `${athletes.length} atletas`;
-  return `${total}, ${athletes.filter(athlete => athlete.branchId === branchId).length} da sua sede`;
+  return `${total}, ${athletes.filter(athlete => athlete.branchId === branchId).length} ${hasManyBranches ? `de ${branchName}` : 'da sua sede'}`;
 };
 
-function Modality({ eventId, representation }: { eventId: string; representation: Representation }) {
+interface ModalityProps {
+  eventId: string;
+  representation: Representation;
+  /** Quem é monitor em mais de uma sede precisa do nome dela */
+  hasManyBranches: boolean;
+}
+
+function Modality({ eventId, representation, hasManyBranches }: ModalityProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { data } = useNumberedAthletes(eventId, representation.modalityId);
 
   return (
     <FoldedSection
       title={getRepresentationLabel(representation)}
-      hint={data && getSummary(data, representation)}
+      hint={data && getSummary(data, representation, hasManyBranches)}
       isOpen={isOpen}
       onToggle={() => setIsOpen(!isOpen)}
     >

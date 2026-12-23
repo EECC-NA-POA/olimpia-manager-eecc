@@ -22,6 +22,7 @@ export function EventNumbers({ eventId, athletes, others, emptyTitle, children }
   const query = {
     data: athletes.data && event.data && { people: athletes.data, event: event.data },
     isError: athletes.isError || event.isError || others.some(({ data, isError }) => isError && data !== undefined),
+    fetchStatus: athletes.data ? event.fetchStatus : athletes.fetchStatus,
     refetch: () => [athletes, event, ...others].forEach(({ refetch }) => refetch()),
   };
 

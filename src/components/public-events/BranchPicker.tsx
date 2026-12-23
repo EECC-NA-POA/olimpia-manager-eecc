@@ -29,7 +29,8 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
   const { data: branches = [], isLoading, isLoadingError, refetch } = usePublicBranches();
 
   const found = branches.filter(({ nome, cidade, estado }) => matchesSearch([nome, cidade, estado, getStateName(estado)].join(' '), search));
-  const states = [...new Set(found.map(({ estado }) => getStateName(estado)))].sort((a, b) => a.localeCompare(b));
+  // Sem estado (sede de fora do Brasil) vai para o fim, em "Outras"
+  const states = [...new Set(found.map(({ estado }) => getStateName(estado)))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b));
 
   const renderBranch = (branch: PublicBranch) => {
     const count = countOpenEvents?.(branch.id) ?? 0;
@@ -54,7 +55,8 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
         </div>
       );
     }
-    if (isLoadingError) {
+    // Sempre há alguma sede: lista vazia é leitura que não deu certo
+    if (isLoadingError || branches.length === 0) {
       return (
         <div role="alert" className="space-y-4 py-6">
           <p className="text-lg">Não conseguimos carregar as sedes.</p>
@@ -64,7 +66,7 @@ export function BranchPicker({ isOpen, chosen, countOpenEvents, onChoose, onClos
     }
     return (
       <>
-        <SearchInput value={search} onChange={setSearch} label="Buscar por sede ou cidade" />
+        <SearchInput value={search} onChange={setSearch} label="Buscar sede ou cidade" />
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
           {chosen && !search && (
             <button type="button" className={cn(ROW_CLASS, 'font-semibold text-primary')} onClick={() => onChoose(null)}>Ver eventos de todas as sedes</button>

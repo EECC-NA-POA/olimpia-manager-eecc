@@ -62,8 +62,7 @@ export function EventDocumentationsSection() {
         </ul>
       </nav>
 
-      {/* Em tela própria, o nome do documento já está no alto da página */}
-      <article className={cn('min-w-0 max-w-[720px] rounded-xl border bg-card p-4 max-xl:[&_h1]:hidden md:p-8', !openSlug && 'hidden xl:block')}>
+      <article className={cn('min-w-0 max-w-[720px] rounded-xl border bg-card p-4 md:p-8', !openSlug && 'hidden xl:block')}>
         <p className="mb-2 text-sm text-muted-foreground">{shown.category}, atualizado em {formatDateOnly(shown.updatedAt)}</p>
         <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{shown.content}</ReactMarkdown>
       </article>

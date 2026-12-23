@@ -1,12 +1,12 @@
+import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { formatDateOnly } from '@/lib/dates';
 import { formatPhone } from '@/lib/masks';
 import { getPixCodeAmount } from '@/lib/pix';
 import { formatToCurrency } from '@/utils/formatters';
-import { FEE_QUESTION_IDS, FeeAnswerDialog, isCodeOutdated } from './FeeAnswerDialog';
+import { FeeAnswerDialog, type FeeQuestionId, isCodeOutdated } from './FeeAnswerDialog';
 import type { Profile } from './types';
 import { useSaveFee } from './useSaveFee';
 
@@ -14,6 +14,9 @@ import { useSaveFee } from './useSaveFee';
 export const EnrollmentFees = ({ eventId, profiles }: { eventId: string; profiles: Profile[] }) => (
   <section aria-labelledby="quem-se-inscreve" className="space-y-3">
     <h2 id="quem-se-inscreve" className="font-display text-2xl font-bold leading-tight">Quem pode se inscrever</h2>
+    {profiles.length === 0 && (
+      <p className="text-base font-medium text-olimpics-orange-strong">Ninguém ainda: adicione embaixo o papel de quem compete e o de quem assiste.</p>
+    )}
     <div className="grid gap-4 md:grid-cols-2 md:items-start">
       {profiles.map(profile => <FeeCard key={profile.id} eventId={eventId} profile={profile} />)}
     </div>
@@ -21,8 +24,7 @@ export const EnrollmentFees = ({ eventId, profiles }: { eventId: string; profile
 );
 
 function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
-  const question = useUrlPanel(`taxa-${profile.id}`);
-  const questionId = FEE_QUESTION_IDS.find(id => id === question.value);
+  const [questionId, setQuestionId] = useState<FeeQuestionId | null>(null);
   const { fee } = profile;
   const isAthlete = profile.perfis_tipo.codigo === 'ATL';
   const purpose = isAthlete ? 'para competir' : 'para assistir';
@@ -39,14 +41,14 @@ function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
               {!fee ? 'Sem valor' : fee.isento ? 'Gratuito' : formatToCurrency(fee.valor)}
             </p>
           </div>
-          {fee && <Button variant="outline" onClick={() => question.open('amount')}>Mudar<span className="sr-only"> o valor {purpose}</span></Button>}
+          {fee && <Button variant="outline" onClick={() => setQuestionId('amount')}>Mudar<span className="sr-only"> o valor {purpose}</span></Button>}
         </div>
         {!fee && (
           <>
             <p className="text-base font-medium text-olimpics-orange-strong">
               Sem valor definido, ninguém consegue se inscrever {purpose}.
             </p>
-            <Button className="w-full" onClick={() => question.open('amount')}>Definir o valor</Button>
+            <Button className="w-full" onClick={() => setQuestionId('amount')}>Definir o valor</Button>
           </>
         )}
         {fee && !fee.isento && codeAmount !== null && isCodeOutdated(fee, fee.valor) && (
@@ -65,25 +67,24 @@ function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
       {fee && !fee.isento && (
         <div className="border-t [&_ul]:rounded-none [&_ul]:border-0">
           <AnswerRows>
-            <AnswerRow label="Chave PIX" value={fee.pix_key} onEdit={() => question.open('pix')} />
+            <AnswerRow label="Chave PIX" value={fee.pix_key} onEdit={() => setQuestionId('pix')} />
             <AnswerRow
               label="Quem responde"
               value={[fee.contato_nome, formatPhone(fee.contato_telefone)].filter(Boolean).join('\n')}
-              onEdit={() => question.open('contact')}
+              onEdit={() => setQuestionId('contact')}
             />
-            <AnswerRow label="Link do comprovante" value={fee.link_formulario} onEdit={() => question.open('form')} />
-            <AnswerRow label="Pagar até" value={formatDateOnly(fee.data_limite_inscricao) || 'Sem prazo'} onEdit={() => question.open('deadline')} />
+            <AnswerRow label="Link do comprovante" value={fee.link_formulario} onEdit={() => setQuestionId('form')} />
+            <AnswerRow label="Pagar até" value={formatDateOnly(fee.data_limite_inscricao) || 'Sem prazo'} onEdit={() => setQuestionId('deadline')} />
           </AnswerRows>
         </div>
       )}
       {questionId && (
         <FeeAnswerDialog
-          key={questionId}
           eventId={eventId}
           profile={profile}
           isAthlete={isAthlete}
           questionId={questionId}
-          onClose={question.close}
+          onClose={() => setQuestionId(null)}
         />
       )}
     </article>

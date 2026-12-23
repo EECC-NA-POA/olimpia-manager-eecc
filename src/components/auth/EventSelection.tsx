@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Fold, Section } from '@/components/athlete-dashboard/components/Section';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import { getEnrollmentStatus } from '@/lib/eventEnrollment';
@@ -18,26 +16,23 @@ const isFinished = (event: UserEvent) => getEnrollmentStatus(event) === 'event_c
 
 const LIST_ORDER: SituationKind[] = ['open', 'testing', 'happening', 'upcoming', 'closed', 'suspended', 'finished'];
 
-/** Primeiro os abertos, com o prazo mais perto na frente */
+/** Primeiro os abertos, com o prazo mais perto na frente. Dos que terminaram, o mais recente. */
 const sortEvents = (events: UserEvent[]) => {
   const withOrder = events.map(event => {
     const { kind } = getPublicSituation(event);
     return { event, order: LIST_ORDER.indexOf(kind), date: (kind === 'open' ? event.data_fim_inscricao : event.data_inicio_evento) || '9999' };
   });
-  return withOrder.sort((a, b) => a.order - b.order || a.date.localeCompare(b.date)).map(({ event }) => event);
+  return withOrder
+    .sort((a, b) => a.order - b.order || (isFinished(a.event) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)))
+    .map(({ event }) => event);
 };
 
 export const EventSelection = () => {
-  const { user, signOut, currentEventId } = useAuth();
+  const { user, currentEventId } = useAuth();
   const [enrollingEventId, setEnrollingEventId] = useState<string | null>(null);
   const { openEvent, enroll } = useEventEntry();
   const { data: events, isLoading, refetch } = useEventQuery(user?.id);
   const { data: branches = [] } = usePublicBranches();
-
-  const handleExit = async () => {
-    await signOut();
-    toast.success('Você saiu da sua conta.');
-  };
 
   if (isLoading) return <LoadingState />;
   if (!events) return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar os eventos" />;
@@ -87,7 +82,6 @@ export const EventSelection = () => {
           <Link to="/events" className="tap-area font-medium text-primary underline">Veja os eventos de todas as sedes</Link>.
         </p>
         <p>A sua sede está errada? Fale com a organização.</p>
-        <Button onClick={handleExit} variant="ghost" className="-ml-4 h-12 text-base">Sair da conta</Button>
       </div>
 
       {enrollingEvent && (

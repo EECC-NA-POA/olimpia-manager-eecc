@@ -8,7 +8,6 @@ import type { Profile } from '@/components/event-management/event-profiles/types
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
 import { useEventPeople } from '@/hooks/useEventPeople';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { ActionError } from '@/lib/api/actionErrors';
 import type { EventPerson } from '@/lib/api/eventPeople';
 import { formatPhone } from '@/lib/masks';
@@ -41,7 +40,7 @@ export function EventRolesSection({ eventId }: { eventId: string }) {
 
 function PeopleList({ eventId, people, roles }: { eventId: string; people: EventPerson[]; roles: Profile[] }) {
   const [search, setSearch] = useState('');
-  const details = useUrlPanel('pessoa');
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const describeRoles = ({ roleIds }: EventPerson) =>
     roles.filter(({ id }) => roleIds.includes(id)).map(({ nome }) => nome).join(', ') || 'Nenhum papel';
@@ -49,7 +48,7 @@ function PeopleList({ eventId, people, roles }: { eventId: string; people: Event
   const found = people
     .filter(person => matchesSearch(`${person.name} ${person.email} ${describeRoles(person)}`, search))
     .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
-  const openPerson = people.find(({ id }) => id === details.value);
+  const openPerson = people.find(({ id }) => id === openId);
 
   if (people.length === 0) {
     return <EmptyState title="Ninguém entrou neste evento ainda" description="Quem fizer a inscrição aparece aqui, e você pode dar um papel a ela." />;
@@ -76,7 +75,7 @@ function PeopleList({ eventId, people, roles }: { eventId: string; people: Event
           gridClassName="md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           rows={found}
           rowKey={({ id }) => id}
-          onPick={({ id }) => details.open(id)}
+          onPick={({ id }) => setOpenId(id)}
           columns={[
             { header: 'Nome', cell: ({ name }) => name },
             { header: 'Papéis', cell: describeRoles, className: 'md:text-base md:text-foreground' },
@@ -90,7 +89,7 @@ function PeopleList({ eventId, people, roles }: { eventId: string; people: Event
       )}
 
       {openPerson && (
-        <EventRolesDialog eventId={eventId} person={openPerson} roles={roles} onClose={details.close} />
+        <EventRolesDialog eventId={eventId} person={openPerson} roles={roles} onClose={() => setOpenId(null)} />
       )}
     </div>
   );

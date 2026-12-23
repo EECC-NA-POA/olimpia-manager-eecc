@@ -31,7 +31,7 @@ interface PaymentStatusDialogProps {
   athleteName: string;
   /** Para onde o pagamento vai */
   status: PaymentStatus;
-  /** Valor que está gravado, ou o da taxa quando não há valor */
+  /** Vazio quando quem olha não pode ver o pagamento */
   amount?: number;
   isSaving: boolean;
   onConfirm: () => void;
@@ -39,5 +39,5 @@ interface PaymentStatusDialogProps {
 }
 
 export const PaymentStatusDialog = ({ athleteName, status, amount, ...props }: PaymentStatusDialogProps) => (
-  <ConfirmDialog {...getQuestion(status, athleteName, amount)} destructive={status === 'cancelado'} {...props} />
+  <ConfirmDialog closesOnBack {...getQuestion(status, athleteName, amount)} destructive={status === 'cancelado'} {...props} />
 );

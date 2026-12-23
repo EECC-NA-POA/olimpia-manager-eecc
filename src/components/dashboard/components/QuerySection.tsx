@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import type { FetchStatus } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from './ErrorState';
 import { LoadingState } from './LoadingState';
 
 export interface QuerySectionProps<T> {
-  query: { data: T | undefined; isError: boolean; refetch: () => unknown };
+  query: { data: T | undefined; isError: boolean; fetchStatus?: FetchStatus; refetch: () => unknown };
   errorMessage: string;
   children: (data: T) => ReactNode;
 }
@@ -15,10 +16,11 @@ export interface QuerySectionProps<T> {
  * atualização falhar, o que já estava na tela continua, com aviso.
  */
 export function QuerySection<T>({ query, errorMessage, children }: QuerySectionProps<T>) {
-  const { data, isError, refetch } = query;
+  const { data, isError, fetchStatus, refetch } = query;
 
   if (data === undefined) {
-    return isError ? <ErrorState compact message={errorMessage} onRetry={() => refetch()} /> : <LoadingState />;
+    // Sem internet a consulta fica parada, sem acusar erro
+    return isError || fetchStatus === 'paused' ? <ErrorState compact message={errorMessage} onRetry={() => refetch()} /> : <LoadingState />;
   }
 
   return (

@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DoneTitle } from '@/components/ui/done-title';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { useDraftForm } from '@/hooks/useDraftForm';
-import { getActionErrorDescription } from '@/lib/api/actionErrors';
+import { ActionError, getActionErrorDescription } from '@/lib/api/actionErrors';
 import type { EventRegulation } from '@/lib/types/database';
 import { refreshRegulations, saveRegulation } from './regulationApi';
 import { RichTextEditor } from './RichTextEditor';
@@ -204,7 +204,7 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
       setIsSaved(true);
     } catch (saveError) {
       console.error('Regulamento não salvo:', saveError);
-      setError(`O regulamento não foi salvo. ${getActionErrorDescription(saveError)}`);
+      setError(`${saveError instanceof ActionError ? '' : 'O regulamento não foi salvo. '}${getActionErrorDescription(saveError)}`);
     } finally {
       setIsSaving(false);
       refreshRegulations(queryClient, eventId);

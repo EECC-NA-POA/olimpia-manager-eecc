@@ -143,7 +143,8 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
     case "notifications":
       return <NotificationManager eventId={currentEventId} userId={user?.id || ''} filialIds={filialIds} />;
 
+    // Está no menu (tasks.ts) e ninguém fez a tela: melhor o aviso de erro do que uma tela em branco
     default:
-      return null;
+      throw new Error(`Seção sem tela: ${section}`);
   }
 }

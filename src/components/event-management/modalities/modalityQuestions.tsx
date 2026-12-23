@@ -124,7 +124,7 @@ export const MODALITY_QUESTIONS = {
     focus: 'nome',
     describe: values => values.nome.trim(),
     getAnswer: values => ({ nome: values.nome.trim() }),
-    render: ({ form }) => <TextField form={form} name="nome" label="Nome da modalidade" placeholder="Corrida 100 metros" />,
+    render: ({ form }) => <TextField data-autofocus form={form} name="nome" label="Nome da modalidade" placeholder="Corrida 100 metros" />,
   },
   tipo_modalidade: askChoice('tipo_modalidade', 'Como se compete', 'Como se compete?'),
   categoria: askChoice('categoria', 'Quem pode participar', 'Quem pode participar?'),

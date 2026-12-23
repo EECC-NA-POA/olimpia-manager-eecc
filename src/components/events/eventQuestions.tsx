@@ -127,7 +127,7 @@ export const EVENT_QUESTIONS = {
     hideLabels: true,
     columns: ['nome'],
     describe: values => values.nome.trim(),
-    render: ({ form }) => <TextField form={form} name="nome" label="Nome do evento" placeholder="Olimpíadas Estaduais 2027" />,
+    render: ({ form }) => <TextField data-autofocus form={form} name="nome" label="Nome do evento" placeholder="Olimpíadas Estaduais 2027" />,
   },
   type: {
     title: 'Qual é o tamanho do evento?',
@@ -162,7 +162,7 @@ export const EVENT_QUESTIONS = {
         render={({ field }) => (
           <FormItem>
             <FormLabel>Como é o evento</FormLabel>
-            <FormControl><Textarea className="text-base" rows={6} placeholder="Um dia de jogos em equipe. Traga água e roupa leve." {...field} /></FormControl>
+            <FormControl><Textarea data-autofocus className="text-base" rows={6} placeholder="Um dia de jogos em equipe. Traga água e roupa leve." {...field} /></FormControl>
             <FormMessage />
           </FormItem>
         )}
@@ -205,7 +205,7 @@ export const EVENT_QUESTIONS = {
     describe: ({ cidade, estado, pais }) => joinFilled([cidade, estado, isForeign(pais) ? pais : '']),
     render: ({ form }) => (
       <>
-        <TextField form={form} name="cidade" label="Cidade" />
+        <TextField data-autofocus form={form} name="cidade" label="Cidade" />
         <TextField form={form} name="estado" label="Estado" />
         {/* No Brasil, que é quase sempre, a pergunta não aparece */}
         {(form.watch('tipo') === 'internacional' || isForeign(form.formState.defaultValues?.pais)) && (
@@ -223,7 +223,7 @@ export const EVENT_QUESTIONS = {
     describe: ({ info }) => joinFilled([info.place, info.address]),
     render: ({ form }) => (
       <>
-        <TextField form={form} name="info.place" label="Nome do lugar" placeholder="Ginásio Municipal" />
+        <TextField data-autofocus form={form} name="info.place" label="Nome do lugar" placeholder="Ginásio Municipal" />
         <TextField form={form} name="info.address" label="Endereço" placeholder="Rua, número e bairro" description="Com ele, o mapa da página abre no lugar certo." />
       </>
     ),
@@ -277,7 +277,7 @@ export const EVENT_QUESTIONS = {
     describe: values => values.foto_evento.trim() ? 'Com foto' : 'Ilustração da escola',
     render: ({ form }) => (
       <>
-        <TextField form={form} name="foto_evento" type="url" label="Link da foto" placeholder="https://" />
+        <TextField data-autofocus form={form} name="foto_evento" type="url" label="Link da foto" placeholder="https://" />
         <PhotoPreview url={form.watch('foto_evento')} />
       </>
     ),

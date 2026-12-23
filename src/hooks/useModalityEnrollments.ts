@@ -10,6 +10,7 @@ import {
   removeEnrollments,
 } from '@/lib/api/modalityEnrollments';
 import { countText } from '@/lib/text';
+import { refreshWithin } from './useSaveMutation';
 
 export function useModalityEnrollments(eventId: string, modalityId: number) {
   return useQuery({
@@ -52,7 +53,7 @@ export function useEnrollAthletes() {
     onSuccess: ({ alreadyEnrolled, ...result }) =>
       showResult(result, 'inscrita', alreadyEnrolled > 0 ? `${countText(alreadyEnrolled, 'pessoa já estava', 'pessoas já estavam')} na modalidade.` : undefined),
     onError: showFailure,
-    onSettled: () => invalidateEnrollments(queryClient),
+    onSettled: () => refreshWithin(() => invalidateEnrollments(queryClient)),
   });
 }
 
@@ -62,6 +63,6 @@ export function useRemoveEnrollments() {
     mutationFn: removeEnrollments,
     onSuccess: result => showResult(result, 'retirada'),
     onError: showFailure,
-    onSettled: () => invalidateEnrollments(queryClient),
+    onSettled: () => refreshWithin(() => invalidateEnrollments(queryClient)),
   });
 }

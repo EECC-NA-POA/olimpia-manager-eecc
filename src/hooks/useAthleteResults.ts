@@ -4,7 +4,7 @@ import { isWoman } from '@/lib/gender';
 import { chooseScore, isFinal } from '@/lib/heats';
 import { describeJump, formatBar } from '@/lib/heights';
 import { describePlace, getPlanText, toSentence } from '@/lib/planText';
-import { formatSaved, getTimeField, isConfirmed, isHiddenFromAthlete, LANE_KEY, parseHeightKey, SITUATION_KEY } from '@/lib/scoring';
+import { formatSaved, getPlacementRule, getTimeField, isConfirmed, isHiddenFromAthlete, LANE_KEY, parseHeightKey, SITUATION_KEY } from '@/lib/scoring';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type EventModality, getModalityLabel } from './useEventModalities';
@@ -47,7 +47,10 @@ const pickScores = (scores: AthleteScore[], fields: CampoModelo[]) =>
     : scores;
 
 function toResult({ id, prefix, heat, values }: AthleteScore, fields: CampoModelo[]): AthleteResult {
+  // Primeiro o que decide a prova: a melhor marca, e não a 1ª tentativa
+  const mainKey = getPlacementRule(fields)?.key;
   const order = (key: string) => {
+    if (key === mainKey) return -1;
     const index = fields.findIndex(field => field.chave_campo === key);
     return index === -1 ? fields.length : index;
   };

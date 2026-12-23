@@ -96,6 +96,7 @@ export function BranchGroups({ eventId, branch, readOnly }: BranchGroupsProps) {
             )}
             {removing && (
               <ConfirmDialog
+                closesOnBack
                 title={`Remover o grupo ${removing.nome}?`}
                 description="Os atletas deixam de ver o link. O grupo continua existindo no WhatsApp."
                 confirmLabel="Remover grupo"

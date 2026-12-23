@@ -13,7 +13,7 @@ interface SaveOptions<T, Result> {
 const REFRESH_LIMIT_MS = 8000;
 
 /** Reler a tela não pode segurar quem está sem internet ou com sinal fraco */
-const refreshWithin = (refresh: () => Promise<unknown>) => {
+export const refreshWithin = (refresh: () => Promise<unknown>) => {
   const reading = refresh();
   if (!onlineManager.isOnline()) return;
   return Promise.race([reading, new Promise(resolve => setTimeout(resolve, REFRESH_LIMIT_MS))]);

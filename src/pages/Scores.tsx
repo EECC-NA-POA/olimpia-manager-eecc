@@ -10,6 +10,7 @@ import { useDependents } from '@/hooks/useDependents';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { hasRole } from '@/lib/access/roles';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { readOwnGames } from '@/lib/ownGames';
 import { SITUATION_KEY } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
@@ -38,8 +39,8 @@ export default function Scores() {
       const modalities = (results.data.get(person.id) ?? []).filter(item => getResultArt(item) || item.resultados.length > 0);
       return modalities.length > 0 ? [{ ...person, modalities }] : [];
     }),
-    isError: dependents.isError || results.isError,
-    refetch: () => { if (dependents.isError) dependents.refetch(); results.refetch(); },
+    isError: [dependents, results].some(query => query.isError || hasLoadFailed(query)),
+    refetch: () => (dependents.data ? results : dependents).refetch(),
   };
   const hasDependents = !!dependents.data?.length;
 
@@ -89,7 +90,7 @@ const ResultList = ({ modalities, isFinished }: { modalities: ModalityResults[];
 function PlainResult({ result: { lugar, conferido, valores }, isFinished }: { result: AthleteResult; isFinished: boolean }) {
   const situation = valores.find(({ chave }) => chave === SITUATION_KEY);
   const main = situation ?? valores[0];
-  const others = valores.filter(value => value !== main).map(({ rotulo, valor }) => `${rotulo}: ${valor}`).join(', ');
+  const others = valores.filter(value => value !== main);
 
   return (
     <li className="space-y-2 break-words py-4 text-muted-foreground first:pt-0 last:pb-0">
@@ -98,7 +99,12 @@ function PlainResult({ result: { lugar, conferido, valores }, isFinished }: { re
         <span className={cn('min-w-0 font-display font-bold leading-none text-olimpics-green-deep', situation ? 'text-[1.75rem]' : 'text-[2.75rem]')}>{main.valor}</span>
         {!situation && main.rotulo}
       </p>
-      {others && <p>{others}</p>}
+      {others.length > 0 && (
+        <p>
+          {/* A linha quebra entre um e outro, e não entre o número e o "m" */}
+          {others.map(({ chave, rotulo, valor }) => <span key={chave} className="mr-4 inline-block">{rotulo}: {valor}</span>)}
+        </p>
+      )}
       <ResultStatus isConfirmed={conferido} isFinished={isFinished} />
     </li>
   );

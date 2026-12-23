@@ -27,9 +27,9 @@ export function useSessionDraft<T>(name: string, initial: T): [T, (value: T | nu
   return [value ?? initial, change];
 }
 
-/** Ao sair da conta: o que uma pessoa deixou pela metade não aparece para a próxima */
-export function clearSessionDrafts() {
+/** Ao sair da conta: o que uma pessoa deixou pela metade não aparece para a próxima. Com o nome, apaga só aquele. */
+export function clearSessionDrafts(name = '') {
   try {
-    Object.keys(sessionStorage).filter(key => key.startsWith(PREFIX)).forEach(key => sessionStorage.removeItem(key));
+    Object.keys(sessionStorage).filter(key => key.startsWith(PREFIX + name)).forEach(key => sessionStorage.removeItem(key));
   } catch { /* navegação privada */ }
 }
