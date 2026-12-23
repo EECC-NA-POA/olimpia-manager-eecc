@@ -1,4 +1,5 @@
 import { AttendanceReport } from '@/components/attendance/AttendanceReport';
+import { NoRollCalls } from '@/components/attendance/NoRollCalls';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
@@ -76,7 +77,13 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
             {section === 'modalidades' && <MonitorModalities eventId={eventId} mine={mine} />}
             {section === 'cronograma' && <ScheduleSection eventId={eventId} canEdit={!isReadOnly} ownModalityIds={myModalityIds} />}
             {section === 'notificacoes' && !isReadOnly && <MonitorNotifications eventId={eventId} userId={userId} options={options} />}
-            {section === 'relatorios' && <AttendanceReport eventId={eventId} rollCalls={calls} />}
+            {section === 'relatorios' && (
+              <AttendanceReport
+                eventId={eventId}
+                rollCalls={calls}
+                emptyState={<NoRollCalls mine={mine} canEdit={!isReadOnly} onCreate={newPanel.open} />}
+              />
+            )}
           </div>
         );
       }}
