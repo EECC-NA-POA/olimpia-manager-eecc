@@ -67,17 +67,19 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: L
     const isDoubtful = hasTwoAnswers(fields, all);
     return {
       id, name, number,
-      details: [branchName, seat ? describeSpot(launch, seat) : ''],
+      details: [
+        branchName,
+        seat ? describeSpot(launch, seat) : '',
+        // Nota antiga pode ter só o total
+        isScored && !situation && done > 0 && done < series.length ? `Fez ${done} de ${countNoun(series.length, round)}` : '',
+      ],
       scores: own,
       score: isScored ? { main: String(total), situation, rest: '' } : null,
       isMine: own.length > 0,
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       isWaiting: isWaiting(id),
       hasTwoAnswers: isDoubtful,
-      note: isDoubtful ? 'Outro juiz lançou um valor diferente. Aqui vale o seu.'
-        // Nota antiga pode ter só o total
-        : isScored && !situation && done > 0 && done < series.length ? `Fez ${done} de ${countNoun(series.length, round)}`
-        : own.length === 0 && others.length > 0 ? 'Nota de outro juiz' : null,
+      note: isDoubtful ? 'Outro juiz lançou um valor diferente. Aqui vale o seu.' : own.length === 0 && others.length > 0 ? 'Nota de outro juiz' : null,
       onOpen: canEdit ? () => openLauncher(PAPER, id) : isScored ? () => reader.open(id) : undefined,
     };
   });

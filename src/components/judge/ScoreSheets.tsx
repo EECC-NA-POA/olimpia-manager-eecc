@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Score, ScoreTarget } from '@/lib/api/scores';
 import { joinNames } from '@/lib/names';
 import { isConfirmed } from '@/lib/scoring';
@@ -12,6 +11,7 @@ import { ScoreDialog } from './ScoreDialog';
 import { isSameDraft, type ScoreDraft, toDraft } from './scoreDraft';
 import type { ScoringContext } from './ScoringData';
 import { ScoreList, type ScoreListEntry } from './ScoreList';
+import { useScorePanel } from './useScorePanel';
 
 /** Nestes jeitos de ganhar a nota de cada juiz completa a dos outros: dar mais uma é o esperado */
 const JOINED: (TemplateKind | null)[] = ['attempts', 'height', 'rounds', 'criteria'];
@@ -61,8 +61,7 @@ interface ScoreSheetsProps extends Pick<ScoringContext, 'modelId' | 'modelFields
 export function ScoreSheets({
   eventId, judgeId, modalityId, modelId, modelFields, fields, context, heat, heatLabel, heatKey, entries, canEdit, isTeam, hasFilters, waitingCount, onEdit,
 }: ScoreSheetsProps) {
-  // Na URL, o voltar do celular fecha só a ficha
-  const panel = useUrlPanel('nota');
+  const panel = useScorePanel();
   /** O que foi digitado e não foi salvo. Fechar pelo voltar do celular não perde nada. */
   const [drafts, setDrafts] = useState<Record<string, ScoreDraft>>({});
   /** De quem o juiz já disse que quer dar outra nota */
@@ -86,11 +85,10 @@ export function ScoreSheets({
     return entry.otherHeats;
   };
   const listed = entries.map((entry): ScoreListEntry => {
-    const { id, name, number, detail, all, own, mine, isWaiting, target: { athleteIds } } = entry;
+    const { id, name, number, detail, all, own, mine, isWaiting, target } = entry;
     const isDoubtful = hasTwoAnswers(fields, all);
-    const opensOther = canEdit && onEdit;
     // Com marca na fila, a ficha mostraria o valor antigo. Sem atletas não há em quem gravar.
-    const canOpen = canEdit ? athleteIds.length > 0 && (!isWaiting || !!onEdit) : all.length > 0;
+    const canOpen = canEdit ? target.athleteIds.length > 0 && (!isWaiting || !!onEdit) : all.length > 0;
     return {
       id, name, number, isWaiting,
       details: [detail],
@@ -100,11 +98,11 @@ export function ScoreSheets({
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       hasTwoAnswers: isDoubtful,
       note: getNote(entry, isDoubtful),
-      onOpen: canOpen ? () => opensOther ? onEdit(id) : panel.open(id) : undefined,
+      onOpen: canOpen ? () => canEdit && onEdit ? onEdit(id) : panel.open(target) : undefined,
     };
   });
 
-  const open = entries.find(({ id }) => id === panel.value);
+  const open = entries.find(({ target }) => panel.isOpen(target));
   const title = open && [open.number && `Nº ${open.number}`, open.name].filter(Boolean).join(', ');
   return (
     <>
