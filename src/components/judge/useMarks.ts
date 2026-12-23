@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import type { Entrant } from '@/hooks/useEntrants';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { DOUBLE_TAP_MS } from '@/hooks/useSingleTap';
 import { applyChanges, type Score, type ScoreChanges } from '@/lib/api/scores';
 import { isConfirmed } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { latestByJudge } from './latestByJudge';
-import { DOUBLE_TAP_MS } from './LauncherShell';
 
 export interface MarkEntry {
   id: string;
@@ -48,9 +48,9 @@ export function useMarks({ judgeId, modalityId, modelId, fields, people, scores,
   return {
     entries,
     last,
-    /** Falso no segundo toque de um toque duplo, que não vale */
-    save: (name: string, text: string, list: PersonChanges[]): boolean => {
-      if (Date.now() - savedAt.current < DOUBLE_TAP_MS) return false;
+    /** Falso no segundo toque de um toque duplo, que não vale. No teclado do computador, rápido é só quem digita bem. */
+    save: (name: string, text: string, list: PersonChanges[], isTyped = false): boolean => {
+      if (!isTyped && Date.now() - savedAt.current < DOUBLE_TAP_MS) return false;
       savedAt.current = Date.now();
       send(list);
       setLast({

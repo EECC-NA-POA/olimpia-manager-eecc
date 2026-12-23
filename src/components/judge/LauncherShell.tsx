@@ -1,16 +1,15 @@
-import { createContext, type MouseEvent, type MutableRefObject, type PointerEvent, type ReactNode, useContext, useLayoutEffect, useRef } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { createContext, type MouseEvent, type MutableRefObject, type PointerEvent, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
+import { isSecondTap } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 
-/** O segundo toque de um toque duplo cairia na tela seguinte */
-export const DOUBLE_TAP_MS = 500;
 /** A parte da tela que rola. A folga é para o anel do foco não sair cortado. */
 export const SCROLL_AREA = '-mx-1 min-h-0 flex-1 overflow-y-auto p-1';
-const FULL_SCREEN = 'max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0';
-const SIZES = { md: 'max-w-md', xl: 'max-w-5xl' };
+const SIZES = { md: 'max-w-md', xl: 'max-w-5xl', columns: 'max-w-md lg:max-w-5xl' };
 
 interface LauncherWindowProps {
-  /** No computador. `xl` é para passar a folha de papel. */
+  /** No computador. `xl` é para passar a folha de papel. `columns` só alarga onde cabem duas colunas. */
   size?: keyof typeof SIZES;
   /** Janela de altura fixa no computador: o botão de baixo não muda de lugar de uma tela para outra */
   isTall?: boolean;
@@ -30,7 +29,7 @@ interface LauncherScreenProps {
 }
 
 interface Shown { screen: string; at: number }
-const WindowContext = createContext<{ shown: MutableRefObject<Shown>; hasClose: boolean } | null>(null);
+const WindowContext = createContext<{ shown: MutableRefObject<Shown>; hasClose: boolean; isLeaving: boolean; setUnsaved: (text: string) => void } | null>(null);
 
 /** Uma tela que se basta */
 export const LauncherShell = ({ size, isTall, onClose, ...screen }: LauncherWindowProps & LauncherScreenProps) => (
@@ -41,17 +40,29 @@ export const LauncherShell = ({ size, isTall, onClose, ...screen }: LauncherWind
 export function LauncherWindow({ size = 'md', isTall, onClose, children }: LauncherWindowProps) {
   const shown = useRef<Shown>({ screen: '', at: 0 });
   const tapGuard = useTapGuard(shown);
+  const [unsaved, setUnsaved] = useState('');
+  const [isLeaving, setIsLeaving] = useState(false);
   return (
     // Com o relógio correndo a janela segura o voltar do celular: um toque sem querer não tira o juiz da chegada
-    <Dialog open inHistory={!!onClose} onOpenChange={open => { if (!open) onClose?.(); }}>
+    <Dialog open inHistory={!!onClose && !unsaved} onOpenChange={open => { if (!open) unsaved ? setIsLeaving(true) : onClose?.(); }}>
       <DialogContent
-        className={cn('flex max-h-dvh flex-col gap-2 p-4 focus:outline-none sm:p-6', SIZES[size], FULL_SCREEN, isTall && 'sm:h-[min(46rem,100dvh)]', !onClose && '[&>button:last-child]:hidden')}
+        className={cn('flex max-h-dvh flex-col gap-2 p-4 focus:outline-none sm:p-6', SIZES[size], FULL_SCREEN_ON_PHONE, isTall && 'sm:h-[min(46rem,100dvh)]', !onClose && '[&>button:last-child]:hidden')}
         onInteractOutside={event => event.preventDefault()}
         // O foco começa na janela: o Enter do computador não pode apertar o primeiro botão sem querer
         onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
         {...tapGuard}
       >
-        <WindowContext.Provider value={{ shown, hasClose: !!onClose }}>{children}</WindowContext.Provider>
+        <WindowContext.Provider value={{ shown, hasClose: !!onClose, isLeaving, setUnsaved }}>{children}</WindowContext.Provider>
+        {isLeaving && (
+          <ConfirmDialog
+            title={`Sair sem salvar ${unsaved}?`}
+            description="O que você digitou ainda não foi guardado."
+            confirmLabel="Sair sem salvar"
+            destructive
+            onConfirm={() => { setIsLeaving(false); onClose?.(); }}
+            onClose={() => setIsLeaving(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -77,24 +88,31 @@ export function LauncherScreen({ title, description, screen, header, children }:
   );
 }
 
+/** O que foi digitado e ainda não foi salvo: fechar a janela, ou voltar pelo celular, pergunta antes. Devolve se a pergunta está na tela. */
+export function useUnsaved(text: string) {
+  const { isLeaving, setUnsaved } = useContext(WindowContext)!;
+  useEffect(() => { setUnsaved(text); return () => setUnsaved(''); }, [setUnsaved, text]);
+  return isLeaving;
+}
+
 const getButton = (target: EventTarget) => (target as Element).closest('button');
 
 /**
  * O dedo que tocou na tela anterior sobe em cima do botão que acabou de nascer ali. Por isso o
- * toque só vale se começou nesta tela, depois de meio segundo, e no mesmo botão. Teclado e leitor
- * de tela passam sempre. O que está em `data-instant` (o CHEGOU) vale desde o primeiro instante.
+ * toque só vale se começou nesta tela e no mesmo botão, e se não é o segundo de um toque duplo.
+ * Teclado e leitor de tela passam sempre. O que está em `data-instant` (o CHEGOU) vale desde o primeiro instante.
  */
 function useTapGuard(shown: MutableRefObject<Shown>) {
-  /** Onde o dedo encostou. Tela nula: foi cedo demais. */
+  /** Onde o dedo encostou. Tela nula: não vale. */
   const press = useRef<{ screen: string | null; button: Element | null }>();
 
   return {
     onPointerDownCapture: (event: PointerEvent) => {
       const { screen, at } = shown.current;
       const button = getButton(event.target);
-      const isEarly = !button?.closest('[data-instant]') && performance.now() - at < DOUBLE_TAP_MS;
-      press.current = { screen: isEarly ? null : screen, button };
-      if (isEarly) event.stopPropagation();
+      const isSecond = !button?.closest('[data-instant]') && isSecondTap(event, at);
+      press.current = { screen: isSecond ? null : screen, button };
+      if (isSecond) event.stopPropagation();
     },
     onClickCapture: (event: MouseEvent) => {
       const started = press.current;

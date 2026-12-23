@@ -89,6 +89,8 @@ export interface PlanBoard {
     draw: string;
     /** O lugar vago, com alguém na mão. Na fila: "Colocar no fim" */
     putHere?: string;
+    /** Quem vê antes de mostrar aos atletas, quando o juiz não vê o nome */
+    draft?: string;
   };
   /** A cor das abas: classe `is-...` de `.board-tabs`, em `board.css` */
   surface: string;

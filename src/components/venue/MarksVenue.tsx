@@ -126,13 +126,14 @@ function PitMarks({ id, place, marks, scale = getScale(place, marks.map(({ meter
 const FIELD_HEIGHT = 104;
 const RULER = 16;
 const MIDDLE = FIELD_HEIGHT / 2;
-/** Em que altura do campo cai cada tentativa, para uma não cobrir a outra */
-const SIDES = [0, 1, -1, -0.3, -0.75, 1];
+/** O lançamento em jogo cai no meio, e os outros em volta: marcas parecidas não se cobrem */
+const SIDES = [1, -1, 0.65, -0.65, 1];
 
 function ThrowMarks({ id, place, marks, scale = getScale(place, marks.map(({ meters }) => meters)), focus, tag }: GroundProps & { place: ThrowPlace }) {
   const { x0, getX, getHalf, getPoint } = getField(place, scale);
   const height = FIELD_HEIGHT + RULER;
-  const points = marks.map(({ number, meters }) => ({ number, ...getPoint(meters, SIDES[(number - 1) % SIDES.length]) }));
+  const others = marks.filter(({ number }) => number !== focus);
+  const points = marks.map(mark => ({ number: mark.number, ...getPoint(mark.meters, mark.number === focus ? 0 : SIDES[others.indexOf(mark) % SIDES.length]) }));
   const target = points.find(({ number }) => number === focus);
   return (
     <>
@@ -143,9 +144,9 @@ function ThrowMarks({ id, place, marks, scale = getScale(place, marks.map(({ met
       </svg>
       <Ruler scale={scale} getLeft={meters => { const x = getX(meters); return percent(x - 0.2 * getHalf(x), WIDTH); }} />
       {points.map(({ number, x, y }) => (
-        <span key={number} className={cn('field-mark', number === focus && 'is-focus')} style={{ left: percent(x, WIDTH), top: percent(MIDDLE + y, height) }}>{number}</span>
+        <span key={number} className={cn('field-mark', number === focus && 'is-focus')} style={{ left: percent(x, WIDTH), top: percent(MIDDLE + y, height) }}>{number === focus && number}</span>
       ))}
-      {target && tag && <Tag from={x0} to={{ x: target.x, y: MIDDLE + target.y * 0.3 }} part={0.26} height={height}>{tag}</Tag>}
+      {target && tag && <Tag from={x0} to={{ x: target.x, y: MIDDLE }} part={0.26} height={height}>{tag}</Tag>}
     </>
   );
 }
@@ -164,7 +165,7 @@ export function Ruler({ scale, getLeft }: { scale: number; getLeft: (meters: num
 const EXAMPLES = { pit: [0.6, 0.78, 0.68, 0.86, 0.54, 0.72], field: [0.47, 0.79, 0.6, 0.86, 0.73, 0.65] };
 
 /** O lugar com uma marca de exemplo para cada tentativa, e a melhor em destaque */
-export function AttemptsPreview({ place, attempts, className }: { place: MarkPlace | null; attempts: number; className?: string }) {
+export function AttemptsPreview({ place, attempts, isWoman = attempts % 2 === 1, className }: { place: MarkPlace | null; attempts: number; isWoman?: boolean; className?: string }) {
   const shown = place ?? 'sector';
   const examples = (shown === 'sand' || shown === 'triple' ? EXAMPLES.pit : EXAMPLES.field).slice(0, attempts);
   const longest = shown === 'bar' || shown === 'pole' ? 1.6 : getScale(shown, []);
@@ -176,7 +177,7 @@ export function AttemptsPreview({ place, attempts, className }: { place: MarkPla
       marks={examples.map((part, index) => ({ number: index + 1, meters: part * longest }))}
       focus={examples.indexOf(Math.max(...examples)) + 1}
       tag="vale esta"
-      isWoman={attempts % 2 === 1}
+      isWoman={isWoman}
       color={attempts}
     />
   );

@@ -26,8 +26,8 @@ function getColumns(fields: CampoModelo[]): string[] {
   return [...columns, 'Melhor'];
 }
 
-const createSheets = (columns: string[]): ComponentType<SheetsProps> => props =>
-  <PlanSheets {...props} text={GROUP_TEXT} laneHeader="Vez" columns={columns} isLandscape={columns.length > 4} />;
+const createSheets = (columns: string[], hint: string): ComponentType<SheetsProps> => props =>
+  <PlanSheets {...props} text={GROUP_TEXT} laneHeader="Vez" columns={columns} hint={hint} isLandscape={columns.length > 4} />;
 
 const createBoard = (place: MarkPlace): ComponentType<BoardProps> => ({ seats, label, children }) => (
   <FieldQueue place={place} label={label} lanes={seats.map(({ lane, ...piece }) => ({ ...piece, number: lane! }))}>{children}</FieldQueue>
@@ -47,6 +47,7 @@ export function FieldPlanner(props: PlannerProps) {
   const count = entrants.length;
   const place = (getModalityVenue(modality, fields) as MarkPlace | null) ?? 'sector';
   const columns = getColumns(fields).join('|');
+  const hint = getHeightField(fields) ? 'O: passou. X: derrubou. Traço: deixou para a próxima altura.' : 'X: queimou. Traço: passou a vez.';
   // Peça nova a cada desenho recomeçaria a tela, e a folha seria impressa duas vezes
   const board = useMemo((): PlanBoard => {
     const isTeam = isTeamModality(modality);
@@ -65,8 +66,8 @@ export function FieldPlanner(props: PlannerProps) {
       size: { initial: GROUP_SIZE, question: count > GROUP_SIZE ? SIZE : undefined },
       Board: createBoard(place),
       Preview: ({ size }) => <QueuePreview place={place} size={Math.min(size, count)} />,
-      Sheets: createSheets(columns.split('|')),
+      Sheets: createSheets(columns.split('|'), hint),
     };
-  }, [modality, place, count, columns]);
+  }, [modality, place, count, columns, hint]);
   return <BoardPlanner {...props} board={board} />;
 }

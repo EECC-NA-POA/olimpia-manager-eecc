@@ -37,6 +37,8 @@ export interface Arrival {
   isJoint?: boolean;
   /** O juiz não sabe de quem é */
   isIgnored?: boolean;
+  /** Na folha, a linha que perdeu o dono para esta: desfazer devolve */
+  tookFrom?: number;
 }
 
 export interface Start {
@@ -85,6 +87,10 @@ export function showTime(ms: number, decimals = 0): string {
   const text = describeTime(ms, decimals);
   return text.endsWith(' s') ? `0:${text.slice(0, -2).replace(/^\d(?!\d)/, '0$&')}` : text;
 }
+
+/** Na ordem do número, que é como o juiz procura. Sem número, por último. */
+export const sortByNumber = <T extends { name: string; number?: string }>(people: T[]): T[] =>
+  [...people].sort((a, b) => Number(a.number ?? Infinity) - Number(b.number ?? Infinity) || a.name.localeCompare(b.name, 'pt-BR'));
 
 export const getRacerKey = (raceId: number, id: string) => `${raceId}:${id}`;
 export const getGroup = ({ raceId, wave }: Pick<Racer, 'raceId' | 'wave'>) => `${raceId}:${wave ?? ''}`;
@@ -149,6 +155,8 @@ export function arrive(draft: FinishDraft, at: number): FinishDraft {
 /** Uma linha da folha. O tempo é o que está escrito, mesmo menor que o da linha de cima. */
 export const arriveOnPaper = (draft: FinishDraft, at: number): FinishDraft =>
   ({ ...draft, count: draft.count + 1, arrivals: [...draft.arrivals, { id: draft.count + 1, at, batch: draft.count + 1 }] });
+/** Cada linha da folha é uma pessoa: tirar uma não muda de quem são as outras */
+export const removeLine = (draft: FinishDraft, id: number): FinishDraft => ({ ...draft, arrivals: draft.arrivals.filter(arrival => arrival.id !== id) });
 
 /** Mais gente no mesmo instante, logo depois de quem o juiz tocou */
 export function arriveTogether(draft: FinishDraft, id: number, extra: number): FinishDraft {
@@ -171,6 +179,20 @@ export const keepNumber = (draft: FinishDraft, id: number, number: string) => ch
 export const ignore = (draft: FinishDraft, id: number) => changeArrival(draft, id, arrival => ({ ...clean(arrival), isIgnored: true }));
 /** O tempo fica e volta a esperar um número */
 export const release = (draft: FinishDraft, id: number) => changeArrival(draft, id, clean);
+
+/** De quem é uma linha da folha. Quem já tinha outra fica com esta, e a de antes espera um dono. */
+export function giveLine(draft: FinishDraft, id: number, owner: string, now: number): FinishDraft {
+  const before = findArrival(draft, owner);
+  if (!before) return giveOwner(draft, id, owner, now);
+  return changeArrival(giveOwner(release(draft, before.id), id, owner, now), id, line => ({ ...line, tookFrom: before.id }));
+}
+
+/** Tira a última linha da folha */
+export function undoLine(draft: FinishDraft, now: number): FinishDraft {
+  const { id, owner, tookFrom } = draft.arrivals.at(-1)!;
+  const next = removeLine(draft, id);
+  return owner && getWaiting(next).some(line => line.id === tookFrom) ? giveOwner(next, tookFrom!, owner, now) : next;
+}
 
 /**
  * Um toque que não foi a chegada de ninguém. Os números dados dali até o primeiro tempo que espera
@@ -323,7 +345,7 @@ const FIRST_SECONDS_MS = 10_000;
 
 /** Por quanto tempo depois da largada o CHEGOU fica preso. Na pista, o que a distância do nome não permite. */
 export function getLockTime(name: string, isOnTrack: boolean): number {
-  const distance = isOnTrack && name.replace(/\.(?=\d{3})/g, '').match(/(\d+(?:,\d+)?)\s*(km|m)/i);
+  const distance = isOnTrack && name.replace(/\.(?=\d{3})/g, '').match(/(\d+(?:,\d+)?)\s*(km|m|metros)\b/i);
   if (!distance) return FIRST_SECONDS_MS;
   return Math.round(Number(distance[1].replace(',', '.')) * (/km/i.test(distance[2]) ? 1000 : 1) / TOP_SPEED * 1000);
 }

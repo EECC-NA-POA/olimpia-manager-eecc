@@ -1,4 +1,4 @@
-import type { Round, Tournament } from '@/lib/boardGames';
+import { listPeople, type Round, type Tournament } from '@/lib/boardGames';
 import type { Place } from '@/lib/heats';
 
 /** O que o juiz já mexeu na rodada que ainda vai mostrar. Fica no aparelho até ela aparecer para os atletas. */
@@ -12,6 +12,8 @@ export interface Draft {
   pairs?: Round;
   /** Na rodada 1, quem ganhou cadeira aqui: o sorteio, quando ninguém montou, e quem chegou depois */
   places?: Place[];
+  /** Foi sorteio daqui. Se depois a organização montar, valem as mesas dela, que são as que os atletas veem. */
+  isDrawn?: boolean;
   /** O juiz já viu quem muda de mesa por causa das faltas */
   isArranged?: boolean;
 }
@@ -27,7 +29,7 @@ export function reopenRound(round: number, { games, free }: Round, before: Tourn
     free.forEach(({ id }) => seats.push([id, nextSeat]));
     return { ...createDraft(round), places: seats.map(([id, lane]) => ({ id, heat: 1, lane })) };
   }
-  const shown = [...games.flatMap(({ white, black }) => [white, black]), ...free.map(({ id }) => id)];
+  const shown = listPeople({ games, free });
   const playing = before.players.filter(({ isPlaying }) => isPlaying).map(({ id }) => id);
   return {
     ...createDraft(round),

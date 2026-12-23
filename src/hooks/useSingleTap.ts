@@ -15,15 +15,19 @@ window.addEventListener('pointerdown', ({ timeStamp: time, clientX: x, clientY: 
   press = { time, x, y, target };
 }, true);
 
+/** O segundo toque de um toque duplo: a tela mudou depois do primeiro, e o dedo voltou depressa ao mesmo lugar */
+export const isSecondTap = ({ timeStamp, clientX, clientY }: Pick<MouseEvent, 'timeStamp' | 'clientX' | 'clientY'>, changedAt: number) =>
+  changedAt > previousPress.time && timeStamp - changedAt < DOUBLE_TAP_MS && Math.hypot(clientX - previousPress.x, clientY - previousPress.y) < TAP_SLOP;
+
 const guardTap = (event: MouseEvent) => {
-  const { timeStamp: time, clientX: x, clientY: y, type } = event;
+  const { timeStamp: time, type } = event;
   const target = event.target instanceof Element ? event.target : null;
   // A tela mudou depois do primeiro toque, na hora ou ao terminar de gravar: o segundo acertaria um botão que a pessoa nem viu
   // Pelo teclado o clique vem sem contagem: marcar várias pessoas depressa não é toque duplo
-  const hasChanged = event.detail > 0 && lastChange > previousPress.time && time - lastChange < DOUBLE_TAP_MS;
+  const isSecond = event.detail > 0 && isSecondTap(event, lastChange);
   // Nos botões de página, tocar várias vezes passa várias páginas. O CHEGOU do cronômetro vale desde o primeiro instante.
   const isWanted = target?.closest('[data-instant]') || target?.closest('[data-repeatable]')?.contains(previousPress.target as Node | null);
-  if (hasChanged && !isWanted && Math.hypot(x - previousPress.x, y - previousPress.y) < TAP_SLOP) {
+  if (isSecond && !isWanted) {
     event.preventDefault();
     event.stopPropagation();
     if (type === 'click') {

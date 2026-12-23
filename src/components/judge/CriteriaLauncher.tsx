@@ -7,10 +7,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { JudgesTable } from '@/components/venue/JudgesTable';
 import { StageScene, StageSign } from '@/components/venue/StageScene';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import { useBackButton } from '@/hooks/useBackButton';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { ScoreChanges } from '@/lib/api/scores';
-import { calculateResult, DISQUALIFIED, type FieldValue, isConfirmed, MISSED, SITUATION_KEY } from '@/lib/scoring';
+import { calculateResult, DISQUALIFIED, isConfirmed, MISSED, SITUATION_KEY } from '@/lib/scoring';
 import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
 import { describeSituation, formatMark, getCriteria, getKeypadMarks, getMarks, getPanelSize, getWaitingIds, KEY_COLUMNS, OWN_SHEET, toSheetChanges } from '@/lib/votes';
@@ -23,28 +24,13 @@ import { LauncherShell } from './LauncherShell';
 import { MarkKeypad } from './MarkKeypad';
 import { OtherMarkDialog } from './OtherMarkDialog';
 import { QueueNotice } from './QueueNotice';
+import { SavedSlot } from './SavedSlot';
+import { type CriteriaDrafts, getDraftId, type SheetDraft } from './useCriteriaDrafts';
 
-type Option = 'person' | 'mark' | 'missing' | 'disqualify' | 'clear';
+type Option = 'person' | 'mark' | 'missing' | 'disqualify' | 'clear' | 'sheet';
 type Question = 'options' | 'people' | 'mark' | 'disqualify' | null;
-type Marks = Record<string, FieldValue>;
-/** Folha e pessoa → as notas tocadas que ainda não foram enviadas */
-type Drafts = Record<string, Marks>;
-
-const getDraftsKey = (judgeId: string, modalityId: number) => `notas-pela-metade:${judgeId}:${modalityId}`;
-const readDrafts = (key: string): Drafts => {
-  try { return JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { return {}; }
-};
-const writeDrafts = (key: string, drafts: Drafts) => {
-  try {
-    if (Object.keys(drafts).length === 0) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(drafts));
-  } catch { /* Só se perde se a página recarregar no meio de uma pessoa */ }
-};
-const getDraftId = (sheet: number, personId: string) => `${sheet}:${personId}`;
-const parseDraftId = (draftId: string) => ({ sheet: Number(draftId[0]), personId: draftId.slice(2) });
 
 interface CriteriaLauncherProps {
-  judgeId: string;
   modality: EventModality;
   modelId: number;
   modelFields: CampoModelo[];
@@ -53,13 +39,14 @@ interface CriteriaLauncherProps {
   entries: CriteriaEntry[];
   getColor: (team: string) => number;
   isPaper: boolean;
+  drafts: CriteriaDrafts;
   /** Quem o jurado tocou na lista, para corrigir */
   personId?: string;
   onClose: () => void;
 }
 
 /** Uma pessoa por vez, na ordem: um toque por critério, e a próxima já entra no palco */
-export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, place, entries, getColor, isPaper, personId, onClose }: CriteriaLauncherProps) {
+export function CriteriaLauncher({ modality, modelId, modelFields, place, entries, getColor, isPaper, drafts: { drafts, started, saveDraft }, personId, onClose }: CriteriaLauncherProps) {
   const queue = useScoreQueue();
   const calculation = getCriteria(modelFields)!;
   const { result, parts } = calculation;
@@ -67,50 +54,41 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   const isWork = isWorkVenue(place);
   const rows = Math.max(...parts.map(part => Math.ceil(getKeypadMarks(part)!.length / KEY_COLUMNS)));
 
-  const draftsKey = getDraftsKey(judgeId, modality.id);
-  const [drafts, setDrafts] = useState(() => readDrafts(draftsKey));
-  // Recarregou no meio de uma pessoa: volta para ela, na mesma folha
-  const [started] = useState(() => Object.keys(drafts).map(parseDraftId).filter(draft => isPaper || draft.sheet === OWN_SHEET).at(-1));
-  const [sheet, setSheet] = useState(!isPaper || panel < 2 ? OWN_SHEET : started?.sheet ?? null);
-  const [chosenId, setChosenId] = useState<string | null>(personId ?? started?.personId ?? null);
+  const findEntry = (id?: string | null) => entries.find(({ entrant }) => entrant.id === id);
+  // Recarregou no meio de uma pessoa: volta para ela, na mesma folha. Quem desistiu depois fica de fora.
+  const [lastDraft] = useState(() => started.filter(draft => draft.sheet <= (isPaper ? panel : OWN_SHEET) && findEntry(draft.personId)).at(-1));
+  const [sheet, setSheet] = useState(!isPaper || panel < 2 ? OWN_SHEET : lastDraft?.sheet ?? null);
+  const [chosenId, setChosenId] = useState<string | null>(personId ?? lastDraft?.personId ?? null);
   /** O critério que o jurado escolheu. Nulo: o primeiro que falta. */
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [postponed, setPostponed] = useState<string[]>([]);
   const [last, setLast] = useState<{ id: string; sheet: number; text: string; undo?: ScoreChanges } | null>(null);
   const [question, setQuestion] = useState<Question>(null);
 
-  const saveDraft = (id: string, marks: Marks | null) => {
-    const { [id]: _old, ...others } = drafts;
-    const next = marks ? { ...others, [id]: marks } : others;
-    writeDrafts(draftsKey, next);
-    setDrafts(next);
-  };
-
   /** Nota trocada e ainda não enviada volta para a fila: ninguém fica achando que corrigiu */
   const turns = entries.map(entry => ({ id: entry.entrant.id, isDone: sheet !== null && isSheetDone(entry, sheet, modelFields) && !drafts[getDraftId(sheet, entry.entrant.id)] }));
   const waitingIds = sheet === null ? [] : getWaitingIds(turns, postponed);
   const nextRef = useRef<string | undefined>(waitingIds[0]);
-  const shownId = chosenId ?? nextRef.current;
+  // Quem saiu da lista no meio dá lugar a quem está na vez
+  const getShown = () => findEntry(chosenId) ?? findEntry(nextRef.current) ?? findEntry(waitingIds[0]);
+  const shownId = getShown()?.entrant.id;
   const isBusy = question !== null || (sheet !== null && !!shownId && !!drafts[getDraftId(sheet, shownId)]);
   // Com a nota pela metade ou uma pergunta aberta, a pessoa não troca
   if (!isBusy) nextRef.current = waitingIds[0];
   usePauseRefresh(isBusy);
 
   const title = getModalityLabel(modality);
-  const lastEntry = last && entries.find(({ entrant }) => entrant.id === last.id);
   const goTo = (id: string | null) => { setChosenId(id); setChosenKey(null); setQuestion(null); };
+  const hasSheets = isPaper && panel > 1;
+  const changeSheet = () => { goTo(null); setSheet(null); };
+  useBackButton(hasSheets && sheet !== null ? 1 : 0, changeSheet);
   const addToQueue = ({ entrant, athleteIds }: CriteriaEntry, changes: ScoreChanges) => queue.add(athleteIds.map(athleteId => ({
     modalityId: modality.id, modelId, fields: [result, ...parts], athleteId, teamId: entrant.members ? Number(entrant.id) : null, changes,
   })));
-  const lastSaved = last && lastEntry && (
-    <LastSaved
-      name={lastEntry.name}
-      text={last.text}
-      {...(last.undo
-        ? { onUndo: () => { addToQueue(lastEntry, last.undo!); setLast(null); goTo(last.id); setSheet(last.sheet); } }
-        : { onFix: () => { goTo(last.id); setSheet(last.sheet); } })}
-    />
-  );
+  const lastEntry = findEntry(last?.id);
+  const lastSaved = last && lastEntry ? { name: lastEntry.name, text: last.text } : null;
+  const reopen = () => { goTo(last!.id); setSheet(last!.sheet); };
+  const lastAction = last?.undo ? { onUndo: () => { addToQueue(lastEntry!, last.undo!); setLast(null); reopen(); } } : { onFix: reopen };
 
   if (sheet === null) {
     const seats = Array.from({ length: panel }, (_, index) => ({
@@ -129,7 +107,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   const isOwn = sheet === OWN_SHEET;
   const doneCount = turns.filter(({ isDone }) => isDone).length;
   const description = `${isOwn ? '' : `Folha do Jurado ${sheet}, `}${doneCount} de ${entries.length} avaliados`;
-  const entry = entries.find(({ entrant }) => entrant.id === (chosenId ?? nextRef.current));
+  const entry = getShown();
 
   if (!entry) {
     return (
@@ -139,21 +117,23 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
           <p className="font-display text-[28px] font-bold leading-8">{isOwn ? 'Você avaliou todos' : `A folha do Jurado ${sheet} acabou`}</p>
           <p>Agora volte para a lista e confira as notas. Até lá, o atleta vê a nota com o aviso de que ela pode mudar.</p>
           <QueueNotice className="text-left" />
-          {isPaper && panel > 1 && <Button size="lg" className="h-14 w-full text-base" onClick={() => setSheet(null)}>Passar a folha de outro jurado</Button>}
-          <Button size="lg" variant={isPaper && panel > 1 ? 'outline' : 'default'} className="h-14 w-full text-base" onClick={onClose}>Voltar para conferir</Button>
+          {hasSheets && <Button size="lg" className="h-14 w-full text-base" onClick={changeSheet}>Passar a folha de outro jurado</Button>}
+          <Button size="lg" variant={hasSheets ? 'outline' : 'default'} className="h-14 w-full text-base" onClick={onClose}>Voltar para conferir</Button>
         </div>
-        {lastSaved}
+        {lastSaved && <LastSaved {...lastSaved} {...lastAction} />}
       </LauncherShell>
     );
   }
 
   const { id } = entry.entrant;
   const draftId = getDraftId(sheet, id);
-  const marks: Marks = { ...getMarks(entry.values, sheet, parts), ...drafts[draftId] };
+  const marks: SheetDraft = { ...getMarks(entry.values, sheet, parts), ...drafts[draftId] };
   const missing = parts.filter(({ chave_campo: key }) => !marks[key]);
   const criterion = parts.find(({ chave_campo: key }) => key === chosenKey) ?? missing[0];
-  const following = waitingIds.filter(waitingId => waitingId !== id).map(waitingId => entries.find(({ entrant }) => entrant.id === waitingId)!);
+  const following = waitingIds.filter(waitingId => waitingId !== id).map(waitingId => findEntry(waitingId)!);
   const reason = entry.situation ?? (isOwn ? entry.values[SITUATION_KEY]?.text : undefined);
+  /** A falta cai com a primeira nota. A desclassificação, só quem deu pode desfazer. */
+  const canRevive = reason !== DISQUALIFIED || (isOwn && entry.values[SITUATION_KEY]?.text === DISQUALIFIED);
   const hasSaved = isOwn ? Object.keys(getMarks(entry.values, sheet, parts)).length > 0 || !!entry.values[SITUATION_KEY] : !!getSheetTotal(entry.values, sheet, modelFields);
 
   const pick = (value: number) => {
@@ -188,7 +168,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   };
 
   const hint = !drafts[draftId] && hasSaved && entry.athleteIds.length > 1 && !isSheetDone(entry, sheet, modelFields) ? 'Entrou gente nova na equipe. Envie de novo.'
-    : isConfirmed(entry.values) ? 'Já conferida. Se mudar, confira de novo.'
+    : hasSaved && isConfirmed(entry.values) ? 'Já conferida. Se mudar, confira de novo.'
     : 'Para mudar, toque em um critério.';
 
   const other = isWork ? 'Outro trabalho' : entry.entrant.members ? 'Outra equipe' : 'Outra pessoa';
@@ -200,23 +180,28 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
       { value: 'missing' as const, label: describeSituation(MISSED, isWork), hint: 'Os outros jurados não precisam dar nota' },
       { value: 'disqualify' as const, label: 'Desclassificar', hint: 'Fica sem nota' },
     ] : []),
+    ...(hasSheets ? [{ value: 'sheet' as const, label: 'Passar a folha de outro jurado' }] : []),
     ...(hasSaved ? [{ value: 'clear' as const, label: isOwn ? 'Apagar a minha nota' : `Apagar a nota do Jurado ${sheet}` }] : []),
   ];
   const pickOption = (option: Option) => {
     if (option === 'person') setQuestion('people');
     else if (option === 'missing') saveSituation(MISSED);
     else if (option === 'clear') clear();
+    else if (option === 'sheet') changeSheet();
     else setQuestion(option);
   };
 
   return (
     <LauncherShell title={title} description={description} screen={`${draftId}:${criterion ? 'notas' : 'enviar'}`} onClose={onClose}>
-      {lastSaved || <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">Toque na nota de cada critério. No fim, confira e envie.</p>}
-      <QueueNotice onlyProblems />
+      <SavedSlot
+        last={lastSaved}
+        hint={<>Toque na nota de cada critério, confira e envie.<span className="hidden [@media(hover:hover)]:inline"> No teclado, digite a nota e aperte Enter.</span></>}
+        {...lastAction}
+      />
 
       <button type="button" className="stage-now" onClick={() => setQuestion('people')}>
         <StageScene key={id} place={place} cast={toCast(entry, getColor)} queue={following.slice(0, 2).map(person => toCast(person, getColor)[0])} hasDone={doneCount > 0} />
-        <StageSign place={place} number={entry.number} name={entry.name} next={reason ? `${describeSituation(reason, isWork)}. Se der nota, volta a valer.` : following[0] ? `Depois: ${describeEntry(following[0])}` : 'Falta só esta'} />
+        <StageSign place={place} number={entry.number} name={entry.name} next={reason ? `${describeSituation(reason, isWork)}${canRevive ? '. Se der nota, volta a valer.' : ' por outro jurado.'}` : following[0] ? `Depois: ${describeEntry(following[0])}` : waitingIds.includes(id) ? 'Falta só esta' : 'Você já deu esta nota'} />
         <span className="sr-only">Trocar</span>
       </button>
       <p role="status" className="sr-only">Agora: {describeEntry(entry)}</p>
@@ -236,19 +221,20 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
 
       <div className={cn('mark-area', rows < 3 && 'is-short')} style={{ '--rows': rows } as CSSProperties}>
         {criterion ? (
-          <>
-            <p className="mark-title" aria-live="polite">
-              <strong>{criterion.rotulo_campo}</strong>
-              {(criterion.metadados?.peso ?? 1) > 1 && <span>vale o dobro</span>}
-            </p>
-            <MarkKeypad criterion={criterion} value={marks[criterion.chave_campo]?.value} onPick={pick} isInstant={missing.length === 0} />
-          </>
+          <MarkKeypad
+            turn={`${draftId}:${criterion.chave_campo}`}
+            criterion={criterion}
+            value={marks[criterion.chave_campo]?.value}
+            onPick={pick}
+            isInstant={missing.length === 0}
+            isPaused={question !== null}
+          />
         ) : (
           <div className="grid gap-1 text-center">
             <p>{isOwn ? 'Sua nota' : `Nota do Jurado ${sheet}`}</p>
             <p className="font-display text-[56px] font-bold leading-none tabular-nums text-olimpics-green-deep" aria-live="polite">{total!.text}</p>
             <p className="mb-2 text-sm">{hint}</p>
-            <Button className="h-14 text-xl font-bold" onClick={sendMarks}>Enviar nota</Button>
+            <Button autoFocus className="h-14 text-xl font-bold" onClick={sendMarks}>Enviar nota</Button>
           </div>
         )}
       </div>
@@ -268,12 +254,12 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
         <Dialog open onOpenChange={open => { if (!open) setQuestion(null); }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="break-words">{question === 'options' ? entry.name : isWork ? 'Qual trabalho está com você?' : isPaper ? 'De quem é a nota?' : 'Quem está no palco agora?'}</DialogTitle>
+              <DialogTitle className="break-words leading-tight">{question === 'options' ? entry.name : isWork ? 'Qual trabalho está com você?' : isPaper ? 'De quem é a nota?' : 'Quem está no palco agora?'}</DialogTitle>
               <DialogDescription>{question === 'options' ? criterion?.rotulo_campo ?? 'Todos os critérios têm nota' : isWork ? 'Toque no número dele.' : 'Quem está sem nota aparece primeiro.'}</DialogDescription>
             </DialogHeader>
             {question === 'options'
               ? <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
-              : <CriteriaPicker entries={entries} sheet={sheet} modelFields={modelFields} isWork={isWork} onPick={goTo} />}
+              : <CriteriaPicker entries={entries} sheet={sheet} modelFields={modelFields} isWork={isWork} drafts={drafts} onPick={goTo} />}
           </DialogContent>
         </Dialog>
       )}

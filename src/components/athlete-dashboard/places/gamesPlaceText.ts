@@ -1,9 +1,9 @@
 import type { MyPlace } from '@/lib/api/myPlaces';
 import { readGameKeys } from '@/lib/gameKeys';
 import { findGroup, type Game, getGroupLetter, listGames, listPhases, parseSlot, readSeats } from '@/lib/games';
-import { joinNames } from '@/lib/text';
-import { toSentence } from '@/lib/planText';
+import { getGameNoun, getSuitNames, toSentence } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
+import { joinNames } from '@/lib/text';
 
 type MyGamesSource = Pick<MyPlace, 'plan' | 'scores' | 'entrantId' | 'team' | 'teamNames' | 'childName'>;
 
@@ -29,9 +29,6 @@ export function listMyGames({ plan, scores, entrantId }: MyGamesSource): MyGame[
   return [...games.filter(({ phase }) => !phase), ...knockout.slice(-1)];
 }
 
-/** De que cor é a roupa do primeiro e do segundo da luta */
-const getSuitNames = ({ venue }: GameRules) => [venue === 'judo' ? 'branco' : 'vermelho', 'azul'];
-
 export interface MyGamesText {
   /** Em letra grande */
   phrase: string;
@@ -42,12 +39,15 @@ export interface MyGamesText {
   rival?: string;
 }
 
+/** "quadra 2" não quebra no meio da linha */
+const keepNumbers = (text: string) => text.replace(/ (?=\d)/g, '\u00a0');
+
 /** Onde a pessoa joga, sem nada que conte a colocação: nunca "1º do grupo A" */
 export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGamesText {
   const { plan, entrantId, team, teamNames, childName } = source;
   const { family, place: { one: place, isMasculine } } = rules.sport;
   const isFight = family === 'fight';
-  const noun = isFight ? 'luta' : 'jogo';
+  const noun = getGameNoun(rules).one;
   const own = listMyGames(source);
   const [next, ...others] = own;
   if (!next) return { phrase: `Sem ${noun} ${isFight ? 'marcada' : 'marcado'} agora`, lines: [`Se houver ${isFight ? 'outra luta, ela' : 'outro jogo, ele'} aparece aqui.`] };
@@ -65,7 +65,7 @@ export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGame
     const games = all.filter(({ slots }) => findGroup(groups, slots) === group);
     if (games.every(({ court }) => court === next.court)) {
       const turns = own.filter(({ phase }) => !phase).map(({ number }) => `o ${games.findIndex(game => game.number === number) + 1}º`);
-      return { next, phrase: `${toSentence(place)} ${next.court}, grupo ${getGroupLetter(group)}`, lines: [`${childName ? 'Joga' : 'Você joga'} ${joinNames(turns)} jogo do grupo.`] };
+      return { next, phrase: `${toSentence(place)} ${next.court}, grupo ${getGroupLetter(group)}`, lines: [keepNumbers(`${childName ? 'Joga' : 'Você joga'} ${joinNames(turns)} jogo do grupo.`)] };
     }
   }
 
@@ -78,12 +78,12 @@ export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGame
   };
   return {
     next, rival,
-    phrase: isFight ? `${toSentence(place)} ${next.court}, luta ${next.number}`
-      : `${next.phase ? `${next.phase}: jogo` : 'Jogo'} ${next.number}, ${place} ${next.court}`,
+    phrase: keepNumbers(isFight ? `${toSentence(place)} ${next.court}, luta ${next.number}`
+      : `${next.phase ? `${next.phase}: jogo` : 'Jogo'} ${next.number}, ${place} ${next.court}`),
     lines: [
       isFight ? `${childName ? 'Entra' : 'Você entra'} de ${suits[next.side]}.` : family === 'court' && describeRival(),
       `${isFight && next.phase ? `${next.phase}, ` : ''}${turn}${isFight ? 'ª' : 'º'} ${noun} ${isMasculine ? 'do' : 'da'} ${place} ${next.court}`,
       others.length > 0 && `Depois: ${joinNames(others.map(inPlace))}`,
-    ].filter((line): line is string => !!line),
+    ].filter((line): line is string => !!line).map(keepNumbers),
   };
 }

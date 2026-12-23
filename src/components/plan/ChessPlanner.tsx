@@ -37,7 +37,7 @@ const isSameTable = (a: Pick<Runner, 'heat' | 'lane'>, b: Pick<Runner, 'heat' | 
 /** Quem sobra no número ímpar. Com mais de um sozinho, o juiz ainda junta os dois. */
 const getFreeDetail: PlanBoard['getFreeDetail'] = (seat, runners, getCall) => {
   const [alone, ...others] = runners.filter(runner => !runners.some(other => other !== runner && isSameTable(other, runner)));
-  return alone && others.length === 0 && isSameTable(alone, seat) ? `Se ninguém sentar aqui, ${getCall(alone.id)} folga e ganha 1 ponto.` : undefined;
+  return alone && others.length === 0 && isSameTable(alone, seat) ? `Se ficar assim, ${getCall(alone.id)} folga e ganha 1 ponto.` : undefined;
 };
 
 /** Xadrez e dama: a organização monta só a rodada 1. As outras saem do celular do juiz. */
@@ -86,7 +86,7 @@ function CurrentRound({ modality, fields, entrants, scores, onBack, venue }: Pla
   const { rounds } = readTournament(scores);
   const { games, free } = rounds.at(-1)!;
   return (
-    <div className="mx-auto max-w-xl space-y-3">
+    <div className="mx-auto max-w-4xl space-y-3">
       <PlanHeader modality={modality} onBack={onBack} />
       <p className="rounded-lg bg-muted p-4">
         <strong className="block font-display text-2xl">Rodada {rounds.length}</strong>

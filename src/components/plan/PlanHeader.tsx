@@ -17,8 +17,7 @@ export function PlanHeader({ modality, title, onBack, children }: PlanHeaderProp
   const name = getModalityLabel(modality);
   return (
     <>
-      {/* Com um botão ao lado, na barra do celular só cabe o nome da prova */}
-      <DetailHeader title={title && !children ? `${name}: ${title.toLowerCase()}` : name} onBack={onBack} />
+      <DetailHeader title={title ? `${name}: ${title.toLowerCase()}` : name} onBack={onBack} />
       {children && (
         <DetailActions>
           {/* A barra acompanha a rolagem, e o que o botão abre fica no começo da tela */}

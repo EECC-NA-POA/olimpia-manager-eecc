@@ -1,8 +1,10 @@
 import { useId } from 'react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getFieldFormat } from '@/lib/scoring';
+import { FOUL, getFieldFormat, PASS } from '@/lib/scoring';
+import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
 interface ScoreFieldInputProps {
@@ -24,6 +26,8 @@ const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
   distancia: 'Em metros. Exemplo: 5,32',
   pontos: 'Exemplo: 8,5',
 };
+/** O teclado de números do celular não tem o X. No computador ele se digita, e o Tab vai direto para a próxima tentativa. */
+const MISSES = [{ text: FOUL.text, label: 'Queimou' }, { text: PASS.text, label: 'Passou a vez' }];
 /** Vitória, ponto e gol de jogo não têm vírgula */
 const GAME_HINT = 'Exemplo: 3';
 
@@ -32,6 +36,9 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
   const format = getFieldFormat(field);
   const { min, max, placeholder, decide } = field.metadados ?? {};
   const hint = placeholder || (decide ? GAME_HINT : !isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
+  /** O tempo e a distância mostram embaixo como vão ficar. O lugar já existe, para nada pular na primeira tecla. */
+  const hasPreview = format === 'tempo' || format === 'distancia';
+  const missed = MISSES.find(({ text }) => text === value.trim().toUpperCase());
   const described = { 'aria-invalid': !!error, 'aria-describedby': `${id}-help` };
   const label = (
     <>
@@ -40,9 +47,9 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
     </>
   );
   const help = (
-    <div id={`${id}-help`} className="text-sm">
+    <div id={`${id}-help`} className={cn('text-sm', hasPreview && 'min-h-5')}>
       {error ? <p role="alert" className="text-red-700">{error}</p>
-        : preview && (format === 'tempo' || format === 'distancia') ? <p>Vai ficar <strong className="whitespace-nowrap">{preview}</strong></p>
+        : preview && hasPreview && !missed ? <p>Vai ficar <strong className="whitespace-nowrap">{preview}</strong></p>
         : hint && <p className="text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -95,15 +102,32 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
           </SelectContent>
         </Select>
       ) : (
-        <Input
-          id={id}
-          // Só o teclado comum tem o sinal de menos
-          inputMode={format === 'text' || (field.metadados?.min ?? 0) < 0 ? 'text' : format === 'integer' ? 'numeric' : 'decimal'}
-          autoComplete="off"
-          value={value}
-          onChange={event => onChange(event.target.value)}
-          {...described}
-        />
+        <div className="flex flex-wrap gap-1.5">
+          <Input
+            id={id}
+            // Só o teclado comum tem o sinal de menos
+            inputMode={format === 'text' || (field.metadados?.min ?? 0) < 0 ? 'text' : format === 'integer' ? 'numeric' : 'decimal'}
+            autoComplete="off"
+            className="flex-[1_1_4rem]"
+            value={value}
+            onChange={event => onChange(event.target.value)}
+            {...described}
+          />
+          {isPart && format === 'distancia' && MISSES.map(miss => (
+            <Button
+              key={miss.text}
+              type="button"
+              variant="outline"
+              tabIndex={-1}
+              aria-pressed={miss === missed}
+              aria-label={`${miss.label}: ${field.rotulo_campo}`}
+              className={cn('min-h-[var(--tap-field)] px-2', miss === missed && 'border-primary bg-primary/10')}
+              onClick={() => onChange(miss === missed ? '' : miss.text)}
+            >
+              {miss.label}
+            </Button>
+          ))}
+        </div>
       )}
       {help}
     </div>

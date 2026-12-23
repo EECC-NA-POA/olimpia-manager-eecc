@@ -4,13 +4,15 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import type { Race } from '@/hooks/useRace';
+import { useBackButton } from '@/hooks/useBackButton';
+import type { Race, RaceResult } from '@/hooks/useRace';
 import { useDeleteScore } from '@/hooks/useScoring';
 import { readPaperDecimals } from '@/lib/heatDraft';
 import { toSentence } from '@/lib/planText';
-import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
+import type { RacePerson } from '@/lib/race';
 import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
+import { WhoRan } from '../WhoRan';
 import { TimeEntry } from './TimeEntry';
 
 const OUTSIDER = 'outsider';
@@ -30,6 +32,8 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
   const [question, setQuestion] = useState<'reason' | 'owner' | 'outsider' | 'delete' | null>(null);
   /** Para quem vai o tempo desta pessoa, que por isso fica sem nenhum */
   const [owner, setOwner] = useState<RacePerson | null>(null);
+  /** O que falta gravar, enquanto a tela pergunta quem correu por uma equipe */
+  const [asked, setAsked] = useState<{ id: string; results: RaceResult[] } | null>(null);
   const name = race.getName(person.id);
   const call = race.getCall(person.id);
   const remove = useDeleteScore(name);
@@ -42,7 +46,9 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
   const refusal = race.getRefusal(person.id);
   const isWaiting = race.isWaiting(person.id);
 
-  const save = (results: (RacePerson & { mark: Mark })[]) => {
+  const save = (results: RaceResult[]) => {
+    const crowded = results.find(({ id, mark: next, ran }) => 'ms' in next && !ran && !race.getRan(id, heat));
+    if (crowded) return setAsked({ id: crowded.id, results });
     // Salvar o que já está lá tiraria o "Oficial" sem ter mudado nada
     const changed = results.filter(({ id, mark: next }) => { const saved = getMark(id); return !saved || race.describeMark(saved) !== race.describeMark(next); });
     if (changed.length > 0) race.save(heat, changed);
@@ -56,32 +62,43 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     setQuestion('reason');
   };
 
-  const title = question === 'reason' ? `O que houve com ${call}?`
+  const title = asked ? `Quem correu pela ${race.getName(asked.id)}?` : question === 'reason' ? `O que houve com ${call}?`
     : question === 'owner' || question === 'outsider' ? `De quem é este tempo? ${race.describeMark(mark!)}`
     : `${person.lane === null ? '' : `Raia ${person.lane}: `}${name}`;
   const context = `${toSentence(race.describeHeat(heat))}, ${race.title}`;
-  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => { setQuestion(null); setOwner(null); }}>Voltar</Button>;
+  const back = () => { setQuestion(null); setOwner(null); };
+  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>Voltar</Button>;
+  // A pergunta de apagar já cuida do voltar do celular
+  useBackButton(asked || (question && question !== 'delete') ? 1 : 0, asked ? () => setAsked(null) : back);
 
   return (
     <LauncherShell
       title={context}
       description={`Tempo de ${name}`}
-      screen={question && question !== 'delete' ? question : 'tempo'}
+      screen={asked ? `correu:${asked.id}` : question && question !== 'delete' ? question : 'tempo'}
       onClose={onClose}
       header={(
         <div aria-live="polite">
           <p className="truncate text-sm">{context}</p>
           <p className="line-clamp-2 font-display text-3xl font-bold leading-none max-[340px]:text-2xl max-[340px]:leading-none">{title}</p>
-          {!question && mark && <p className="mt-1">Agora: <strong>{race.describeMark(mark)}</strong></p>}
+          {!question && !asked && mark && <p className="mt-1">Agora: <strong>{race.describeMark(mark)}</strong></p>}
         </div>
       )}
     >
-      {question === 'reason' ? (
+      {asked ? (
+        <WhoRan
+          key={asked.id}
+          members={race.getEntrant(asked.id)?.members ?? []}
+          size={race.teamSize}
+          onSave={ran => save(asked.results.map(result => result.id === asked.id ? { ...result, ran } : result))}
+          onBack={() => setAsked(null)}
+        />
+      ) : question === 'reason' ? (
         <>
           <div className={SCROLL_AREA}>
             <ChoiceList
               label="O que houve"
-              choices={RACE_SITUATIONS}
+              choices={race.situations}
               value={mark && 'situation' in mark ? mark.situation : null}
               onPick={situation => save([...(owner ? [{ ...owner, mark: mark! }] : []), { ...person, mark: { situation } }])}
             />
@@ -95,9 +112,10 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
               label="De quem é este tempo"
               value={null}
               choices={[
-                ...people.filter(({ id }) => id !== person.id && race.canSave(id)).map(({ id }) => {
+                ...people.filter(({ id }) => id !== person.id && race.canSave(id)).map(({ id, lane }) => {
                   const otherMark = getMark(id);
-                  return { value: id, label: race.getName(id), hint: otherMark ? `Troca com ${race.describeMark(otherMark)}` : 'Ainda sem tempo' };
+                  const text = otherMark ? `troca com ${race.describeMark(otherMark)}` : 'ainda sem tempo';
+                  return { value: id, label: race.getName(id), hint: toSentence(lane === null ? text : `raia ${lane}, ${text}`) };
                 }),
                 { value: OUTSIDER, label: 'De quem não era desta bateria' },
               ]}
@@ -119,8 +137,8 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
             <div className="shrink-0 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
               <p><strong>O sistema não aceitou esta marca.</strong> {refusal}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-14 bg-background" onClick={() => { race.retry(); onClose(); }}>Tentar de novo</Button>
-                <Button variant="outline" className="h-14 bg-background" onClick={() => { race.discard(person.id); onClose(); }}>Descartar</Button>
+                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.retry(); onClose(); }}>Tentar de novo</Button>
+                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.discard(person.id); onClose(); }}>Descartar</Button>
               </div>
             </div>
           )}
@@ -133,7 +151,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
           />
           <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('reason')}>O que houve</Button>
           {mark && 'ms' in mark && (
-            <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra pessoa</Button>
+            <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra {race.noun}</Button>
           )}
           {isOwn && !isWaiting && (
             <Button variant="ghost" className="h-12 shrink-0 text-base text-destructive" onClick={() => setQuestion('delete')}>
@@ -150,13 +168,10 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
           confirmLabel="Apagar"
           destructive
           isSaving={remove.isPending}
-          onConfirm={() => {
-            const targets = race.getTargets(person.id);
-            remove.mutate(
-              { eventId: race.eventId, modalityId: race.modality.id, judgeId: race.judgeId, target: { athleteIds: targets.map(({ athleteId }) => athleteId), teamId: targets[0].teamId, heat } },
-              { onSuccess: onClose },
-            );
-          }}
+          onConfirm={() => remove.mutate(
+            { eventId: race.eventId, modalityId: race.modality.id, judgeId: race.judgeId, target: { athleteIds: race.getMembers(person.id), teamId: race.isTeam ? Number(person.id) : null, heat } },
+            { onSuccess: onClose },
+          )}
           onClose={() => setQuestion(null)}
         />
       )}

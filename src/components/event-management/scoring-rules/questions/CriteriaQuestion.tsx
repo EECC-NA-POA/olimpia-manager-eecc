@@ -14,7 +14,7 @@ interface CriteriaQuestionProps {
   suggestions: string[];
 }
 
-const plateClass = 'flex min-h-12 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[15px] font-semibold leading-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
+const plateClass = 'relative flex min-h-12 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[15px] font-semibold leading-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 const emptyClass = 'border-2 border-dashed border-[#9CC5AC] text-white';
 
 /** O que os jurados avaliam, como a mesa que eles vão ver: uma placa para cada nota */
@@ -69,7 +69,7 @@ export function CriteriaQuestion({ form, suggestions }: CriteriaQuestionProps) {
                     className={cn(plateClass, isOn ? 'bg-[#FFFDF6] text-[#15241C] shadow-[0_3px_0_#CDBE9F]' : emptyClass, 'disabled:opacity-50')}
                   >
                     <span className="min-w-0 flex-1 hyphens-auto break-words">{option}</span>
-                    {isOn && <Check className="h-5 w-5 shrink-0 text-primary" strokeWidth={3} aria-hidden />}
+                    {isOn && <Check className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full bg-primary p-[3px] text-white ring-2 ring-olimpics-green-deep" strokeWidth={4} aria-hidden />}
                   </button>
                 );
               })}

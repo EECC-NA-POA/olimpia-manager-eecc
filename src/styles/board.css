@@ -90,8 +90,8 @@ button.board-row { touch-action: manipulation; user-select: none; -webkit-user-s
 .board-name, .board-second { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .board-name { font-size: 16px; line-height: 19px; font-weight: 700; }
 .board-second { font-size: 12px; line-height: 15px; font-weight: 500; color: var(--ink-soft); }
-/* Nome de equipe é comprido e não tem detalhe embaixo: usa as duas linhas */
-.board-name:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; }
+/* Nome de equipe é comprido e não tem detalhe embaixo: usa as duas linhas. A folga é para o corte não comer o acento do "Â" nem a perna do "g", sem deixar ver a terceira linha. */
+.board-name:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-block: -2px -1px; padding-block: 2px 1px; line-height: 17px; white-space: normal; }
 .board-second.is-action { font-weight: 700; color: #0A5A2A; }
 .board-result { flex: none; font: 700 24px/1 'Barlow Condensed', sans-serif; }
 .board-icon { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -196,6 +196,10 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .is-preview .board-lane { flex: 0 1 62px; min-height: 0; height: auto; animation: board-land .18s ease-out; }
 .is-preview .board-row { position: absolute; inset: 0; }
 .is-preview .board-fig { height: min(46px, 92%); }
+/* Com oito raias no desenho pequeno da revisão, o número encolhe com a raia */
+.is-preview .board-lane { container-type: size; }
+.is-preview .board-number { font-size: min(28px, 88cqh); }
+.is-preview.board-track .board-number { font-size: min(32px, 88cqh); }
 
 /* Desenho pequeno do atleta */
 .is-mini { --num: 12px; --fig: 38px; --rope: 2px; padding: 6px; border-radius: 12px; }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, ClipboardPen, Plus, Timer } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { FinalPicker } from '@/components/plan/FinalPicker';
@@ -30,6 +30,8 @@ import { HeatPaper } from './HeatPaper';
 /** Nulo: nota antiga, lançada sem bateria */
 type Heat = number | null;
 const HEAT_PARAM = 'bateria';
+/** Cresce com a letra do aparelho */
+const BIG_BUTTON = 'h-auto min-h-16 w-full whitespace-normal text-xl font-bold leading-tight';
 const toParam = (heat: Heat) => heat === null ? 'sem' : String(heat);
 
 /** A prova com raias para o juiz: escolher a bateria, cronometrar ou passar do papel, corrigir e conferir */
@@ -44,12 +46,9 @@ export function HeatScores(props: LauncherProps) {
   const [ownLane, setOwnLane] = useState(() => readOwnLane(judgeId, modality.id));
   /** Aberta à mão, ainda sem ninguém */
   const [newHeat, setNewHeat] = useState<number | null>(null);
-  /** O juiz saiu da tela com o relógio desta bateria correndo */
-  const [leftHeat, setLeftHeat] = useState<Heat>(null);
   /** Muda quando a tela de cronometrar tem de começar do zero, em outra bateria */
   const [launch, setLaunch] = useState(0);
   const [question, setQuestion] = useState<'lane' | 'discard' | 'final' | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
   // Com o relógio correndo, a montagem não pode mudar embaixo do dedo
   usePauseRefresh(Object.values(drafts).some(isRunning));
 
@@ -90,26 +89,33 @@ export function HeatScores(props: LauncherProps) {
   const createDraft = (): HeatDraft => newDraft(own, Object.fromEntries(own
     .filter(({ id }) => getRunner(id, heat)?.score?.values[SITUATION_KEY]?.text === MISSED)
     .map(({ id }) => [id, { situation: MISSED }])));
-  const goToHeat = (next: Heat, others: Record<string, string> = {}) =>
+  /** Até a largada, quem a organização põe na bateria aparece também para quem já mexeu nela */
+  const getDraft = (current?: HeatDraft) => !current ? createDraft() : getStep(current) === 'ready' ? { ...current, people: own } : current;
+  const lastHeat = useRef(heat);
+  const goToHeat = (next: Heat, others: Record<string, string> = {}) => {
+    lastHeat.current = next;
     setParams({ ...Object.fromEntries(params), [HEAT_PARAM]: toParam(next), ...others }, { replace: true, state: window.history.state?.usr });
-  const open = (value: string) => { setLeftHeat(null); panel.open(value); };
-  const close = () => {
-    setLeftHeat(heat);
-    if (panel.value) panel.close();
   };
+  // Quem passou para a bateria 2 dentro do cronômetro sai na 2, e não na que estava aberta antes dele
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (heat !== lastHeat.current) goToHeat(lastHeat.current); }, [heat]);
   const goToNext = () => {
     if (!race.hasPlan) setNewHeat(nextHeat);
     setLaunch(launch + 1);
     goToHeat(nextHeat, { lancar: kind === 'papel' ? kind : 'cronometro' });
   };
-  const confirm = () => { setIsConfirming(true); close(); };
+  /** A conferência fica no lugar da tela de lançar: o voltar do celular leva à bateria */
+  const confirm = () => {
+    const next = new URLSearchParams(params);
+    next.delete('lancar');
+    next.set('conferir', String(modality.id));
+    setParams(next, { replace: true, state: window.history.state?.usr });
+  };
   /** Quem a tela já conhecia só pelo rascunho da final agora está nas notas */
   const closePaper = (then: () => void) => () => {
     if (draft && isDone(heat)) change(heat!, () => null);
     then();
   };
-
-  const isTiming = heat !== null && canEdit && (kind === 'cronometro' || (!!draft && isRunning(draft) && leftHeat !== heat));
 
   /** O que já foi dito no cronômetro aparece aqui também, antes de ser enviado */
   const readShown = (id: string) => {
@@ -125,7 +131,7 @@ export function HeatScores(props: LauncherProps) {
   const seated = [...people].sort((a, b) => hasTime(b.id) - hasTime(a.id));
   const getPiece = ({ id, lane }: RacePerson): PieceData => {
     const mark = readShown(id);
-    const onPick = canEdit && !isPending(heat) && race.canSave(id) ? () => open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
+    const onPick = canEdit && !isPending(heat) && race.canSave(id) ? () => panel.open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
     if (race.getRefusal(id)) return { onPick, tone: 'you', action: 'Não foi aceito. Toque aqui' };
     if (!mark) return { onPick, ...(!race.canSave(id) && { detail: 'Sem atletas na equipe' }) };
     if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
@@ -195,7 +201,7 @@ export function HeatScores(props: LauncherProps) {
         </section>
       )}
 
-      <section aria-label={toSentence(heatName)} className="rounded-2xl border bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6">
+      <section aria-label={toSentence(heatName)} className="sm:rounded-2xl sm:border sm:bg-card sm:p-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6">
         <div className="space-y-3">
           <h3 className="font-display text-3xl font-bold leading-none">
             {toSentence(heatName)}{people.length > 0 && `, ${countEntrants(people.length, race.isTeam)}`}
@@ -203,16 +209,16 @@ export function HeatScores(props: LauncherProps) {
           {canEdit && heat !== null && (heat === FINAL_HEAT && people.length === 0 ? (
             <>
               <p>Depois das baterias, escolha quem corre a final. Os melhores já vêm marcados.</p>
-              <Button className="h-16 w-full text-lg font-bold" onClick={() => setQuestion('final')}>Escolher quem corre a final</Button>
+              <Button className={BIG_BUTTON} onClick={() => setQuestion('final')}>Escolher quem corre a final</Button>
             </>
           ) : draft && isPending(heat) ? (
             <div className="space-y-3 rounded-xl bg-amber-50 p-3 text-amber-950 ring-2 ring-olimpics-orange-primary">
               <p className="flex items-center gap-2 font-display text-2xl font-bold leading-none"><Timer aria-hidden className="h-6 w-6 shrink-0" />{getDraftState(draft)[0]}</p>
               {unmade.length > 0 && !isRunning(draft) && <p>{describeUnmade(unmade)}</p>}
               <Button
-                className="h-16 w-full text-lg font-bold"
+                className={BIG_BUTTON}
                 disabled={!isRunning(draft) && draft.people.every(({ id }) => !race.canSave(id) || !getMark(draft, id))}
-                onClick={() => open('cronometro')}
+                onClick={() => panel.open('cronometro')}
               >
                 {getDraftState(draft)[1]}
               </Button>
@@ -220,12 +226,12 @@ export function HeatScores(props: LauncherProps) {
             </div>
           ) : (
             <>
-              <Button variant={isComplete ? 'outline' : 'default'} className="h-16 w-full text-xl font-bold" onClick={() => open('cronometro')}>
+              <Button variant={isComplete ? 'outline' : 'default'} className={BIG_BUTTON} onClick={() => panel.open('cronometro')}>
                 <Timer aria-hidden className="mr-2 h-6 w-6" />
                 {isComplete ? 'Cronometrar de novo' : 'Cronometrar'}
               </Button>
               {(!isComplete || !race.hasPlan) && (
-                <Button variant="outline" className="h-14 w-full text-lg" onClick={() => open('papel')}>
+                <Button variant="outline" className="h-14 w-full text-lg" onClick={() => panel.open('papel')}>
                   <ClipboardPen aria-hidden className="mr-2 h-5 w-5" />
                   Passar do papel
                 </Button>
@@ -253,7 +259,7 @@ export function HeatScores(props: LauncherProps) {
               lane={null}
               isRacing={isPending(heat) || undefined}
               getPiece={getPiece}
-              onPickFree={canEdit && heat !== null && !isPending(heat) ? lane => open(`raia:${lane}`) : undefined}
+              onPickFree={canEdit && heat !== null && !isPending(heat) ? lane => panel.open(`raia:${lane}`) : undefined}
             />
           </div>
         )}
@@ -261,24 +267,23 @@ export function HeatScores(props: LauncherProps) {
 
       {canEdit && (
         <ConfirmScores
-          key={`${toParam(heat)}:${isConfirming}`}
+          key={toParam(heat)}
           eventId={eventId}
           modalityId={modality.id}
           judgeId={judgeId}
           context={ownLane === null ? toSentence(heatName) : `Raia ${ownLane}, todas as baterias`}
           fields={context.fields}
           entries={confirmed}
-          startsOpen={isConfirming}
         />
       )}
 
-      {isTiming && (
+      {canEdit && kind === 'cronometro' && heat !== null && (
         <HeatLauncher
           key={launch}
           race={race}
           heat={heat}
-          draft={draft ?? createDraft()}
-          change={update => change(heat, current => update(current ?? createDraft()))}
+          draft={getDraft(draft)}
+          change={update => change(heat, current => update(getDraft(current)))}
           isStored={isStored}
           lane={ownLane}
           isFirst={race.scores.length === 0 && Object.values(drafts).every(({ start }) => !start)}
@@ -291,7 +296,7 @@ export function HeatScores(props: LauncherProps) {
           }}
           onNext={goToNext}
           onConfirm={confirm}
-          onClose={close}
+          onClose={panel.close}
         />
       )}
       {canEdit && kind === 'papel' && heat !== null && (
@@ -304,18 +309,18 @@ export function HeatScores(props: LauncherProps) {
           nextHeat={nextHeat}
           onNext={closePaper(goToNext)}
           onConfirm={closePaper(confirm)}
-          onClose={closePaper(close)}
+          onClose={closePaper(panel.close)}
         />
       )}
       {canEdit && kind === 'raia' && (
-        <LauncherShell title={`${toSentence(heatName)}, ${race.title}`} description={`Raia ${value}`} screen="raia" onClose={close} header={<p className="font-display text-3xl font-bold leading-none">Quem está na raia {value}?</p>}>
+        <LauncherShell title={`${toSentence(heatName)}, ${race.title}`} description={`Raia ${value}`} screen="raia" onClose={panel.close} header={<p className="font-display text-3xl font-bold leading-none">Quem está na raia {value}?</p>}>
           <div className={SCROLL_AREA}>
             <PersonPicker people={race.listPeople(people.map(({ id }) => id))} onPick={id => goToHeat(heat, { lancar: `pessoa:${id}:${value}` })} />
           </div>
         </LauncherShell>
       )}
       {canEdit && kind === 'pessoa' && (
-        <EditTime key={value} race={race} heat={heat} person={{ id: value, lane: Number(valueLane) || null }} people={people} onClose={close} />
+        <EditTime key={value} race={race} heat={heat} person={{ id: value, lane: Number(valueLane) || null }} people={people} onClose={panel.close} />
       )}
 
       {question === 'lane' && (
@@ -357,7 +362,7 @@ export function HeatScores(props: LauncherProps) {
           onPick={places => {
             change(FINAL_HEAT, () => newDraft(places.map(({ id, lane }) => ({ id, lane }))));
             setQuestion(null);
-            open('cronometro');
+            panel.open('cronometro');
           }}
           onClose={() => setQuestion(null)}
         />

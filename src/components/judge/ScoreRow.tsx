@@ -1,7 +1,7 @@
 import { CheckCheck, ChevronRight, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { clearSavedNotices } from './clearSavedNotices';
-import type { ReadScore } from './readScore';
+import { describeScore, type ReadScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
 
 /** Uma pessoa ou equipe na lista do juiz */
@@ -77,7 +77,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
       <button
         type="button"
         aria-label={[
-          `${!canEdit ? 'Ver a nota' : isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, result,
+          `${!canEdit ? 'Ver a nota' : isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, score && describeScore(score),
           isConfirmed && 'conferido', isWaiting ? 'falta enviar' : news ?? note,
         ].filter(Boolean).join(', ')}
         className={cn(row, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Score } from '@/lib/api/scores';
 import { getCalculation, parseField, SITUATION_KEY, toInputText } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -36,3 +37,39 @@ export const isSameDraft = (fields: CampoModelo[], a: ScoreDraft, b: ScoreDraft)
   a.situation === b.situation
   && a.notes.trim() === b.notes.trim()
   && (a.situation !== null || getTypedFields(fields).every(field => read(field, a.texts[field.chave_campo] ?? '') === read(field, b.texts[field.chave_campo] ?? '')));
+
+/** De quem é a nota → o que foi digitado, e a nota que estava gravada nessa hora */
+type Drafts = Record<string, { draft: ScoreDraft; base: string }>;
+
+const readDrafts = (key: string): Drafts => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+
+/** Sem espaço ou em aba anônima a ficha funciona do mesmo jeito, só não sobrevive a recarregar */
+const writeDrafts = (key: string, drafts: Drafts) => {
+  try {
+    if (Object.keys(drafts).length > 0) localStorage.setItem(key, JSON.stringify(drafts));
+    else localStorage.removeItem(key);
+  } catch (error) {
+    console.error('Falha ao guardar a nota no aparelho', error);
+  }
+};
+
+/** O que foi digitado e não foi salvo. Fica no aparelho: recarregar ou sair da modalidade não perde nada. */
+export function useScoreDrafts(key: string) {
+  const [drafts, setDrafts] = useState(() => readDrafts(key));
+
+  return {
+    /** Só vale por cima da mesma nota: se ela mudou, o digitado já subiu ou outro aparelho salvou por cima */
+    get: (id: string, saved: ScoreDraft) => drafts[id]?.base === JSON.stringify(saved) ? drafts[id].draft : null,
+    set: (id: string, saved: ScoreDraft, draft: ScoreDraft | null) => {
+      const change = ({ [id]: _old, ...rest }: Drafts): Drafts => draft ? { ...rest, [id]: { draft, base: JSON.stringify(saved) } } : rest;
+      writeDrafts(key, change(readDrafts(key)));
+      setDrafts(change);
+    },
+  };
+}

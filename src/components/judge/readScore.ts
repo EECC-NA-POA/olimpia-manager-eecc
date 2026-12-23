@@ -80,3 +80,15 @@ export function hasTwoAnswers(fields: CampoModelo[], scores: Score[]): boolean {
     ? hasConflict(scores, calculation.parts)
     : new Set(scores.map(({ values }) => toComparable(fields, values))).size > 1;
 }
+
+/** Os valores que não batem entre os juízes: "12,5 s" e "12,6 s". Com o mesmo resultado, a diferença está embaixo dele: "1ª tentativa, 4,10 m" e "4,20 m". */
+export function listConflict(fields: CampoModelo[], scores: Score[], modelFields = fields): string[] {
+  const results = [...new Set(scores.map(({ values }) => describeScore(readScore(fields, values, modelFields))))];
+  if (results.length > 1) return results;
+  const shown = scores.flatMap(({ values }) => getShownValues(fields, values));
+  const getTexts = (key: string) => [...new Set(shown.filter(part => part.key === key).map(({ text }) => text))];
+  const part = shown.find(({ key }) => getTexts(key).length > 1);
+  if (!part) return results;
+  const [first, ...others] = getTexts(part.key);
+  return [`${part.label}, ${first}`, ...others];
+}

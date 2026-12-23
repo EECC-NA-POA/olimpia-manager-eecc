@@ -105,9 +105,10 @@ export const getJumpers = <T extends HeightEntry>(entries: T[], bar: number, pos
     .sort((a, b) => a.tries - b.tries || a.late - b.late)
     .map(({ entry }) => entry);
 
+/** Onde a barra já esteve. Quem só parou de saltar fica anotado na altura seguinte, em que ela pode nem chegar. */
+const listBars = (people: Values[]) => people.flatMap(values => getHeightMarks(values).flatMap(({ bar, text }) => text === STOPPED ? [] : [bar]));
 /** A maior altura que alguém já tentou. Nulo antes do primeiro salto. */
-export const getCurrentBar = (entries: HeightEntry[]): number | null =>
-  entries.flatMap(({ values }) => getHeightMarks(values)).reduce<number | null>((highest, { bar }) => Math.max(highest ?? 0, bar), null);
+export const getCurrentBar = (entries: HeightEntry[]): number | null => Math.max(0, ...listBars(entries.map(({ values }) => values))) || null;
 
 /** A maior altura que a pessoa passou, em centímetros */
 export const getBestBar = (values: Values): number | null =>
@@ -148,11 +149,11 @@ export function hasHeightConflict(judges: Values[]): boolean {
 }
 
 /** As alturas que já apareceram na prova */
-export const listColumns = (people: Values[]) => [...new Set(people.flatMap(values => getHeightMarks(values).map(({ bar }) => bar)))].sort((a, b) => a - b);
+export const listColumns = (people: Values[]) => [...new Set(listBars(people))].sort((a, b) => a - b);
 
-/** A linha da folha: "1,00 O, 1,05 XO" */
+/** A linha da folha: "1,00 O, 1,05 XO, 1,10 parou" */
 export const describeRow = (values: Values) => values[SITUATION_KEY]?.text
-  ?? (getHeightMarks(values).map(({ bar, text }) => `${formatShortBar(bar)} ${text}`).join(', ') || 'Nenhuma altura ainda');
+  ?? getHeightMarks(values).map(({ bar, text }) => `${formatShortBar(bar)} ${text === STOPPED ? 'parou' : text}`).join(', ');
 
 /** Como o atleta lê: "passou na 2ª". Nulo para o que não é um salto. */
 export function describeJump(text: string): string | null {

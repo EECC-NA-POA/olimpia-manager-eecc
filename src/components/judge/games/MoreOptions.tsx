@@ -43,7 +43,7 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
         <p className="py-4 text-center font-display text-7xl font-bold tabular-nums">{formatLeft(left)}</p>
         <Footer>
           <div className="grid grid-cols-2 gap-2">
-            {[[60, '+ 1 minuto'], [-60, '- 1 minuto'], [10, '+ 10 segundos'], [-10, '- 10 segundos']].map(([seconds, label]) => <Second key={label} className="px-1" onClick={() => add(Number(seconds))}>{label}</Second>)}
+            {[[60, '+1 minuto'], [-60, '−1 minuto'], [10, '+10 segundos'], [-10, '−10 segundos']].map(([seconds, label]) => <Second key={label} className="px-1" onClick={() => add(Number(seconds))}>{label}</Second>)}
           </div>
           <Main onClick={launch.back}>Pronto</Main>
         </Footer>
@@ -77,7 +77,7 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
     ...(isLive && sport.serve ? [{ value: 'server', label: 'Trocar quem saca', run: () => press({ type: 'swapServer' }) }] : []),
     ...(isLive && !(format.ate || sport.unit === sport.part) ? [{ value: 'sides', label: 'Trocar lados', run: () => press({ type: 'swapSides' }) }] : []),
     ...(isLive && format.tempos ? [{ value: 'clock', label: 'Acertar o relógio', run: () => setStep('clock') }] : []),
-    ...(isLive ? [{ value: 'type', label: 'Só digitar o placar', hint: format.tempos ? 'Você digita o placar final' : 'O que já acabou fica, e você digita o resto', run: typeRest }] : []),
+    ...(isLive ? [{ value: 'type', label: 'Só digitar o placar', hint: format.tempos ? 'Você digita o placar final' : 'O que acabou fica. Digite o resto.', run: typeRest }] : []),
     { value: 'gaveUp', label: `${who} desistiu`, run: () => setStep('gaveUp') },
     { value: 'disqualified', label: 'Desclassificar', run: () => setStep('disqualified') },
     { value: 'leave', label: 'Sair e continuar depois', hint: 'O jogo fica guardado neste aparelho', run: launch.close },

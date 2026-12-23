@@ -29,11 +29,12 @@ function RunningTime({ start, hasLeft }: Timer) {
 
 interface ArrivedButtonProps extends Timer {
   onArrive: (at: Instant) => void;
+  autoFocus?: boolean;
   className?: string;
 }
 
 /** Sempre embaixo enquanto o relógio corre, até com uma pergunta na tela */
-export function ArrivedButton({ start, hasLeft, onArrive, className }: ArrivedButtonProps) {
+export function ArrivedButton({ start, hasLeft, onArrive, autoFocus, className }: ArrivedButtonProps) {
   const [isLocked, setIsLocked] = useState(() => readClock({ start, hasLeft }) < LOCK_MS);
   useEffect(() => {
     if (!isLocked) return;
@@ -43,6 +44,7 @@ export function ArrivedButton({ start, hasLeft, onArrive, className }: ArrivedBu
   return (
     <InstantButton
       data-instant
+      autoFocus={autoFocus}
       aria-disabled={isLocked}
       onTouch={onArrive}
       className={cn('min-h-16 shrink-0 bg-olimpics-orange-primary text-4xl text-foreground active:brightness-90', isLocked && 'opacity-50', className)}
@@ -68,7 +70,8 @@ export function RaceClock({ title, action, onAction, ...timer }: RaceClockProps)
         <p role="status" className="max-w-full truncate font-display text-4xl font-bold leading-tight">{title}</p>
         <RunningTime start={timer.start} hasLeft={timer.hasLeft} />
       </div>
-      <ArrivedButton {...timer} className="min-h-40 flex-1 text-6xl [@media(max-height:480px)]:min-h-24" />
+      {/* No computador, a barra de espaço já conta a chegada */}
+      <ArrivedButton {...timer} autoFocus className="min-h-40 flex-1 text-6xl [@media(max-height:480px)]:min-h-24" />
     </>
   );
 }

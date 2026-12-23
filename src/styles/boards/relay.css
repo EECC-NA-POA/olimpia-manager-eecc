@@ -1,5 +1,5 @@
 /* Revezamento: a raia com os nomes na ordem, e a raia aberta */
-.relay .board { --lane: 58px; --num: 30px; --end: 12px; }
+.relay .board.board { --lane: 58px; --num: 30px; --end: 12px; }
 .relay .board-lanes .board-fig { display: none; }
 .relay .board-lanes .board-plate { margin-left: 0; padding: 0 7px; }
 .relay .board-lanes .board-piece:not(.is-hole) .board-second:not(.is-action) { color: inherit; font-size: 13px; line-height: 21px; }
@@ -10,14 +10,14 @@
 .board-track .relay-head { color: #fff; }
 .relay-legs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 11px; font: 600 16px/21px 'Barlow Condensed', sans-serif; }
 .relay-legs > span { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.relay-legs > span + span { overflow: visible; }
-.relay-legs > span + span::before { content: ""; position: absolute; left: -10px; top: 9px; width: 8px; height: 5px; border: 1px solid #1A1206; border-radius: 3px; background: #F4C430; }
-.board-pool .relay-legs > span + span::before { left: -7px; top: 3px; width: 3px; height: 15px; border: 0; border-radius: 0; background: #12402A; }
+.relay-legs > span + span { margin-left: -10px; padding-left: 10px; }
+.relay-legs > span + span::before { content: ""; position: absolute; left: 0; top: 9px; width: 8px; height: 5px; border: 1px solid #1A1206; border-radius: 3px; background: #F4C430; }
+.board-pool .relay-legs > span + span::before { left: 3px; top: 3px; width: 3px; height: 15px; border: 0; border-radius: 0; background: #12402A; }
 .relay-gap { color: #9A3412; }
 .is-done .relay-gap { color: inherit; }
 
 .relay-open { --lane: 56px; --num: 40px; --end: 60px; }
-.relay-open .board-lanes { display: grid; gap: 10px; }
+.relay-open .board-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .relay-open.board-track .board-lanes { background: #B34A2B; }
 .relay-open.board-track .board-lanes::after { display: none; }
 .relay-open.board-track .board-lane:nth-child(n)::after { background-position: -9px 0, 0 0; }
@@ -27,7 +27,7 @@
 }
 .relay-open.board-pool .board-lane + .board-lane .board-number::before { left: calc(var(--num) - 8px); width: 4px; border: 0; border-radius: 0; background: #12402A; }
 .relay-open .board-number { font-size: 27px; }
-.relay-part { position: absolute; right: 4px; top: 50%; display: grid; justify-items: center; width: 48px; font: 700 14px/14px 'Barlow Condensed', sans-serif; color: #fff; transform: translateY(-50%); }
+.relay-part { position: absolute; right: 4px; top: 50%; display: grid; justify-items: end; width: 48px; font: 700 14px/14px 'Barlow Condensed', sans-serif; color: #fff; transform: translateY(-50%); }
 .relay-part svg { width: 44px; height: 30px; box-shadow: 0 0 0 1.5px #ffffff8c; border-radius: 4px; margin-bottom: 2px; }
 .relay-open.board-pool .relay-part { color: #06263A; }
 .relay-open .board-bench { margin-top: 10px; }
@@ -37,7 +37,7 @@
 .relay-preview.board-track .board-lane:nth-child(n)::after { background-position: calc(var(--num) - 4px) 0, 0 0; }
 .relay-baton { flex: none; width: 13px; height: 6px; margin: 0 -4px; border: 1.5px solid #1A1206; border-radius: 3px; background: #F4C430; transform: rotate(-24deg); }
 .relay-preview.board-pool { --num: 150px; }
-.relay-preview .board-number, .relay-preview.board-track .board-number { font-size: 22px; }
+.relay-preview .board-number, .relay-preview.board-track .board-number { font-size: 22px; font-size: min(22px, 88cqh); }
 .relay-preview.board-pool .board-number { width: 32px; }
 .relay-preview.board-pool .board-row { justify-content: flex-start; }
 .relay-preview.board-pool .board-fig { --fig: 34px; }

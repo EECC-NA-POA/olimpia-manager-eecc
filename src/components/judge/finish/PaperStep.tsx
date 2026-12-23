@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
+import { useBackButton } from '@/hooks/useBackButton';
 import {
-  arriveOnPaper, depart, findArrival, type FinishDraft, getGroup, getStartAt, giveOwner, hasArrived, keepNumber, listTurns, type Racer, readLine, readTimeDigits,
-  release, showTime,
+  type Arrival, arriveOnPaper, depart, getGroup, getStartAt, giveLine, hasArrived, keepNumber, listTurns, type Racer, readLine, readTimeDigits, showTime, undoLine,
 } from '@/lib/finish';
 import { describeTurn } from '@/lib/planText';
 import { cn } from '@/lib/utils';
@@ -41,9 +41,8 @@ export function PaperStep({ finish, onClosing }: PaperStepProps) {
   useEffect(() => { if (isSingle) start(pending); });
 
   if (!isReady || isSingle) return <p className="py-10 text-center">Carregando quem correu...</p>;
-  if (pending.length === 0) return hasStarted ? <PaperLine finish={finish} onClosing={onClosing} /> : <p className="py-10 text-center">Ninguém nesta prova ainda.</p>;
   if (!hasStarted) {
-    return (
+    return pending.length === 0 ? <p className="py-10 text-center">Ninguém nesta prova ainda.</p> : (
       <>
         <p className={TITLE}>O relógio da folha zerou em cada {text.turn.one}?</p>
         <ChoiceList label="Relógio da folha" choices={CLOCKS} value={null} onPick={clock => start(clock === 'reset' ? pending : pending.slice(0, 1))} />
@@ -52,12 +51,47 @@ export function PaperStep({ finish, onClosing }: PaperStepProps) {
   }
   const save = () => { if (digits) { change(current => depart(current, pending[0], Number(digits) * MINUTE_MS)); setDigits(''); } };
   return (
-    <>
-      <p className={TITLE}>Quantos minutos depois da primeira saiu a {describeTurn(text, pending[0].wave ?? 1)}?</p>
-      <p className="my-auto text-center font-display text-6xl font-bold tabular-nums" aria-live="polite">{digits || 0} min</p>
-      <MeasureKeypad digits={digits} onChange={setDigits} onEnter={save} isPaused={false} maxDigits={3} />
-      <Button className="h-14 shrink-0 text-lg font-bold" disabled={!digits} onClick={save}>{digits ? `Saiu ${digits} min depois` : 'Digite os minutos'}</Button>
-    </>
+    <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
+      <PaperSheet finish={finish} />
+      <div className="flex min-h-0 min-w-0 flex-col gap-2">
+        {pending.length === 0 ? <PaperLine finish={finish} onClosing={onClosing} /> : (
+          <>
+            <p className={TITLE}>Quantos minutos depois da primeira saiu a {describeTurn(text, pending[0].wave ?? 1)}?</p>
+            <p className="my-auto text-center font-display text-6xl font-bold tabular-nums" aria-live="polite">{digits || 0} min</p>
+            <MeasureKeypad digits={digits} onChange={setDigits} onEnter={save} isPaused={false} maxDigits={3} />
+            <Button className="h-14 shrink-0 text-lg font-bold" disabled={!digits} onClick={save}>{digits ? `Saiu ${digits} min depois` : 'Digite os minutos'}</Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const readRow = ({ racers, results, decimals }: Finish, { owner, number, at }: Arrival) => {
+  const racer = racers.find(({ key }) => key === owner);
+  return { name: racer ? nameRacer(racer) : number ? `número ${number}` : 'sem dono', time: showTime(results.get(owner ?? '')?.ms ?? at, decimals) };
+};
+const showRow = (row: HTMLElement | null) => row?.scrollIntoView({ block: 'nearest' });
+
+/** No computador, a folha até aqui, para comparar com a de papel */
+function PaperSheet({ finish }: { finish: Finish }) {
+  const { arrivals } = finish.draft;
+  return (
+    <div className="relative hidden rounded-lg border lg:block">
+      {arrivals.length === 0 && <p className="flex h-full items-center justify-center p-6 text-center text-gray-700">Cada linha que você salvar aparece aqui, para comparar com o papel.</p>}
+      <ol aria-label="Linhas passadas" className="absolute inset-0 overflow-y-auto p-2">
+        {arrivals.map((arrival, index) => {
+          const { name, time } = readRow(finish, arrival);
+          return (
+            <li key={arrival.id} ref={showRow} className="flex items-baseline gap-3 rounded px-2 py-1.5 even:bg-muted">
+              <span className="w-7 shrink-0 text-right text-sm tabular-nums text-gray-700">{index + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{name}</span>
+              <strong className="shrink-0 tabular-nums">{time}</strong>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -79,11 +113,12 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
   const [view, setView] = useState<'find' | 'several' | 'lower' | null>(null);
 
   const go = (next: typeof owner) => { setOwner(next); setDigits(''); setView(null); };
+  useBackButton(Number(!!owner) + Number(!!view), () => view ? setView(null) : go(null));
   const describe = (racer: Racer) => [races.length > 1 && raceNames.get(racer.raceId)!.name, finish.getEntrant(racer).branchName].filter(Boolean).join(', ');
   const find = (key?: string) => racers.find(racer => racer.key === key);
   const lineNumber = draft.arrivals.length + 1;
   const last = draft.arrivals.at(-1);
-  const lastRacer = find(last?.owner);
+  const lastRow = last && readRow(finish, last);
 
   if (!owner) {
     const line = readLine(draft, racers, digits, undefined, Infinity);
@@ -94,8 +129,6 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
         const { wave } = racers.find(other => other.raceId === racer.raceId && other.wave !== null)!;
         change(current => ({ ...current, waves: { ...current.waves, [racer.key]: wave! } }));
       }
-      const before = findArrival(draft, racer.key);
-      if (before) change(current => release(current, before.id));
       go({ racer });
     };
     const confirm = () => {
@@ -123,12 +156,10 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
     return (
       <>
         <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 rounded-lg bg-primary/10 pl-3 text-sm">
-          {last ? (
+          {lastRow ? (
             <>
-              <p role="status" className="min-w-0 truncate">
-                Linha {lineNumber - 1}: <strong>{lastRacer ? nameRacer(lastRacer) : last.number ? `número ${last.number}` : 'sem dono'}, {showTime(results.get(last.owner ?? '')?.ms ?? last.at, decimals)}</strong>
-              </p>
-              <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={() => { change(current => ({ ...current, arrivals: current.arrivals.slice(0, -1) })); go(null); }}>
+              <p role="status" className="flex min-w-0 gap-1.5"><span className="truncate">Linha {lineNumber - 1}: {lastRow.name}</span><strong className="shrink-0">{lastRow.time}</strong></p>
+              <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={() => { change(current => undoLine(current, Date.now())); go(null); }}>
                 <Undo2 className="mr-1 h-4 w-4" />Desfazer
               </Button>
             </>
@@ -167,8 +198,10 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
   const isReset = draft.starts.length > 1 && draft.starts.every(({ at }) => at === 0);
   const above = isReset && racer ? draft.arrivals.filter(({ owner: key }) => { const other = find(key); return other && getGroup(other) === getGroup(racer); }).at(-1) : last;
   const save = (at: number) => {
-    const give = (current: FinishDraft) => 'number' in owner ? keepNumber(current, current.count, owner.number) : giveOwner(current, current.count, owner.racer.key, Date.now());
-    change(current => give(arriveOnPaper(current, at)));
+    change(current => {
+      const next = arriveOnPaper(current, at);
+      return 'number' in owner ? keepNumber(next, next.count, owner.number) : giveLine(next, next.count, owner.racer.key, Date.now());
+    });
     go(null);
   };
   const confirm = () => {
@@ -197,7 +230,7 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
         <div className="flex min-h-80 shrink-0 flex-col justify-end gap-3 rounded-lg bg-amber-100 p-4 text-amber-950">
           <p className="my-auto text-center text-lg"><strong>{shown} é menor que o da linha de cima</strong>, {showTime(above.at, decimals)}. Está assim na folha?</p>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="h-14 bg-white text-base" onClick={() => { setView(null); setDigits(''); }}>Corrigir</Button>
+            <Button autoFocus variant="outline" className="h-14 bg-white text-base" onClick={() => { setView(null); setDigits(''); }}>Corrigir</Button>
             <Button className="h-14 text-base font-bold" onClick={confirm}>Está assim</Button>
           </div>
         </div>

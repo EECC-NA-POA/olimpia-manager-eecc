@@ -12,9 +12,16 @@ export function InstantButton({ onTouch, className, ...props }: InstantButtonPro
   return (
     <button
       type="button"
-      onPointerDown={event => { if (event.button === 0) touch(event); }}
+      onPointerDown={event => {
+        if (event.button !== 0) return;
+        touch(event);
+        // O resto do clique tiraria o foco do CHEGOU, que nasce quando o mouse aperta LARGOU
+        if (event.pointerType === 'mouse') event.preventDefault();
+      }}
       // O teclado e o leitor de tela só mandam o clique, sem dedo
       onClick={event => { if (event.detail === 0) touch(event); }}
+      // O Enter segurado repete o clique, e cada um contaria mais uma chegada
+      onKeyDown={event => { if (event.repeat) event.preventDefault(); }}
       onContextMenu={event => event.preventDefault()}
       className={cn(
         'w-full touch-none select-none rounded-xl font-display font-bold uppercase leading-none tracking-wide [-webkit-touch-callout:none]',

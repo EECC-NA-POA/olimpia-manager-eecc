@@ -7,6 +7,8 @@ interface LastSavedProps {
   text: string;
   onUndo?: () => void;
   undoLabel?: string;
+  /** "Mesa 4" tem de aparecer inteiro: em tela estreita, quem encurta é o texto */
+  keepName?: boolean;
   /** Abre de novo para trocar uma parte, no lugar de desfazer tudo */
   onFix?: () => void;
 }
@@ -21,12 +23,12 @@ export function useSendStatus(): string {
 }
 
 /** A última marca. Sempre da mesma altura: se o teclado mudasse de lugar, o juiz erraria a tecla. */
-export function LastSaved({ name, text, onUndo, undoLabel = 'Desfazer', onFix }: LastSavedProps) {
+export function LastSaved({ name, text, onUndo, undoLabel = 'Desfazer', keepName, onFix }: LastSavedProps) {
   const status = useSendStatus();
   return (
     <div className="flex min-h-12 items-center justify-between gap-2 rounded-lg bg-primary/10 pl-3">
       <div role="status" className="min-w-0 text-sm leading-tight">
-        <p className="flex gap-1"><span className="truncate">{name}:</span><strong className="shrink-0">{text}</strong></p>
+        <p className="flex gap-1"><span className={keepName ? 'shrink-0' : 'truncate'}>{name}:</span><strong className={keepName ? 'truncate' : 'shrink-0'}>{text}</strong></p>
         <p>{status}</p>
       </div>
       {onUndo && (

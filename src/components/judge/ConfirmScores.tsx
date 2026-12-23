@@ -1,6 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Check, CheckCheck, Loader2 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { RowBox } from '@/components/ui/row-box';
@@ -43,8 +42,6 @@ interface ConfirmScoresProps {
   fields: CampoModelo[];
   modelFields?: CampoModelo[];
   entries: ConfirmableEntry[];
-  /** Quem acabou de enviar já veio para conferir */
-  startsOpen?: boolean;
   /** Como mostrar a nota para comparar com o papel. Sem isto, o resultado grande e as outras marcas embaixo do nome. */
   renderScore?: (values: Score['values']) => ReactNode;
   /** Sem isto aparece só o botão */
@@ -58,25 +55,14 @@ const describeProgress = ({ scored, total, place, isConfirmed: isChecked }: Prog
   [`${scored} de ${total} com nota`, place && ` ${place}`, isChecked && scored > 0 && ', conferidos'].filter(Boolean).join('');
 
 /** O juiz compara com o papel e confirma. Até lá, o atleta vê o resultado como provisório. */
-export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props }: ConfirmScoresProps) {
+export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmScoresProps) {
   // Na URL, o voltar do celular fecha só esta tela
   const panel = useUrlPanel('conferir');
-  const [params] = useSearchParams();
-  const isLaunching = params.has('lancar');
   /** Pelo que estava escrito: quem teve a nota corrigida depois volta a ficar sem marcar */
   const [marked, setMarked] = useState<string[]>([]);
   const id = String(props.modalityId);
   const scored = props.entries.filter(({ scores }) => scores.length > 0);
   const pending = scored.filter(isPending);
-
-  // Quem acabou de enviar: abre sozinha uma vez, depois que a tela de lançar saiu e as notas chegaram
-  const hasStarted = useRef(!startsOpen);
-  const canStart = pending.length > 0 && !isLaunching;
-  useEffect(() => {
-    if (hasStarted.current || !canStart) return;
-    hasStarted.current = true;
-    panel.open(id);
-  }, [canStart, id, panel]);
 
   const isAllScored = !!progress && progress.scored === progress.total;
   const isAllDone = pending.length === 0 && (progress ? isAllScored && progress.isConfirmed : scored.length > 0);
@@ -114,7 +100,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
   );
 }
 
-interface ConfirmScreenProps extends Omit<ConfirmScoresProps, 'startsOpen' | 'progress' | 'waitingCount'> {
+interface ConfirmScreenProps extends Omit<ConfirmScoresProps, 'progress' | 'waitingCount'> {
   marked: string[];
   onMark: (marked: string[]) => void;
   onClose: () => void;
@@ -212,7 +198,7 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
           ) : (
             <>
               <p className="mb-2 text-center text-sm">{selected.length} de {rows.length} {rows.length === 1 ? 'marcado' : 'marcados'}. Depois de confirmar, o atleta vê como oficial.</p>
-              <Button className="h-auto min-h-12 w-full whitespace-normal text-base" disabled={selected.length === 0 || confirm.isPending} onClick={send}>
+              <Button className="h-auto min-h-12 w-full whitespace-normal text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={selected.length === 0 || confirm.isPending} onClick={send}>
                 {confirm.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {selected.length === 0 ? 'Marque os que estão certos' : `Confirmar ${selected.length}`}
               </Button>

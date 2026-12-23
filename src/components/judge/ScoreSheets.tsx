@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import { useSendingScores } from '@/hooks/useScoring';
 import type { Score, ScoreTarget } from '@/lib/api/scores';
 import { joinNames } from '@/lib/text';
 import { isConfirmed } from '@/lib/scoring';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
-import { describeScore, hasTwoAnswers, joinScores, readScore } from './readScore';
+import { describeScore, hasTwoAnswers, joinScores, listConflict, readScore } from './readScore';
 import { ScoreDetails, ScoreValues } from './ScoreDetails';
 import { ScoreDialog } from './ScoreDialog';
-import { isSameDraft, type ScoreDraft, toDraft } from './scoreDraft';
+import { isSameDraft, toDraft, useScoreDrafts } from './scoreDraft';
 import type { ScoringContext } from './ScoringData';
 import { ScoreList, type ScoreListEntry } from './ScoreList';
-import { useScorePanel } from './useScorePanel';
+import { getTargetId, useScorePanel } from './useScorePanel';
 
 /** Nestes jeitos de ganhar a nota de cada juiz completa a dos outros: dar mais uma é o esperado */
 const JOINED: (TemplateKind | null)[] = ['attempts', 'height', 'rounds', 'criteria'];
@@ -62,15 +63,16 @@ export function ScoreSheets({
   eventId, judgeId, modalityId, modelId, modelFields, fields, context, heat, heatLabel, heatKey, entries, canEdit, isTeam, hasFilters, waitingCount, onEdit,
 }: ScoreSheetsProps) {
   const panel = useScorePanel();
-  /** O que foi digitado e não foi salvo. Fechar pelo voltar do celular não perde nada. */
-  const [drafts, setDrafts] = useState<Record<string, ScoreDraft>>({});
+  const drafts = useScoreDrafts(`notas-nao-salvas:${judgeId}:${eventId}:${modalityId}`);
+  /** Quem saiu pelo voltar do celular não espera a resposta: até ela chegar, salvar de novo criaria outra nota */
+  const sendingIds = useSendingScores(modalityId).map(({ target }) => getTargetId(target));
   /** De quem o juiz já disse que quer dar outra nota */
   const [accepted, setAccepted] = useState<string[]>([]);
-  const getKey = (id: string) => `${heat}:${id}`;
-  const setDraft = (id: string, draft: ScoreDraft | null) => setDrafts(({ [getKey(id)]: _old, ...rest }) => draft ? { ...rest, [getKey(id)]: draft } : rest);
-  const isUnsaved = ({ id, mine }: ScoredEntry) => {
-    const draft = drafts[getKey(id)];
-    return !!draft && !isSameDraft(fields, draft, toDraft(fields, mine));
+  const isSending = ({ target }: ScoredEntry) => sendingIds.includes(getTargetId(target));
+  const isUnsaved = ({ target, mine }: ScoredEntry) => {
+    const saved = toDraft(fields, mine);
+    const draft = drafts.get(getTargetId(target), saved);
+    return !!draft && !isSameDraft(fields, draft, saved);
   };
 
   const read = ({ values }: Score) => describeScore(readScore(fields, values, modelFields));
@@ -78,8 +80,9 @@ export function ScoreSheets({
 
   const getNote = (entry: ScoredEntry, isDoubtful: boolean) => {
     if (entry.target.athleteIds.length === 0) return 'Sem atletas: peça à organização ou à delegação para montar a equipe';
+    if (isSending(entry)) return 'Enviando a nota';
     if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque para terminar';
-    if (isDoubtful) return `Notas diferentes: ${joinNames([...new Set(entry.all.map(read))])}`;
+    if (isDoubtful) return `Notas diferentes: ${joinNames(listConflict(fields, entry.all, modelFields))}`;
     if (entry.isIncomplete) return 'Falta a nota de quem entrou depois';
     if (!entry.mine && entry.others.length > 0) return 'Nota de outro juiz';
     return entry.otherHeats;
@@ -103,6 +106,9 @@ export function ScoreSheets({
   });
 
   const open = entries.find(({ target }) => panel.isOpen(target));
+  const openId = open && getTargetId(open.target);
+  const saved = toDraft(fields, open?.mine);
+  const otherResults = [...new Set(open?.others.map(read))];
   const title = open && [open.number && `Nº ${open.number}`, open.name].filter(Boolean).join(', ');
   return (
     <>
@@ -119,9 +125,9 @@ export function ScoreSheets({
         canEdit={canEdit}
         isTeam={isTeam}
         hasFilters={hasFilters}
-        waitingCount={waitingCount}
+        waitingCount={waitingCount + sendingIds.length}
       />
-      {open && !canEdit && (
+      {open && !canEdit && open.all.length > 0 && (
         <ScoreDetails title={title!} context={context} onClose={panel.close}>
           {open.members && <p className="break-words text-sm text-muted-foreground">{open.members.join(', ')}</p>}
           {open.all.map(score => (
@@ -132,11 +138,11 @@ export function ScoreSheets({
           ))}
         </ScoreDetails>
       )}
-      {open && canEdit && !open.isWaiting && open.target.athleteIds.length > 0 && (needsQuestion(open) && !accepted.includes(getKey(open.id)) ? (
-        <SecondScoreQuestion name={open.name} results={open.others.map(read)} onAccept={() => setAccepted([...accepted, getKey(open.id)])} onClose={panel.close} />
+      {open && canEdit && !open.isWaiting && open.target.athleteIds.length > 0 && (needsQuestion(open) && !accepted.includes(openId!) ? (
+        <SecondScoreQuestion name={open.name} results={otherResults} onAccept={() => setAccepted([...accepted, openId!])} onClose={panel.close} />
       ) : (
         <ScoreDialog
-          key={getKey(open.id)}
+          key={openId}
           title={title!}
           name={open.name}
           context={context}
@@ -144,14 +150,15 @@ export function ScoreSheets({
           fields={fields}
           score={open.mine}
           hints={[
-            ...open.others.map(score => `Nota de outro juiz: ${read(score)}`),
+            ...otherResults.map(result => `Nota de outro juiz: ${result}`),
             ...(open.otherHeats ? [open.otherHeats] : []),
           ]}
           warning={open.isIncomplete ? 'Nem todos os atletas da equipe estão com esta nota. Salve de novo para valer para todos.' : undefined}
           peers={entries.filter(({ id }) => id !== open.id).flatMap(({ all }) => all.map(({ values }) => values))}
           target={{ eventId, modalityId, modelId, judgeId, target: open.target, heatKey }}
-          draft={drafts[getKey(open.id)] ?? toDraft(fields, open.mine)}
-          onDraft={draft => setDraft(open.id, draft)}
+          isSending={isSending(open)}
+          unsaved={drafts.get(openId!, saved)}
+          onDraft={draft => drafts.set(openId!, saved, draft)}
           onClose={panel.close}
         />
       ))}

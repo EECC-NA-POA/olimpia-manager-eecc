@@ -1,10 +1,10 @@
-import type { PlayedGame, TournamentGame } from '@/lib/games';
-import { countNoun, toSentence } from '@/lib/planText';
+import { getGroupLetter, type PlayedGame, type TournamentGame } from '@/lib/games';
+import { countNoun, getSuitNames, toSentence } from '@/lib/planText';
 import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
-import { Paper, PaperPage } from '../PlanSheets';
+import { Paper, PaperSheet, PaperTitle } from '../PlanSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot, REASONS, toText } from './words';
+import { REASONS, toText } from './words';
 
 /** Linhas a mais, para o jogo que não estava marcado */
 const EXTRA_ROWS = 2;
@@ -18,7 +18,7 @@ interface GameSheetsProps {
 
 /** Para anotar à mão: na quadra, uma linha por jogo; na mesa e no tatame, uma folha para cada um, na ordem dos jogos */
 export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
-  const { rules, noun, tournament, plan, byId, getName, getLabel, describeGroup } = games;
+  const { rules, noun, tournament, plan, byId, getName, getLabel } = games;
   const { sport: { family, place, unit, moves, tie, tieLabel }, format: { melhor_de, tempos } } = rules;
   const isCourt = family === 'court';
   /** Com um grupo só, todo jogo é dele */
@@ -30,7 +30,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const columns = moves ? ['Quem ganhou', 'Como ganhou']
     : hasOneScore ? [tempos ? 'Placar' : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
     : Array.from({ length: melhor_de }, (_, index) => `${index + 1}${part.isMasculine ? 'º' : 'ª'} ${part.one}`);
-  const sideHeaders = moves ? [rules.venue === 'judo' ? 'De branco' : 'De vermelho', 'De azul'] : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
+  const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
   const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
   // Uma mesa a menos no meio da prova: o que já foi jogado nela continua no papel
   const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(plan!.size / 2, place)}`, own: tournament.games }]
@@ -38,7 +38,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
 
   const describeSide = ({ sides, result }: TournamentGame, index: number) => {
     const { id, slot } = sides[index];
-    if (!id) return <span className="text-xs">{describeOpenSlot(rules, slot)}:</span>;
+    if (!id) return <span className="text-xs">{getLabel(slot)}:</span>;
     const { number, members, branchName } = byId.get(id) ?? {};
     return (
       <span className={cn(result?.winner === index && 'font-bold')}>
@@ -59,12 +59,16 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   return (
     <Paper isLandscape={columns.length > 3}>
       {pages.filter(({ own }) => own.length > 0).map(({ heading, own }) => (
-        <PaperPage key={heading} title={title} heading={heading} printedAt={printedAt}>
+        <PaperSheet key={heading}>
           <table className="w-full border-collapse text-left text-[15px] leading-tight">
-            <thead><tr>{headers.map((header, index) => <th key={index} className={cn(cellClass, 'py-1', columns.includes(header) && 'text-center')}>{header}</th>)}</tr></thead>
+            {/* O nome da prova vai na tabela para sair de novo em cada página */}
+            <thead>
+              <tr><td colSpan={headers.length} className="pb-3"><PaperTitle title={title} heading={heading} printedAt={printedAt} /></td></tr>
+              <tr>{headers.map((header, index) => <th key={index} className={cn(cellClass, 'py-1', columns.includes(header) && 'text-center')}>{header}</th>)}</tr>
+            </thead>
             <tbody>
               {[...own, ...Array.from({ length: EXTRA_ROWS }, () => null)].map((game, row) => {
-                const cells = [game?.number, ...(isCourt ? [game?.court] : []), ...(hasStage ? [game && (game.phase ?? toSentence(describeGroup(game.group)))] : [])];
+                const cells = [game?.number, ...(isCourt ? [game?.court] : []), ...(hasStage ? [game && (game.phase ?? `Grupo\u00a0${getGroupLetter(game.group)}`)] : [])];
                 return (
                   <tr key={row} style={{ breakInside: 'avoid' }}>
                     {cells.map((cell, index) => <td key={index} className={cn(cellClass, 'h-12', index === 0 && 'text-lg font-bold')}>{cell}</td>)}
@@ -76,7 +80,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
               })}
             </tbody>
           </table>
-        </PaperPage>
+        </PaperSheet>
       ))}
     </Paper>
   );

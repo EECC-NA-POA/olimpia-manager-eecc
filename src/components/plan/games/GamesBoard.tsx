@@ -62,6 +62,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const [openGroup, setOpenGroup] = useState<number | null>(null);
   const tabs = listTabs(games, isWide, setOpenGroup);
   const isTabDone = ({ pages }: GameTab) => pages.every(({ isDone }) => isDone);
+  const isOver = tabs.every(isTabDone);
   /** Só muda com o toque: um resultado que chega não troca a página de quem está montando */
   const [view, setView] = useState<{ tab: TabId; pages: Partial<Record<TabId, number>> }>(() => {
     const first = tabs.find(tab => !isTabDone(tab)) ?? tabs.at(-1)!;
@@ -144,7 +145,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
         : hand.id === undefined ? ['Quem vai para', `o ${games.describeGroup(hand.heat!)}?`]
         : games.isHandHeld ? ['Já jogou: só troca', `de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${hand.heat}.`]
         : ['Para onde vai', `${toSentence(games.getCall(hand.id))}?`]}
-      text={editor.lastText ?? `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.`}
+      text={editor.lastText ?? (isOver ? `${noun.isMasculine ? 'Todos os' : 'Todas as'} ${noun.many} já têm resultado.` : `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.`)}
       status={editor.status}
       onRetry={editor.retry}
       onCancel={games.drop}
@@ -199,7 +200,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
         <Printer className="mr-2 h-4 w-4" />
         {family === 'court' ? 'Imprimir a folha' : 'Imprimir as folhas'}
       </Button>
-      {canEdit && <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => setQuestion('courts')}>{countNoun(plan.size / 2, place)}: mudar</Button>}
+      {canEdit && !isOver && <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => setQuestion('courts')}>{countNoun(plan.size / 2, place)}: mudar</Button>}
       {canEdit && !hasStarted && (
         <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => plan.isDraft ? onRedraw() : setQuestion('redraw')}>Sortear tudo de novo</Button>
       )}
@@ -283,7 +284,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
 
       <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
         {dragged?.id !== undefined && (
-          <div className="board-drag is-selected">
+          <div className="board-drag games-drag is-selected">
             <Piece name={toSentence(games.getCall(dragged.id))} color={games.getColor(dragged.id)} figure={<Figure pose="stand" isWoman={games.byId.get(dragged.id)?.isWoman} />} hole={null} />
           </div>
         )}

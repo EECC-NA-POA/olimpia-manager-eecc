@@ -6,14 +6,15 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ChessTables, type TableMark } from '@/components/venue/ChessHall';
-import { ChessRound } from '@/components/venue/ChessRound';
-import { type Game, getTurn, isRoundConfirmed, isRoundDone, type Tournament } from '@/lib/boardGames';
+import { ChessRound, useNamesPerPage } from '@/components/venue/ChessRound';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useBackButton } from '@/hooks/useBackButton';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
+import { type Game, getTurn, isRoundConfirmed, isRoundDone, type Round, type Tournament } from '@/lib/boardGames';
 import { listNamePages, paginate, type TablePage } from '@/lib/chessTables';
 import { matchesSearch } from '@/lib/text';
 import { QueueNotice } from '../QueueNotice';
 import { type Desk, Extra, Footer, getResultPiece, Main, RoundCount, Top } from './parts';
-
-const NUMBERS_PER_PAGE = 20;
 
 /** Como o salão estava quando o juiz abriu a última mesa: ele volta para o mesmo lugar */
 export interface HallView {
@@ -47,53 +48,66 @@ function findPage(pages: TablePage<Game>[], board: number | null) {
   return Math.max(0, own >= 0 ? own : pages.findIndex(({ tables }) => tables.some(isPlaying)));
 }
 
-/** 2. O salão, com a rodada andando ou uma que já passou */
+/** 2. O salão, com a rodada andando ou uma que já passou. Com poucas mesas, os nomes já ficam nele. */
 export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRound, onCheck, onTakeOver, onReopen, onLeave }: PlayingProps) {
   const { tournament, boards, venue, isInCharge, getName, people } = desk;
   const round = tournament.rounds[number - 1];
-  const numberPages = paginate(round.games, boards, NUMBERS_PER_PAGE);
-  const [hasNames, setHasNames] = useState(hall.hasNames);
-  const [page, setPage] = useState(() => findPage(hall.hasNames ? listNamePages(round.games, round.free, boards) : numberPages, hall.board));
+  const numberPages = paginate(round.games, boards, useIsMobile() ? 20 : 40);
+  const namePages = listNamePages(round.games, round.free, boards, useNamesPerPage());
+  const isSmall = namePages.length === 1;
+  const [hasNames, setHasNames] = useState(hall.hasNames && !isSmall);
+  const [page, setPage] = useState(() => findPage(hasNames ? namePages : numberPages, hall.board));
   const [search, setSearch] = useState('');
   const [isChoosing, setIsChoosing] = useState(false);
   const missing = round.games.filter(isPlaying).length;
-  const isUntouched = !onLeave && round.games.every(({ outcome, hasConflict }) => outcome === null && !hasConflict);
+  const isUntouched = round.games.every(({ outcome, hasConflict }) => outcome === null && !hasConflict);
+  const showNames = (isShown: boolean) => {
+    ignoreSecondTap();
+    setHasNames(isShown);
+    setSearch('');
+    setPage(findPage(isShown ? namePages : numberPages, hall.board));
+  };
+  useBackButton(hasNames ? 1 : 0, () => showNames(false));
+
+  const reopen = !onLeave && isInCharge && isUntouched && <Extra onClick={onReopen}>Mudar os pares</Extra>;
+  const check = !onLeave && isInCharge && missing === 0 && <Main onClick={onCheck}>Conferir a rodada {number}</Main>;
+  /** Quem ajuda não confere: por que o botão não está ali */
+  const waiting = !onLeave && !isInCharge && missing === 0
+    && (isRoundConfirmed(round) ? 'Já foi conferida. A próxima aparece aqui sozinha.' : 'Quem mostrou a rodada é quem confere.');
+  const drawNames = (tables: Game[], free: Round['free']) => (
+    <ChessRound
+      venue={venue}
+      boards={boards}
+      people={people}
+      tables={tables}
+      free={free}
+      page={page}
+      onPage={setPage}
+      getPiece={(id, board) => ({ ...getResultPiece(round.games, id), ...(board !== null && { onPick: () => onOpen(board, hasNames) }) })}
+      getAlert={({ board }) => tables.find(game => game.board === board)!.hasConflict ? `Mesa ${getTurn(board, boards).table}: dúvida` : undefined}
+    />
+  );
 
   if (hasNames) {
     const found = round.games.filter(({ white, black }) => [white, black].some(id => matchesSearch(getName(id), search)));
     return (
       <>
         <div className="flex h-12 shrink-0 items-center gap-1 pr-9">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="-ml-3 h-11 w-11 shrink-0"
-            onClick={() => { setHasNames(false); setSearch(''); setPage(findPage(numberPages, hall.board)); }}
-            aria-label="Voltar"
-          >
+          <Button type="button" variant="ghost" size="icon" className="-ml-3 h-11 w-11 shrink-0" onClick={() => showNames(false)} aria-label="Voltar">
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="min-w-0 flex-1"><SearchInput label="Achar pelo nome" value={search} onChange={value => { setSearch(value); setPage(0); }} /></div>
+          <div className="min-w-0 max-w-md flex-1"><SearchInput label="Achar pelo nome" value={search} onChange={value => { setSearch(value); setPage(0); }} /></div>
         </div>
-        {found.length === 0 ? <p className="py-6 text-center">Ninguém com este nome na rodada.</p> : (
-          <ChessRound
-            venue={venue}
-            boards={boards}
-            people={people}
-            tables={found}
-            free={search ? [] : round.free}
-            page={page}
-            onPage={setPage}
-            getPiece={(id, board) => ({ ...getResultPiece(round.games, id), ...(board !== null && { onPick: () => onOpen(board, true) }) })}
-          />
-        )}
-        {isUntouched && isInCharge && <Footer><Extra onClick={onReopen}>Mudar os pares</Extra></Footer>}
+        {found.length === 0 ? <p className="py-6 text-center">Ninguém com este nome na rodada.</p> : drawNames(found, search ? [] : round.free)}
+        <QueueNotice onlyProblems />
+        {/* Embaixo, para nada mudar de lugar quando o aviso some */}
+        <Footer>{reopen || check || <div className="flex-1">{notice}</div>}</Footer>
       </>
     );
   }
 
-  const shown = numberPages[page];
+  // Outro juiz pode mudar os pares, e a aba aberta deixar de existir
+  const open = Math.min(page, numberPages.length - 1);
   return (
     <>
       <Top
@@ -107,30 +121,28 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
       />
       {notice}
       <QueueNotice onlyProblems />
-      <div>
-        {numberPages.length > 1 && (
-          <PlanTabs surface="hall" label="Mesas">
-            {numberPages.map(({ label, tables }, index) => (
-              <PlanTab key={label} id={String(index)} label={label} isShown={index === page} isFull={!tables.some(isPlaying)} onClick={() => setPage(index)} />
-            ))}
-          </PlanTabs>
-        )}
-        {shown ? (
+      {isSmall ? drawNames(round.games, round.free) : (
+        <div>
+          {numberPages.length > 1 && (
+            <PlanTabs surface="hall" label="Mesas">
+              {numberPages.map(({ label, tables }, index) => (
+                <PlanTab key={label} id={String(index)} label={label} isShown={index === open} isFull={!tables.some(isPlaying)} onClick={() => setPage(index)} />
+              ))}
+            </PlanTabs>
+          )}
           <ChessTables
             venue={venue}
-            tables={shown.tables.map(game => ({ number: getTurn(game.board, boards).table, mark: getMark(game), onPick: () => onOpen(game.board, false) }))}
+            tables={numberPages[open].tables.map(game => ({ number: getTurn(game.board, boards).table, mark: getMark(game), onPick: () => onOpen(game.board, false) }))}
           />
-        ) : <p className="py-6 text-center">Nesta rodada só houve pontos sem jogo.</p>}
-      </div>
-      {!isInCharge && !onLeave && missing === 0 && (
-        <p className="text-sm">{isRoundConfirmed(round) ? 'Já foi conferida. A próxima aparece aqui sozinha.' : 'Quem mostrou a rodada é quem confere.'}</p>
+        </div>
       )}
+      {!isSmall && waiting && <p className="text-sm">{waiting}</p>}
       <Footer>
-        <Extra onClick={() => { setHasNames(true); setPage(findPage(listNamePages(round.games, round.free, boards), hall.board)); }}>Ver os nomes</Extra>
-        {onLeave ? <Main onClick={onLeave}>Voltar</Main>
-          : missing > 0 ? null
-          : isInCharge ? <Main onClick={onCheck}>Conferir a rodada {number}</Main>
-          : <Extra onClick={onTakeOver}>Assumir a rodada</Extra>}
+        {isSmall ? reopen : <Extra onClick={() => showNames(true)}>Ver os nomes</Extra>}
+        {check}
+        {onLeave && <Main onClick={onLeave}>Voltar</Main>}
+        {waiting && <Extra onClick={onTakeOver}>Assumir a rodada</Extra>}
+        {isSmall && waiting && <p className="min-w-0 flex-1 self-center text-sm leading-[18px]">{waiting}</p>}
       </Footer>
       {isChoosing && <RoundPicker rounds={tournament.rounds} shown={number} onPick={round => { setIsChoosing(false); onChooseRound(round); }} onClose={() => setIsChoosing(false)} />}
     </>

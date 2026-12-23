@@ -1,6 +1,7 @@
 import { Check, ChevronRight } from 'lucide-react';
 import { RangeFrame, type RangeTarget, TargetRow } from '@/components/venue/TargetRange';
 import { listLanes } from '@/lib/heats';
+import { abbreviateName, getFirstName } from '@/lib/names';
 import { toSentence } from '@/lib/planText';
 import { getRangeSurface, getTargetWords, readLane, type Station } from '@/lib/targets';
 import type { TargetLaunch } from './useTargetLaunch';
@@ -15,8 +16,14 @@ interface StationPickerProps {
   onPick: (station: Station) => void;
 }
 
+/** O primeiro nome basta. Dois iguais no mesmo alvo ganham a letra do sobrenome. */
+const shortenNames = (names: string[]) => {
+  const first = names.map(getFirstName);
+  return first.map((name, index) => first.indexOf(name) === first.lastIndexOf(name) ? name : abbreviateName(names[index]));
+};
+
 /** Os turnos e os alvos: um toque abre o alvo em que o juiz está */
-export function StationPicker({ launch: { rules, stations, turnCount, getSeats }, turn, onTurn, isTurnDone, getStatus, onPick }: StationPickerProps) {
+export function StationPicker({ launch: { rules, isTeam, stations, turnCount, getSeats }, turn, onTurn, isTurnDone, getStatus, onPick }: StationPickerProps) {
   const { place } = getTargetWords(rules.venue, rules.shots);
   const targets = listLanes(rules.targets).map((number): RangeTarget => {
     const station = stations.find(({ lanes }) => lanes.some(lane => readLane(lane).target === number))!;
@@ -43,9 +50,10 @@ export function StationPicker({ launch: { rules, stations, turnCount, getSeats }
         </div>
       </RangeFrame>
       {/* Pelo nome de quem está lá, o juiz tem certeza de que é o alvo dele */}
-      <ul className="mt-4 space-y-2">
+      <ul className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
         {stations.map(station => {
-          const names = getSeats(turn, station).flatMap(({ shooter }) => shooter ? [shooter.name.split(' ')[0]] : []);
+          const people = getSeats(turn, station).flatMap(({ shooter }) => shooter?.name ?? []);
+          const names = isTeam ? people : shortenNames(people);
           return names.length > 0 && (
             <li key={station.key}>
               <button type="button" className="range-check" onClick={() => onPick(station)} aria-label={`${toSentence(station.label)}, ${names.join(', ')}`}>

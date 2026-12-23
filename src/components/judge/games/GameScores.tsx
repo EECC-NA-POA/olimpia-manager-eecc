@@ -76,7 +76,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
         )}
       </div>
       <GameList {...list} title="Falta conferir" games={played.filter(({ result }) => !result!.isConfirmed)} />
-      <GameList {...list} title={isMasculine ? 'Faltam jogar' : 'Faltam lutar'} games={games.filter(isPending)} />
+      <GameList {...list} title={isMasculine ? 'Falta jogar' : 'Falta lutar'} games={games.filter(isPending)} />
       <GameList {...list} title={isMasculine ? 'Conferidos' : 'Conferidas'} games={played.filter(({ result }) => result!.isConfirmed)} />
       {/* Nota lançada antes de a regra ter o formato do jogo */}
       {scores.some(({ values }) => Object.keys(values).some(key => !isGameKey(key))) && <DefaultScores {...props} />}
@@ -123,7 +123,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
         <span className="block text-sm text-gray-700">{[getGameLabel(rules, number), court > 0 && getPlaceLabel(rules, court).toLowerCase(), phase?.toLowerCase()].filter(Boolean).join(', ')}</span>
         {([0, 1] as Side[]).map(side => (
           <span key={side} className="flex items-center gap-2 leading-6">
-            <span aria-hidden className="h-4 w-1.5 shrink-0 rounded-sm bg-[var(--front)]" style={pieces[side] ? paint(pieces[side]!.color) : undefined} />
+            <span aria-hidden className="h-4 w-2 shrink-0 rounded-sm bg-[var(--front)] shadow-[inset_0_0_0_1px_var(--back)]" style={pieces[side] ? paint(pieces[side]!.color) : undefined} />
             <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? desk.getName(ids[side]) : describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda'}</span>
             {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{!rules.sport.moves && result.reason !== 'missed' ? result.score[side] : result.winner === side && (result.reason === 'missed' ? 'W.O.' : '✓')}</span>}
           </span>

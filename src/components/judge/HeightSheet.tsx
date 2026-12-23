@@ -1,19 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { BarVenue } from '@/components/venue/BarVenue';
-import { formatBar, formatShortBar, getCarried, getHeightMarks, isCleared, listJumps, SKIPPED } from '@/lib/heights';
+import { formatBar, formatShortBar, getCarried, getHeightMarks, isCleared, listColumns, listJumps, SKIPPED, STOPPED } from '@/lib/heights';
 import { getHeightKey } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import type { HeightVenue } from '@/lib/venues';
 import type { MarkEntry } from './useMarks';
 
-const describe = (text: string) => isCleared(text) ? `passou na ${text.length}ª` : text === SKIPPED ? 'não tentou' : 'não passou';
+const describe = (text: string) =>
+  isCleared(text) ? `passou na ${text.length}ª` : text === SKIPPED ? 'não tentou' : text === STOPPED ? 'parou' : 'não passou';
 
 interface HeightSheetProps {
   entry: MarkEntry;
   place: HeightVenue;
   color: number;
-  /** A coluna em jogo. Nula quando a linha acabou e ninguém tocou em uma altura. */
+  /** A coluna em jogo. Nula enquanto ninguém toca em uma altura para corrigir. */
   bar: number | null;
+  /** A próxima da linha. Nula quando a linha acabou. */
+  next: number | null;
   onChooseBar: (bar: number) => void;
   /** Tocar na placa: a barra estava em outra altura */
   onChangeBar: () => void;
@@ -21,13 +24,13 @@ interface HeightSheetProps {
 }
 
 /** Uma linha da folha: a pessoa inteira, uma altura de cada vez */
-export function HeightSheet({ entry: { values, person }, place, color, bar, onChooseBar, onChangeBar, onAnswer }: HeightSheetProps) {
+export function HeightSheet({ entry: { values, person }, place, color, bar, next, onChooseBar, onChangeBar, onAnswer }: HeightSheetProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => { rowRef.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [bar, person.id]);
 
   const getText = (column: number) => values[getHeightKey(column)]?.text;
   const marks = getHeightMarks(values).map(mark => mark.bar);
-  const columns = bar === null || marks.includes(bar) ? marks : [...marks, bar].sort((a, b) => a - b);
+  const columns = [...new Set([...marks, ...[bar, next].filter(value => value !== null)])].sort((a, b) => a - b);
   const saved = bar !== null && getText(bar);
   const jumps = bar === null ? [] : listJumps(getCarried(values, bar));
   const clears = jumps.filter(isCleared).length;
@@ -40,20 +43,20 @@ export function HeightSheet({ entry: { values, person }, place, color, bar, onCh
             key={column}
             type="button"
             aria-pressed={column === bar}
-            aria-label={`${formatBar(column)}: ${getText(column) ? describe(getText(column)) : 'agora'}`}
+            aria-label={`${formatBar(column)}: ${getText(column) ? describe(getText(column)) : column === bar ? 'agora' : 'sem marca'}`}
             onClick={() => onChooseBar(column)}
             className={cn('h-12 min-w-16 shrink-0 rounded-lg border-2 px-1 leading-tight', column === bar ? 'border-primary bg-primary/10' : 'border-input bg-white')}
           >
             <span className="block text-sm">{formatShortBar(column)}</span>
-            <span className="block font-bold">{getText(column) ?? 'agora'}</span>
+            <span className="block font-bold">{getText(column) === STOPPED ? 'parou' : getText(column) ?? (column === bar ? 'agora' : '...')}</span>
           </button>
         ))}
       </div>
       <div className="field-slot">
-        <BarVenue place={place} bar={bar ?? marks.at(-1) ?? 0} isWoman={person.isWoman} color={color} onPickBar={bar === null || saved ? undefined : onChangeBar} />
+        <BarVenue place={place} bar={bar ?? listColumns([values]).at(-1) ?? 0} isWoman={person.isWoman} color={color} onPickBar={bar === null || saved ? undefined : onChangeBar} />
       </div>
       {bar === null ? (
-        <p className="flex h-[136px] shrink-0 items-center justify-center text-balance text-center text-lg">A linha acabou. Para corrigir, toque em uma altura.</p>
+        <p className="flex h-[136px] shrink-0 items-center justify-center text-balance text-center text-lg">{next === null && 'A linha acabou. '}Para corrigir, toque em uma altura.</p>
       ) : (
         <div role="group" aria-label={`Em ${formatBar(bar)}`} className="grid shrink-0 grid-cols-6 gap-2">
           {jumps.map((text, index) => (

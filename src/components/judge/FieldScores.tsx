@@ -180,6 +180,7 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
       calculation={calculation!}
       isGroup={isGroup}
       finalKey={`finalistas:${judgeId}:${modality.id}`}
+      draftKey={`medida:${judgeId}:${modality.id}:${key}`}
       byPerson={isPaper}
     />
   );

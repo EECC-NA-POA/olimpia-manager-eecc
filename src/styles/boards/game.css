@@ -1,6 +1,7 @@
 /* A pergunta de cada tela: uma linha grande ou, com nome comprido, duas menores */
 .game-question { height: 44px; padding-top: 2px; overflow: hidden; font: 700 28px/36px 'Barlow Condensed', sans-serif; text-wrap: balance; }
-.game-question.is-long { padding-top: 0; font-size: 22px; line-height: 22px; }
+/* A folga embaixo é para a perna do "g" e do "q". Se couber em uma linha, ela fica no meio. */
+.game-question.is-long { align-content: center; height: 48px; margin: -2px 0; padding: 0 0 4px; font-size: 22px; line-height: 22px; }
 @media (max-width: 359px) { .game-question:not(.is-long) { font-size: 24px; } }
 
 /* As telas do juiz nos jogos. A quadra encolhe em tela baixa, e os botões ficam do mesmo tamanho. */
@@ -14,8 +15,8 @@
 .game-board:is(.is-pulled-0, .is-pulled-1) .is-right .court-players { clip-path: inset(0 0 0 -40px); }
 .game-board :is(.score-flips, .flip-word) { top: 36%; }
 /* O que já se sabe e o que se pergunta de cada lado ficam em um selo na quina de fora, sem roubar lugar do nome */
-.game-board .board-seal, .game-board .board-result { position: absolute; z-index: 2; top: -16px; left: -16px; right: auto; min-width: 32px; width: auto; height: 32px; padding: 0 7px; border-radius: 16px; font: 700 21px/32px 'Barlow Condensed', sans-serif; text-align: center; }
-.game-board .is-right .board-seal, .game-board .is-right .board-result { left: auto; right: -16px; }
+.game-board .board-seal, .game-board .board-result { position: absolute; z-index: 2; top: -16px; left: auto; right: calc(100% - 13px); min-width: 32px; width: auto; height: 32px; padding: 0 4px; border-radius: 16px; font: 700 21px/32px 'Barlow Condensed', sans-serif; text-align: center; }
+.game-board .is-right .board-seal, .game-board .is-right .board-result { left: calc(100% - 13px); right: auto; }
 .game-board .board-result { background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 3px 0 2px #082516; }
 .game-board .is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
 .game-swap { position: absolute; z-index: 4; left: calc(50% - 28px); top: calc(50% - 44px); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 4px 0 2px #0A2718; }
@@ -56,11 +57,12 @@
 .score-key:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
 
 /* Um cartão por quadra ou mesa */
-.court-card { display: flex; min-width: 0; min-height: 128px; flex-direction: column; align-items: center; gap: 2px; padding: 0 6px 8px; border-radius: 14px; background: #FFFDF6; text-align: center; box-shadow: 0 0 0 1.5px #CFC7B2, 0 4px 0 1px #CDBE9F; overflow: hidden; }
+.court-card { display: flex; min-width: 0; min-height: 128px; flex-direction: column; align-items: center; gap: 2px; padding: 0 6px 8px; border-radius: 14px; background: #FFFDF6; text-align: center; text-wrap: balance; box-shadow: 0 0 0 1.5px #CFC7B2, 0 4px 0 1px #CDBE9F; overflow: hidden; }
 .court-card:active { translate: 0 2px; }
 .court-card:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
 .court-card.is-off { background: #F1F3F2; box-shadow: 0 0 0 1.5px #D6DCD8; }
 .court-card.is-off .court-card-art { filter: grayscale(1); opacity: .55; }
 .court-card-art { position: relative; flex: none; width: calc(100% + 12px); height: 64px; margin-bottom: 4px; overflow: hidden; }
 .court-card.is-wide .court-card-art { height: 112px; }
+.court-card.is-small .court-card-art { height: 40px; }
 .court-card-art.is-large { display: block; width: 100%; max-width: 576px; height: auto; aspect-ratio: 328 / 184; margin-inline: auto; border-radius: 16px; }

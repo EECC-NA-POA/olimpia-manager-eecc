@@ -11,7 +11,7 @@ import { BoardPlanner } from './BoardPlanner';
 import { TargetSheets } from './TargetSheets';
 import { TurnTimes } from './TurnTimes';
 
-function createBoard(rules: TargetRules, isTeam: boolean, fields: PlannerProps['fields']): PlanBoard {
+function createBoard(rules: TargetRules, isTeam: boolean): PlanBoard {
   const text = getTargetText(rules);
   const { place } = getTargetWords(rules.venue, rules.shots);
   const article = place.isMasculine ? 'o' : 'a';
@@ -39,7 +39,7 @@ function createBoard(rules: TargetRules, isTeam: boolean, fields: PlannerProps['
     Board: ({ seats, label, children }) => <TargetRange rules={range} label={label} seats={seats.map(({ lane, ...piece }) => ({ ...piece, lane: lane! }))}>{children}</TargetRange>,
     Preview: () => <RangePreview rules={range} />,
     Sheets: props => <TargetSheets {...props} rules={rules} />,
-    Below: props => <TurnTimes {...props} fields={fields} />,
+    Below: props => <TurnTimes {...props} text={text} />,
     fill: fillTargets,
   };
 }
@@ -52,7 +52,7 @@ export function TargetPlanner(props: PlannerProps) {
   // Cada mudança na montagem relê os campos: o desenho continua o mesmo, senão o alvo aberto fecharia
   const rulesKey = JSON.stringify(rules);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const board = useMemo(() => createBoard(rules, isTeam, fields), [rulesKey, isTeam]);
+  const board = useMemo(() => createBoard(rules, isTeam), [rulesKey, isTeam]);
   const joined = useMemo(() => joinTargetScores(scores, fields, readHeatPlan(fields)), [scores, fields]);
   return <BoardPlanner {...props} scores={joined} board={board} />;
 }

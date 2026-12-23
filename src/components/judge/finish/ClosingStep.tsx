@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { type Choice, ChoiceList, ToggleList } from '@/components/ui/choice-list';
+import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { Bib } from '@/components/venue/Bib';
+import { useBackButton } from '@/hooks/useBackButton';
 import { getModalityLabel } from '@/hooks/useEventModalities';
-import { dropArrival, getOwnerless, giveOwner, hasArrived, ignore, showTime, suggestExtra } from '@/lib/finish';
+import { dropArrival, getOwnerless, giveOwner, hasArrived, ignore, removeLine, showTime, suggestExtra } from '@/lib/finish';
 import { countEntrants } from '@/lib/planText';
 import { getTeamSize } from '@/lib/relay';
 import { STOPPED } from '@/lib/scoring';
 import { PersonPicker } from '../PersonPicker';
 import { QueueNotice } from '../QueueNotice';
+import { WhoRan } from '../WhoRan';
 import { COURSES, nameRacer } from './finishText';
 import type { Finish } from './useFinish';
 
@@ -19,7 +21,9 @@ const TITLE = 'break-words font-display text-[26px] font-bold leading-tight';
 export function ClosingStep({ finish }: { finish: Finish }) {
   const { draft, change, racers, results, missing, venue, decimals, isPaper, isTeam } = finish;
   const [view, setView] = useState<'find' | 'extra' | null>(null);
-  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  useBackButton(view ? 1 : 0, () => setView(null));
+
+  if (!finish.isReady) return <p role="status" className="py-10 text-center">Falta carregar os nomes de uma prova. Os tempos já estão guardados: confira a internet.</p>;
 
   const [ownerless] = getOwnerless(draft);
   if (ownerless) {
@@ -31,8 +35,7 @@ export function ClosingStep({ finish }: { finish: Finish }) {
       { value: 'extra', label: isPaper ? 'Apagar esta linha' : 'Foi toque a mais' },
       { value: 'ignore', label: 'Deixar sem dono', hint: 'O tempo não vai para ninguém' },
     ];
-    // Na folha não há toque: cada linha é uma pessoa
-    const isAlone = isPaper || draft.arrivals.filter(arrival => arrival.batch === batch).length === 1;
+    const isAlone = draft.arrivals.filter(arrival => arrival.batch === batch).length === 1;
     return (
       <>
         <p className={TITLE}>{view === 'extra' ? 'Qual foi o toque a mais?' : `${time} é de quem?`}</p>
@@ -58,7 +61,12 @@ export function ClosingStep({ finish }: { finish: Finish }) {
               label="De quem é"
               choices={choices}
               value={null}
-              onPick={choice => choice === 'ignore' ? act(ignore) : choice === 'extra' && isAlone ? act(dropArrival) : setView(choice)}
+              onPick={choice => {
+                if (choice === 'ignore') act(ignore);
+                else if (choice === 'extra' && isPaper) act(removeLine);
+                else if (choice === 'extra' && isAlone) act(dropArrival);
+                else setView(choice);
+              }}
             />
           )}
         </div>
@@ -70,23 +78,15 @@ export function ClosingStep({ finish }: { finish: Finish }) {
   const crowded = racers.find(racer => results.has(racer.key) && !finish.getRan(racer));
   if (crowded) {
     const { members = [] } = finish.getEntrant(crowded);
-    const size = getTeamSize(finish.races.find(({ modality }) => modality.id === crowded.raceId)!.fields);
-    const ids = picked[crowded.key] ?? [];
-    const save = (ran: string[]) => change(current => ({ ...current, ran: { ...current.ran, [crowded.key]: ran } }));
     return (
       <>
         <p className={TITLE}>Quem correu pela {crowded.name}?</p>
-        <p>O tempo vai só para quem correu. Marque {size}.</p>
-        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
-          <ToggleList
-            label="Pessoas da equipe"
-            options={members.map(({ athleteId, name }) => ({ value: athleteId, label: name }))}
-            selected={ids}
-            onToggle={(id, isOn) => setPicked({ ...picked, [crowded.key]: isOn ? [...ids, id] : ids.filter(other => other !== id) })}
-          />
-        </div>
-        <Button className="h-14 shrink-0 text-lg font-bold" disabled={ids.length !== size} onClick={() => save(ids)}>{ids.length === size ? 'Continuar' : `Marcados: ${ids.length} de ${size}`}</Button>
-        <Button variant="ghost" className="h-12 shrink-0" onClick={() => save(members.map(({ athleteId }) => athleteId))}>Não sei, dar a todos</Button>
+        <WhoRan
+          key={crowded.key}
+          members={members}
+          size={getTeamSize(finish.races.find(({ modality }) => modality.id === crowded.raceId)!.fields)}
+          onSave={ran => change(current => ({ ...current, ran: { ...current.ran, [crowded.key]: ran } }))}
+        />
       </>
     );
   }

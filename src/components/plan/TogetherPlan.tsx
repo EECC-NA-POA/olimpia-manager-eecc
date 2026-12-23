@@ -20,26 +20,31 @@ export function TogetherPlan({ eventId, modality, fields, entrants, onBack, venu
   const title = `${countEntrants(entrants.length, isTeamModality(modality))} ${entrants.length === 1 ? 'larga' : 'largam juntas'}`;
 
   return (
-    <div className="mx-auto max-w-xl space-y-3">
+    <div className="space-y-3">
       <PlanHeader modality={modality} onBack={onBack} />
-      <div className="flex h-14 flex-col justify-center" aria-live="polite">
-        <p className="truncate font-display text-[26px] font-bold leading-8">{seen ? [seen.number, seen.name].filter(Boolean).join(' ') : title}</p>
-        <p className="truncate text-sm">{seen ? seen.branchName : 'Toque em um número para ver de quem é.'}</p>
+      {/* No computador, o desenho fica à direita, como nas provas de montar */}
+      <div className="mx-auto max-w-xl space-y-3 lg:mx-0 lg:grid lg:max-w-none lg:grid-cols-[19rem_minmax(0,48rem)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-3 lg:space-y-0">
+        <div className="flex min-h-14 flex-col justify-center" aria-live="polite">
+          <p className="truncate font-display text-[26px] font-bold leading-8 lg:whitespace-normal">{seen ? [seen.number, seen.name].filter(Boolean).join(' ') : title}</p>
+          <p className="truncate text-sm">{seen ? seen.branchName : 'Toque em um número para ver de quem é.'}</p>
+        </div>
+        <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <StartBoard
+            venue={venue}
+            label={title}
+            people={entrants.map(({ id, name, number, branchName, isWoman }) => ({
+              name, number, isWoman, detail: branchName, color: getColor(branchName),
+              tone: id === seenId ? 'selected' as const : undefined,
+              onPick: () => setSeenId(id === seenId ? null : id),
+            }))}
+          />
+        </div>
+        <StartGroupNote eventId={eventId} modalityId={modality.id} />
+        <Button variant="outline" className="w-full" onClick={() => setPrintedAt(new Date())}>
+          <Printer className="mr-2 h-4 w-4" />
+          Imprimir a lista de largada
+        </Button>
       </div>
-      <StartBoard
-        venue={venue}
-        label={title}
-        people={entrants.map(({ id, name, number, branchName, isWoman }) => ({
-          name, number, isWoman, detail: branchName, color: getColor(branchName),
-          tone: id === seenId ? 'selected' as const : undefined,
-          onPick: () => setSeenId(id === seenId ? null : id),
-        }))}
-      />
-      <StartGroupNote eventId={eventId} modalityId={modality.id} />
-      <Button variant="outline" className="w-full" onClick={() => setPrintedAt(new Date())}>
-        <Printer className="mr-2 h-4 w-4" />
-        Imprimir a lista de largada
-      </Button>
       {printedAt && (
         <StartSheets
           key={printedAt.getTime()}

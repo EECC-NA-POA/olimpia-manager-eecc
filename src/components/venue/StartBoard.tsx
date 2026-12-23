@@ -180,7 +180,7 @@ export function StartPreview({ venue, isInWaves, races = [] }: StartPreviewProps
 }
 
 /** Três linhas no celular mais estreito */
-const PREVIEW_LIMIT = 21;
+const PREVIEW_LIMIT = 18;
 /** Quantas pessoas cabem em uma onda, para escolher o tamanho dela */
 export const WavePreview = ({ venue, size }: { venue: RaceVenue | null; size: number }) => (
   <div className="board board-track" role="img" aria-label={`Largada com ${size} ${size === 1 ? 'pessoa' : 'pessoas'}`}>

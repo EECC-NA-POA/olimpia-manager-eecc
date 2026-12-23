@@ -22,6 +22,10 @@ export const MAX_PANEL = 6;
 export const MAX_CRITERIA = 6;
 const START_WITH = 4;
 
+/** Só no trabalho entregue. Regra antiga, com nota até 100 ou critério demais, fica na ficha comum, que mostra o nome. */
+export const canHideNames = ({ criteria: chosen, scale }: Pick<CriteriaAnswers, 'criteria' | 'scale'>, venue: string | null | undefined) =>
+  isWorkVenue(venue) && chosen.length <= MAX_CRITERIA && Number(scale.split('-')[1]) <= 10;
+
 const OPTIONS = {
   spoken: ['Interpretação', 'Dicção e voz', 'Expressão e postura', 'Memorização', 'Emoção'],
   music: ['Afinação', 'Ritmo', 'Interpretação', 'Presença de palco', 'Dicção'],
@@ -59,7 +63,7 @@ export const criteria: Template<CriteriaAnswers> = {
       resultType: 'pontos',
       main: {
         label: 'Nota final',
-        extras: { modelo: 'criteria', calculo: 'media', jurados: panel, ...(isWorkVenue(venue) && { sem_nome: isBlind }) },
+        extras: { modelo: 'criteria', calculo: 'media', jurados: panel, ...(canHideNames({ criteria: chosen, scale }, venue) && { sem_nome: isBlind }) },
       },
       parts: chosen.map(({ label, weight }) => ({ label, type: 'number', required: true, min, max, extras: { parte: true, peso: weight } })),
     };

@@ -177,6 +177,9 @@ export function arrangeSeats(seats: Map<string, number>, boards: number): Round 
   };
 }
 
+/** Todo mundo que está nela, jogando ou de folga */
+export const listPeople = ({ games, free }: Round) => [...games.flatMap(({ white, black }) => [white, black]), ...free.map(({ id }) => id)];
+
 /** Dois toques: uma pessoa fica no lugar da outra. Serve também para pôr quem estava fora. */
 export function swapPeople({ games, free }: Round, first: string, second: string): Round {
   const swap = (id: string) => id === first ? second : id === second ? first : id;
@@ -455,12 +458,13 @@ const toRound = (pairs: [Player, Player][], free: FreePoint[]): Round => ({
 function pairSwiss(playing: Player[]): Round | null {
   const ranked = [...playing].sort((a, b) => b.points - a.points || a.number - b.number);
   // Folga o último que ainda não folgou. Quem acabou de chegar não veio para ficar sentado: só se não houver outro.
-  const candidates = [...ranked].reverse().filter(({ hadFreePoint }) => !hadFreePoint).sort((a, b) => Number(a.isNew) - Number(b.isNew));
-  const byes = ranked.length % 2 === 0 ? [null] : candidates;
-  for (const respectsColors of [true, false]) {
+  const candidates = [...ranked].reverse().sort((a, b) => Number(a.isNew) - Number(b.isNew));
+  // Se com nenhum deles dá certo, alguém folga de novo: é melhor do que a disputa acabar antes da hora
+  const byes = ranked.length % 2 === 0 ? [[null]] : [false, true].map(isAgain => candidates.filter(({ hadFreePoint }) => hadFreePoint === isAgain));
+  for (const [group, respectsColors] of byes.flatMap(group => [[group, true], [group, false]] as const)) {
     const isAllowed = (a: Player, b: Player) => !a.opponents.includes(b.id)
       && (!respectsColors || (canHave(a, 'white') && canHave(b, 'black')) || (canHave(b, 'white') && canHave(a, 'black')));
-    for (const bye of byes) {
+    for (const bye of group) {
       const order = ranked.filter(player => player !== bye);
       const pairs = findPairs(order, isAllowed) ?? findPairs([...order].reverse(), isAllowed);
       if (pairs) return toRound(pairs.map(([a, b]) => chooseColors(a, b)), bye ? [{ id: bye.id, situation: 'Folga' }] : []);
@@ -598,7 +602,6 @@ export function toPublishedChanges(round: number, { games, free }: Round, { boar
   const hasTurns = games.some(({ board }) => board > boards);
   const isBack = { ...CAME, ...reopen(closedKey) };
   const time = getTouchTime(previous?.time, now);
-  const listPeople = (shown: Round) => [...shown.games.flatMap(({ white, black }) => [white, black]), ...shown.free.map(({ id }) => id)];
   const present = new Set(listPeople({ games, free }));
   return [
     ...games.flatMap(({ board, white, black }) => [white, black].map((athleteId, side) => {
@@ -680,6 +683,13 @@ export const toFinalChanges = ({ players }: Tournament, resultKey: string): Athl
 export const isClosed = (scores: GameScore[], { rounds, players }: Tournament, resultKey: string) => rounds.length > 0
   && isRoundConfirmed(rounds.at(-1)!)
   && players.every(({ id, points }) => scores.some(({ athleteId, values }) => athleteId === id && values[resultKey]?.value === points));
+
+/** O nome curto que ficou na nota de quem jogou contra. É o que resta de quem saiu da modalidade no meio da disputa. */
+export const findSavedName = (scores: GameScore[], { rounds }: Tournament, id: string): string | undefined => rounds.flatMap(({ games }, index) => {
+  const game = games.find(({ white, black }) => white === id || black === id);
+  const opponent = game?.white === id ? game.black : game?.white;
+  return readMarks(scores.filter(({ athleteId }) => athleteId === opponent), index + 1).flatMap(mark => mark.opponent ?? []);
+}).at(-1);
 
 /* A classificação, só para o juiz e a organização */
 
