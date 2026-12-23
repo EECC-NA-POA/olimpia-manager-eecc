@@ -37,6 +37,8 @@ const STEP_IDS: StepId[] = [
 ];
 const indexOf = (id: StepId) => STEP_IDS.indexOf(id);
 
+const NO_PAYMENT = <span className="text-olimpics-orange-strong">Falta dizer como se paga</span>;
+
 /** Evento novo com uma pergunta por tela. Foto e recursos já têm resposta: só se mudam pela revisão. */
 export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRestart, onCreated }: CreateEventFormProps) {
   const queryClient = useQueryClient();
@@ -146,10 +148,10 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
         ...(['name', 'type', 'about', 'days', 'enrollment', 'city', 'place', 'host'] as const).map(reviewQuestion),
         { label: 'Quem pode se inscrever', value: describeBranchChoice(values, branches), step: indexOf('branches') },
         { label: 'Para competir', value: describeFee(values, 'athlete'), step: indexOf('athleteFee') },
-        ...(hasAthleteFee ? [{ label: 'Pagamento', value: describePayment(values, 'athlete'), step: indexOf('athletePayment') }] : []),
+        ...(hasAthleteFee ? [{ label: 'Pagamento', value: describePayment(values, 'athlete') || NO_PAYMENT, step: indexOf('athletePayment') }] : []),
         { label: 'Para assistir', value: describeFee(values, 'audience'), step: indexOf('audienceFee') },
         ...(asksAudiencePayment(values)
-          ? [{ label: 'Pagamento de quem assiste', value: describePayment(values, 'audience'), step: indexOf('audiencePayment') }]
+          ? [{ label: 'Pagamento de quem assiste', value: describePayment(values, 'audience') || NO_PAYMENT, step: indexOf('audiencePayment') }]
           : []),
         ...(['photo', 'features', 'publishing'] as const).map(reviewQuestion),
       ]}

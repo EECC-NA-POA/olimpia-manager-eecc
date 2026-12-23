@@ -4,7 +4,7 @@ Como o sistema representa taxas, pagamentos e isenções. Serve de referência p
 
 ## Conceitos
 
-- **Taxa de inscrição** (`taxas_inscricao`): o valor é **por perfil e por evento**. Cada perfil de um evento (ex.: Atleta, Público Geral) tem a sua taxa, com seu próprio `valor` e sua flag `isento` (taxa gratuita). Eventos diferentes podem ter valores diferentes — **não existe valor fixo no sistema**.
+- **Taxa de inscrição** (`taxas_inscricao`): o valor é **por perfil e por evento**. Cada perfil de um evento (ex.: Atleta, Público Geral) tem a sua taxa, com seu próprio `valor` e sua flag `isento` (taxa gratuita). Eventos diferentes podem ter valores diferentes: **não existe valor fixo no sistema**.
 - **Pagamento** (`pagamentos`): há **exatamente 1 registro por atleta por evento** (garantido pela constraint `UNIQUE(atleta_id, evento_id)`). Guarda `valor`, `status`, `isento` e a referência `taxa_inscricao_id`.
 
 ## Ciclo de vida do `pagamentos.valor`
@@ -32,7 +32,7 @@ Marcar um atleta como **isento** dispensa a cobrança da taxa. Regras:
 - É ação exclusiva de **ADM**, **ORG** e **RDD** (representante de delegação, apenas atletas da sua delegação). O atleta **não** pode se autoisentar. Ver [[papeis-e-permissoes]].
 - Exige uma **justificativa** obrigatória e registra **quem concedeu** (`isento_por`, `isento_justificativa`, `isento_em`), com trilha em `pagamentos_audit_log`.
 - Toda a lógica fica na função de banco `conceder_isencao` (`SECURITY DEFINER`), que valida o papel do solicitante no servidor.
-- Isento **não zera o valor**: o registro fica com `status = 'isento'` e o valor da taxa preservado. Como o Total Pago só soma confirmados, o isento naturalmente fica de fora — sem precisar zerar nada.
+- Isento **não zera o valor**: o registro fica com `status = 'isento'` e o valor da taxa preservado. Como o Total Pago só soma confirmados, o isento naturalmente fica de fora, sem precisar zerar nada.
 
 ## Total Pago e Total Pendente (dashboard)
 
@@ -41,7 +41,7 @@ Vêm da view `vw_analytics_inscricoes`:
 - **Total Pago** = soma do valor dos pagamentos `confirmado`.
 - **Total Pendente** = soma do valor dos pagamentos `pendente`.
 
-Ambos usam `COALESCE(NULLIF(valor, 0), taxa_do_perfil, 0)` — ou seja, se por algum motivo um registro escapar com `valor = 0`, a view cai para a taxa do perfil, evitando subestimar o total. Taxas legitimamente gratuitas (perfil com `isento = true`, valor 0) permanecem como 0.
+Ambos usam `COALESCE(NULLIF(valor, 0), taxa_do_perfil, 0)`: ou seja, se por algum motivo um registro escapar com `valor = 0`, a view cai para a taxa do perfil, evitando subestimar o total. Taxas legitimamente gratuitas (perfil com `isento = true`, valor 0) permanecem como 0.
 
 ## Onde isso vive no código
 

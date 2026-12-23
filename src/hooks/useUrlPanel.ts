@@ -10,8 +10,8 @@ export function useUrlPanel(param: string) {
     value: params.get(param),
     open: (value: string) => setParams({ ...Object.fromEntries(params), [param]: value }, { state: { fromList: true } }),
     close: () => {
-      // Quem abriu direto por este endereço não tem a lista antes no histórico
-      if (state?.fromList) return navigate(-1);
+      // Quem abriu direto por este endereço não tem a lista antes no histórico. Cada passo de um formulário é uma entrada a mais.
+      if (state?.fromList) return navigate(-1 - (state.formDepth ?? 0));
       const { [param]: _value, ...rest } = Object.fromEntries(params);
       setParams(rest, { replace: true });
     },

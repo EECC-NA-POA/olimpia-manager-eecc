@@ -5,6 +5,8 @@ import type { EventFormValues } from '../EventFormSchema';
 import { toEventRow } from '../eventRow';
 import { type FeeKey, resolveFee } from '../feeQuestions';
 
+export const NO_BRANCH_TEXT = 'A sua conta está sem sede. Peça para quem administra o sistema escolher a sua sede e tente de novo.';
+
 // Function to ensure user exists in usuarios table
 async function ensureUserExistsInUsuarios(userId: string) {
   try {
@@ -36,27 +38,9 @@ async function ensureUserExistsInUsuarios(userId: string) {
 
       // CRITICAL: Ensure filial_id is set (required by table constraint)
       if (!existingUser.filial_id) {
-        // Try to get filial from auth metadata first
         const { data: { user: authUser } } = await supabase.auth.getUser();
-        const metaFilial = authUser?.user_metadata?.filial_id;
-        
-        let filialToUse = metaFilial;
-        
-        // If no filial in metadata, try to get the first available filial
-        if (!filialToUse) {
-          const { data: filiais, error: filiaisError } = await supabase
-            .from('filiais')
-            .select('id')
-            .limit(1)
-            .single();
-          
-          if (filiaisError || !filiais) {
-            console.error('Could not find a filial to assign:', filiaisError);
-            throw new ActionError('Escolha a sua sede no cadastro e tente de novo.');
-          }
-          
-          filialToUse = filiais.id;
-        }
+        const filialToUse = authUser?.user_metadata?.filial_id;
+        if (!filialToUse) throw new ActionError(NO_BRANCH_TEXT);
         
         // Update user with filial_id
         const { error: filialUpdateError } = await supabase
@@ -102,22 +86,8 @@ async function ensureUserExistsInUsuarios(userId: string) {
     }
     
     // CRITICAL: Ensure filial_id is set (NOT NULL constraint)
-    let filialId = authUser.user_metadata?.filial_id;
-    
-    if (!filialId) {
-      const { data: filiais, error: filiaisError } = await supabase
-        .from('filiais')
-        .select('id')
-        .limit(1)
-        .single();
-      
-      if (filiaisError || !filiais) {
-        console.error('Could not find a filial to assign:', filiaisError);
-        throw new ActionError('Escolha a sua sede no cadastro e tente de novo.');
-      }
-      
-      filialId = filiais.id;
-    }
+    const filialId = authUser.user_metadata?.filial_id;
+    if (!filialId) throw new ActionError(NO_BRANCH_TEXT);
     
     // Create user record in usuarios table
     const { error: insertError } = await supabase
@@ -202,6 +172,16 @@ async function enrollCreator(eventId: string, userId: string, athleteProfileId: 
   if (error) throw error;
 }
 
+/** O que a criação grava depois do evento, com o nome que a tela mostra quando falta */
+export const CREATION_STEPS = {
+  profiles: 'Perfis de quem participa',
+  athleteFee: 'Valor para competir',
+  audienceFee: 'Valor para assistir',
+  branches: 'Sedes que participam',
+  creatorRoles: 'Seu acesso de administrador',
+  creatorEnrollment: 'Sua inscrição no evento',
+};
+
 export interface CreatedEvent {
   event: Event;
   /** O que não foi gravado. O evento existe mesmo assim: criar de novo daria nome repetido. */
@@ -224,13 +204,13 @@ export async function createEventWithProfiles(data: EventFormValues, userId: str
     }
   };
 
-  const profiles = await attempt('Perfis de quem participa', () => waitForProfiles(event.id)) ?? {};
-  await attempt('Valor para competir', () => saveFee(event.id, profiles.ATL, data, 'athlete'));
-  await attempt('Valor para assistir', () => saveFee(event.id, profiles.PGR, data, 'audience'));
-  await attempt('Sedes que participam', () => linkBranches(event.id, data.selectedBranches));
+  const profiles = await attempt(CREATION_STEPS.profiles, () => waitForProfiles(event.id)) ?? {};
+  await attempt(CREATION_STEPS.athleteFee, () => saveFee(event.id, profiles.ATL, data, 'athlete'));
+  await attempt(CREATION_STEPS.audienceFee, () => saveFee(event.id, profiles.PGR, data, 'audience'));
+  await attempt(CREATION_STEPS.branches, () => linkBranches(event.id, data.selectedBranches));
   if (profiles.ADM && profiles.ATL) {
-    await attempt('Seu acesso de administrador', () => assignCreatorRoles(event.id, userId, profiles));
-    await attempt('Sua inscrição no evento', () => enrollCreator(event.id, userId, profiles.ATL!));
+    await attempt(CREATION_STEPS.creatorRoles, () => assignCreatorRoles(event.id, userId, profiles));
+    await attempt(CREATION_STEPS.creatorEnrollment, () => enrollCreator(event.id, userId, profiles.ATL!));
   }
   return { event: event as Event, missing };
 }
