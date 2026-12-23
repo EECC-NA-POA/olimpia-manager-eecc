@@ -33,16 +33,25 @@ export function Paper({ isLandscape, children }: { isLandscape?: boolean; childr
   );
 }
 
-/** Uma folha, com o nome da prova, o que ela traz e a hora em que saiu */
-export const PaperPage = ({ title, heading, printedAt, children }: { title: string; heading: string; printedAt: Date; children: ReactNode }) => (
-  <section className="text-black" style={{ breakAfter: 'page' }}>
+interface PaperTitleProps {
+  title: string;
+  heading: string;
+  printedAt: Date;
+}
+
+/** O nome da prova, o que a folha traz e a hora em que saiu */
+export const PaperTitle = ({ title, heading, printedAt }: PaperTitleProps) => (
+  <>
     <h1 className="text-2xl font-bold">{title}</h1>
     <p className="mb-4 flex justify-between text-lg">
       <strong>{heading}</strong>
       <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
     </p>
-    {children}
-  </section>
+  </>
+);
+
+export const PaperPage = ({ children }: { children: ReactNode }) => (
+  <section className="text-black" style={{ breakAfter: 'page' }}>{children}</section>
 );
 
 /** Uma folha por vez, para anotar à mão */
@@ -67,12 +76,12 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
   return (
     <Paper isLandscape={isLandscape}>
       {heats.map(heat => (
-        <PaperPage
-          key={heat}
-          title={title}
-          heading={`${toSentence(describeTurn(text, heat))}${heat !== FINAL_HEAT && numbers.length > 1 ? ` de ${numbers.length}` : ''}`}
-          printedAt={printedAt}
-        >
+        <PaperPage key={heat}>
+          <PaperTitle
+            title={title}
+            heading={`${toSentence(describeTurn(text, heat))}${heat !== FINAL_HEAT && numbers.length > 1 ? ` de ${numbers.length}` : ''}`}
+            printedAt={printedAt}
+          />
           <table className="w-full border-collapse text-left">
             <thead>
               <tr>{headers.map(header => <th key={header} className="border border-gray-500 px-2 py-1">{header}</th>)}</tr>

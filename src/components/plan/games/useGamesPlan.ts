@@ -101,8 +101,8 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     if (hasPlayed(plan!, a, played) || hasPlayed(plan!, b, played)) return false;
     const [first, second] = [parseSlot(a), parseSlot(b)];
     if (!first && !second) return true;
-    const [here, there] = [a, b].map(id => tournament.games.find(({ slots }) => slots.includes(id))!);
-    if (first?.type === 'game' || second?.type === 'game' ? here.phase !== there.phase : !first || !second) return false;
+    const [here, there] = [a, b].map(id => tournament.games.find(({ slots }) => slots.includes(id)));
+    if (!here || !there || (first?.type === 'game' || second?.type === 'game' ? here.phase !== there.phase : !first || !second)) return false;
     return !isRematch(a, there.slots[1 - there.slots.indexOf(b)]) && !isRematch(b, here.slots[1 - here.slots.indexOf(a)]);
   };
   const canGo = (from: Seat, to: Seat): boolean => {
