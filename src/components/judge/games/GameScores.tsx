@@ -129,6 +129,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
           </span>
         ))}
         {result?.sets && <span className="block text-sm">{describeSets(result.sets)}</span>}
+        {result?.winner === null && result.reason && <span className="block text-sm">Ninguém veio</span>}
         {!result && !isReady(game) && <span className="block text-sm text-gray-700">{describeWait(desk, game)}</span>}
         {result && other && (
           <span className="mt-1 block rounded bg-amber-100 px-2 py-1 text-sm text-amber-950">
