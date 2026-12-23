@@ -151,9 +151,10 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
     setParams(current => { current.delete(ENROLL_PARAM); return current; }, { replace: true });
   }, [wantsToEnroll, user, isCheckingBranch, isLoadingUser, action.action, setParams]);
 
-  // O botão fixo só aparece depois que a pessoa passou pelo do topo: antes, cobriria a primeira tela
+  // O botão fixo só aparece depois que a pessoa passou pelo do topo: antes, cobriria a primeira tela.
+  // A margem conta como visível tudo o que ainda está abaixo da tela.
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting), { rootMargin: '0px 0px 100000px 0px' });
     if (mainActionRef.current) observer.observe(mainActionRef.current);
     return () => observer.disconnect();
   }, []);

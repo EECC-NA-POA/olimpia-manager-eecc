@@ -34,7 +34,7 @@ const Deadline = ({ event, isRegistered }: EventLineProps) => {
   const { kind, deadline, countdown, canEnroll } = getPublicSituation(event);
   if (isRegistered && kind !== 'happening') return null;
   return (
-    <p className={cn('text-balance font-display text-xl/6 font-semibold', canEnroll || isRegistered ? 'text-primary' : 'text-foreground/80')}>
+    <p className={cn('text-balance font-display text-[min(1.25rem,6.4vw)]/[1.2] font-semibold', canEnroll || isRegistered ? 'text-primary' : 'text-foreground/80')}>
       {isRegistered ? 'Acontecendo agora' : (
         <span className={cn(countdown && 'box-decoration-clone rounded-sm bg-olimpics-orange-primary px-1.5 py-0.5 text-foreground')}>{deadline}</span>
       )}
@@ -104,7 +104,7 @@ export function EventLine({ event, owner, isRegistered }: EventLineProps) {
       </p>
       <div className="space-y-0.5 text-[0.9375rem]/[1.35] text-foreground/80">
         {owner === undefined ? <Skeleton className="h-5 w-32" /> : owner && <p className="break-words">{keepHyphen(owner)}</p>}
-        <h3 className={cn(NAME_CLASS, 'text-[1.375rem]/[1.05] lg:text-2xl/[1.05]')}><EventLink event={event} /></h3>
+        <h3 className={cn(NAME_CLASS, 'text-[min(1.375rem,7vw)]/[1.05] lg:text-2xl/[1.05]')}><EventLink event={event} /></h3>
         <Deadline event={event} isRegistered={isRegistered} />
         <p className="first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
       </div>

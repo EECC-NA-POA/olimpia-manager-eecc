@@ -35,10 +35,10 @@ export function GlobalHeader() {
     <header className={cn('fixed inset-x-0 top-0 z-50 h-14 border-b bg-white transition-transform duration-300 focus-within:translate-y-0', !isVisible && '-translate-y-full')}>
       <div className={cn(PAGE_WIDTH, 'flex h-full items-center justify-between gap-3')}>
         {/* A página inicial manda quem já entrou para os eventos da pessoa */}
-        <Link to={user ? '/events' : '/'} className="flex h-full min-w-0 items-center gap-2.5 rounded-md outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-          <img src={eeccLogo} alt="" width={314} height={400} className="h-11 w-auto" />
-          {/* Coluna que quebra: com letra grande, o nome da escola não cabe embaixo e sai inteiro, em vez de aparecer cortado */}
-          <span className="flex h-full min-w-0 flex-col flex-wrap justify-center overflow-hidden text-olimpics-green-deep">
+        <Link to={user ? '/events' : '/'} className="flex h-full min-w-0 max-w-[17rem] grow flex-wrap items-center gap-x-2.5 overflow-hidden rounded-md outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+          <img src={eeccLogo} alt="" width={314} height={400} className="h-full w-auto py-1.5" />
+          {/* As duas caixas quebram para fora da área visível: com letra grande, o nome que não cabe sai inteiro, em vez de aparecer cortado */}
+          <span className="flex h-full w-min grow flex-col flex-wrap justify-center overflow-hidden text-olimpics-green-deep">
             <span className="w-full font-semibold leading-[1.15]">Olímpia Manager</span>
             <span className={cn('w-full text-xs/tight font-medium', user && 'hidden sm:block')}>Escola do Esporte com Coração</span>
           </span>
@@ -48,7 +48,7 @@ export function GlobalHeader() {
             <Button asChild className="h-11 shrink-0 px-4 text-base"><Link to={EVENT_SELECTION_ROUTE}>Meus eventos</Link></Button>
           ) : (
             // Na página do evento, quem entra por aqui volta para o mesmo evento
-            <Button asChild variant={isEventPage ? 'outline' : 'default'} className={cn('h-11 shrink-0 px-5 text-base', isEventPage && 'border-primary text-primary')}>
+            <Button asChild variant={isEventPage ? 'outline' : 'default'} className={cn('h-11 shrink-0 px-4 text-base', isEventPage && 'border-primary text-primary')}>
               <Link to="/login" state={isEventPage ? { from: pathname + search } : undefined}>Entrar</Link>
             </Button>
           )

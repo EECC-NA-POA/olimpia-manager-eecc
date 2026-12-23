@@ -24,8 +24,8 @@ export function SignInChoice({ eventName, audience, returnTo, onClose }: SignInC
           <DialogDescription className="text-base">Depois de entrar, você volta para este evento e confirma a inscrição.</DialogDescription>
         </DialogHeader>
         <p>{audience && <strong>{audience}. </strong>}Cada pessoa se inscreve pela sede que frequenta.</p>
-        <Button size="lg" className="h-14 text-base" onClick={() => goTo('login')}>Já tenho conta</Button>
-        <Button size="lg" variant="outline" className="h-14 text-base" onClick={() => goTo('register')}>É a minha primeira vez</Button>
+        <Button size="lg" className="h-auto min-h-14 whitespace-normal px-4 py-2 text-base" onClick={() => goTo('login')}>Já tenho conta</Button>
+        <Button size="lg" variant="outline" className="h-auto min-h-14 whitespace-normal px-4 py-2 text-base" onClick={() => goTo('register')}>É a minha primeira vez</Button>
         <p>Vai inscrever uma criança de até 12 anos? Entre com a sua conta: o cadastro dela vem depois.</p>
       </DialogContent>
     </Dialog>

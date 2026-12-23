@@ -26,6 +26,10 @@ export const PageSection = ({ title, children }: { title: string; children: Reac
   </section>
 );
 
+/** Altura mínima, não fixa: com letra grande, o texto quebra em duas linhas */
+const BUTTON = 'h-auto min-h-12 whitespace-normal px-4 py-2 text-base text-primary sm:px-8';
+const OUTLINE_BUTTON = `${BUTTON} w-full border-primary sm:w-auto`;
+
 const LONG_TEXT = 420;
 
 /** O texto da organização. Endereço vira link, e vídeo do YouTube aparece logo abaixo. */
@@ -70,14 +74,14 @@ export function EventLocation({ event, info }: { event: Event; info: EventInfo }
       </address>
       {!hasExactPlace && <p className="mt-2 text-base text-foreground/80">O endereço exato ainda não foi informado.</p>}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <Button asChild size="lg" variant="outline" className="h-12 border-primary text-base text-primary">
+        <Button asChild size="lg" variant="outline" className={OUTLINE_BUTTON}>
           <a href={`https://www.google.com/maps/search/?api=1&query=${search}`} target="_blank" rel="noopener noreferrer">
             <MapPin />
             {hasExactPlace ? 'Abrir no mapa' : 'Ver a cidade no mapa'}
           </a>
         </Button>
         {!showMap && (
-          <Button size="lg" variant="ghost" className="h-12 text-base text-primary" onClick={() => setShowMap(true)}>
+          <Button size="lg" variant="ghost" className={BUTTON} onClick={() => setShowMap(true)}>
             <MapIcon />
             Ver o mapa aqui
           </Button>
@@ -130,7 +134,7 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn, hasFee }: Event
       return (
         <PageSection title="Modalidades">
           <p className="mb-4 text-lg">Entre na sua conta para ver as modalidades.</p>
-          <Button size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={onSignIn}>Entrar</Button>
+          <Button size="lg" variant="outline" className={OUTLINE_BUTTON} onClick={onSignIn}>Entrar</Button>
         </PageSection>
       );
     }
@@ -168,7 +172,7 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn, hasFee }: Event
         })}
       </div>
       {!showAll && ordered.length > FIRST_MODALITIES && (
-        <Button size="lg" variant="outline" className="mt-5 h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={({ currentTarget }) => { focusNextItem(currentTarget.closest('section')!, 'li'); setShowAll(true); }}>
+        <Button size="lg" variant="outline" className={`mt-5 ${OUTLINE_BUTTON}`} onClick={({ currentTarget }) => { focusNextItem(currentTarget.closest('section')!, 'li'); setShowAll(true); }}>
           Ver todas as {ordered.length} modalidades
         </Button>
       )}
@@ -234,7 +238,7 @@ export function EventContact({ eventName, text, person }: EventContactProps) {
     <PageSection title="Fale com a organização">
       {text && <p className="break-words text-lg">{text}</p>}
       {phone && (
-        <Button asChild size="lg" variant="outline" className="mt-4 h-auto min-h-12 w-full whitespace-normal border-primary py-2 text-base text-primary sm:w-auto lg:w-full">
+        <Button asChild size="lg" variant="outline" className={`mt-4 lg:w-full ${OUTLINE_BUTTON}`}>
           <a
             href={isMobile ? getWhatsAppUrl(phone, `Olá! Tenho uma dúvida sobre o evento ${eventName}.`) : `tel:+55${phone}`}
             {...(isMobile && { target: '_blank', rel: 'noopener noreferrer' })}
@@ -263,9 +267,9 @@ export function EventRegulationSection({ eventId, isLoggedIn }: { eventId: strin
   return (
     <PageSection title="Regulamento">
       {text ? (
-        <Button size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={() => setIsOpen(true)}>Ler o regulamento</Button>
+        <Button size="lg" variant="outline" className={OUTLINE_BUTTON} onClick={() => setIsOpen(true)}>Ler o regulamento</Button>
       ) : (
-        <Button asChild size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto">
+        <Button asChild size="lg" variant="outline" className={OUTLINE_BUTTON}>
           <a href={link!} target="_blank" rel="noopener noreferrer"><ExternalLink />Abrir o regulamento</a>
         </Button>
       )}

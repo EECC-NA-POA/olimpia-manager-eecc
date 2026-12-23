@@ -92,7 +92,7 @@ export function EventList({ registered, blocks, describeOwner, canEnroll, empty 
           <Button
             size="lg"
             variant="outline"
-            className="h-12 w-full border-primary text-base font-semibold text-primary lg:w-auto"
+            className="h-auto min-h-12 w-full whitespace-normal border-primary py-2 text-base font-semibold text-primary lg:w-auto"
             onClick={({ currentTarget }) => {
               focusNextItem(currentTarget.closest('section')!, 'a');
               params.set(kind, String(opened + NEXT_EVENTS));
