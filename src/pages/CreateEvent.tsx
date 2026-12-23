@@ -5,7 +5,7 @@ import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { CreateEventForm } from '@/components/events/CreateEventForm';
 import { EventCreated } from '@/components/events/EventCreated';
-import type { CreatedEvent } from '@/components/events/services/eventCreationService';
+import { type CreatedEvent, NO_BRANCH_TEXT } from '@/components/events/services/eventCreationService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
@@ -14,7 +14,7 @@ import { useBranchData } from '@/hooks/dashboard/useBranchData';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 
 export default function CreateEvent() {
-  const { user } = useAuth();
+  const { user, profileError } = useAuth();
   const { key } = useLocation();
   const navigate = useNavigate();
   const permission = useCanCreateEvents();
@@ -33,13 +33,18 @@ export default function CreateEvent() {
 
   const renderContent = () => {
     if (created) return <EventCreated created={created} />;
-    if (!user || isLoading || permission.isLoading) return <LoadingState />;
+    // O cadastro, com a sede de quem cria, chega depois da conta
+    const isProfileMissing = user?.confirmado === undefined && !profileError;
+    if (!user || isProfileMissing || isLoading || permission.isLoading) return <LoadingState />;
     if (permission.isError) return <ErrorState compact onRetry={permission.refetch} message="Não conseguimos conferir a sua permissão" />;
-    if (!permission.canCreateEvents) {
+    const hasNoBranch = !profileError && !user.filial_id && !user.user_metadata?.filial_id;
+    if (!permission.canCreateEvents || hasNoBranch) {
       return (
         <div className="space-y-3">
           {exitButton}
-          <p className="rounded-lg bg-muted p-3 text-base">A sua conta não pode criar eventos. Peça a permissão para quem administra o sistema.</p>
+          <p className="rounded-lg bg-muted p-3 text-base">
+            {permission.canCreateEvents ? NO_BRANCH_TEXT : 'A sua conta não pode criar eventos. Peça a permissão para quem administra o sistema.'}
+          </p>
         </div>
       );
     }
@@ -58,8 +63,8 @@ export default function CreateEvent() {
   };
 
   return (
-    <div className="min-h-screen bg-olimpics-background px-4 py-4 md:py-10">
-      <div className="mx-auto w-full max-w-lg">
+    <div className="min-h-screen bg-olimpics-background px-4 py-4 md:pb-10 md:pt-[12vh]">
+      <div className="mx-auto w-full max-w-[35rem]">
         <h1 className="sr-only">Criar evento</h1>
         <Card className="border-border/50 shadow-sm">
           <CardContent className="px-4 pt-3 sm:px-6">{renderContent()}</CardContent>

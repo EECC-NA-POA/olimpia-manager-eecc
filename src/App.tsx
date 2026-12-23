@@ -42,6 +42,7 @@ import DelegationDashboard from "@/components/DelegationDashboard";
 // Import Filosofo Monitor component
 import MonitorDashboard from "@/components/monitor/MonitorDashboard";
 
+import { ActionError } from '@/lib/api/actionErrors';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
 
 // Global error handler for queries and mutations
@@ -85,6 +86,8 @@ const queryClient = new QueryClient({
           console.error('🚫 Query failed due to authentication error - will not retry:', error);
           return false;
         }
+        // Recusa que a própria tela identificou: tentar de novo dá no mesmo
+        if (error instanceof ActionError) return false;
         // Sem internet, o cliente do Supabase já tentou 4 vezes: repetir aqui só atrasa o aviso
         if (getAuthErrorKind(error) === 'offline') return false;
         return failureCount < 2; // Reduzido para 2 tentativas

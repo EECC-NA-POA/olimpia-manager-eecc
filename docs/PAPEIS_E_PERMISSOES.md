@@ -46,4 +46,4 @@ Marcar um atleta como **isento** (zera o valor do pagamento) é ação exclusiva
 - **RDD**: só pode isentar atletas das sedes da sua delegação.
 - **Atleta**: **não** pode se autoisentar.
 
-A concessão exige **justificativa** e registra **quem concedeu** (`pagamentos.isento_por`, `isento_justificativa`, `isento_em`), com trilha em `pagamentos_audit_log`. Toda a lógica e a checagem de permissão ficam na RPC `conceder_isencao` (`SECURITY DEFINER`), que valida o papel do chamador via `auth.uid()` — o gating no frontend é apenas de UX.
+A concessão exige **justificativa** e registra **quem concedeu** (`pagamentos.isento_por`, `isento_justificativa`, `isento_em`), com trilha em `pagamentos_audit_log`. Toda a lógica e a checagem de permissão ficam na RPC `conceder_isencao` (`SECURITY DEFINER`), que valida o papel do chamador via `auth.uid()`: o gating no frontend é apenas de UX.

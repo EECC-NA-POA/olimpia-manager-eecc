@@ -1,4 +1,4 @@
-# Guia de Teste de Fluxo — Reunião de Validação
+# Guia de Teste de Fluxo: Reunião de Validação
 
 Roteiro para uma sessão de ~1h em que cada participante assume um **papel** e percorre os **fluxos reais** do sistema, de ponta a ponta. O objetivo é achar **onde o fluxo quebra** (não avaliar estética): inscrição → confirmação → pontuação → resultado, chamadas, delegação, etc.
 
@@ -20,27 +20,27 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 | **Rep. de Delegação** | Atletas das sedes da delegação, inscrição em lote, representantes | Papel + delegação configurada |
 | **Filósofo Monitor** | Criar chamada, registrar presença, histórico | Ser **representante de modalidade** |
 
-> ⚠️ **Importante:** os papéis **Juiz**, **Rep. de Delegação** e **Filósofo Monitor** **não são auto-serviço**. O participante não consegue "virar juiz" sozinho — um **Organizador/Admin precisa atribuir** o papel antes (ver Setup). Juiz e Monitor entram pelo **Menu**, não pela tela de seleção de perfil.
+> ⚠️ **Importante:** os papéis **Juiz**, **Rep. de Delegação** e **Filósofo Monitor** **não são auto-serviço**. O participante não consegue "virar juiz" sozinho: um **Organizador/Admin precisa atribuir** o papel antes (ver Setup). Juiz e Monitor entram pelo **Menu**, não pela tela de seleção de perfil.
 
 ---
 
-## 2. Setup (Facilitador / Admin — fazer ANTES da reunião)
+## 2. Setup (Facilitador / Admin: fazer ANTES da reunião)
 
 Checklist do organizador antes de todos começarem:
 
-- [ ] **Reabrir o evento para teste.** *Menu → Configurar o evento → Dados do evento*, tocando em **Mudar** ao lado de cada resposta:
+- [ ] **Reabrir o evento para teste.** *Menu → Configurar o evento → Dados do evento*, tocando na linha de cada resposta:
   - **Situação** = **Em teste** (o evento está "Encerrado" hoje).
   - **Datas de inscrição** abertas (início no passado, fim no futuro).
   - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar).
-  - Em **Recursos**, **Pontuação** e **Chamada** **ligadas** — sem eles, **Provas** e **Chamadas** não aparecem no menu.
-- [ ] **Conferir Perfis e Taxas.** *Configurar o evento → Perfis e taxas*: existem perfis com taxa (ex.: **Atleta**, **Público Geral**) e o perfil **Juiz** cadastrado.
+  - Em **O evento usa**, **Pontuação** e **Chamada** **ligadas**: sem eles, **Provas** e **Chamadas** não aparecem no menu.
+- [ ] **Conferir as taxas.** *Configurar o evento → Taxas e papéis*: quem compete e quem assiste têm um valor, e o papel **Juiz** aparece em "Papéis da equipe".
 - [ ] **Conferir as regras de pontuação.** *Configurar o evento → Regras de pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Toque em **Configurar** e responda às perguntas (de 1 a 5, quase todas de um toque). Sem regras, o juiz não consegue dar nota.
-- [ ] **Atribuir papéis aos voluntários.** *Usuários → Papéis no evento*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
+- [ ] **Atribuir papéis aos voluntários.** *Usuários → Papéis no evento*: toque no nome da pessoa e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
 - [ ] **(Se for testar Delegação/Monitor)**:
   - *Pessoas e inscrições → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.
   - *Pessoas e inscrições → Representantes*: cadastre o **Filósofo Monitor** como **representante de uma modalidade** (o atleta precisa estar **confirmado** naquela modalidade).
 
-> Sugestão: escolha **2–3 modalidades** para focar o teste — uma individual com modelo (ex.: **Corrida 100m** ou **Natação - Crawl 50m**), uma subjetiva (ex.: **Poesia Declamada**) e uma coletiva (ex.: **Vôlei**, testa a tela Equipes).
+> Sugestão: escolha **2 ou 3 modalidades** para focar o teste: uma individual com modelo (ex.: **Corrida 100m** ou **Natação - Crawl 50m**), uma subjetiva (ex.: **Poesia Declamada**) e uma coletiva (ex.: **Vôlei**, testa a tela Equipes).
 
 ---
 
@@ -48,7 +48,7 @@ Checklist do organizador antes de todos começarem:
 
 Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais provável achar bug). Registre tudo o que divergir (ver seção 5).
 
-### Rodada 0 — Todos se inscrevem (atleta)
+### Rodada 0: Todos se inscrevem (atleta)
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
@@ -56,9 +56,9 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 0.1 | Criar conta / login | Tela de login/cadastro | Entra no sistema | Nome completo exige 2+ palavras; validação de e-mail |
 | 0.2 | Selecionar o evento | Seleção de eventos, ou direto se veio pela página do evento | Só aparecem os eventos da própria sede. Quem veio pela página do evento volta para ela com a inscrição aberta | Se o evento **não aparece**: status não está "Em Teste" ou visibilidade off |
 | 0.3 | Inscrever-se escolhendo o **perfil** | Fluxo de inscrição no evento | Inscrição criada com a **taxa do perfil** (Atleta/Público Geral) | Cada perfil tem taxa diferente; confira o valor mostrado |
-| 0.4 | (Se tiver múltiplos perfis) Escolher "entrar como atleta" | Tela "Selecione como deseja entrar" | Vai para o painel do atleta | Juiz/Monitor **não** aparecem aqui — é pelo menu |
+| 0.4 | (Se tiver múltiplos perfis) Escolher "entrar como atleta" | Tela "Selecione como deseja entrar" | Vai para o painel do atleta | Juiz/Monitor **não** aparecem aqui: é pelo menu |
 
-### Rodada 1 — Organizador prepara o terreno
+### Rodada 1: Organizador prepara o terreno
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 1.3 | Atribuir papéis que faltarem | *Usuários → Papéis no evento* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
 | 1.4 | (Opcional) Isentar um atleta | Card do atleta → **Marcar como isento** | Pede **justificativa**; registra quem concedeu | Só ADM/ORG/RDD; isento não zera o valor da taxa |
 
-### Rodada 2 — Atleta completa o cadastro
+### Rodada 2: Atleta completa o cadastro
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 2.2 | Enviar comprovante de pagamento | Painel do atleta / Pagamento | Comprovante anexado; status pendente até confirmação | Reenviar comprovante não muda o valor |
 | 2.3 | Ver o cronograma | Menu **Cronograma** | Mostra a programação do evento | Datas/horários coerentes |
 
-### Rodada 3 — Juiz pontua
+### Rodada 3: Juiz pontua
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
@@ -95,7 +95,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 3.14 | Pessoa que não está na hora | "Chamar depois" | Ela volta no fim da rodada | "Mais opções" tem: passou a vez, não compareceu, desclassificar |
 | 3.15 | Passar da folha para o sistema | "Passar do papel" | Mostra todas as tentativas de uma pessoa antes de ir para a próxima | |
 
-### Rodada 4 — Delegação e Monitor
+### Rodada 4: Delegação e Monitor
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 4.8 | Ver o histórico | Entrar como organizador → abrir a chamada → **Histórico de alterações** | Quem mudou, o quê e quando | Só a organização vê |
 | 4.9 | Enviar aviso | **Menu → Avisos aos atletas** → escolher modalidades → **Enviar aviso** | Chega nas notificações dos atletas | Só para as modalidades marcadas |
 
-### Rodada 5 — Fechamento (todos conferem)
+### Rodada 5: Fechamento (todos conferem)
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
@@ -122,16 +122,16 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 ## 4. Pontos de atenção (onde costuma quebrar)
 
 - **Tela do papel some do menu sem aviso:** Provas depende do toggle **Pontuação**; Chamadas depende de **Chamada**. Se o módulo estiver desligado no evento, a tela não aparece mesmo com o papel certo.
-- **Atleta não confirmado não aparece pro juiz nem vira representante.** O filtro `confirmado` é silencioso — a tela só mostra "nenhum atleta".
+- **Atleta não confirmado não aparece pro juiz nem vira representante.** O filtro `confirmado` é silencioso: a tela só mostra "nenhum atleta".
 - **A nota é por juiz.** Com duas notas para a mesma pessoa, a colocação não aparece. No salto e no dardo, dois juízes podem dividir as tentativas: só some se lançarem valores diferentes para a mesma.
-- **Acesso direto por URL** (`/delegacao`, `/monitor`) abre a tela mesmo sem escopo (dados vêm vazios) — vale testar.
+- **Acesso direto por URL** (`/delegacao`, `/monitor`) abre a tela mesmo sem escopo (dados vêm vazios): vale testar.
 - **Papel só vale após recarregar** a sessão do usuário após ser atribuído.
 
 ---
 
 ## 5. Como registrar bugs, dúvidas e sugestões
 
-Durante o teste, **todo mundo registra** — não basta falar em voz alta.
+Durante o teste, **todo mundo registra**: não basta falar em voz alta.
 
 1. **Planilha oficial** (registro estruturado, para o que ficar de acompanhamento): [Planilha de Testes](https://docs.google.com/spreadsheets/d/1lmrVRody8M9XqbQxAm_2GzXfndDOK3pRqOrrmHVxISU/edit). Use para bugs maiores, ideias de tela e sugestões de melhoria.
 2. **Grupo de bugs rápidos** (facilitador + 2): coisas que quebram na hora → mandar no grupo para correção imediata.
