@@ -5,7 +5,7 @@ import { useBackButton } from '@/hooks/useBackButton';
 import { listLanes } from '@/lib/heats';
 import { toSentence } from '@/lib/planText';
 import { getMissingRounds, type Shooter } from '@/lib/targetLaunch';
-import { describeTargetLane, getTargetWords, type Station } from '@/lib/targets';
+import { describeTargetLane, formatPoints, getTargetWords, type Station } from '@/lib/targets';
 import { LauncherScreen } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
 import { QueueNotice } from '../QueueNotice';
@@ -81,7 +81,7 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
   const seat = seats.find(current => current.lane === lane);
   if (station && seat) {
     const letters = seats.length > 1 && (
-      <LetterRow rules={rules} seats={seats} current={lane} onPick={current => setLane(current.lane)} getText={({ shooter, isNobody }) => !shooter ? (isNobody || hasPlan ? 'vaga' : '') : shooter.situation ? 'fora' : isFinished(shooter) ? String(shooter.total) : ''} />
+      <LetterRow rules={rules} seats={seats} current={lane} onPick={current => setLane(current.lane)} getText={({ shooter, isNobody }) => !shooter ? (isNobody || hasPlan ? 'vaga' : '') : shooter.situation ? 'fora' : isFinished(shooter) ? formatPoints(shooter.total) : ''} />
     );
     const title = toSentence(describeTargetLane(rules, seat.lane));
     if (seat.shooter) {

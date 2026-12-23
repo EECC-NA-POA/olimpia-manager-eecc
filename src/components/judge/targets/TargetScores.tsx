@@ -10,7 +10,7 @@ import { getRunnerId } from '@/lib/heats';
 import { countNoun } from '@/lib/planText';
 import { isConfirmed } from '@/lib/scoring';
 import type { Shooter } from '@/lib/targetLaunch';
-import { getTargetWords } from '@/lib/targets';
+import { formatPoints, getTargetWords } from '@/lib/targets';
 import { DefaultScores } from '../DefaultScores';
 import { LaunchButtons } from '../LaunchButtons';
 import type { LauncherProps } from '../launchers';
@@ -79,7 +79,7 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, entrants, l
         isScored && !situation && done > 0 && done < series.length ? `Fez ${done} de ${countNoun(series.length, round)}` : '',
       ],
       scores: own,
-      score: isScored ? { main: String(total), situation, rest: '' } : null,
+      score: isScored ? { main: formatPoints(total), situation, rest: '' } : null,
       isMine: own.length > 0,
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       isWaiting: isWaiting(id),

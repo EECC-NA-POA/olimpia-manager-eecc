@@ -1,6 +1,6 @@
 import { type MouseEvent, useState } from 'react';
 import { TargetFace } from '@/components/venue/TargetFace';
-import { getShotKeys, getShotValue, type TargetRules } from '@/lib/targets';
+import { formatPoints, getShotKeys, getShotValue, type TargetRules } from '@/lib/targets';
 
 interface TargetStageProps {
   rules: TargetRules;
@@ -40,7 +40,7 @@ export function TargetStage({ rules, shots, sum, total, isTight, onHint }: Targe
 /** Sempre à vista: ninguém faz conta de cabeça. Sem `sum`, a soma é o número que o juiz digita. */
 export const Sums = ({ sum, total, className = '' }: { sum: number | null; total: number; className?: string }) => (
   <dl className={`range-sums ${className}`}>
-    {sum !== null && <div><dt>Soma</dt><dd>{sum}</dd></div>}
-    <div><dt>Total</dt><dd>{total}</dd></div>
+    {sum !== null && <div><dt>Soma</dt><dd>{formatPoints(sum)}</dd></div>}
+    <div><dt>Total</dt><dd>{formatPoints(total)}</dd></div>
   </dl>
 );

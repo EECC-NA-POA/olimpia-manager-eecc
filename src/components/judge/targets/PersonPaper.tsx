@@ -8,7 +8,7 @@ import { useBackButton } from '@/hooks/useBackButton';
 import type { ScoreChanges } from '@/lib/api/scores';
 import { DISQUALIFIED, MISSED, PASS, SITUATION_KEY } from '@/lib/scoring';
 import { getSeriesChanges, type Shooter } from '@/lib/targetLaunch';
-import { getShotKeys, getTargetWords, isBowling } from '@/lib/targets';
+import { formatPoints, getShotKeys, getTargetWords, isBowling } from '@/lib/targets';
 import { LauncherScreen } from '../LauncherShell';
 import { QueueNotice } from '../QueueNotice';
 import { LaunchHeader } from './LaunchHeader';
@@ -59,7 +59,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
     <div className="range-rounds" role="group" aria-label={words.round.many}>
       {shooter.series.map((series, index) => {
         const entry = readEntry(launch, shooter, index + 1);
-        const text = series?.isSkipped ? 'não' : entry.isDone || entry.shots.length > 0 ? entry.sum : '';
+        const text = series?.isSkipped ? 'não' : entry.isDone || entry.shots.length > 0 ? formatPoints(entry.sum) : '';
         return (
           <button key={index} type="button" aria-pressed={round === index + 1} aria-label={`${index + 1}ª ${words.round.one}${text === '' ? '' : `, ${text}`}`} onClick={() => setRound(index + 1)}>
             <span>{index + 1}ª</span><b>{text}</b>

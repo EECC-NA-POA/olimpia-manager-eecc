@@ -2,7 +2,7 @@ import { SeriesTable } from '@/components/venue/SeriesTable';
 import { TargetFace } from '@/components/venue/TargetFace';
 import { getCalculation, getScoringFields, isConfirmed, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
-import { describeRounds, getTotal, joinTargetScores, readSeries, readTargetRules } from '@/lib/targets';
+import { describeRounds, formatPoints, getTotal, joinTargetScores, readSeries, readTargetRules } from '@/lib/targets';
 import type { RoundVenue } from '@/lib/venues';
 import type { ResultArtProps } from './resultArt';
 import { ResultStatus } from './ResultStatus';
@@ -20,7 +20,7 @@ export function TargetResult({ modality, fields, scores, isFinished }: ResultArt
       <div className={`range-result on-${rules.venue ?? 'target'}`}>
         <TargetFace venue={rules.venue} values={rules.values} isSettled shots={rules.venue === 'bowling' ? [] : series.flatMap(current => current?.shots ?? [])} />
         <p className="range-result-total">
-          {situation ? <b>{situation}</b> : <><span>Total</span><strong>{getTotal(series, values[calculation.result.chave_campo])}</strong></>}
+          {situation ? <b>{situation}</b> : <><span>Total</span><strong>{formatPoints(getTotal(series, values[calculation.result.chave_campo]))}</strong></>}
           <span>{describeRounds(rules)}</span>
         </p>
       </div>

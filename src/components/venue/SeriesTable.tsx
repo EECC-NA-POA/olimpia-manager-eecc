@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Score } from '@/lib/api/scores';
 import { MISSED, SITUATION_KEY } from '@/lib/scoring';
-import { getTargetWords, getTotal, readSeries, type TargetRules } from '@/lib/targets';
+import { formatPoints, getTargetWords, getTotal, readSeries, type TargetRules } from '@/lib/targets';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ShotStrip } from './ShotStrip';
 
@@ -35,11 +35,11 @@ export function SeriesTable({ rules, calculation: { parts, result }, values, onP
         <Line key={number} isOpen={number === open} onPick={onPick && (() => onPick(number))}>
           <span>{number}ª<span className="sr-only"> {round.one}</span></span>
           {current ? <ShotStrip venue={rules.venue} series={current} /> : <span className="range-strip" />}
-          {current && !current.isSkipped && <b>{current.sum}</b>}
+          {current && !current.isSkipped && <b>{formatPoints(current.sum)}</b>}
         </Line>
       ))}
       <p className="is-total">
-        {situation && !(situation === MISSED && lines.length > 0) ? <span>{situation}</span> : <><span>Total</span><strong>{getTotal(series, values[result.chave_campo])}</strong></>}
+        {situation && !(situation === MISSED && lines.length > 0) ? <span>{situation}</span> : <><span>Total</span><strong>{formatPoints(getTotal(series, values[result.chave_campo]))}</strong></>}
       </p>
     </div>
   );
