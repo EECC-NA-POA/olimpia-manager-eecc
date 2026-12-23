@@ -86,7 +86,7 @@
 .chess-draw > span { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 10px; --fig: 32px; background: #FFFDF6; color: #1A1206; font: 700 28px/1 'Barlow Condensed', sans-serif; box-shadow: 0 4px 0 #CDBE9F, 0 6px 0 #0003; }
 
 /* Quem ficou na frente: o rei, a dama e a torre no pódio de madeira */
-.chess-podium { --fig: 58px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 12px 12px 0; }
+.chess-podium { --fig: 58px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 124px); justify-content: center; align-items: end; gap: 6px; padding: 12px 12px 0; }
 .chess-podium > div { display: grid; justify-items: center; }
 .chess-podium .board-fig { margin: 0; }
 .chess-podium span { max-width: 100%; margin: 2px 0 6px; overflow: hidden; color: #fff; font: 700 20px/22px 'Barlow Condensed', sans-serif; white-space: nowrap; text-overflow: ellipsis; }

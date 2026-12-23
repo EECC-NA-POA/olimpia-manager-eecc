@@ -3,7 +3,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ChessRound, type NamedTable } from '@/components/venue/ChessRound';
 import { arrangeSeats, fillSeats, getBoard, getColor, readSeats, type Round } from '@/lib/boardGames';
 import type { Runner } from '@/lib/heats';
-import { getFirstName, getShortName } from '@/lib/names';
+import { abbreviateName, getFirstName } from '@/lib/names';
 import type { Draft } from './draft';
 import { Outside } from './Outside';
 import { type Desk, Extra, Footer, Main, RoundCount, Top } from './parts';
@@ -69,7 +69,7 @@ export function Attendance({ desk, seated, draft, onChange, getRounds, onStart, 
           const isAbsent = absent.includes(id);
           return {
             onPick: () => onChange({ removed: isAbsent ? absent.filter(other => other !== id) : [...absent, id] }),
-            ...(isAbsent && { name: getShortName(getName(id)), tone: 'muted', action: 'Faltou' }),
+            ...(isAbsent && { name: abbreviateName(getName(id)), tone: 'muted', action: 'Faltou' }),
           };
         }}
         getEmptyDetail={id => arranged.moved.length === 0 && arranged.free.some(point => point.id === id) ? `${getFirstName(getName(id))} folga` : undefined}

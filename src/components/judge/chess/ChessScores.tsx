@@ -3,18 +3,15 @@ import { ClipboardPen, ListOrdered, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { isTeamModality } from '@/hooks/useEventModalities';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { getNextRound, getTournamentFormat, isRoundConfirmed } from '@/lib/boardGames';
 import { readHeatPlan } from '@/lib/heats';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { ChessVenue } from '@/lib/venues';
 import { DefaultScores } from '../DefaultScores';
 import type { LauncherProps } from '../launchers';
-import { ChessLauncher } from './ChessLauncher';
+import { ChessLauncher, findFirstTable, type View } from './ChessLauncher';
+import { useLaunch } from './useLaunch';
 import { useTournament } from './useTournament';
-
-const LIVE = 'ao-vivo';
-const PAPER = 'papel';
 
 /** Em que ponto o torneio está, em um título e uma frase */
 function describeState({ tournament, settings, hasClosed }: ReturnType<typeof useTournament>, isSeated: boolean): [string, string] {
@@ -40,7 +37,7 @@ export const ChessScores = (props: LauncherProps) =>
 
 function TournamentPage(props: LauncherProps) {
   const { modality, context: { modelFields } } = props;
-  const panel = useUrlPanel('lancar');
+  const launch = useLaunch<View>();
   const state = useTournament(props);
   const { tournament, resultKey, view, hasClosed } = state;
   const hasStarted = tournament.rounds.length > 0;
@@ -60,17 +57,17 @@ function TournamentPage(props: LauncherProps) {
           </div>
         </div>
         {hasClosed ? (
-          <Button size="lg" className="h-14 w-full text-base" onClick={() => panel.open(LIVE)}>
+          <Button size="lg" className="h-14 w-full text-base" onClick={() => launch.start('ao-vivo')}>
             <ListOrdered className="mr-2 h-5 w-5" />
             Ver quem ganhou
           </Button>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button size="lg" className="h-14 text-base" onClick={() => panel.open(LIVE)}>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button size="lg" className="h-14 px-3 text-base" onClick={() => launch.start('ao-vivo')}>
               <PlayCircle className="mr-2 h-5 w-5" />
               Lançar na hora da prova
             </Button>
-            <Button size="lg" variant="outline" className="h-14 text-base" onClick={() => panel.open(PAPER)}>
+            <Button size="lg" variant="outline" className="h-14 px-3 text-base" onClick={() => launch.start('papel', findFirstTable(tournament))}>
               <ClipboardPen className="mr-2 h-5 w-5" />
               Passar do papel
             </Button>
@@ -81,9 +78,7 @@ function TournamentPage(props: LauncherProps) {
         )}
       </div>
       {!hasStarted && isTotalOnly && <DefaultScores {...props} />}
-      {(panel.value === LIVE || panel.value === PAPER) && (
-        <ChessLauncher {...props} {...state} venue={venue} byPaper={panel.value === PAPER} onClose={panel.close} />
-      )}
+      {launch.mode && <ChessLauncher {...props} {...state} venue={venue} launch={launch} />}
     </div>
   );
 }

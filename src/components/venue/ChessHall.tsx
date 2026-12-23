@@ -22,6 +22,9 @@ const Side = ({ side, venue, ...person }: PieceData & { side: Color; venue: Ches
   </Spot>
 );
 
+/** A figura escura de `COLORS`: aqui a cor não diz a sede */
+const FREE_COLOR = 5;
+
 interface ChessHallProps {
   venue: ChessVenue;
   label?: string;
@@ -47,7 +50,7 @@ export const ChessHall = ({ venue, label = 'Mesas', tables, free = [], children 
         {free.map(({ id, label, ...person }) => (
           <li key={id} className="chess-table is-free" aria-label={label}>
             <span className="chess-strip"><strong>{label}</strong></span>
-            <Spot {...person} figure={<Figure pose="stand" isWoman={person.isWoman} />} hole={null} />
+            <Spot {...person} color={FREE_COLOR} figure={<Figure pose="stand" isWoman={person.isWoman} />} hole={null} />
           </li>
         ))}
       </ol>

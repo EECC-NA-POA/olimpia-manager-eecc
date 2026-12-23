@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchPlanSources } from '@/lib/api/heatPlan';
-import { fetchClosedModalities, fetchScoredModalities, getTeamKey } from '@/lib/api/scores';
+import { fetchRunning, fetchScoredModalities, getTeamKey } from '@/lib/api/scores';
 import { fetchTeams } from '@/lib/api/teams';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { getPlacementRule } from '@/lib/scoring';
@@ -17,6 +17,8 @@ export interface ModalityProgress {
   total?: number;
   /** Este juiz já lançou aqui */
   isMine: boolean;
+  /** Disputa em rodadas que ainda não acabou: todos têm nota desde a rodada 1 */
+  isRunning: boolean;
   /** As regras, que dizem o lugar da prova */
   fields?: CampoModelo[];
 }
@@ -27,16 +29,11 @@ async function fetchProgress(eventId: string, judgeId: string, modalities: Event
     fetchPlanSources(eventId, modalities.map(({ id }) => id)).catch(() => null),
     modalities.some(isTeamModality) ? fetchTeams(eventId).catch(() => null) : [],
   ]);
-  // No xadrez, com a rodada 1 mostrada todos têm nota: só fica pronto quando o juiz encerra
   const tournaments = sources?.filter(({ modalityId, fields }) => getRulesKind(fields) === 'chess' && scored.has(modalityId)) ?? [];
-  const closed = tournaments.length > 0
-    ? await fetchClosedModalities(eventId, tournaments.map(({ modalityId }) => modalityId), tournaments.map(({ fields }) => getPlacementRule(fields)?.key ?? 'resultado'))
-    : new Set<number>();
+  const running = await fetchRunning(eventId, tournaments.map(({ modalityId }) => modalityId), tournaments.map(({ fields }) => getPlacementRule(fields)?.key ?? 'resultado'));
   return new Map(modalities.map((modality): [number, ModalityProgress] => {
     const source = sources?.find(({ modalityId }) => modalityId === modality.id);
-    const { targets: withScore, judgeIds } = scored.get(modality.id) ?? {};
-    const isOpen = tournaments.some(({ modalityId }) => modalityId === modality.id) && !closed.has(modality.id);
-    const targets = isOpen || !withScore ? new Set<string>() : withScore;
+    const { targets = new Set<string>(), judgeIds } = scored.get(modality.id) ?? {};
     const expected = isTeamModality(modality)
       ? teams?.filter(({ modalityId }) => modalityId === modality.id).map(({ id }) => getTeamKey(id))
       : source?.enrollments.filter(({ status }) => isConfirmedEnrollment(status)).map(({ athleteId }) => athleteId);
@@ -45,6 +42,7 @@ async function fetchProgress(eventId: string, judgeId: string, modalities: Event
       scored: expected ? expected.filter(id => targets.has(id)).length : targets.size,
       total: expected?.length,
       isMine: !!judgeIds?.has(judgeId),
+      isRunning: !isTeamModality(modality) && running.has(modality.id),
       fields: source?.fields,
     }];
   }));

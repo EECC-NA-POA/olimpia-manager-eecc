@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChessPiece, type Shape } from '@/components/venue/ChessPiece';
 import { type Criterion, describePoints, rankPlayers } from '@/lib/boardGames';
-import { getShortName } from '@/lib/names';
+import { abbreviateName } from '@/lib/names';
 import { QueueNotice } from '../QueueNotice';
 import { type Desk, Extra, Footer, Main, Side, Top } from './parts';
 
@@ -43,7 +43,7 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
           {[ranked[1], ranked[0], ranked[2]].map(player => player && (
             <div key={player.id} className={`is-${player.place}`}>
               <ChessPiece venue={venue} color="white" shape={SHAPES[player.place - 1]} />
-              <span>{getShortName(getName(player.id))}</span>
+              <span>{abbreviateName(getName(player.id))}</span>
               <strong>{player.place}º</strong>
             </div>
           ))}
