@@ -72,7 +72,9 @@ export function HeatScores(props: LauncherProps) {
   const findOpen = (from: Heat[]) => from.find(heat => getOwn(heat).length > 0 && !isDone(heat));
   // Escolhida só ao abrir: se mudasse a cada resultado, a bateria trocaria na frente do juiz
   const [firstHeat] = useState(() => heats.find(heat => heat !== null && drafts[heat] && isRunning(drafts[heat])) ?? findOpen(heats) ?? heats.at(-1)!);
-  const heat = heats.find(other => toParam(other) === params.get(HEAT_PARAM)) ?? (heats.includes(firstHeat) ? firstHeat : heats[0]);
+  // Pelo lugar na lista: a bateria encontrada pode ser a nula, das notas antigas
+  const asked = heats.findIndex(other => toParam(other) === params.get(HEAT_PARAM));
+  const heat = asked !== -1 ? heats[asked] : heats.includes(firstHeat) ? firstHeat : heats[0];
 
   const [kind, value, valueLane] = panel.value?.split(':') ?? [];
 
