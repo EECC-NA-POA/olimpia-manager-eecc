@@ -45,10 +45,10 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
 
   if (format.tempos) {
     if (live.step === 'tied') {
-      return <AskPair {...common} key="penaltis" id={`digitar:${game.number}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={`Empate, ${formatPair(live.points)}. `} isDraw={() => 'Alguém tem de ganhar.'} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
+      return <AskPair {...common} key="penaltis" id={`digitar:${game.number}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={`Empate, ${formatPair(live.points)}. `} known={fixed?.penalties} isDraw={() => 'Alguém tem de ganhar.'} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
     }
     const isDraw = () => sport.tie === 'penalties' ? undefined : 'Este jogo não acaba empatado: conte o desempate.';
-    return <AskPair {...common} key="total" id={`digitar:${game.number}:total`} noun={sport.unit.many} isDraw={isDraw} onBack={launch.back} onDone={score => commit(0, { type: 'total', score })} />;
+    return <AskPair {...common} key="total" id={`digitar:${game.number}:total`} noun={sport.unit.many} known={fixed?.score} isDraw={isDraw} onBack={launch.back} onDone={score => commit(0, { type: 'total', score })} />;
   }
 
   const index = picked ?? live.sets.length;
@@ -71,7 +71,7 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
   if (!goal.to) {
     return (
       <AskPair
-        {...common} key={index} id={id} noun={sport.unit.many} intro={`${getPartLabel(rules, index)}. `} isDraw={() => 'Alguém tem de ganhar.'}
+        {...common} key={index} id={id} noun={sport.unit.many} intro={`${getPartLabel(rules, index)}. `} known={live.sets[index] ?? undefined} isDraw={() => 'Alguém tem de ganhar.'}
         onBack={onBack} onDone={score => commit(index, { type: 'set', winner: score[0] > score[1] ? 0 : 1, score })}
       />
     );

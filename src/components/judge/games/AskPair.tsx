@@ -14,6 +14,8 @@ interface AskPairProps {
   /** "gols", "pontos", "pênaltis" */
   noun: string;
   intro?: string;
+  /** Corrigindo, o que já estava lançado: vale até digitar outro */
+  known?: Pair;
   /** O que dizer se o placar não serve */
   isDraw?: (pair: Pair) => string | undefined;
   onDone: (pair: Pair) => void;
@@ -23,16 +25,20 @@ interface AskPairProps {
 }
 
 /** Um número de cada lado, um por vez, com o teclado grande. Tocar em um lado volta para ele. */
-export function AskPair({ id, title, venue, pieces, names, noun, intro = '', isDraw, onDone, onBack, extra }: AskPairProps) {
+export function AskPair({ id, title, venue, pieces, names, noun, intro = '', known, isDraw, onDone, onBack, extra }: AskPairProps) {
   const [digits, setDigits] = useState<[string, string]>(['', '']);
   const [side, setSide] = useState<Side>(0);
+  /** O lado em que já tocou em OK */
+  const [checked, setChecked] = useState<Side>();
   const [problem, setProblem] = useState<string>();
+  const other: Side = side === 0 ? 1 : 0;
+  const texts = digits.map((text, index) => text || (known ? String(known[index]) : ''));
+  const isLast = digits[other] !== '' || checked === other;
   const change = (text: string) => { setProblem(undefined); setDigits(side === 0 ? [text, digits[1]] : [digits[0], text]); };
   const enter = () => {
-    if (!digits[side]) return;
-    if (side === 0 && !digits[1]) return setSide(1);
-    if (!digits[0]) return setSide(0);
-    const pair: Pair = [Number(digits[0]), Number(digits[1])];
+    if (!texts[side]) return;
+    if (!isLast) { setChecked(side); setSide(other); return; }
+    const pair: Pair = [Number(texts[0]), Number(texts[1])];
     const found = pair[0] === pair[1] ? isDraw?.(pair) : undefined;
     if (found) setProblem(found);
     else onDone(pair);
@@ -44,14 +50,12 @@ export function AskPair({ id, title, venue, pieces, names, noun, intro = '', isD
         venue={venue} label={title} className="game-board"
         sides={[0, 1].map(index => ({
           ...pieces[index],
-          ...(digits[index] || index !== side ? { result: digits[index] || '?' } : {}),
-          ...(index === side && { tone: 'target' as const, badge: digits[index] || '?', result: undefined }),
-          ...(index !== side && { onPick: () => setSide(index as Side) }),
+          ...(index === side ? { tone: 'target' as const, badge: texts[index] || '?' } : { result: texts[index] || '?', onPick: () => setSide(other) }),
         })) as [CourtSide, CourtSide]}
       />
       <div className="mt-auto grid shrink-0 gap-2 pt-1">
         <MeasureKeypad digits={digits[side]} onChange={change} onEnter={enter} isPaused={false} maxDigits={3} allowsZero />
-        <Main onClick={enter} isDisabled={!digits[side]}>{digits[side] ? `OK, ${digits[side]} ${noun}` : `Digite os ${noun}`}</Main>
+        <Main onClick={enter} isDisabled={!texts[side]}>{!texts[side] ? `Digite os ${noun}` : `OK, ${isLast ? texts.join(' x ') : texts[side]}`}</Main>
         {extra && <Third onClick={extra.onClick}>{extra.label}</Third>}
       </div>
     </Screen>

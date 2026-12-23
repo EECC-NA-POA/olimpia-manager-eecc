@@ -9,7 +9,7 @@ import type { Tournament, TournamentGame } from '@/lib/games';
 import { addTouch, getLiveGame, type Touch } from '@/lib/liveGame';
 import { getGoal, getPart, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
-import { Finished } from './Finished';
+import { Finished, markWinner } from './Finished';
 import { GameClock, getPeriodMs, getSpent } from './GameClock';
 import { type Clock, type GameDraft, STOPPED, writeDraft } from './gameDraft';
 import { getTouchUnit, LiveBoard } from './LiveBoard';
@@ -130,7 +130,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
         {format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.step === 'switch' ? live.index : live.index + 1} pieces={pieces} />}
         <CourtBoard
           venue={rules.venue} label={describeProgress(rules, live, names)} className="game-board" pulledTo={isPull && winner !== null ? (order[0] === winner ? 0 : 1) : undefined}
-          sides={order.map(side => ({ ...pieces[side], result: side === winner ? '✓' : undefined })) as [CourtSide, CourtSide]}
+          sides={order.map(side => side === winner ? markWinner(pieces[side]) : pieces[side]) as [CourtSide, CourtSide]}
         >
           {/* No cabo, a fita no meio mostra quem puxou */}
           {!isPull && <ScoreFlips score={live.points} left={live.left} />}

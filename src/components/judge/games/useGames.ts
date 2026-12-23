@@ -34,10 +34,10 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
   const getColor = getTeamColors(entrants.map(({ branchName }) => branchName));
   const teamFigure = isWoman(modality.categoria) ?? (/^masc/i.test(modality.categoria ?? '') ? false : undefined);
 
-  /** Curto, para as frases */
+  /** Curto, para as frases. O fim de "Vôlei A" e "Ana L." não cai sozinho na linha de baixo. */
   const getName = (id: string | null) => {
     const entrant = id && people.get(id);
-    return entrant ? getPlayerName(rules, entrant) : 'Fora da lista';
+    return entrant ? getPlayerName(rules, entrant).replace(/ (\S{1,2})$/, '\u00A0$1') : 'Fora da lista';
   };
 
   /** O jogo aberto neste aparelho. Se depois trocaram quem joga, não vale mais. */

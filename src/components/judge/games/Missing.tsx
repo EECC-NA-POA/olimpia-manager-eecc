@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { FlipWord } from '@/components/venue/ScoreFlips';
 import { getGameNoun } from '@/lib/gameText';
 import { type GameNote, getPendingGames, isReady, type Tournament, type TournamentGame } from '@/lib/games';
 import { getLiveGame } from '@/lib/liveGame';
 import type { Side } from '@/lib/sports';
+import { markMissing, markWinner } from './Finished';
 import { writeDraft } from './gameDraft';
 import { describeGame } from './NextGame';
 import { Footer, Main, Screen, Second, Third } from './parts';
@@ -57,8 +59,10 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
       <p className="text-base">{names[present]} ganha por W.O.</p>
       <CourtBoard
         venue={rules.venue} label={title} className="game-board"
-        sides={desk.getPieces(ids).map((piece, side) => side === missing ? { ...piece, tone: 'muted' as const, detail: 'Não veio' } : { ...piece, result: 'W.O.' }) as [CourtSide, CourtSide]}
-      />
+        sides={desk.getPieces(ids).map((piece, side) => side === missing ? markMissing(piece) : markWinner(piece)) as [CourtSide, CourtSide]}
+      >
+        <FlipWord>W.O.</FlipWord>
+      </CourtBoard>
       <Footer>
         <Main onClick={() => save([toNote({ number, ids }, present)])}>{later.length > 0 ? `Perde só ${noun.isMasculine ? 'este' : 'esta'} ${noun.one}` : 'Confirmar o W.O.'}</Main>
         {later.length > 0 && (
