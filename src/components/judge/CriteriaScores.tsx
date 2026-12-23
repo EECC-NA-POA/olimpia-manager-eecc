@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ClipboardPen, PlayCircle } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { getTeamColors } from '@/components/venue/Piece';
 import { StageScene, StageSign } from '@/components/venue/StageScene';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { countEntrants } from '@/lib/planText';
@@ -45,7 +46,6 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
   const [personId, setPersonId] = useState<string>();
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
-  const navigate = useNavigate();
   const { waiting } = useScoreQueue();
 
   const place = getModalityVenue(modality, modelFields) as CriteriaVenue | null;
@@ -72,7 +72,7 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
     setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode }, { state: { launched: true } });
   };
   const closeLauncher = () => {
-    if (state?.launched) return navigate(-1);
+    if (state?.launched) return goBackScreens();
     const { [LAUNCH_PARAM]: _mode, ...rest } = Object.fromEntries(params);
     setParams(rest, { replace: true });
   };

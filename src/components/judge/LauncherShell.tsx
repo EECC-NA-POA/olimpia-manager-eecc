@@ -42,7 +42,8 @@ export function LauncherWindow({ size = 'md', isTall, onClose, children }: Launc
   const shown = useRef<Shown>({ screen: '', at: 0 });
   const tapGuard = useTapGuard(shown);
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose?.(); }}>
+    // Com o relógio correndo a janela segura o voltar do celular: um toque sem querer não tira o juiz da chegada
+    <Dialog open inHistory={!!onClose} onOpenChange={open => { if (!open) onClose?.(); }}>
       <DialogContent
         className={cn('flex max-h-dvh flex-col gap-2 p-4 focus:outline-none sm:p-6', SIZES[size], FULL_SCREEN, isTall && 'sm:h-[min(46rem,100dvh)]', !onClose && '[&>button:last-child]:hidden')}
         onInteractOutside={event => event.preventDefault()}

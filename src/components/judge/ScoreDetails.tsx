@@ -31,7 +31,7 @@ interface ScoreDetailsProps {
 
 /** Evento encerrado: a nota inteira, só para ler */
 export const ScoreDetails = ({ title, context, onClose, children }: ScoreDetailsProps) => (
-  <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+  <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent>
       <DialogHeader>
         <DialogTitle className="break-words text-xl leading-tight">{title}</DialogTitle>

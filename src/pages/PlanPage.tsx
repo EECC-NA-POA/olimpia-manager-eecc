@@ -8,6 +8,7 @@ import type { PlanLinkState } from '@/components/plan/planLinks';
 import { PlanScreen } from '@/components/plan/PlanScreen';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { usePlans } from '@/hooks/usePlans';
 import { useTeams } from '@/hooks/useTeams';
 import { AREAS } from '@/lib/access/roles';
@@ -30,7 +31,7 @@ function PlanContent() {
   const teams = useTeams(modalityId ? '' : currentEventId!);
 
   // Quem abriu direto por este endereço não tem a lista antes no histórico
-  const goBack = () => (state as PlanLinkState | null)?.fromList ? navigate(-1) : navigate(AREAS.provas.path, { replace: true });
+  const goBack = () => (state as PlanLinkState | null)?.fromList ? goBackScreens() : navigate(AREAS.provas.path, { replace: true });
 
   if (modalityId) {
     const item = plans.data?.find(candidate => String(candidate.modalityId) === modalityId);

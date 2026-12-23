@@ -22,7 +22,7 @@ export function RunningNotice({ eventId, judgeId, modalities }: RunningNoticePro
         <p className="flex items-center gap-2 font-display text-2xl font-bold leading-none"><Timer aria-hidden className="h-6 w-6 shrink-0" />O relógio está correndo</p>
         <p className="mt-1 break-words">{getModalityLabel(modality)}</p>
       </div>
-      <Button className="h-14 w-full text-lg font-bold sm:w-auto" onClick={() => setParams({ modalidade: String(modality.id), bateria: String(running!.heat) })}>
+      <Button className="h-14 w-full text-lg font-bold sm:w-auto" onClick={() => setParams({ modalidade: String(modality.id), bateria: String(running!.heat) }, { state: { fromList: true } })}>
         Voltar ao cronômetro
       </Button>
     </div>

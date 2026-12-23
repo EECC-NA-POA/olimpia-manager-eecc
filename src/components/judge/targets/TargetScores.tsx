@@ -1,5 +1,6 @@
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { SeriesTable } from '@/components/venue/SeriesTable';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useQueuedScores } from '@/hooks/useScoreQueue';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
@@ -40,14 +41,13 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: L
   const reader = useUrlPanel('nota');
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
-  const navigate = useNavigate();
 
   const modalityName = getModalityLabel(modality);
   const launchMode = params.get(LAUNCH_PARAM);
   const openLauncher = (mode: string, personId?: string) =>
     setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode, ...(personId && { [PERSON_PARAM]: personId }) }, { state: { launched: true } });
   const closeLauncher = () => {
-    if (state?.launched) return navigate(-1);
+    if (state?.launched) return goBackScreens();
     const { [LAUNCH_PARAM]: _mode, [PERSON_PARAM]: _person, ...rest } = Object.fromEntries(params);
     setParams(rest, { replace: true });
   };

@@ -1,7 +1,7 @@
 import { describeSlot, type DrawOption, type Game, type PlayedGame } from '@/lib/games';
-import { joinNames } from '@/lib/names';
 import { countNoun, getGameNoun, toSentence } from '@/lib/planText';
 import type { GameRules, Pair } from '@/lib/sports';
+import { joinNames } from '@/lib/text';
 
 /** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
 export const describeOpenSlot = (rules: GameRules, slot: string) =>

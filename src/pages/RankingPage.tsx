@@ -7,6 +7,7 @@ import { RANKING_PATH, type RankingLinkState } from '@/components/ranking/rankin
 import { RankingScreen } from '@/components/ranking/RankingScreen';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { usePlans } from '@/hooks/usePlans';
 
 /** Quem ganhou: a lista das modalidades e, com uma no endereço, a classificação dela. Só a organização vê. */
@@ -26,7 +27,7 @@ function RankingContent() {
   const plans = usePlans(currentEventId!);
 
   // Quem abriu direto por este endereço não tem a tela anterior no histórico
-  const goBack = () => (state as RankingLinkState | null)?.isFromApp ? navigate(-1) : navigate(RANKING_PATH, { replace: true });
+  const goBack = () => (state as RankingLinkState | null)?.isFromApp ? goBackScreens() : navigate(RANKING_PATH, { replace: true });
 
   return (
     <QuerySection query={plans} errorMessage="Não foi possível carregar as provas">

@@ -1,4 +1,5 @@
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { getDialogEntries, goBackScreens } from '@/hooks/useBackButton';
 import type { PlayedGame } from '@/lib/games';
 import type { Side } from '@/lib/sports';
 
@@ -36,21 +37,23 @@ interface Target {
 export function useGameLaunch() {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
-  const navigate = useNavigate();
   const { [MODE_PARAM]: _mode, [GAME_PARAM]: _game, ...page } = Object.fromEntries(params);
   const mode = MODES.find(current => current === params.get(MODE_PARAM));
   const depth: number = state?.depth ?? 0;
 
-  const show = ({ mode: next = mode, game, view }: Target, nextDepth: number, origin = state) =>
-    setParams({ ...page, ...(next && { [MODE_PARAM]: next }), ...(game && { [GAME_PARAM]: String(game) }) }, {
-      replace: !!mode && nextDepth <= depth,
-      state: { ...origin, depth: nextDepth, view },
+  const show = ({ mode: next = mode, game, view }: Target, nextDepth: number, origin = state) => {
+    const go = (replace: boolean) => setParams({ ...page, ...(next && { [MODE_PARAM]: next }), ...(game && { [GAME_PARAM]: String(game) }) }, {
+      replace, state: { ...origin, depth: nextDepth, view },
     });
+    // Aberta de dentro de uma pergunta, entra no lugar dela
+    if (!mode || nextDepth > depth) go(getDialogEntries() > 0);
+    else goBackScreens(0, () => go(true));
+  };
   /** Volta para o próximo jogo */
-  const reset = () => { if (depth > 0) navigate(-depth); else show({}, 0); };
+  const reset = () => { if (depth > 0) goBackScreens(depth); else show({}, 0); };
   const close = () => {
     // Quem abriu direto por este endereço não tem a página antes no histórico
-    if (state?.isFromPage) return navigate(-1 - depth);
+    if (state?.isFromPage) return goBackScreens(1 + depth);
     setParams(page, { replace: true });
   };
 
@@ -65,7 +68,7 @@ export function useGameLaunch() {
     open: (target: Target) => show(target, depth + 1),
     /** No lugar da que está aberta */
     change: (target: Target) => show(target, depth),
-    back: () => { if (depth > 0) navigate(-1); else if (state?.isSingle) close(); else show({}, 0); },
+    back: () => { if (depth > 0) goBackScreens(); else if (state?.isSingle) close(); else show({}, 0); },
     reset,
     close,
     /** Este jogo está pronto: segue para o próximo da folha ou para a tela do próximo jogo */

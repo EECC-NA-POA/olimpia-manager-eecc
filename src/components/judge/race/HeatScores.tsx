@@ -91,7 +91,7 @@ export function HeatScores(props: LauncherProps) {
     .filter(({ id }) => getRunner(id, heat)?.score?.values[SITUATION_KEY]?.text === MISSED)
     .map(({ id }) => [id, { situation: MISSED }])));
   const goToHeat = (next: Heat, others: Record<string, string> = {}) =>
-    setParams({ ...Object.fromEntries(params), [HEAT_PARAM]: toParam(next), ...others }, { replace: true });
+    setParams({ ...Object.fromEntries(params), [HEAT_PARAM]: toParam(next), ...others }, { replace: true, state: window.history.state?.usr });
   const open = (value: string) => { setLeftHeat(null); panel.open(value); };
   const close = () => {
     setLeftHeat(heat);

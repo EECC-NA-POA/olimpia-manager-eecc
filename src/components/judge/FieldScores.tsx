@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { isJump, type MarkPlace } from '@/components/venue/MarksVenue';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Score } from '@/lib/api/scores';
@@ -38,7 +39,6 @@ export function FieldScores(props: LauncherProps) {
   const { eventId, judgeId, modality, canEdit, context: { fields }, entrants } = props;
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
-  const navigate = useNavigate();
   /** Na altura, corrigir abre a folha da pessoa no lugar da ficha */
   const editor = useUrlPanel('corrigir');
   const editingId = entrants.find(({ id }) => id === editor.value)?.id;
@@ -51,7 +51,7 @@ export function FieldScores(props: LauncherProps) {
   const { [LAUNCH_PARAM]: mode, [GROUP_PARAM]: group, ...rest } = Object.fromEntries(params);
   const open = (value: string) => setParams({ ...rest, [LAUNCH_PARAM]: value }, { state: { launched: true } });
   const close = () => {
-    if (state?.launched) navigate(-1);
+    if (state?.launched) goBackScreens();
     else setParams(rest, { replace: true });
   };
 
