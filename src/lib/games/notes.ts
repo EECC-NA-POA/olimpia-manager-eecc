@@ -1,5 +1,5 @@
-import type { Score, ScoreChanges } from '../api/scores';
-import { type GameField, type GameFields, getTouchTime, readGameKeys, toChecked, toGameKeys } from '../gameKeys';
+import type { Score } from '../api/scores';
+import { type GameField, type GameFields, readGameKeys } from '../gameKeys';
 import { getShortName, joinNames } from '../names';
 import { DISQUALIFIED, type FieldValue, MISSED } from '../scoring';
 import { type GameRules, getWalkover, type Pair, type Side, toPair } from '../sports';
@@ -64,7 +64,7 @@ const readPair = (field: FieldValue | undefined): Pair | undefined => {
 };
 
 /** Sempre do lado de quem recebe a nota */
-function toFields({ sport }: GameRules, { winner, score, sets, penalties, move, reason }: Outcome): { [Field in GameField]?: FieldValue | null } {
+export function toFields({ sport }: GameRules, { winner, score, sets, penalties, move, reason }: Outcome): { [Field in GameField]?: FieldValue | null } {
   const isLostByBoth = winner === null && !!reason;
   return {
     resultado: winner === 0 ? { value: 1, text: 'Vitória' } : winner === null && !reason ? { value: 0.5, text: 'Empate' } : { value: 0, text: 'Derrota' },
@@ -110,7 +110,8 @@ export function readGames(rules: GameRules, scores: Pick<Score, 'athleteId' | 'j
     if (current.length === 0) return [];
     const [{ number, judgeId, fields, id }] = current;
     const rival = fields.adversario?.value;
-    const other = fields.equipe ? String(rival) : (rival && players.find(player => Number(player.number) === rival)?.id) || current.find(line => line.id !== id)?.id;
+    const known = rival && (fields.equipe ? String(rival) : players.find(player => Number(player.number) === rival)?.id);
+    const other = known || current.find(line => line.id !== id)?.id;
     return [{ number, judgeId, time, ids: [id, other ?? ''], isConfirmed: fields.conferida?.value === 1, ...readOutcome(rules, fields) }];
   });
 }
@@ -122,66 +123,3 @@ export const byWeight = (a: PlayedGame, b: PlayedGame) => Number(b.isConfirmed) 
 export const getPlayerName = ({ sport }: GameRules, { name, members }: Player) =>
   !members ? getShortName(name)
     : sport.family !== 'court' && [1, 2].includes(members.length) ? joinNames(members.map(member => getShortName(member.name))) : name;
-
-/** O que muda na linha de uma pessoa: junte `modalityId`, `modelId` e `fields: []`, e vai para a fila */
-export interface AthleteChanges {
-  athleteId: string;
-  teamId: number | null;
-  changes: ScoreChanges;
-}
-
-export interface NoteContext {
-  rules: GameRules;
-  /** De todos os juízes, já com o que espera na fila deste aparelho */
-  scores: Pick<Score, 'athleteId' | 'teamId' | 'judgeId' | 'values'>[];
-  players: Player[];
-  judgeId: string;
-  /** A hora do aparelho, em ISO */
-  now: string;
-}
-
-export interface GameNote {
-  number: number;
-  ids: [string, string];
-  /** Nulo apaga o jogo */
-  outcome: Outcome | null;
-  isConfirmed: boolean;
-}
-
-const NOTHING = Object.fromEntries([...SETS, 'resultado', 'placar', 'penaltis', 'situacao', 'equipe', 'adversario'].map(key => [key, null]));
-
-/** A linha que a pessoa já tem com este juiz manda na equipe: o banco não aceita uma segunda */
-export const getRowTeam = ({ scores, judgeId }: Pick<NoteContext, 'scores' | 'judgeId'>, athleteId: string, player: Player | undefined) => {
-  const row = scores.find(score => score.judgeId === judgeId && score.athleteId === athleteId);
-  return row ? row.teamId : player?.members ? Number(player.id) : null;
-};
-
-/** O toque é sempre depois de tudo o que a tela mostrava deste jogo */
-export const getNoteTime = ({ scores, now }: Pick<NoteContext, 'scores' | 'now'>, number: number) =>
-  scores.reduce((time, { values }) => getTouchTime(readGameKeys(values).get(number)?.conferida?.text, time), now);
-
-/**
- * O que gravar em cada pessoa dos dois lados, cada uma do lado dela. Lançar, corrigir, conferir e apagar são isto.
- * Quem este juiz tinha posto neste jogo e não está mais nele perde o jogo.
- */
-export function toChanges(context: NoteContext, { number, ids, outcome, isConfirmed }: GameNote): AthleteChanges[] {
-  const { rules, scores, players, judgeId } = context;
-  const time = getNoteTime(context, number);
-  const [first, second] = ids.map(id => players.find(player => player.id === id));
-  const getSide = (own: Player | undefined, other: Player | undefined, otherId: string, view: Outcome) => !own ? [] : (own.members ?? [{ athleteId: own.id }]).map(({ athleteId }) => ({
-    athleteId,
-    teamId: getRowTeam(context, athleteId, own),
-    changes: toGameKeys(number, {
-      ...NOTHING,
-      ...toFields(rules, view),
-      equipe: own.members ? { value: Number(own.id), text: getPlayerName(rules, own) } : null,
-      adversario: { value: Number(own.members ? otherId : other?.number) || 0, text: other ? getPlayerName(rules, other) : '' },
-      conferida: toChecked(isConfirmed, time),
-    }),
-  }));
-  const written = outcome ? [...getSide(first, second, ids[1], outcome), ...getSide(second, first, ids[0], flipOutcome(outcome))] : [];
-  const erased = scores
-    .filter(score => score.judgeId === judgeId && readGameKeys(score.values).get(number)?.resultado && !written.some(({ athleteId }) => athleteId === score.athleteId))
-    .map(({ athleteId, teamId }) => ({ athleteId, teamId, changes: toGameKeys(number, { ...NOTHING, conferida: toChecked(false, time) }) }));
-  return [...written, ...erased];
-}
