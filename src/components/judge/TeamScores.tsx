@@ -1,6 +1,6 @@
 import { isScoreOf, type Score } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
-import { getPlacementRule, getPlacements, isConfirmed, summarizeScore } from '@/lib/scoring';
+import { isConfirmed, summarizeScore } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
@@ -39,7 +39,7 @@ const getWarning = (team: Team, mine: Score[], fields: ScoringContext['fields'])
 };
 
 function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, modelFields, fields, scores }: TeamScoresProps & ScoringContext) {
-  // Na banca, um jurado não vê a nota do outro nem a colocação
+  // Na banca, um jurado não vê a nota do outro
   const isPanel = getRulesKind(modelFields) === 'criteria';
   const teamScores = scores.filter(({ teamId, judgeId: owner }) => teamId !== null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: teamScores, canEdit });
@@ -52,11 +52,6 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, 
     const memberScores = [...new Map(current.filter(score => score.judgeId === judgeId).map(score => [score.athleteId, score])).values()];
     return { team, target, memberScores, ...latestByJudge(current, judgeId) };
   });
-  const rule = getPlacementRule(modelFields);
-  // Com duas notas para a mesma equipe não há como saber qual vale
-  const placements = rule && !isPanel && entries.every(({ all }) => all.length <= 1)
-    ? getPlacements(entries.map(({ team, all }) => ({ id: team.id.toString(), saved: all[0]?.values[rule.key] })), rule)
-    : null;
 
   return (
     <div className="space-y-4">
@@ -84,7 +79,6 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, 
               mine={mine}
               isChecked={memberScores.length > 0 && memberScores.every(({ values }) => isConfirmed(values))}
               others={others}
-              placement={placements?.get(team.id.toString())}
               warning={getWarning(team, memberScores, fields)}
               canEdit={canEdit && team.members.length > 0}
               target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}

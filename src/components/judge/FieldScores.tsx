@@ -5,15 +5,14 @@ import { Button } from '@/components/ui/button';
 import { isJump, type MarkPlace } from '@/components/venue/MarksVenue';
 import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import type { Score } from '@/lib/api/scores';
-import { getNextTurn, hasConflict, mergeJudges, rankAttempts } from '@/lib/attempts';
+import { getNextTurn, mergeJudges } from '@/lib/attempts';
 import { type CallGroup, getCallGroups } from '@/lib/callOrder';
 import { readHeatPlan } from '@/lib/heats';
-import { getHeightField, hasHeightConflict, isOut, mergeHeights, rankHeights } from '@/lib/heights';
+import { getHeightField, isOut, mergeHeights } from '@/lib/heights';
 import { countNoun, GROUP_TEXT } from '@/lib/planText';
 import { getCalculation } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { HeightVenue } from '@/lib/venues';
-import type { CampoModelo } from '@/types/dynamicScoring';
 import { AthleteScores } from './AthleteScores';
 import { AttemptLauncher } from './AttemptLauncher';
 import { DefaultScores } from './DefaultScores';
@@ -32,19 +31,7 @@ const PAPER = 'papel';
 const GROUP_PARAM = 'grupo';
 const FINAL = 'final';
 
-const listValues = (scores: Score[]) => scores.map(({ values }) => values);
-const mergeHeightScores = (others: Score[], own: Score['values']) => mergeHeights([...listValues(others), own]);
-
-/** A colocação, de todos os grupos juntos. Nula quando os juízes não concordam. */
-function rank(fields: CampoModelo[], entries: { id: string; scores: Score[] }[]): Map<string, number> | null {
-  if (getHeightField(fields)) {
-    if (entries.some(({ scores }) => hasHeightConflict(listValues(scores)))) return null;
-    return rankHeights(entries.map(({ id, scores }) => ({ id, values: mergeHeightScores(scores, {}) })));
-  }
-  const calculation = getCalculation(fields)!;
-  if (entries.some(({ scores }) => hasConflict(scores, calculation.parts))) return null;
-  return rankAttempts(entries.map(({ id, scores }) => ({ id, values: mergeJudges(scores, {}) })), calculation);
-}
+const mergeHeightScores = (others: Score[], own: Score['values']) => mergeHeights([...others.map(({ values }) => values), own]);
 
 /** Saltos e lançamentos: a lista de quem compete e a chamada, na ordem que a organização montou */
 export function FieldScores(props: LauncherProps) {
@@ -71,7 +58,6 @@ export function FieldScores(props: LauncherProps) {
         modalityId={modality.id}
         modalityName={getModalityLabel(modality)}
         canEdit={canEdit}
-        rank={entries => rank(fields, entries)}
         onEdit={isHeight ? setEditingId : undefined}
       >
         {canEdit && (

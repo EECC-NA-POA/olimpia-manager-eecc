@@ -15,8 +15,8 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 | Papel | O que vai testar | Pré-requisito |
 |---|---|---|
 | **Atleta** | Inscrição no evento, modalidades, pagamento, cronograma, ver resultado | Nenhum (auto-serviço) |
-| **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, estatísticas | Papel ADM/ORG já atribuído |
-| **Juiz** | Dar nota aos atletas e às equipes, ver a colocação | Papel **atribuído** por ADM/ORG |
+| **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, estatísticas, ver a classificação | Papel ADM/ORG já atribuído |
+| **Juiz** | Dar nota aos atletas e às equipes | Papel **atribuído** por ADM/ORG |
 | **Rep. de Delegação** | Escopo por filial, inscrição em lote, representantes | Papel + delegação configurada |
 | **Filósofo Monitor** | Criar chamada, registrar presença, histórico | Ser **representante de modalidade** |
 
@@ -88,8 +88,8 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 3.7 | Editar e apagar | "Editar nota" | Muda só a nota deste juiz, nesta bateria | Conferir que a nota das outras baterias continua igual |
 | 3.8 | Conferir os resultados | "Conferir resultados" → marcar quem está certo → "Confirmar" | O cartão mostra "Conferido" | Editar a nota depois tira o "Conferido" |
 | 3.9 | Atleta olha o celular antes e depois | Menu → **Minhas pontuações** | Antes: aviso "Ainda não é o resultado final". Depois: "Oficial" | A tela se atualiza sozinha em até 30 segundos |
-| 3.10 | Lançar quem não teve resultado | "Não teve resultado? Escolha o motivo" | O cartão mostra a situação, sem tempo nem colocação | Zero não é aceito em tempo e distância |
-| 3.11 | Conferir a colocação | Cartões | "1º lugar" e seguintes aparecem sozinhos | Não aparece se dois juízes deram nota para a mesma pessoa |
+| 3.10 | Lançar quem não teve resultado | "Não teve resultado? Escolha o motivo" | O cartão mostra a situação, sem tempo | Zero não é aceito em tempo e distância |
+| 3.11 | Procurar a colocação | Cartões | Nenhum cartão mostra "1º lugar" | Só a organização vê quem ganhou (Rodada 5) |
 | 3.12 | Salto ou dardo: lançar na hora da prova | "Lançar na hora da prova" → digitar 4, 3, 2 → "Salvar 4,32 m" | A próxima pessoa aparece sozinha. "Queimou" é um toque só | Precisa do modelo "Quem vai mais longe ou mais alto". "Desfazer" volta para a pessoa anterior |
 | 3.13 | Testar sem internet | Ligar o modo avião e lançar 2 ou 3 marcas | Aparece "Guardado, sem internet" e a prova segue | Desligar o modo avião: em até 15 segundos tudo é enviado |
 | 3.14 | Pessoa que não está na hora | "Chamar depois" | Ela volta no fim da rodada | "Mais opções" tem: passou a vez, não compareceu, desclassificar |
@@ -116,6 +116,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 5.1 | Atleta vê a própria pontuação | Menu → **Minhas pontuações** | Resultado de cada modalidade, com "Oficial" no que foi conferido | A colocação não aparece para o atleta. Quem cadastrou criança vê o resultado dela também |
 | 5.2 | Organizador confere estatísticas | Dashboard → **Estatísticas** | Total Pago/Pendente, status, inscrições por modalidade | Números batem com a lista de atletas |
 | 5.3 | Clicar nos cards de status | Estatísticas → card Confirmado/Pendente | Vai para Atletas já filtrado | Contagem do card = lista filtrada |
+| 5.4 | Organizador vê quem ganhou | Menu → **Montar provas** → **Classificação** → tocar na prova | O pódio, a lista e, em cima, "Pronta para a premiação" ou o que ainda falta | Só a organização abre esta tela |
 
 ---
 
@@ -123,7 +124,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 - **Menu do papel some sem aviso:** Juiz depende do toggle **Pontuação**; Filósofo Monitor depende de **Chamadas**. Se o módulo estiver off no evento, o menu não aparece mesmo com o papel certo.
 - **Atleta não confirmado não aparece pro juiz nem vira representante.** O filtro `confirmado` é silencioso — a tela só mostra "nenhum atleta".
-- **A nota é por juiz.** Com duas notas para a mesma pessoa, a colocação não aparece. No salto e no dardo, dois juízes podem dividir as tentativas: só some se lançarem valores diferentes para a mesma.
+- **A nota é por juiz.** Se dois juízes lançarem valores diferentes para a mesma pessoa, ela fica sem colocação e aparece em "Conferir com os juízes", na classificação. No salto e no dardo, dois juízes podem dividir as tentativas.
 - **Acesso direto por URL** (`/delegacao`, `/monitor`) abre a tela mesmo sem escopo (dados vêm vazios) — vale testar.
 - **Papel só vale após recarregar** a sessão do usuário após ser atribuído.
 
@@ -141,6 +142,6 @@ Durante o teste, **todo mundo registra** — não basta falar em voz alta.
 
 | Papel | Fluxo / Tela | O que fez | O que esperava | O que aconteceu | Tipo | Severidade | Print |
 |---|---|---|---|---|---|---|---|
-| Juiz | Pontuações → Corrida 100m | Salvei a nota | Ver no ranking | Ranking sem posição | Bug | Média | link |
+| Juiz | Pontuações → Corrida 100m | Salvei a nota | Ver a nota no cartão | O cartão continuou "Sem nota" | Bug | Média | link |
 
 *Tipo:* bug · melhoria · dúvida. *Severidade:* baixa · média · alta · bloqueia.

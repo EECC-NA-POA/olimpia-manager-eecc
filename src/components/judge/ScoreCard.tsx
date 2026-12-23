@@ -15,7 +15,6 @@ interface ScoreCardProps {
   mine?: Score;
   isChecked: boolean;
   others: Score[];
-  placement?: number;
   warning?: string;
   canEdit: boolean;
   target: Omit<SaveScoreParams, 'values' | 'notes'>;
@@ -41,7 +40,7 @@ const ScoreValues = ({ fields, score }: { fields: CampoModelo[]; score: Score })
   </dl>
 );
 
-export function ScoreCard({ name, detail, context, fields, mine, isChecked, others, placement, warning, canEdit, target, onEdit, children }: ScoreCardProps) {
+export function ScoreCard({ name, detail, context, fields, mine, isChecked, others, warning, canEdit, target, onEdit, children }: ScoreCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const hasScore = !!mine || others.length > 0;
 
@@ -52,11 +51,7 @@ export function ScoreCard({ name, detail, context, fields, mine, isChecked, othe
           <h3 className="break-words font-semibold">{name}</h3>
           {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
         </div>
-        {placement ? (
-          <span className="shrink-0 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">{placement}º lugar</span>
-        ) : !hasScore && (
-          <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm">Sem nota</span>
-        )}
+        {!hasScore && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm">Sem nota</span>}
       </div>
 
       {children}

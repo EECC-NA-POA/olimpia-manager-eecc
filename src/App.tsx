@@ -147,6 +147,7 @@ function AppContent() {
               <Route path="/organizador" element={<OrganizerDashboard />} />
               <Route path={AREAS.provas.path} element={<PlanPage />} />
               <Route path={`${AREAS.provas.path}/:modalityId`} element={<PlanPage />} />
+              <Route path={`${AREAS.provas.path}/:modalityId/classificacao`} element={<PlanPage isRanking />} />
               <Route path="/delegacao" element={<DelegationDashboard />} />
               <Route path="/monitor" element={<MonitorDashboard />} />
               <Route path="/judge-dashboard" element={<JudgeDashboard />} />
