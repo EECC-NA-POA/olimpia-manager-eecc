@@ -101,7 +101,10 @@ function Regulation({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-5">
       <div className="max-w-prose space-y-1">
-        <h2 className="break-words font-display text-[1.75rem] font-semibold leading-tight">{titulo}</h2>
+        {/* Muitos se chamam só "Regulamento", que já é o título da página */}
+        {titulo.trim().toLowerCase() !== 'regulamento' && (
+          <h2 className="break-words font-display text-[1.75rem] font-semibold leading-tight">{titulo}</h2>
+        )}
         <p className="text-sm text-muted-foreground">
           Versão {versao}, de {format(parseTimestamp(atualizado_em ?? criado_em), 'dd/MM/yyyy')}
         </p>
