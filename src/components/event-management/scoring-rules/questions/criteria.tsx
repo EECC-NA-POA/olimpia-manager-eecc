@@ -1,7 +1,11 @@
 import { ChoiceList, ToggleList } from '@/components/ui/choice-list';
+import { Stepper } from '@/components/ui/stepper';
 import { MATERIALS as M } from '@/components/venue/materials';
-import { getCriteriaOptions } from '@/lib/templates/criteria';
+import { StagePanel } from '@/components/venue/StageScene';
+import { getCriteriaOptions, MAX_PANEL } from '@/lib/templates/criteria';
 import { normalizeText } from '@/lib/text';
+import type { CriteriaVenue } from '@/lib/venues';
+import { isWorkVenue } from '@/lib/venues/criteria';
 import { CriteriaQuestion } from './CriteriaQuestion';
 import type { GetQuestions } from './question';
 
@@ -16,26 +20,52 @@ const SCALES = [
   { value: '0-10', label: 'De 0 a 10', art: <ScaleArt from={0} to={10} max={10} /> },
   { value: '5-10', label: 'De 5 a 10', hint: 'Mais leve para crianças', art: <ScaleArt from={5} to={10} max={10} /> },
   { value: '0-5', label: 'De 0 a 5', art: <ScaleArt from={0} to={5} max={10} /> },
-  { value: '0-100', label: 'De 0 a 100', art: <ScaleArt from={0} to={100} max={100} /> },
 ];
+/** Não cabe em teclas: só para quem já usava */
+const OLD_SCALE = { value: '0-100', label: 'De 0 a 100', art: <ScaleArt from={0} to={100} max={100} /> };
 
-export const getCriteriaQuestions: GetQuestions = ({ form, values, set, rules }) => {
-  const { criteria } = values;
+export const getCriteriaQuestions: GetQuestions = ({ form, values, set, venue, rules }) => {
+  const { criteria, panel, isBlind } = values;
   const doubled = criteria.filter(({ weight }) => weight > 1).map(({ label }) => label);
   const total = criteria.reduce((sum, { weight }) => sum + weight, 0);
+  const usesOldScale = rules.fields.some(({ metadados }) => metadados?.parte && metadados.max === 100);
   return [
     {
+      id: 'panel',
+      follows: ['venue'],
+      title: 'Quantos jurados dão nota?',
+      hint: 'A nota da pessoa é a média das notas deles.',
+      fields: [],
+      content: (
+        <>
+          <StagePanel place={venue as CriteriaVenue | null} panel={panel} />
+          <Stepper label="Quantos jurados" unit={panel === 1 ? 'jurado' : 'jurados'} min={1} max={MAX_PANEL} value={panel} onChange={value => set('panel', value)} />
+        </>
+      ),
+      answer: { label: 'Quantos jurados', value: String(panel) },
+    },
+    {
       id: 'criteria',
+      follows: ['venue'],
       title: 'O que os jurados avaliam?',
       hint: 'Cada item marcado recebe uma nota.',
       fields: ['criteria', 'newCriterion'],
-      content: <CriteriaQuestion form={form} suggestions={getCriteriaOptions(normalizeText(rules.modality.nome))} />,
+      content: <CriteriaQuestion key={venue} form={form} suggestions={getCriteriaOptions(normalizeText(rules.modality.nome), venue)} />,
       answer: { label: 'Os jurados avaliam', value: criteria.map(({ label }) => label).join(', ') },
     },
     {
+      id: 'scale',
+      title: 'De quanto a quanto vai a nota?',
+      fields: [],
+      isChoice: true,
+      content: answer => (
+        <ChoiceList label="Nota" choices={usesOldScale ? [...SCALES, OLD_SCALE] : SCALES} value={values.scale} onPick={value => answer(() => set('scale', value))} />
+      ),
+      answer: { label: 'Nota', value: `De ${values.scale.replace('-', ' a ')}` },
+    },
+    {
       id: 'weights',
-      follows: ['criteria'],
-      skip: criteria.length < 2,
+      skip: true,
       title: 'Algum vale o dobro?',
       hint: 'Se todos valem igual, toque em Continuar.',
       fields: [],
@@ -50,12 +80,23 @@ export const getCriteriaQuestions: GetQuestions = ({ form, values, set, rules })
       answer: criteria.length > 1 ? { label: 'Vale o dobro', value: doubled.join(', ') || 'Nenhum' } : undefined,
     },
     {
-      id: 'scale',
-      title: 'De quanto a quanto vai a nota?',
+      id: 'names',
+      skip: true,
+      title: 'O jurado vê o nome?',
       fields: [],
       isChoice: true,
-      content: answer => <ChoiceList label="Nota" choices={SCALES} value={values.scale} onPick={value => answer(() => set('scale', value))} />,
-      answer: { label: 'Nota', value: `De ${values.scale.replace('-', ' a ')}` },
+      content: answer => (
+        <ChoiceList<'no' | 'yes'>
+          label="O jurado vê o nome"
+          value={isBlind ? 'no' : 'yes'}
+          choices={[
+            { value: 'no', label: 'Não, só o número do trabalho', hint: 'A organização dá um número para cada trabalho, e ele vai sem o nome.' },
+            { value: 'yes', label: 'Sim, o jurado vê o nome' },
+          ]}
+          onPick={value => answer(() => set('isBlind', value === 'no'))}
+        />
+      ),
+      answer: isWorkVenue(venue) ? { label: 'O jurado vê o nome', value: isBlind ? 'Não, só o número do trabalho' : 'Sim' } : undefined,
     },
   ];
 };

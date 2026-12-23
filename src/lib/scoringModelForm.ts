@@ -219,10 +219,13 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
   ];
 }
 
-/** Regras copiadas de outra modalidade: vão sem o id, para nascerem ou trocarem as de lá */
-export const toCopiedRows = (modelFields: CampoModelo[]): ModelFieldRow[] =>
+/**
+ * Regras copiadas de outra modalidade: vão sem o id, para nascerem ou trocarem as de lá.
+ * `venue`: o lugar da prova que recebe, quando o nome dela diz outro. A dança não pode ficar com o microfone da poesia.
+ */
+export const toCopiedRows = (modelFields: CampoModelo[], venue?: string | null): ModelFieldRow[] =>
   modelFields.filter(field => !isInternalField(field)).map(({ chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados }) => {
     // Quem larga junto é de cada modalidade
     const { larga_com: _together, ...copied } = metadados ?? {};
-    return { chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados: copied };
+    return { chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados: { ...copied, ...(copied.modelo && venue && { local: venue }) } };
   });

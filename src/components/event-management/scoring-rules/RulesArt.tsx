@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { LanePreview } from '@/components/venue/LaneBoard';
 import { AttemptsPreview } from '@/components/venue/MarksVenue';
 import { SeriesSheet } from '@/components/venue/SeriesSheet';
+import { StagePanel } from '@/components/venue/StageScene';
 import { VenueMini } from '@/components/venue/VenueMini';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
-import type { AttemptVenue, RoundVenue } from '@/lib/venues';
+import type { AttemptVenue, CriteriaVenue, RoundVenue } from '@/lib/venues';
 
 type DrawRules = (answers: TemplateAnswers) => ReactNode;
 
@@ -17,7 +18,7 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
     : drawPlace(answers),
   attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as AttemptVenue | null} attempts={Math.min(6, attempts + extraAttempts)} />,
   rounds: ({ venue, rounds, shots }) => <SeriesSheet venue={venue as RoundVenue | null} rounds={rounds} shots={shots} />,
-  criteria: drawPlace,
+  criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
   games: drawPlace,
 };
 

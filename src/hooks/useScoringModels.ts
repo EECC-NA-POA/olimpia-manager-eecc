@@ -30,14 +30,15 @@ export interface CopyTarget {
   modelId: number | null;
   modalityId: number;
   name: string;
+  rows: ModelFieldRow[];
 }
 
 /** As mesmas regras em várias modalidades, uma por vez. Pode ser repetida: copiar de novo dá no mesmo. */
 export const useCopyScoringModel = () =>
   useSaveMutation({
-    save: async ({ rows, targets }: { rows: ModelFieldRow[]; targets: CopyTarget[] }) => {
+    save: async ({ targets }: { targets: CopyTarget[] }) => {
       const kept: string[] = [];
-      for (const [index, { modelId, modalityId, name }] of targets.entries()) {
+      for (const [index, { modelId, modalityId, name, rows }] of targets.entries()) {
         try {
           kept.push(...await saveScoringModel({ modelId, modalityId, rows }));
         } catch (error) {
