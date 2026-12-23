@@ -3,6 +3,7 @@ import { type GameField, type GameFields, readGameKeys } from '../gameKeys';
 import { abbreviateName, joinNames } from '../names';
 import { DISQUALIFIED, type FieldValue, MISSED } from '../scoring';
 import { type GameRules, getWalkover, type Pair, type Side, toPair } from '../sports';
+import { FIRST_EXTRA } from './plan';
 
 /** Por que o jogo não foi até o fim: ninguém veio, desistiu no meio ou foi desclassificado */
 export type Reason = 'missed' | 'gaveUp' | 'disqualified';
@@ -96,14 +97,17 @@ function readOutcome(rules: GameRules, { resultado, placar, penaltis, situacao, 
   };
 }
 
-/** Os jogos lançados, um por juiz e número. Jogo sem resultado foi apagado, ou só tem lugar marcado. */
+/** De quem é a linha: a equipe em que jogou ou a pessoa */
+export const getLineId = (athleteId: string, { equipe }: GameFields) => equipe ? String(equipe.value) : athleteId;
+
+/** Os jogos lançados, um por juiz e número. No avulso, um por juiz, número e par. Jogo sem resultado foi apagado, ou só tem lugar marcado. */
 export function readGames(rules: GameRules, scores: Pick<Score, 'athleteId' | 'judgeId' | 'values'>[], players: Player[]): PlayedGame[] {
   const lines = scores.flatMap(({ athleteId, judgeId, values }) => [...readGameKeys(values)].map(([number, fields]) => (
-    { number, judgeId, fields, id: fields.equipe ? String(fields.equipe.value) : athleteId, time: fields.conferida?.text ?? '' }
-  )));
+    { number, judgeId, fields, id: getLineId(athleteId, fields), time: fields.conferida?.text ?? '' }
+  ))).filter(({ number, fields }) => number < FIRST_EXTRA || fields.resultado);
   const versions = new Map<string, typeof lines>();
   lines.forEach(line => versions.set(`${line.judgeId}:${line.number}`, [...(versions.get(`${line.judgeId}:${line.number}`) ?? []), line]));
-  return [...versions.values()].flatMap((version): PlayedGame[] => {
+  const readVersion = (version: typeof lines): PlayedGame[] => {
     // Quem saiu da equipe, ou entrou por engano, pode ter ficado com uma linha velha: vale o último toque deste juiz
     const time = version.reduce((last, line) => line.time > last ? line.time : last, '');
     const current = version.filter(line => line.time === time && line.fields.resultado);
@@ -112,8 +116,11 @@ export function readGames(rules: GameRules, scores: Pick<Score, 'athleteId' | 'j
     const rival = fields.adversario?.value;
     const known = rival && (fields.equipe ? String(rival) : players.find(player => Number(player.number) === rival)?.id);
     const other = known || current.find(line => line.id !== id)?.id;
-    return [{ number, judgeId, time, ids: [id, other ?? ''], isConfirmed: fields.conferida?.value === 1, ...readOutcome(rules, fields) }];
-  });
+    const game: PlayedGame = { number, judgeId, time, ids: [id, other ?? ''], isConfirmed: fields.conferida?.value === 1, ...readOutcome(rules, fields) };
+    // Avulsos criados ao mesmo tempo têm o mesmo número, e quem confere fica com os dois
+    return number < FIRST_EXTRA ? [game] : [game, ...readVersion(version.filter(line => !game.ids.includes(line.id)))];
+  };
+  return [...versions.values()].flatMap(readVersion);
 }
 
 /** Em cima, a que vale: a conferida e, entre iguais, a do toque mais novo */
