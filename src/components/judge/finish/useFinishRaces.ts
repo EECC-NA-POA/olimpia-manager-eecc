@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { addFigure, type Entrant, toTeamEntrants } from '@/hooks/useEntrants';
 import { type EventModality, isTeamModality } from '@/hooks/useEventModalities';
@@ -21,10 +22,18 @@ export interface FinishRace {
 export type OpenRace = PlanItem & { modelId: number };
 const isReady = (item: PlanItem): item is OpenRace => item.modelId !== null && isOpenStart(item);
 
+/** A largada não espera mais do que isto pela lista das outras provas */
+const LIMIT_MS = 8000;
+
 /** As provas sem raia do evento, para saber quem larga junto com esta */
 export function useOpenRaces({ eventId, modality }: Pick<LauncherProps, 'eventId' | 'modality'>) {
   const { data, isError } = usePlans(eventId, false);
-  return { others: data?.filter(isReady).filter(({ modalityId }) => modalityId !== modality.id), hasFailed: isError };
+  const [isLate, setIsLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLate(true), LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return { others: data?.filter(isReady).filter(({ modalityId }) => modalityId !== modality.id), hasFailed: isError || isLate };
 }
 
 /** Esta prova e as que largam com ela. As outras chegam depois: enquanto isso, falta a prova inteira. */
