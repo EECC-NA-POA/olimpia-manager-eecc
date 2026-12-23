@@ -113,10 +113,13 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
 
   return (
     <Dialog open onOpenChange={isOpen => { if (!isOpen) onClose(); }}>
-      {/* Sem foco automático: abriria o teclado por cima da lista */}
       <DialogContent
-        className={cn('flex max-w-2xl flex-col overflow-hidden', FULL_SCREEN_ON_PHONE)}
-        onOpenAutoFocus={event => event.preventDefault()}
+        className={cn('flex max-w-2xl flex-col overflow-hidden outline-none', FULL_SCREEN_ON_PHONE)}
+        onOpenAutoFocus={event => {
+          // Na busca, o foco automático abriria o teclado do celular por cima da lista
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
       >
         <DialogHeader className="pr-8 text-left max-sm:pl-0">
           <DialogTitle className={DIALOG_TITLE}>Escolha uma modalidade</DialogTitle>

@@ -92,6 +92,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   const isReadOnly = !!readOnly?.isReadOnly || getEnrollmentStatus(event.data) === 'event_closed';
   // Quem já está no evento ainda escolhe modalidades depois do prazo, até o evento terminar
   const canChoose = !isAudience && !isReadOnly;
+  const needsModality = canChoose && !isEnrolledInAny;
 
   const takenIds = myEnrollments.filter(({ status }) => !isCancelledEnrollment(status)).map(({ modalidade }) => modalidade.id);
   const notTaken = (available.data ?? []).filter(modality => isListedModality(modality) && !takenIds.includes(modality.id));
@@ -133,18 +134,21 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
 
       {/* Aqui entra o desenho do lugar da pessoa na prova: {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} schedules={schedules.data ?? []} />} */}
 
+      {/* No computador, à esquerda o aviso, as modalidades e as crianças; à direita o pagamento e o evento */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">
-        <div className="space-y-4 empty:hidden lg:col-start-2">
-          {isReadOnly && <ReadOnlyCard isSuspended={event.data.status_evento === 'suspenso'} showsResults={showsResults} />}
-          {canChoose && !isEnrolledInAny && (
-            <FirstModality query={available} notTaken={notTaken} forAthlete={forAthlete} onChoose={() => chooser.open('1')} />
-          )}
-          {!isReadOnly && (payment.data === undefined
-            ? <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
-            : payment.data && <PaymentCard payment={payment.data} />)}
-        </div>
+        {isReadOnly && <ReadOnlyCard isSuspended={event.data.status_evento === 'suspenso'} showsResults={showsResults} />}
+        {needsModality && (
+          <FirstModality query={available} notTaken={notTaken} forAthlete={forAthlete} onChoose={() => chooser.open('1')} />
+        )}
+        {!isReadOnly && (
+          <div className="empty:hidden lg:col-start-2 lg:row-start-1">
+            {payment.data === undefined
+              ? <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
+              : payment.data && <PaymentCard payment={payment.data} />}
+          </div>
+        )}
 
-        <div className="space-y-8 empty:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className={cn('space-y-8 empty:hidden lg:col-start-1', isReadOnly || needsModality ? 'lg:row-start-2' : 'lg:row-span-2 lg:row-start-1')}>
           {!schedules.data && (isEnrolledInAny || !!dependents.data?.length) && <SchedulesError onRetry={() => schedules.refetch()} />}
           {!isAudience && myEnrollments.length > 0 && (
             <MyModalitiesSection
@@ -170,7 +174,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
           />
         </div>
 
-        <div className="lg:col-start-2">
+        <div className={cn('lg:col-start-2', isReadOnly && 'lg:row-span-2 lg:row-start-1')}>
           <EventSection event={event.data} />
         </div>
       </div>

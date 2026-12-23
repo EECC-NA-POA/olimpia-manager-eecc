@@ -68,7 +68,7 @@ export function PaymentDialog({ payment, amount, pix, contactName, contactButton
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent className={cn('max-w-xl content-start gap-6', FULL_SCREEN_ON_PHONE)}>
+      <DialogContent className={cn('max-w-xl content-start gap-6 md:gap-4', FULL_SCREEN_ON_PHONE)}>
         <DialogHeader className="pr-8 text-left max-sm:pl-0">
           <DialogTitle className={DIALOG_TITLE}>Pagar {formatToCurrency(amount)} com PIX</DialogTitle>
           <DialogDescription className={cn('text-base text-foreground', !payment.data_limite && 'sr-only')}>
@@ -76,7 +76,7 @@ export function PaymentDialog({ payment, amount, pix, contactName, contactButton
           </DialogDescription>
         </DialogHeader>
 
-        <ol className="space-y-7">
+        <ol className="space-y-7 md:space-y-5">
           <Step title={pix.code ? '1. Copie o código e pague no aplicativo do banco' : '1. Pague no aplicativo do banco'}>
             {pix.code && (
               <>
