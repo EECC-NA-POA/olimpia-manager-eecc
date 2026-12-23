@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
+import { useBackButton } from '@/hooks/useBackButton';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { EventRegulation } from '@/lib/types/database';
@@ -40,6 +41,9 @@ const formatDay = (timestamp: string) => new Date(timestamp).toLocaleDateString(
 function RegulationList({ eventId, regulations }: { eventId: string; regulations: EventRegulation[] }) {
   const { open } = useUrlPanel(REGULATION_PARAM);
   const [asking, setAsking] = useState<{ action: Action; regulation: EventRegulation } | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  // O voltar do celular fecha o "Mais", em vez de sair da tela
+  useBackButton(openMenuId ? 1 : 0, () => setOpenMenuId(null));
   const shown = getShownRegulation(regulations);
   const sorted = shown ? [shown, ...regulations.filter(({ id }) => id !== shown.id)] : regulations;
 
@@ -118,7 +122,7 @@ function RegulationList({ eventId, regulations }: { eventId: string; regulations
                   <Button asChild variant="outline" className="w-full sm:w-auto"><Link to="/regulamento">Ver como o atleta vê</Link></Button>
                 )}
                 <Button variant="outline" className="flex-1 sm:flex-none" aria-label={`Mudar ${titulo}`} onClick={() => open(id)}>Mudar</Button>
-                <DropdownMenu>
+                <DropdownMenu open={openMenuId === id} onOpenChange={isOpen => setOpenMenuId(isOpen ? id : null)}>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="flex-1 sm:flex-none" aria-label={`Mais opções de ${titulo}`}><MoreHorizontal />Mais</Button>
                   </DropdownMenuTrigger>
