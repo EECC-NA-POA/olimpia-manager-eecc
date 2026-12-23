@@ -207,7 +207,8 @@ export function CreateAccountForm({ onRestart }: { onRestart: () => void }) {
       navigation.rewind();
       setCreated({ name, email, password, phone: `${data.ddi}${onlyDigits(data.telefone)}` });
     } catch (creationError) {
-      console.error('Conta não criada:', creationError);
+      // Só o código: o detalhe do banco pode trazer o e-mail ou o CPF da pessoa
+      console.error('Conta não criada:', (creationError as { code?: string }).code);
       setError(getCreationError(creationError));
     } finally {
       setIsSaving(false);

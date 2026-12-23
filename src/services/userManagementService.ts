@@ -122,7 +122,7 @@ export async function removeAccountAccess({ id, hasLogin }: Account) {
   if (hasLogin) await deleteLogin(id);
   const { data, error } = await supabase.from('usuarios').update({ ativo: false }).eq('id', id).select('id');
   if (error || !data.length) {
-    console.error('A conta sem acesso continuou ativa:', error);
+    console.error('A conta sem acesso continuou ativa:', error?.code);
     throw new ActionError('A pessoa não entra mais, mas a conta dela continua na lista. Tente de novo.');
   }
 }
