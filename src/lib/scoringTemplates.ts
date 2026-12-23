@@ -6,7 +6,7 @@ import { chess, type ChessAnswers } from './templates/chess';
 import { criteria, type CriteriaAnswers } from './templates/criteria';
 import { type GameAnswers, games } from './templates/games';
 import { height, type HeightAnswers } from './templates/height';
-import { race, type RaceAnswers } from './templates/race';
+import { race, type RaceAnswers, SWIMMING } from './templates/race';
 import { type RoundAnswers, rounds } from './templates/rounds';
 import type { Template } from './templates/template';
 import { normalizeText } from './text';
@@ -37,14 +37,14 @@ const NAME_HINTS: [TemplateKind, RegExp][] = [
   ['chess', /xadrez/],
   ['criteria', /poesia|poema|declama|recital|danca|coreografia|oratoria|music|canto|coral|teatro|ginastica|katas?\b|literari|redacao|conto|contacao|cronica|desenho|pintura|escultura|foto|artes (plasticas|visuais)|artistic|ornamenta|sincronizad|carta aberta|escrita de cartas?/],
   // "Arremesso de bocha" pode ser o jogo ou a distância: a tela pergunta
-  ['games', /vol[ei]i|futsal|futebol|beach.?soccer|basquet|handebol|queimada|cabo de guerra|tenn?is|ping|badminton|peteca|^(?!.*(lancamento|arremesso)).*bocha|sinuca|bilhar|snooker|domino|truco|queda de braco|braco de ferro|\bluta|judo|[ck]arate|taekwondo|jiu.?jitsu|wrestling|greco|\bsumo\b|rugby|hoquei|pebolim|\btoto\b/],
+  ['games', /vol[ei]i|futsal|futebol|beach.?soccer|basquet|handebol|queimada|cabo.de.guerra|tenn?is|ping|badminton|peteca|^(?!.*(lancamento|arremesso)).*bocha|sinuca|bilhar|snooker|domino|truco|(queda|quebra|disputa).de.braco|braco.de.ferro|\bluta|judo|[ck]arate|taekwondo|jiu.?jitsu|wrestling|greco|\bsumo\b|rugb[iy]|hoquei|pebolim|\btoto\b/],
   ['rounds', /\barco|flecha|\btiro|carabina|pistola|boliche|argola|\balvos?\b/],
   ['height', /\baltura\b|salto.*\bvara\b/],
   ['attempts', /salto|dardo|\bpeso|\bdisco|martelo|pelota|^(?!.*bocha).*(lancamento|arremesso)/],
-  // "Livre" só é nado com a distância da piscina: "Tema livre" e "Apresentação livre" não são
-  ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|natacao|nado|travessia|aguas abertas|^(?!.*\blance)(?=.*(^|\D)(25|50|100|200|400|800|1500)(\D|$)).*\blivre\b|borboleta|medley|crawl|costas|\bpeito\b|estilo livre/],
+  ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|travessia|aguas abertas/],
+  ['race', SWIMMING],
   // Depois da corrida: "Corrida da Canastra" é corrida
-  ['games', /canastra|\bburaco\b|baralho|\bescova\b|\btranca\b|\bpontinho\b|(jogos?|torneio|campeonato|disputa) de cartas|^cartas( em (dupla|trio)s?)?$/],
+  ['games', /canastra|\bburaco\b|baralho|\bescova\b|\btranca\b(?! de)|\bpontinho\b|(jogos?|torneio|campeonato|disputa) de cartas|^cartas( em (dupla|trio)s?)?$/],
   // Por último e só no começo do nome: "Damas 100 m" e "Escalada damas" são provas de mulheres
   ['chess', /^((jogos?|torneio|campeonato) de )?damas?\b/],
 ];
