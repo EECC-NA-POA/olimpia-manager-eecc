@@ -69,7 +69,9 @@ button.bib:active .bib-paper { translate: 0 2px; }
 .is-small .bib-paper::after { height: 4px; }
 
 /* O atleta na linha: ele de pé na frente, e a turma dos lados */
-.start-you { display: flex; justify-content: center; align-items: flex-end; gap: 6px; }
-.start-you > span:not(.bib) { --fig: 46px; width: var(--fig); opacity: .55; }
+.start-you { display: flex; justify-content: center; align-items: flex-end; gap: 4px; }
+.start-you > span:not(.bib) { --fig: 38px; flex: none; width: var(--fig); opacity: .55; }
 .start-you .bib { --fig: 70px; flex: none; width: 74px; height: 82px; }
+.start-you .bib .board-fig { height: 67px; }
 .start-you .bib-paper { left: 0; width: 74px; height: 48px; border-radius: 6px; font-size: 36px; line-height: 42px; }
+@media (max-width: 359px) { .start-you > span:first-child, .start-you > span:last-child { display: none; } }
