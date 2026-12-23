@@ -35,14 +35,14 @@ export function MenuSheet({ menu: { eventName, groups, current, isLoading }, chi
             {isLoading && <LoadingState />}
             {groups.map(({ title, tasks }) => (
               <section key={title} className="pt-3">
-                <h2 className="mb-1.5 pl-1 font-display text-xl font-semibold leading-tight text-olimpics-green-deep">{title}</h2>
+                <h2 className="mb-1.5 pl-1 font-display text-xl font-semibold leading-none text-olimpics-green-deep">{title}</h2>
                 <ul className={GRID}>
                   {tasks.map(({ id, label, icon: Icon, to, badge }) => (
                     <li key={id} className="flex">
                       <SheetLink to={to} aria-current={id === current?.id ? 'page' : undefined} className={TILE}>
                         <Icon className="shrink-0" />
-                        <span className="min-w-0 flex-1 hyphens-auto break-words">{label}</span>
-                        <UnreadBadge count={badge} />
+                        <span className="min-w-0 hyphens-auto break-words">{label}</span>
+                        <UnreadBadge count={badge} className="absolute -right-1 -top-1" />
                       </SheetLink>
                     </li>
                   ))}
@@ -68,10 +68,10 @@ export function MenuSheet({ menu: { eventName, groups, current, isLoading }, chi
   );
 }
 
-const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4';
+const GRID = 'grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 md:grid-cols-4';
 
 const TILE = cn(
-  'flex min-h-[3.25rem] w-full items-center gap-2.5 rounded-xl bg-white py-1.5 pl-3 pr-2 text-left text-[0.9375rem] font-semibold leading-tight text-gray-900 shadow-[0_1px_2px_rgba(18,64,42,0.12)] transition-colors active:bg-accent min-[390px]:text-base',
-  'aria-[current=page]:bg-olimpics-green-deep aria-[current=page]:text-white [&:not([aria-current])_svg]:text-primary [&_svg]:h-[1.375rem] [&_svg]:w-[1.375rem]',
+  'relative flex min-h-12 w-full items-center gap-2 rounded-xl bg-white py-1.5 pl-2.5 pr-1.5 text-left text-[0.9375rem] font-semibold leading-[1.15] text-gray-900 shadow-[0_1px_2px_rgba(18,64,42,0.12)] transition-colors active:bg-accent min-[390px]:text-base',
+  'aria-[current=page]:bg-olimpics-green-deep aria-[current=page]:text-white [&:not([aria-current])_svg]:text-primary [&_svg]:h-5 [&_svg]:w-5',
   FOCUS_RING
 );

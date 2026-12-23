@@ -126,7 +126,7 @@ export const getSchedulesForModality = (
 };
 
 /** "08:00 às 09:30". Vazio quando a hora ainda não foi definida. */
-export const formatScheduleTime = ({ horario_inicio, horario_fim }: ModalityScheduleItem) =>
+const formatScheduleTime = ({ horario_inicio, horario_fim }: ModalityScheduleItem) =>
   [horario_inicio, horario_inicio && horario_fim].filter(Boolean).map(time => time!.slice(0, 5)).join(' às ');
 
 const WEEK_DAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -153,7 +153,7 @@ const describeWeekDays = (session: ModalityScheduleItem[]) => {
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
 };
 
-export const UNDATED = 'Dia ainda não divulgado';
+const UNDATED = 'Dia ainda não divulgado';
 
 /** Em uma linha: "Sáb, 10/04, 08:00 às 09:30, Pista de Atletismo e mais 1 dia" */
 export function describeSchedules(schedules: ModalityScheduleItem[]): string {
@@ -181,7 +181,7 @@ export interface ScheduleRow<T extends ModalityEnrollment> {
   place: string;
 }
 
-export interface ScheduleGroup<T extends ModalityEnrollment> {
+interface ScheduleGroup<T extends ModalityEnrollment> {
   title: string;
   isToday?: boolean;
   /** Já aconteceu */
