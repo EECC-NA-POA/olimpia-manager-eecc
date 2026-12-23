@@ -3,6 +3,7 @@ import { CheckCheck, Loader2 } from 'lucide-react';
 import { PersonChecklist } from '@/components/dashboard/components/PersonChecklist';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useConfirmScores } from '@/hooks/useScoring';
 import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
@@ -59,6 +60,8 @@ export function ConfirmScores(props: ConfirmScoresProps) {
 }
 
 function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, entries, onClose }: ConfirmScoresProps & { onClose: () => void }) {
+  // Uma nota que mudasse aqui, já marcada, seria confirmada sem o juiz ver
+  usePauseRefresh();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const confirm = useConfirmScores();
   // Quem deixou de estar na lista, porque a nota mudou, não vai junto
