@@ -1,6 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from '../api/scores';
-import { joinNames } from '../names';
 import { calculateResult, type FieldValue, formatSaved, type getCalculation, SITUATIONS } from '../scoring';
 import { describeDoubt, type Findings, groupScores, listValues, type RankingInput, readNotes, type Values } from './ranker';
 
@@ -30,7 +29,7 @@ function readParts(scores: Score[], { parts, result, type }: Calculation) {
   const doubts = [
     ...parts.flatMap(part => {
       const own = listValues(detailed, part);
-      return own.length > 1 ? [`${part.rotulo_campo}: ${joinNames(own)}`] : [];
+      return own.length > 1 ? [describeDoubt(own, part.rotulo_campo)] : [];
     }),
     ...(totals.length > 1 ? [describeDoubt(totals)] : []),
   ];

@@ -3,7 +3,8 @@ import { countEntrants, countNoun } from '../planText';
 import type { Findings } from './ranker';
 
 export interface Situation {
-  kind: 'doubt' | 'missing' | 'unconfirmed' | 'tie' | 'ready' | 'nobody';
+  /** `decide`: a conta acabou, e o resto é com a organização */
+  kind: 'doubt' | 'missing' | 'unconfirmed' | 'decide' | 'ready' | 'nobody';
   title: string;
   text?: string;
 }
@@ -25,15 +26,17 @@ const listTies = ({ ranked, hasNoTies }: Findings) =>
 
 /** Do mais grave para o mais leve. O primeiro diz se já dá para premiar. */
 export function listSituations(findings: Findings, total: number, isTeam: boolean): Situation[] {
-  const { ranked, doubts, out, progress = listProgress(findings, total), unconfirmed } = findings;
+  const { ranked, doubts, out, progress = listProgress(findings, total), unconfirmed, notice } = findings;
   const unchecked = [...ranked, ...out].filter(({ isConfirmed, isOpen }: { isConfirmed?: boolean; isOpen?: boolean }) => !isConfirmed && !isOpen).length;
   const waiting = unconfirmed ?? (unchecked > 0 ? countNoun(unchecked, { one: 'resultado', many: 'resultados' }) : undefined);
-  const ties = listTies(findings);
+  // Enquanto falta alguma coisa, o empate ainda pode se desfazer
+  const ties = doubts.length + progress.length === 0 ? listTies(findings) : [];
   const found: Situation[] = [
-    ...(doubts.length > 0 ? [{ kind: 'doubt' as const, title: 'Conferir com os juízes', text: `${countEntrants(doubts.length, isTeam)} com valores diferentes` }] : []),
+    ...(doubts.length > 0 ? [{ kind: 'doubt' as const, title: 'Conferir com os juízes', text: `${countEntrants(doubts.length, isTeam)} com resultados que não batem` }] : []),
     ...(progress.length > 0 ? [{ kind: 'missing' as const, title: 'Ainda não acabou', text: progress.join('. ') }] : []),
     ...(waiting ? [{ kind: 'unconfirmed' as const, title: 'Falta conferir', text: `${waiting} sem a conferência do juiz` }] : []),
-    ...(ties.length > 0 ? [{ kind: 'tie' as const, title: `Empate no ${joinNames(ties.map(place => `${place}º`))} lugar`, text: 'A organização decide.' }] : []),
+    ...(notice ? [{ kind: 'decide' as const, ...notice }] : []),
+    ...(ties.length > 0 ? [{ kind: 'decide' as const, title: `Empate no ${joinNames(ties.map(place => `${place}º`))} lugar`, text: 'A organização decide.' }] : []),
   ];
   if (found.length > 0) return found;
   return [ranked.length > 0 ? { kind: 'ready', title: 'Pronta para a premiação' } : { kind: 'nobody', title: 'Acabou sem ninguém no pódio' }];
