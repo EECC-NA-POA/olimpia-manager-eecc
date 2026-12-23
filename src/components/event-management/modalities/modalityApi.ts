@@ -26,13 +26,13 @@ const toParams = (answers: ModalityAnswers) => ({
   grupo_modalidade: answers.grupo,
 });
 
-/** Grava pela função do banco. Se ela falhar, tenta direto na tabela. */
-async function runOrFallback(name: string, params: object, writeDirectly: () => PromiseLike<{ error: unknown }>) {
+/** Grava pela função do banco e, se ela falhar, direto na tabela. Devolve a falha: quem chama confere no banco se gravou. */
+async function runOrFallback(name: string, params: object, writeDirectly: () => PromiseLike<{ error: unknown }>): Promise<unknown> {
   const { error } = await supabase.rpc(name, params);
-  if (!error) return;
+  // Sem código, só a resposta se perdeu no caminho: gravar de novo criaria outra igual
+  if (!error?.code) return error;
   console.error(`${name} falhou:`, error);
-  const { error: directError } = await writeDirectly();
-  if (directError) throw directError;
+  return (await writeDirectly()).error;
 }
 
 async function readModality(id: number): Promise<ModalityAnswers | null> {
@@ -56,11 +56,11 @@ async function readIdsByName(eventId: string, name: string): Promise<number[]> {
 /** Devolve o número da modalidade nova. O banco pode recusar sem acusar erro, e já pode haver outra com o mesmo nome. */
 export async function createModality(eventId: string, answers: ModalityAnswers): Promise<number> {
   const idsBefore = await readIdsByName(eventId, answers.nome);
-  await runOrFallback('criar_modalidade', { evento_id_param: eventId, ...toParams(answers) },
+  const failure = await runOrFallback('criar_modalidade', { evento_id_param: eventId, ...toParams(answers) },
     () => supabase.from('modalidades').insert({ ...answers, evento_id: eventId, vagas_ocupadas: 0 }));
 
   const createdId = (await readIdsByName(eventId, answers.nome)).find(id => !idsBefore.includes(id));
-  if (!createdId) throw new ActionError(REFUSED_TEXT);
+  if (!createdId) throw failure ?? new ActionError(REFUSED_TEXT);
   return createdId;
 }
 
@@ -69,19 +69,19 @@ export async function changeModality(id: number, answer: Partial<ModalityAnswers
   const current = await readModality(id);
   if (!current) throw new ActionError('Esta modalidade não existe mais.');
   const next = { ...current, ...answer };
-  await runOrFallback('atualizar_modalidade', { modalidade_id: id, ...toParams(next) },
+  const failure = await runOrFallback('atualizar_modalidade', { modalidade_id: id, ...toParams(next) },
     () => supabase.from('modalidades').update(next).eq('id', id));
 
   const saved = await readModality(id);
   if (Object.entries(answer).some(([column, value]) => saved?.[column as keyof ModalityAnswers] !== value)) {
-    throw new ActionError(REFUSED_TEXT);
+    throw failure ?? new ActionError(REFUSED_TEXT);
   }
 }
 
 export async function deleteModality(id: number) {
-  await runOrFallback('excluir_modalidade', { modalidade_id: id },
+  const failure = await runOrFallback('excluir_modalidade', { modalidade_id: id },
     () => supabase.from('modalidades').delete().eq('id', id));
-  if (await readModality(id)) throw new ActionError(REFUSED_TEXT);
+  if (await readModality(id)) throw failure ?? new ActionError(REFUSED_TEXT);
 }
 
 export const refreshModalities = (queryClient: QueryClient, eventId: string) =>

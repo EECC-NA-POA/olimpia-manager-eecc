@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -7,7 +8,6 @@ import { fromEventRow } from '@/components/events/eventRow';
 import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
 import { useBranchData } from '@/hooks/dashboard/useBranchData';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { supabase } from '@/lib/supabase';
 import type { Event } from '@/lib/types/database';
 import { EventAnswerDialog } from './EventAnswerDialog';
@@ -32,8 +32,7 @@ const fetchHasBranches = async (eventId: string) => {
 export function EventBasicInfo({ eventData }: { eventData: Event }) {
   const [, setParams] = useSearchParams();
   const { branches = [] } = useBranchData();
-  const question = useUrlPanel('pergunta');
-  const editing = QUESTION_IDS.find(id => id === question.value);
+  const [editing, setEditing] = useState<EventQuestionId | null>(null);
   const { data: hasBranches } = useQuery({
     queryKey: ['event-has-branches', eventData.id],
     queryFn: () => fetchHasBranches(eventData.id),
@@ -47,12 +46,12 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
       ? [{ label: 'Marcar as sedes: sem isso ninguém se inscreve', onOpen: () => setParams({ [SECTION_PARAM]: 'branches' }) }] : []),
     ...QUESTION_IDS
       .filter(id => id === 'photo' ? !values.foto_evento : !getEventQuestion(id).describe(values))
-      .map(id => ({ label: getEventQuestion(id).label, onOpen: () => question.open(id) })),
+      .map(id => ({ label: getEventQuestion(id).label, onOpen: () => setEditing(id) })),
   ];
 
   return (
     <div className="space-y-6">
-      <EventPublicPage event={eventData} onEdit={question.open} />
+      <EventPublicPage event={eventData} onEdit={setEditing} />
 
       {missing.length > 0 && (
         <section className="space-y-2">
@@ -92,7 +91,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
                         {problem && <span className="block text-sm font-medium text-destructive">{problem.message}</span>}
                       </>
                     )}
-                    onEdit={() => question.open(id)}
+                    onEdit={() => setEditing(id)}
                   />
                 );
               })}
@@ -102,7 +101,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
       </div>
 
       {editing && (
-        <EventAnswerDialog event={eventData} questionId={editing} branches={branches} onClose={question.close} />
+        <EventAnswerDialog event={eventData} questionId={editing} branches={branches} onClose={() => setEditing(null)} />
       )}
     </div>
   );

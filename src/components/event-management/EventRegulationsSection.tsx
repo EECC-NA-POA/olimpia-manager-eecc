@@ -51,7 +51,7 @@ function RegulationList({ eventId, regulations }: { eventId: string; regulations
   const change = useSaveMutation<{ action: Action; regulation: EventRegulation }>({
     save: ({ action, regulation }) => ACTIONS[action].run(regulation.id),
     getSuccessText: ({ action }) => ACTIONS[action].done,
-    errorText: 'A mudança não foi feita',
+    errorText: asking?.action === 'publish' ? 'O regulamento não foi trocado' : 'A mudança não foi feita',
     refresh: queryClient => refreshRegulations(queryClient, eventId),
   });
 
@@ -67,6 +67,10 @@ function RegulationList({ eventId, regulations }: { eventId: string; regulations
 
   const getQuestion = ({ action, regulation: { id, titulo } }: NonNullable<typeof asking>) => {
     const isShown = id === shown?.id;
+    const next = sorted.slice(1).find(({ is_ativo }) => is_ativo);
+    const whatAthletesSee = next
+      ? <>O atleta passa a ver <strong>{next.titulo}</strong>.</>
+      : 'O atleta passa a ler que ainda não há regulamento.';
     if (action === 'publish') {
       return {
         title: 'Trocar o regulamento?',
@@ -77,15 +81,13 @@ function RegulationList({ eventId, regulations }: { eventId: string; regulations
     if (action === 'unpublish') {
       return {
         title: `Tirar ${titulo} do ar?`,
-        description: isShown && !sorted.slice(1).some(({ is_ativo }) => is_ativo)
-          ? 'O atleta passa a ler que ainda não há regulamento.'
-          : 'Ele fica guardado, só a organização vê.',
+        description: isShown ? whatAthletesSee : 'Ele fica guardado, só a organização vê.',
         confirmLabel: 'Tirar do ar',
       };
     }
     return {
       title: `Excluir ${titulo}?`,
-      description: isShown ? 'O atleta deixa de ver este regulamento. Não dá para desfazer.' : 'Não dá para desfazer.',
+      description: <>{isShown && whatAthletesSee} Não dá para desfazer.</>,
       confirmLabel: 'Excluir regulamento',
     };
   };

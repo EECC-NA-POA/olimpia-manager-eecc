@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
 import type { EventModality } from '@/hooks/useEventModalities';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
-import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { AnswerDialog } from '../AnswerDialog';
 import { getSetupSearch } from '../scoring-rules/setupLink';
 import { changeModality, deleteModality, refreshModalities } from './modalityApi';
@@ -27,8 +26,7 @@ interface ModalityDialogProps {
 
 /** Tudo de uma modalidade: tocar numa resposta abre só a pergunta dela */
 export function ModalityDialog({ eventId, modality, hasScoring, onClose }: ModalityDialogProps) {
-  const question = useUrlPanel('pergunta');
-  const questionId = QUESTION_IDS.find(id => id === question.value);
+  const [questionId, setQuestionId] = useState<ModalityQuestionId | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const enrolled = modality.vagas_ocupadas ?? 0;
   const values = toModalityValues(modality);
@@ -41,7 +39,7 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
   });
 
   if (questionId) {
-    return <ModalityAnswerDialog eventId={eventId} modality={modality} questionId={questionId} onClose={question.close} />;
+    return <ModalityAnswerDialog eventId={eventId} modality={modality} questionId={questionId} onClose={() => setQuestionId(null)} />;
   }
 
   return (
@@ -54,7 +52,7 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
         <AnswerRows>
           {QUESTION_IDS.map(id => {
             const { label, describe } = getModalityQuestion(id);
-            return <AnswerRow key={id} label={label} value={describe(values)} onEdit={() => question.open(id)} />;
+            return <AnswerRow key={id} label={label} value={describe(values)} onEdit={() => setQuestionId(id)} />;
           })}
         </AnswerRows>
         <div className="space-y-2">
