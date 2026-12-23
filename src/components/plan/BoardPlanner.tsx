@@ -12,6 +12,7 @@ import { Figure, getTeamColors, Piece } from '@/components/venue/Piece';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import {
   canMove, closeGaps, fillHeats, getHeatNumbers, getHeatRunners, getRaceScores, getRunners, getUnplaced, isDone, isFinal, isSameSeat, keepUnknown, lendHeat,
   listLanes, type Place, readHeatPlan, type Runner, type Seat, swapSeats, toPlaces,
@@ -182,6 +183,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   };
 
   const pick = (seat: Seat) => {
+    // Quem toca duas vezes seguidas pegaria e largaria a mesma pessoa
+    ignoreSecondTap();
     if (hand && isSameSeat(hand, seat)) setPicked(null);
     else if (!hand || isPointless(hand, seat)) setPicked(seat);
     // Sem lugar marcado ninguém troca com ninguém: tocar em alguém é ir para a mesma vez

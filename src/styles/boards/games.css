@@ -89,9 +89,11 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 
 /* A tabela de um grupo. A linha inteira se toca e se arrasta. */
 .games-standings { overflow: hidden; border-radius: 14px; background: #fff; color: #15241C; box-shadow: 0 0 0 1.5px #CFD6D2, 0 4px 0 1px #C3CCC7; }
-.games-standings-head, .games-standing { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 44px 36px var(--last, 42px); align-items: center; column-gap: 7px; padding: 0 8px 0 14px; text-align: left; }
-.has-position .games-standing { grid-template-columns: 22px minmax(0, 1fr) 44px 36px var(--last, 42px); }
+.games-standings-head, .games-standing { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 44px var(--played, 36px) var(--last, 42px); align-items: center; column-gap: 7px; padding: 0 8px 0 14px; text-align: left; }
+.has-position .games-standing { grid-template-columns: 22px minmax(0, 1fr) 44px var(--played, 36px) var(--last, 42px); }
 .has-pairs { --last: 54px; }
+/* "Disputas" é bem maior do que "Jogos" */
+.has-long-noun { --played: 43px; }
 .games-standings-head { min-height: 44px; padding-block: 5px; border-bottom: 1.5px solid #CFD6D2; font: 600 15px/18px 'Barlow Condensed', sans-serif; color: #45524A; }
 .games-standings-head h3 { font: 700 21px/24px 'Barlow Condensed', sans-serif; color: #15241C; }
 .games-standings-head span, .games-standing > b { text-align: center; }
@@ -125,8 +127,8 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-seat:is(.is-done, .is-ranked) .board-piece .board-name { font-size: 14px; }
   .is-courts .court-side.is-done .board-piece .board-plate { gap: 4px; padding: 0 6px 0 12px; }
   .games-title { font-size: 20px; }
-  .games-standings-head, .games-standing { grid-template-columns: minmax(0, 1fr) 39px 30px var(--last, 40px); column-gap: 5px; padding-inline: 12px 6px; }
-  .has-position .games-standing { grid-template-columns: 18px minmax(0, 1fr) 39px 30px var(--last, 40px); }
+  .games-standings-head, .games-standing { grid-template-columns: minmax(0, 1fr) 39px var(--played, 30px) var(--last, 40px); column-gap: 5px; padding-inline: 12px 6px; }
+  .has-position .games-standing { grid-template-columns: 18px minmax(0, 1fr) 39px var(--played, 30px) var(--last, 40px); }
   .has-pairs { --last: 48px; }
   .games-standings-head { font-size: 14px; }
   .games-standing > b { font-size: 20px; }
