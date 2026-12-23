@@ -13,6 +13,13 @@ import type { Desk } from './useGames';
 const listPeople = ({ entrants }: Desk, describe: (id: string) => string) =>
   entrants.map(({ id, name, number }) => ({ id, label: name, number, hint: describe(id) }));
 
+/** Para não errar de pessoa: "Nº 100, Porto Alegre". A equipe que já diz a sede no nome não repete. */
+function describeOrigin({ entrants }: Desk, id: string) {
+  const { name, number, branchName, members } = entrants.find(entrant => entrant.id === id)!;
+  const isKnown = members && branchName.split(/\s/).some(word => word.length > 3 && name.includes(word));
+  return [number && `Nº ${number}`, !isKnown && branchName].filter(Boolean).join(', ');
+}
+
 /** Os dois, um de cada vez, e abre o jogo deles. Se não estava marcado, vira um jogo extra. */
 export function PickPair({ desk, launch, last = null }: { desk: Desk; launch: GameLaunch; last?: GameRef | null }) {
   const [first, setFirst] = useState<string | null>(null);
@@ -23,12 +30,12 @@ export function PickPair({ desk, launch, last = null }: { desk: Desk; launch: Ga
   const describePerson = (id: string) => {
     const [next] = getPendingGames(tournament, id);
     if (next) return `Próximo: ${label(next.number)}`;
-    return courts > 0 ? `Sem ${noun.one} pela frente` : 'Toque para escolher';
+    return courts > 0 ? `Sem ${noun.one} pela frente` : describeOrigin(desk, id);
   };
   const describeRival = (id: string) => {
     const game = desk.getGameBetween([first!, id]);
     if (game.result) return `${getGameLabel(rules, game.number)}: ${describeResult(rules, game.result, desk.getNames(game.result.ids))}`;
-    return game.court > 0 ? describeGame(desk, game) : courts > 0 ? `${noun.isMasculine ? 'Não está marcado: vira um' : 'Não está marcada: vira uma'} ${noun.one} extra` : 'Toque para começar';
+    return game.court > 0 ? describeGame(desk, game) : courts > 0 ? `${noun.isMasculine ? 'Não está marcado: vira um' : 'Não está marcada: vira uma'} ${noun.one} extra` : describeOrigin(desk, id);
   };
   /** Primeiro quem tem jogo marcado com a pessoa */
   const listRivals = () => {
@@ -70,7 +77,7 @@ interface PickSideProps {
 export function PickSide({ desk, launch, game, ids, side }: PickSideProps) {
   const { waitsFor = [], tied = [] } = game.sides[side];
   const likely = new Set([...tied, ...waitsFor.flatMap(number => desk.tournament.games.find(other => other.number === number)?.sides.map(({ id }) => id) ?? [])]);
-  const people = listPeople(desk, id => likely.has(id) ? 'Pode ser' : 'Outro grupo').filter(({ id }) => !ids.includes(id));
+  const people = listPeople(desk, id => likely.has(id) ? 'Pode ser' : describeOrigin(desk, id)).filter(({ id }) => !ids.includes(id));
   const pick = (id: string) => launch.change({ view: { name: 'game', number: game.number, ids: side === 0 ? [id, ids[1]] : [ids[0], id] } });
   return (
     <Screen id={`vaga:${game.number}:${side}`} title={describeGame(desk, game)} question="Quem está aqui?" onBack={launch.back}>
