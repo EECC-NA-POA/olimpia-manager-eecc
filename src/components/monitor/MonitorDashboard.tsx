@@ -97,8 +97,14 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                   <EmptyState
                     title="Nenhuma chamada ainda"
                     description="A frequência aparece depois da sua primeira chamada."
-                    action={!isReadOnly && mine.length > 0 && (
-                      <Button onClick={() => mine.length === 1 ? setParams({ [NEW_PARAM]: mine[0].id }) : setActiveTab('chamadas')}>Fazer nova chamada</Button>
+                    action={!isReadOnly && (
+                      <div className="flex flex-col gap-2">
+                        {mine.map(representation => (
+                          <Button key={representation.id} className="h-auto whitespace-normal py-3" onClick={() => setParams({ [NEW_PARAM]: representation.id })}>
+                            {mine.length === 1 ? 'Fazer nova chamada' : `Fazer chamada de ${getRepresentationLabel(representation)}`}
+                          </Button>
+                        ))}
+                      </div>
                     )}
                   />
                 }

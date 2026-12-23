@@ -1,15 +1,18 @@
 import { type ReactNode, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { Columns } from '@/components/dashboard/charts/Columns';
 import { RankedBars } from '@/components/dashboard/charts/RankedBars';
 import { HeroCard, StatCard, StatLabel } from '@/components/dashboard/charts/StatCard';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAttendanceReport } from '@/hooks/useAttendance';
 import type { MarkedPerson, RollCall, RollCallMark } from '@/lib/api/attendance';
 import { getAthleteAttendance, getRollCallPoints, getWeekPoints, groupBy, summarizeMarks } from '@/lib/attendanceReport';
 import { countText } from '@/lib/text';
+import { cn } from '@/lib/utils';
 import { type AttendancePerson, MissedStreaksCard, PeopleCard } from './AttendancePeople';
 import { RollCallRates } from './RollCallRates';
 import { getRepresentationLabel } from './representation';
@@ -80,11 +83,13 @@ function Report({ rollCalls, marks, people, numbers }: ReportProps) {
       )}
 
       {athletes.length === 0 ? <StatCard title="Ninguém foi marcado nas chamadas ainda" /> : (
-        <div key={modalityId} className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6">
-          <RateHero calls={calls} marks={getMarks(calls)} marksByRollCall={marksByRollCall} showsAll={showsAll} />
-          <MissedStreaksCard athletes={athletes} showModality={showsAll} />
-          {showsAll && <ModalityRates modalities={modalities} onSelect={openModality} />}
-          <PeopleCard athletes={athletes} className={showsAll ? 'md:col-span-2' : undefined} />
+        <div key={modalityId} className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3">
+          <div className="contents 2xl:col-span-2 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-6">
+            <RateHero calls={calls} marks={getMarks(calls)} marksByRollCall={marksByRollCall} showsAll={showsAll} />
+            <MissedStreaksCard athletes={athletes} showModality={showsAll} className={cn(!showsAll && '2xl:col-span-2')} />
+            {showsAll && <ModalityRates modalities={modalities} onSelect={openModality} />}
+          </div>
+          <PeopleCard athletes={athletes} className={cn(showsAll && 'md:col-span-2 2xl:col-span-1')} />
         </div>
       )}
     </div>
@@ -95,13 +100,18 @@ interface RateHeroProps {
   calls: RollCall[];
   marks: RollCallMark[];
   marksByRollCall: Map<string, RollCallMark[]>;
-  /** Com todas as modalidades, uma coluna por semana; com uma só, uma por chamada */
   showsAll: boolean;
 }
 
+/** Chamadas de turmas diferentes não se comparam uma com a outra: aí cada coluna é uma semana */
+const hasManyClasses = (calls: RollCall[]) =>
+  new Set(calls.map(({ representation: { modalityId, branchId } }) => `${modalityId} ${branchId}`)).size > 1;
+
 function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
+  const [isListOpen, setIsListOpen] = useState(false);
   const markedCount = calls.filter(({ id }) => marksByRollCall.has(id)).length;
-  const points = (showsAll ? getWeekPoints : getRollCallPoints)(calls, marks);
+  const byWeek = hasManyClasses(calls);
+  const points = (byWeek ? getWeekPoints : getRollCallPoints)(calls, marks);
   const last = points[points.length - 1];
   const previousRate = points[points.length - 2]?.rate ?? null;
 
@@ -111,19 +121,25 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
       label={`vieram, em ${countText(markedCount, 'chamada', 'chamadas')}`}
       note="Quem chegou atrasado conta como quem veio."
       className="md:col-span-2"
-      footer={calls.length > 1 && <RollCallRates rollCalls={calls} marksByRollCall={marksByRollCall} showModality={showsAll} />}
+      action={calls.length > 1 && (
+        <Button variant="outline" className="w-full md:w-auto" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
+          Ver todas as chamadas ({calls.length})
+          <ChevronDown className={cn('ml-2 h-5 w-5 transition-transform', isListOpen && 'rotate-180')} />
+        </Button>
+      )}
+      footer={isListOpen && <RollCallRates rollCalls={calls} marksByRollCall={marksByRollCall} showModality={showsAll} />}
     >
       <p>
         <strong className="font-semibold">
-          {showsAll ? `Na última semana vieram ${last.rate}%` : `Na última chamada vieram ${last.presente + last.atrasado} de ${last.total} (${last.rate}%)`}
+          {byWeek ? `Na última semana vieram ${last.rate}%` : `Na última chamada vieram ${last.presente + last.atrasado} de ${last.total} (${last.rate}%)`}
         </strong>
         {previousRate === null ? '.' : previousRate === last.rate ? ', igual à anterior.' : `, contra ${previousRate}% na anterior.`}
       </p>
       {points.length > 1 && (
         <Columns
-          points={points.map(({ since, until, rate }) => ({ label: showsAll ? `${since} a ${until}` : since, value: rate }))}
-          label={showsAll ? 'Quantos vieram por semana' : 'Quantos vieram em cada chamada'}
-          ends={showsAll ? [`desde ${points[0].since}, por semana`, `até ${last.until}`] : undefined}
+          points={points.map(({ since, until, rate }) => ({ label: byWeek ? `${since} a ${until}` : since, value: rate }))}
+          label={byWeek ? 'Quantos vieram por semana' : 'Quantos vieram em cada chamada'}
+          ends={byWeek ? [`desde ${points[0].since}, por semana`, `até ${last.until}`] : undefined}
           suffix="%"
           max={100}
         />

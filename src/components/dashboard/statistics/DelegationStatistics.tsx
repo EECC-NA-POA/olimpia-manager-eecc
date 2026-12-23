@@ -39,7 +39,7 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
       {(people, event) => {
         const isOver = getEnrollmentStatus(event) === 'event_closed';
         return (
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6">
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3">
             {!isOver && (
               <div className="flex flex-col gap-4 md:col-span-full md:flex-row md:items-start md:gap-6">
                 <UndecidedRow people={people} showBranch={hasManyBranches} onOpenPerson={name => onOpenAthletes({ name })} />
@@ -47,12 +47,14 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
               </div>
             )}
             <PeopleHero people={people} event={event} label={`${people.length === 1 ? 'pessoa' : 'pessoas'} ${owner}`} />
-            <div className="flex flex-col gap-4 md:gap-6">
+            <div className="flex flex-col gap-4 md:gap-6 2xl:row-span-2">
               <PaymentCards people={people} analytics={analytics} isDelegation isOver={isOver} onOpenAthletes={onOpenAthletes} />
             </div>
-            <CardQuery query={enrollments} errorMessage="Não foi possível carregar as modalidades">
-              {data => <ModalitiesCard enrollments={data} hasManyBranches={hasManyBranches} />}
-            </CardQuery>
+            <div className="2xl:col-span-2">
+              <CardQuery query={enrollments} errorMessage="Não foi possível carregar as modalidades">
+                {data => <ModalitiesCard enrollments={data} hasManyBranches={hasManyBranches} />}
+              </CardQuery>
+            </div>
           </div>
         );
       }}
@@ -93,7 +95,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
                 <button
                   type="button"
                   onClick={() => onOpenPerson(nome_atleta)}
-                  className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-1.5 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-medium">{nome_atleta}</span>

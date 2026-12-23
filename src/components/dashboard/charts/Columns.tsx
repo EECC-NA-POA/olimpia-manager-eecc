@@ -20,7 +20,7 @@ export function Columns({ points, label, ends, suffix = '', max, highlightLast =
 
   return (
     <div className="mt-4">
-      <div role="img" aria-label={`${label}. ${texts.join('; ')}`} className="flex h-28 items-end gap-0.5 border-b lg:h-36">
+      <div role="img" aria-label={`${label}. ${texts.join('; ')}`} className="flex h-28 items-end gap-0.5 border-b lg:h-36 2xl:h-52">
         {points.map(({ value }, index) => {
           const isLast = highlightLast && index === points.length - 1;
           return (

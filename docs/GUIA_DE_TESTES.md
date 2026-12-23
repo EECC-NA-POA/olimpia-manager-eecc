@@ -114,8 +114,10 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
 | 5.1 | Atleta vê a própria pontuação | Menu → **Minhas pontuações** | Resultado de cada modalidade, com "Oficial" no que foi conferido | A colocação não aparece para o atleta. Quem cadastrou criança vê o resultado dela também |
-| 5.2 | Organizador confere estatísticas | Dashboard → **Estatísticas** | Total Pago/Pendente, status, inscrições por modalidade | Números batem com a lista de atletas |
-| 5.3 | Clicar nos cards de status | Estatísticas → card Confirmado/Pendente | Vai para Atletas já filtrado | Contagem do card = lista filtrada |
+| 5.2 | Organizador confere estatísticas | Dashboard → **Estatísticas** | Pessoas no evento, quanto falta receber e de quais sedes, modalidades lotadas e vazias, sedes sem ninguém | Os números batem com a lista de atletas |
+| 5.3 | Abrir a lista a partir do número | Estatísticas → tocar em **Ainda não confirmado** ou em uma sede | Vai para Atletas já filtrado, do alto da página | A lista abre com a mesma quantidade que estava no cartão |
+| 5.4 | Delegação confere a própria sede | Menu → **Delegação** → **Estatísticas** → tocar em "pessoas ainda não escolheram modalidade" | Os nomes abrem ali mesmo; tocar em um nome abre a pessoa em Atletas | Quem é Público Geral ou cancelou não entra nessa conta |
+| 5.5 | Ver quem está faltando | **Frequência** (organização ou monitor) | Quem faltou nas 2 últimas chamadas da mesma modalidade aparece no alto, com as últimas 5 | Falta só conta na chamada da sede da pessoa. Uma chamada feita por monitor de outra sede não gera falta |
 
 ---
 

@@ -31,7 +31,13 @@ const STATUS: Record<AttendanceStatus, { label: string; className: string }> = {
 const getMissedText = ({ ausente, total }: AttendancePerson) =>
   `${ausente === 0 ? 'Nenhuma falta' : countText(ausente, 'falta', 'faltas')} em ${countText(total, 'chamada', 'chamadas')}`;
 
-export function MissedStreaksCard({ athletes, showModality }: { athletes: AttendancePerson[]; showModality: boolean }) {
+interface MissedStreaksCardProps {
+  athletes: AttendancePerson[];
+  showModality: boolean;
+  className?: string;
+}
+
+export function MissedStreaksCard({ athletes, showModality, className }: MissedStreaksCardProps) {
   // `athletes` já vem por total de faltas e nome: a ordem é mantida entre quem tem a mesma sequência
   const missing = athletes
     .map(athlete => ({ athlete, ...getMissedStreak(athlete.history) }))
@@ -39,10 +45,10 @@ export function MissedStreaksCard({ athletes, showModality }: { athletes: Attend
     .sort((a, b) => b.missed - a.missed);
 
   if (missing.length === 0) {
-    return <StatCard title="Ninguém com faltas seguidas"><p className="mt-2">Ninguém faltou nas duas últimas chamadas da sua modalidade.</p></StatCard>;
+    return <StatCard title="Ninguém com faltas seguidas" className={className}><p className="mt-2">Ninguém faltou nas duas últimas chamadas da sua modalidade.</p></StatCard>;
   }
   return (
-    <StatCard title={countText(missing.length, 'pessoa com faltas seguidas', 'pessoas com faltas seguidas')}>
+    <StatCard title={countText(missing.length, 'pessoa com faltas seguidas', 'pessoas com faltas seguidas')} className={className}>
       <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground" aria-hidden>
         <span className="flex items-center gap-1.5"><Mark came />veio</span>
         <span className="flex items-center gap-1.5"><Mark />faltou</span>
@@ -82,7 +88,9 @@ function Strip({ statuses }: { statuses: AttendanceStatus[] }) {
 
 export function PeopleCard({ athletes, className }: { athletes: AttendancePerson[]; className?: string }) {
   const [search, setSearch] = useState('');
-  const [showsAll, setShowsAll] = useState(athletes.length <= SEARCH_FROM);
+  // Na tela larga o cartão tem uma coluna só para ele, e a lista já vem aberta
+  const [isWide] = useState(() => window.matchMedia('(min-width: 1536px)').matches);
+  const [showsAll, setShowsAll] = useState(isWide || athletes.length <= SEARCH_FROM);
   const found = athletes.filter(athlete => matchesPerson(athlete, search));
 
   return (
@@ -95,7 +103,7 @@ export function PeopleCard({ athletes, className }: { athletes: AttendancePerson
       ) : (
         <PersonList
           key={search}
-          firstCount={STEP}
+          firstCount={isWide ? 10 : STEP}
           rows={found.map(athlete => ({ athlete, details: [[athlete.number && `Nº ${athlete.number}`, getMissedText(athlete)].filter(Boolean).join(', ')] }))}
         />
       )}
@@ -125,7 +133,7 @@ function PersonList({ rows, firstCount = FIRST_COUNT }: PersonListProps) {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setOpenId(isOpen ? null : athlete.id)}
-                className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block break-words font-medium">{athlete.name}</span>

@@ -34,10 +34,11 @@ export function NameList({ label, names, max }: { label?: ReactNode; names: stri
   );
 }
 
-/** Enquanto não há o que mostrar, o carregando e o erro ocupam o lugar do cartão */
+/** Enquanto carrega, o cartão já ocupa o seu lugar. O aviso de erro traz a própria moldura. */
 export function CardQuery<T>(props: QuerySectionProps<T>) {
+  const { data, isError } = props.query;
   const section = <QuerySection {...props} />;
-  return props.query.data === undefined ? <StatCard>{section}</StatCard> : section;
+  return data === undefined && !isError ? <StatCard>{section}</StatCard> : section;
 }
 
 interface HeroCardProps {
@@ -46,25 +47,27 @@ interface HeroCardProps {
   label: string;
   note?: string | null;
   className?: string;
-  /** Embaixo no celular, ao lado no computador */
+  /** As colunas: embaixo no celular, ao lado no computador */
   children: ReactNode;
-  /** Na largura toda, depois do resto */
+  action?: ReactNode;
+  /** O que a ação abre, na largura toda */
   footer?: ReactNode;
 }
 
 /** O número da tela. Um só por página: todo o resto é menor que ele. */
-export function HeroCard({ value, label, note, className, children, footer }: HeroCardProps) {
+export function HeroCard({ value, label, note, className, children, action, footer }: HeroCardProps) {
   return (
-    <StatCard className={cn('md:grid md:grid-cols-[19rem_1fr] md:gap-8', className)}>
+    <StatCard className={cn('md:grid md:grid-cols-[19rem_1fr] md:grid-rows-[auto_1fr] md:gap-x-8', className)}>
       <div>
         <h2>
-          <span className="block font-display text-7xl font-bold leading-[0.85] text-olimpics-green-deep">{value}</span>
+          <span className="block font-display text-7xl font-bold leading-[0.85] text-olimpics-green-deep">{value}</span>{' '}
           <span className="mt-3 block text-lg font-medium">{label}</span>
         </h2>
         {note && <p className="mt-1 text-muted-foreground">{note}</p>}
       </div>
-      <div className="mt-6 md:mt-0">{children}</div>
-      {footer && <div className="mt-4 md:col-span-2 md:mt-0">{footer}</div>}
+      <div className="mt-6 md:row-span-2 md:mt-0">{children}</div>
+      {action && <div className="mt-4 md:col-start-1 md:row-start-2 md:self-end">{action}</div>}
+      {footer && <div className="mt-4 md:col-span-2">{footer}</div>}
     </StatCard>
   );
 }

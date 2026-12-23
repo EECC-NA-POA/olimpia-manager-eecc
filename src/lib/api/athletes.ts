@@ -13,17 +13,23 @@ const fetchFromView = (eventId: string, filialIds?: string[]) =>
   });
 
 const fetchRegistrations = async (eventId: string) => {
-  const registrations = await fetchAllPages<any>((from, to) =>
-    supabase
-      .from('inscricoes_eventos')
-      .select('usuario_id, data_inscricao, perfis(perfis_tipo(codigo))')
-      .eq('evento_id', eventId)
-      .order('id')
-      .range(from, to)
-  );
+  const [registrations, audience] = await Promise.all([
+    fetchAllPages<any>((from, to) =>
+      supabase
+        .from('inscricoes_eventos')
+        .select('usuario_id, data_inscricao, selected_role')
+        .eq('evento_id', eventId)
+        .order('id')
+        .range(from, to)
+    ),
+    supabase.from('perfis').select('id, perfis_tipo!inner(codigo)').eq('evento_id', eventId).eq('perfis_tipo.codigo', 'PGR'),
+  ]);
+  if (audience.error) throw audience.error;
+
+  const audienceIds = audience.data.map(({ id }) => id);
   return new Map<string, Pick<AthleteManagement, 'registeredAt' | 'isAudience'>>(
-    registrations.map(({ usuario_id, data_inscricao, perfis }) =>
-      [usuario_id, { registeredAt: data_inscricao, isAudience: perfis?.perfis_tipo?.codigo === 'PGR' }])
+    registrations.map(({ usuario_id, data_inscricao, selected_role }) =>
+      [usuario_id, { registeredAt: data_inscricao, isAudience: audienceIds.includes(selected_role) }])
   );
 };
 

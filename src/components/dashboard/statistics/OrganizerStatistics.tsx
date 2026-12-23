@@ -33,14 +33,14 @@ export function OrganizerStatistics({ eventId, athletes, analytics, onOpenAthlet
       {(people, event) => {
         const isOver = getEnrollmentStatus(event) === 'event_closed';
         return (
-          // Na tela larga as duas colunas se desfazem e os cartões ocupam três
-          <div className={cn('grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6', !isSingleBranch && '2xl:grid-cols-3')}>
+          // Duas colunas no computador. Na tela larga são três, e com várias sedes os cartões se soltam das colunas
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3 2xl:items-stretch">
             {!isOver && <ApprovalRow people={people} onOpen={onOpenEnrollments} className="md:col-span-full" />}
             <PeopleHero people={people} event={event} label={people.length === 1 ? 'pessoa no evento' : 'pessoas no evento'} />
-            <div className={cn('flex flex-col gap-4 md:gap-6', !isSingleBranch && '2xl:contents')}>
+            <div className={cn('flex flex-col gap-4 md:gap-6', isSingleBranch ? '2xl:row-span-2' : '2xl:contents')}>
               <PaymentCards people={people} analytics={analytics} isOver={isOver} onOpenAthletes={onOpenAthletes} />
             </div>
-            <div className={cn('flex flex-col gap-4 md:gap-6', !isSingleBranch && '2xl:contents')}>
+            <div className={cn('flex flex-col gap-4 md:gap-6', isSingleBranch ? '2xl:col-span-2' : '2xl:contents')}>
               <CardQuery query={modalities} errorMessage="Não foi possível carregar as modalidades">
                 {data => <VacanciesCard modalities={data.filter(isListedModality)} />}
               </CardQuery>

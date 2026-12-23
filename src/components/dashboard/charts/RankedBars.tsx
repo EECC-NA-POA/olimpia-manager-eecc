@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -27,17 +28,22 @@ const STEP = 10;
 export function RankedBars({ items, max, initialCount = 3, barClassName = 'bg-primary' }: RankedBarsProps) {
   const [visibleCount, setVisibleCount] = useState(initialCount);
   const full = max ?? Math.max(1, ...items.map(({ value }) => value ?? 0));
-  const hiddenCount = items.length - visibleCount;
+  // Uma linha só escondida ocupa menos que o botão de mostrar
+  const shownCount = items.length === visibleCount + 1 ? items.length : visibleCount;
+  const hiddenCount = items.length - shownCount;
 
   return (
     <>
       <ul className="mt-2">
-        {items.slice(0, visibleCount).map(({ id, name, value, label, detail, onSelect }) => {
+        {items.slice(0, shownCount).map(({ id, name, value, label, detail, onSelect }) => {
           const content = (
             <>
-              <span className="flex items-baseline justify-between gap-3">
+              <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0 break-words">{name}</span>
-                <span className="shrink-0 font-semibold tabular-nums">{label}</span>
+                <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums">
+                  {label}
+                  {onSelect && <ChevronRight className="-mr-1.5 h-5 w-5 text-muted-foreground" />}
+                </span>
               </span>
               {detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
               {value !== null && (
@@ -50,7 +56,7 @@ export function RankedBars({ items, max, initialCount = 3, barClassName = 'bg-pr
           return (
             <li key={id}>
               {onSelect
-                ? <button type="button" onClick={onSelect} className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{content}</button>
+                ? <button type="button" onClick={onSelect} className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2.5 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{content}</button>
                 : <div className="py-2.5">{content}</div>}
             </li>
           );

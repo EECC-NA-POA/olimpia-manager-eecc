@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { getBranchStats } from '@/lib/eventStats';
 import { countText } from '@/lib/text';
@@ -28,6 +29,7 @@ interface PaymentCardsProps {
 }
 
 export function PaymentCards({ people, analytics, isDelegation, isOver, onOpenAthletes }: PaymentCardsProps) {
+  const isMobile = useIsMobile();
   const missing = `${isOver ? 'Faltou' : 'Falta'} ${isDelegation ? 'pagar' : 'receber'}`;
   return (
     <CardQuery query={analytics} errorMessage="Não foi possível carregar os valores">
@@ -41,6 +43,7 @@ export function PaymentCards({ people, analytics, isDelegation, isOver, onOpenAt
               <StatCard title={`${missing} ${isDelegation ? 'em' : 'de'} ${countText(debtors.length, 'sede', 'sedes')}`}>
                 <RankedBars
                   barClassName="bg-olimpics-orange-primary"
+                  initialCount={isMobile ? 3 : 5}
                   items={debtors.map(({ id, nome, amountDue, unconfirmed }) => ({
                     id,
                     name: nome,
@@ -86,7 +89,7 @@ function PaymentsCard({ people, money, missing, onOpenAthletes }: PaymentsCardPr
             <button
               type="button"
               onClick={() => onOpenAthletes({ payment: status })}
-              className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-1.5 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className={cn('h-3.5 w-3.5 shrink-0 rounded', MARKERS[status])} aria-hidden />
               <span className="min-w-0 flex-1">
