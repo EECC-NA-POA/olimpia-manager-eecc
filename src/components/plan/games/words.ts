@@ -15,19 +15,19 @@ export const getPastVerb = (rules: GameRules) => getVerb(rules).replace(/a$/, 'o
 /** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
 export const describeOpenSlot = (rules: GameRules, slot: string) => describeSlot(slot).replace('do jogo', ofNoun(getGameNoun(rules)));
 
-/** Até aqui o nome da pessoa cabe inteiro nas duas linhas da placa, e o da equipe, sem encolher */
-const TWO_LINES = 14;
-const TEAM_LINES = 20;
+/** Até aqui o nome da pessoa cabe inteiro nas duas linhas da placa. O da equipe pode encolher, mas o fim some no celular estreito. */
+const PERSON_ROOM = 14;
+const TEAM_ROOM = 22;
 
-/** O nome de cada um na placa, o mais curto que não se repete: "João P. Santos", "João Pedro Santos" ou, com dois iguais, "312 João P. Santos" */
+/** O nome de cada um na placa, sem dois iguais: "João P. Santos", depois "João Pedro Santos" e, se ainda se repete, "312 João P. Santos" */
 export function nameEntrants(rules: GameRules, entrants: Entrant[]) {
   const names = entrants.map(entrant => {
     const { name, number, branchName, members } = entrant;
-    const short = !members ? shortenName(name, TWO_LINES).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') // Nome e sobrenome compridos já enchem uma linha cada
-      : rules.sport.family === 'court' ? trimMiddle(shortenTeam(name, entrants, TEAM_LINES)) : getPlayerName(rules, entrant);
-    return [short, name, `${number ?? branchName} ${short}`];
+    const short = !members ? shortenName(name, PERSON_ROOM).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') // Nome e sobrenome compridos já enchem uma linha cada
+      : rules.sport.family === 'court' ? shortenTeam(name, entrants, TEAM_ROOM) : getPlayerName(rules, entrant);
+    return [short, members ? trimMiddle(short) : name, `${number ?? branchName} ${short}`];
   });
-  const isOnly = (name: string, rank: number) => names.filter(other => other[rank] === name).length === 1;
+  const isOnly = (name: string, rank: number) => names.filter(other => other[rank].slice(0, TEAM_ROOM) === name.slice(0, TEAM_ROOM)).length === 1;
   return new Map(entrants.map(({ id }, index) => [id, names[index].find(isOnly) ?? names[index][2]]));
 }
 
