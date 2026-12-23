@@ -52,7 +52,8 @@ export async function publicFetch<T>(
 
   if (!response.ok) {
     const body = await response.text().catch(() => '');
-    throw new Error(`Erro ao buscar ${path}: HTTP ${response.status} ${body}`);
+    const code = body.match(/"code":"(\w+)"/)?.[1];
+    throw Object.assign(new Error(`Erro ao buscar ${path}: HTTP ${response.status} ${body}`), { code });
   }
 
   return response.json() as Promise<T[]>;
