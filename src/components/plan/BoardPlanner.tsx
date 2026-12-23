@@ -363,7 +363,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       question={!hand ? null
         : hand.id === undefined ? ['Quem vai para', `${describeSeat(hand)}?`]
         : ['Para onde vai', `${isTeam ? getName(hand.id) : shortenName(getName(hand.id), 18)}?`]}
-      text={editor.lastText ?? (canEdit && (waiting.length > 0 || runners.some(canMove)) ? words.help : undefined)}
+      text={editor.lastText ?? (waiting.length > 0 || runners.some(runner => !isLocked(runner)) ? words.help : undefined)}
       status={editor.status}
       onRetry={editor.retry}
       onCancel={() => setPicked(null)}
