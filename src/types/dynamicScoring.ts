@@ -38,5 +38,9 @@ export interface CampoModelo {
     parte?: boolean;
     peso?: number;
     final?: boolean;
+    // No campo `sorteio`: quem corre em cada bateria (`src/lib/heats.ts`)
+    por_bateria?: number;
+    rascunho?: boolean;
+    lugares?: { id: string; bateria: number; raia: number | null }[];
   } | null;
 }

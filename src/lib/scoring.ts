@@ -6,10 +6,22 @@ export const DEFAULT_HEAT_KEY = 'bateria';
 
 /** Por que não houve resultado. Fica no lugar dele, nunca um zero. */
 export const SITUATION_KEY = 'sem_resultado';
-export const SITUATIONS = ['Não compareceu', 'Não terminou', 'Sem marca válida', 'Desclassificado'];
+export const MISSED = 'Não compareceu';
+export const DISQUALIFIED = 'Desclassificado';
+export const SITUATIONS = [MISSED, 'Não terminou', 'Sem marca válida', DISQUALIFIED];
 
 /** Gravado quando o juiz confere: até lá, o resultado do atleta é provisório */
 export const CONFIRMED_KEY = 'conferida';
+
+/** Em que raia a pessoa correu, e em que ordem chegou na bateria, para a organização desempatar */
+export const LANE_KEY = 'raia';
+export const ARRIVAL_KEY = 'posicao_chegada';
+
+/**
+ * A final fica na mesma nota da pessoa, em campos que começam assim: o banco pode
+ * aceitar uma nota só por pessoa. `createFieldKey` nunca gera dois sublinhados seguidos.
+ */
+export const FINAL_PREFIX = 'final__';
 
 const HEAT_KEYS = [DEFAULT_HEAT_KEY, 'numero_bateria'];
 const SETTING_KEYS = ['baterias', 'usar_baterias', 'pontuacao', 'configuracao_pontuacao', CONFIRMED_KEY];
@@ -33,12 +45,14 @@ export function parseHeat(text: string | number | null | undefined): number | nu
   return heat === 0 ? FINAL_HEAT : heat;
 }
 
-export const getHeatLabel = (heat: number) => heat === FINAL_HEAT ? 'Bateria final' : `Bateria ${heat}`;
+/** "Bateria 2", "Bateria final, raia 4" */
+export const getHeatLabel = (heat: number, lane?: number | string | null) =>
+  `${heat === FINAL_HEAT ? 'Bateria final' : `Bateria ${heat}`}${lane ? `, raia ${lane}` : ''}`;
 
 /** Nome interno de um campo novo, tirado do que a organização escreveu, sem repetir os que já existem */
 export function createFieldKey(label: string, usedKeys: string[]): string {
   const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY];
+  const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY, LANE_KEY, ARRIVAL_KEY];
   const base = slug || 'campo';
   let key = base;
   for (let number = 2; taken.includes(key); number += 1) key = `${base}_${number}`;
@@ -52,7 +66,7 @@ const PLACEMENT_KEY = /coloca|posic|classifica|rank/i;
 
 /** O atleta vê o próprio resultado, nunca a colocação nem o que é da configuração */
 export const isHiddenFromAthlete = (key: string, type?: string) =>
-  (!!type && NOT_TYPED.includes(type)) || SETTING_KEYS.includes(key.toLowerCase()) || isHeatKey(key) || PLACEMENT_KEY.test(key);
+  (!!type && NOT_TYPED.includes(type)) || SETTING_KEYS.includes(key.toLowerCase()) || isHeatKey(key) || key === LANE_KEY || PLACEMENT_KEY.test(key);
 
 /** Campos que o juiz preenche: sem os de configuração do modelo e sem a bateria, que a tela já sabe */
 export const getScoringFields = <T extends ScoringField>(fields: T[]): T[] =>
@@ -104,7 +118,7 @@ export function parseDecimal(text: string): number | null {
   return /^-?\d+([.,]\d+)?$/.test(clean) ? Number(clean.replace(',', '.')) : null;
 }
 
-const toText = (value: number) => String(value).replace('.', ',');
+const toText = (value: number | string) => String(value).replace('.', ',');
 
 /** "1:02,5", "00:12.500" ou só os segundos → milissegundos */
 export function parseTime(text: string): number | null {
@@ -116,11 +130,30 @@ export function parseTime(text: string): number | null {
   return (minutes * 60 + seconds) * 1000 + Number((match[3] ?? '').padEnd(3, '0'));
 }
 
-/** Milissegundos → "01:02.500" */
-export function formatTime(milliseconds: number): string {
-  const pad = (value: number, length: number) => String(value).padStart(length, '0');
-  return `${pad(Math.floor(milliseconds / 60000), 2)}:${pad(Math.floor(milliseconds / 1000) % 60, 2)}.${pad(milliseconds % 1000, 3)}`;
+const pad = (value: number, length = 2) => String(value).padStart(length, '0');
+const getFraction = (milliseconds: number, decimals: number) => pad(milliseconds % 1000, 3).slice(0, decimals);
+
+/** Milissegundos → "01:02.45", como fica no banco. As casas dizem com que precisão o tempo foi tomado. */
+export function formatTime(milliseconds: number, decimals: number): string {
+  const text = `${pad(Math.floor(milliseconds / 60000))}:${pad(Math.floor(milliseconds / 1000) % 60)}`;
+  return decimals > 0 ? `${text}.${getFraction(milliseconds, decimals)}` : text;
 }
+
+/** Milissegundos → como as pessoas leem: "12,4 s", "1:02,45", "1:15:30" */
+export function describeTime(milliseconds: number, decimals: number): string {
+  const seconds = Math.floor(milliseconds / 1000);
+  const fraction = decimals > 0 ? `,${getFraction(milliseconds, decimals)}` : '';
+  if (seconds < 60) return `${seconds}${fraction} s`;
+  const minutes = Math.floor(seconds / 60);
+  const start = minutes < 60 ? String(minutes) : `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`;
+  return `${start}:${pad(seconds % 60)}${fraction}`;
+}
+
+/** Até 12/2026 todo tempo era gravado com 3 casas: ali os zeros do fim não querem dizer precisão */
+const getTimeDecimals = (text: string) => {
+  const fraction = text.trim().split(/[.,]/)[1] ?? '';
+  return fraction.length === 3 ? fraction.replace(/0+$/, '').length : fraction.length;
+};
 
 const parseSavedNumber = (saved: string) => parseDecimal(saved.replace(/\s*m$/i, ''));
 
@@ -130,7 +163,7 @@ export function toInputText(field: ScoringField, saved: string): string {
   const format = getFieldFormat(field);
   if (format === 'tempo') {
     const time = parseTime(saved);
-    return time === null ? '' : `${Math.floor(time / 60000)}:${toText((time % 60000) / 1000)}`;
+    return time === null ? '' : `${Math.floor(time / 60000)}:${toText(((time % 60000) / 1000).toFixed(getTimeDecimals(saved)))}`;
   }
   if (format === 'select' || format === 'text') return saved;
   const value = parseSavedNumber(saved);
@@ -159,7 +192,7 @@ export function parseField(field: ScoringField, input: string): ParsedField {
     if (time === null || Number(text.split(':').at(-1)!.replace(',', '.')) >= 60) {
       return { error: 'Confira o tempo. Os segundos vão até 59, com até 3 casas depois da vírgula. Passou disso, use os minutos.' };
     }
-    return time === 0 ? { error: NO_ZERO } : { value: { value: time, text: formatTime(time) } };
+    return time === 0 ? { error: NO_ZERO } : { value: { value: time, text: formatTime(time, getTimeDecimals(text)) } };
   }
 
   const value = parseDecimal(text);
@@ -218,8 +251,24 @@ export const NOT_CONFIRMED: FieldValue = { value: 0, text: 'Não' };
 /** O que foi lançado, sempre no mesmo formato. Nota antiga que não dá para ler aparece como foi gravada. */
 export function formatSaved(field: ScoringField, saved: string): string {
   if (field.metadados?.parte && isMiss(saved)) return MISS_LABELS[saved.trim().toUpperCase()];
+  if (getFieldFormat(field) === 'tempo') {
+    const time = parseTime(saved);
+    return time === null ? saved : describeTime(time, getTimeDecimals(saved));
+  }
   const parsed = parseField(field, toInputText(field, saved));
   return ('value' in parsed && parsed.value?.text) || saved;
+}
+
+/** Separa a nota da bateria da nota da final, que mora na mesma linha do banco. Os campos da final saem sem o prefixo. */
+export function splitFinal<T>(values: Record<string, T>): { prefix: string; values: Record<string, T> }[] {
+  const isFinal = (key: string) => key.startsWith(FINAL_PREFIX);
+  const entries = Object.entries(values);
+  const regular = entries.filter(([key]) => !isFinal(key));
+  const final = entries.filter(([key]) => isFinal(key)).map(([key, value]): [string, T] => [key.slice(FINAL_PREFIX.length), value]);
+  return [
+    ...(regular.length > 0 || final.length === 0 ? [{ prefix: '', values: Object.fromEntries(regular) }] : []),
+    ...(final.length > 0 ? [{ prefix: FINAL_PREFIX, values: Object.fromEntries(final) }] : []),
+  ];
 }
 
 /** O que mostrar de uma nota: os campos preenchidos, ou por que não houve resultado */
@@ -262,6 +311,12 @@ export function getPlacementRule(fields: CampoModelo[]): PlacementRule | null {
     // Sem tipo de cálculo a ordem gravada é só o valor inicial da tela antiga, não uma escolha
     : (settings?.tipo_calculo && settings.ordem_calculo) || (format === 'pontos' ? 'desc' : null);
   return order && { key: field.chave_campo, isTime, order };
+}
+
+/** O campo do tempo, nas provas em que o menor tempo ganha */
+export function getTimeField<T extends CampoModelo>(fields: T[]): T | undefined {
+  const rule = getPlacementRule(fields);
+  return rule?.isTime ? fields.find(({ chave_campo: key }) => key === rule.key) : undefined;
 }
 
 /**

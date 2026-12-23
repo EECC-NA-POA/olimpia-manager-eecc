@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { formatSaved, getHeatLabel, isConfirmed, isHeatKey, isHiddenFromAthlete, parseHeat, SITUATION_KEY } from '@/lib/scoring';
+import {
+  FINAL_HEAT, type FieldValue, formatSaved, getHeatLabel, isConfirmed, isHeatKey, isHiddenFromAthlete, LANE_KEY, parseHeat, SITUATION_KEY, splitFinal,
+} from '@/lib/scoring';
 import { getModalityLabel } from './useEventModalities';
 
 export interface AthleteResult {
-  id: number;
+  id: string;
+  /** "Bateria 2, raia 4" */
   bateria: string | null;
   /** O juiz já conferiu. Até lá, o resultado pode mudar. */
   conferido: boolean;
@@ -51,36 +54,41 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
   if (modalities.error) throw modalities.error;
   if (fields.error) throw fields.error;
 
-  const toResult = (row: any): AthleteResult => {
+  /** A final mora na mesma linha da bateria, mas é outro resultado */
+  const toResults = (row: any): AthleteResult[] => {
     const modelFields = fields.data.filter(field => field.modelo_id === row.modelo_id);
     const order = (key: string) => {
       const index = modelFields.findIndex(field => field.chave_campo === key);
       return index === -1 ? modelFields.length : index;
     };
     // Edições antigas repetiam o campo em vez de trocar o valor: vale o mais novo
-    const attempts = [...new Map((row.tentativas_pontuacao as any[])
+    const saved = Object.fromEntries((row.tentativas_pontuacao as any[])
       .sort((a, b) => a.id - b.id)
-      .map(attempt => [attempt.chave_campo as string, {
+      .map((attempt): [string, FieldValue] => [attempt.chave_campo, {
         value: Number(attempt.valor),
         text: String(attempt.valor_formatado ?? attempt.valor ?? ''),
       }])
-    )];
-    const heat = parseHeat(attempts.find(([key]) => isHeatKey(key))?.[1].text);
+    );
 
-    return {
-      id: row.id,
-      bateria: heat ? getHeatLabel(heat) : null,
-      conferido: isConfirmed(Object.fromEntries(attempts)),
-      valores: attempts
-        .map(([key, { text }]) => ({ key, text, field: modelFields.find(current => current.chave_campo === key) }))
-        .filter(({ key, text, field }) => text !== '' && !isHiddenFromAthlete(key, field?.tipo_input))
-        .sort((a, b) => order(a.key) - order(b.key))
-        .map(({ key, text, field }) => ({
-          chave: key,
-          rotulo: key === SITUATION_KEY ? 'Situação' : field?.rotulo_campo ?? labelFromKey(key),
-          valor: field ? formatSaved(field, text) : text,
-        })),
-    };
+    return splitFinal(saved).map(({ prefix, values }) => {
+      const heatKey = Object.keys(values).find(isHeatKey);
+      const heat = prefix ? FINAL_HEAT : parseHeat(heatKey && values[heatKey].text);
+      const lane = values[LANE_KEY]?.text;
+      return {
+        id: `${row.id}${prefix}`,
+        bateria: heat ? getHeatLabel(heat, lane) : lane ? `Raia ${lane}` : null,
+        conferido: isConfirmed(values),
+        valores: Object.entries(values)
+          .map(([key, { text }]) => ({ key, text, field: modelFields.find(current => current.chave_campo === key) }))
+          .filter(({ key, text, field }) => text !== '' && !isHiddenFromAthlete(key, field?.tipo_input))
+          .sort((a, b) => order(a.key) - order(b.key))
+          .map(({ key, text, field }) => ({
+            chave: key,
+            rotulo: key === SITUATION_KEY ? 'Situação' : field?.rotulo_campo ?? labelFromKey(key),
+            valor: field ? formatSaved(field, text) : text,
+          })),
+      };
+    });
   };
 
   return new Map(athleteIds.map(athleteId => {
@@ -93,7 +101,7 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
           nome: modality ? getModalityLabel(modality) : 'Modalidade',
           resultados: ownRows
             .filter(row => row.modalidade_id === modalidadeId)
-            .map(toResult)
+            .flatMap(toResults)
             .filter(result => result.valores.length > 0),
         };
       })
