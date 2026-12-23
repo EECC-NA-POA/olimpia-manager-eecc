@@ -10,9 +10,6 @@ interface StepLocationState {
   formCorrecting?: number | null;
 }
 
-/** Lido na hora: quem voltou pelo celular enquanto gravava já está em um passo antes do que a tela desenhou */
-const getDepth = (): number => window.history.state?.usr?.formDepth ?? 0;
-
 /** Passo guardado nesta entrada do histórico */
 const getFormStep = (locationState: unknown) =>
   (locationState as StepLocationState | null)?.formStep ?? 0;
@@ -20,6 +17,8 @@ const getFormStep = (locationState: unknown) =>
 /** Quantas entradas voltar para chegar à primeira do formulário */
 export const getFormDepth = (locationState: unknown) =>
   (locationState as StepLocationState | null)?.formDepth ?? 0;
+/** Lido na hora: quem voltou pelo celular enquanto gravava já está em um passo antes do que a tela desenhou */
+const getDepth = () => getFormDepth(window.history.state?.usr);
 
 /**
  * Cada passo é uma entrada no histórico: o "voltar" do celular volta uma pergunta em vez de sair do formulário.
@@ -50,7 +49,7 @@ export function useFormSteps(restoredStep = 0) {
 
   useEffect(() => {
     // Sem ter como seguir de onde parou, recomeça na primeira entrada: senão o "voltar" passaria pelas outras sem mudar nada
-    if (furthestStep === 0 && depth > 0) goBackScreens(depth);
+    if (furthestStep === 0 && getDepth() > 0) goBackScreens(getDepth());
     else if (requestedStep > furthestStep) goTo(furthestStep, { replace: true });
     // Só ao abrir o formulário
     // eslint-disable-next-line react-hooks/exhaustive-deps
