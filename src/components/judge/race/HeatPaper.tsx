@@ -121,7 +121,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
           {backButton}
         </>
       ) : (
-        <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-2">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="hidden lg:block">
             <HeatBoard race={race} label={toSentence(heatName)} people={people} lane={lane} getPiece={({ id, lane: own }) => {
               const score = getScore(id);
