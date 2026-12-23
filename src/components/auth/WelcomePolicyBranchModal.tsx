@@ -88,7 +88,7 @@ export const WelcomePolicyBranchModal = ({ onSignOut, onComplete }: WelcomePolic
     // AlertDialog: tocar fora não fecha. Antes, um toque sem querer saía da conta.
     <AlertDialog open>
       <AlertDialogContent
-        className={cn('flex max-w-md flex-col gap-4 outline-none sm:h-[85dvh]', FULL_SCREEN_ON_PHONE)}
+        className={cn('flex max-w-md flex-col gap-4 outline-none sm:h-[85%]', FULL_SCREEN_ON_PHONE)}
         onOpenAutoFocus={event => (event.currentTarget as HTMLElement).focus()}
       >
         <AlertDialogHeader className="text-left">

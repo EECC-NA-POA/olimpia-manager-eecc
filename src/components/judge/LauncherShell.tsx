@@ -46,7 +46,7 @@ export function LauncherWindow({ size = 'md', isTall, onClose, children }: Launc
     // Com o relógio correndo a janela segura o voltar do celular: um toque sem querer não tira o juiz da chegada
     <Dialog open inHistory={!!onClose && !unsaved} onOpenChange={open => { if (!open) unsaved ? setIsLeaving(true) : onClose?.(); }}>
       <DialogContent
-        className={cn('flex max-h-dvh flex-col gap-2 p-4 focus:outline-none sm:p-6', SIZES[size], FULL_SCREEN_ON_PHONE, isTall && 'sm:h-[min(46rem,100dvh)]', !onClose && '[&>button:last-child]:hidden')}
+        className={cn('flex max-h-full flex-col gap-2 p-4 focus:outline-none sm:p-6', SIZES[size], FULL_SCREEN_ON_PHONE, isTall && 'sm:h-[min(46rem,100%)]', !onClose && '[&>button:last-child]:hidden')}
         onInteractOutside={event => event.preventDefault()}
         // O foco começa na janela: o Enter do computador não pode apertar o primeiro botão sem querer
         onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
