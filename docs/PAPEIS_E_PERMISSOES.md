@@ -11,7 +11,7 @@ const isAdmin = user?.papeis?.some(r => r.codigo === 'ADM');
 | Código | Papel | O que faz |
 |--------|-------|-----------|
 | **ADM** | Administrador | Acesso total ao evento: configuração, taxas, sedes, delegações. |
-| **ORG** | Organizador | Gestão geral do evento pelo dashboard `/organizador` (atletas, inscrições, estatísticas, chamadas). `ORE` é uma variante legada do mesmo papel. |
+| **ORG** | Organizador | Gestão geral do evento pelo dashboard `/organizador` (visão geral, atletas, inscrições, equipes, frequência). `ORE` é uma variante legada do mesmo papel. |
 | **RDD** | Representante de Delegação | Gerencia apenas atletas das sedes da **sua** delegação, pelo dashboard `/delegacao`. Escopo resolvido pela RPC `get_user_delegacao_filiais`. |
 | **ATL** | Atleta | Inscreve-se em modalidades, vê o próprio cronograma e status de pagamento. |
 | **PGR** | Responsável / Guardião | Usuário que cadastra e gerencia dependentes (menores). |

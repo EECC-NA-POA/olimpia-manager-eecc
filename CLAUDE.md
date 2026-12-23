@@ -95,7 +95,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
 - **Avisos**: um único `<Toaster />`, em `src/App.tsx`. Usar `toast` do `sonner`.
 - **Diálogos**: `DialogContent` já limita a altura e rola. Não repetir `max-h`/`overflow` sem motivo.
-- **Menu e seções**: cada seção de uma área é uma tarefa em `src/components/navigation/tasks.ts`, de onde saem o menu, a barra do celular, o título, a ajuda e o `?secao=`. Tela nova: uma linha ali. O papel continua só em `AREAS`. Dentro da área, `useSection()` diz qual mostrar. Partes da mesma seção: `Tabs`.
+- **Menu e seções**: cada seção de uma área é uma tarefa em `src/components/navigation/tasks.ts`, de onde saem o menu, a barra do celular, o título, a ajuda e o `?secao=`. Tela nova: uma linha ali e o `case` na tela da área (sem o `case`, aparece o aviso de erro). O papel continua só em `AREAS`. Dentro da área, `useSection()` diz qual mostrar. Partes da mesma seção: `Tabs`.
 - **Alto da tela** (`navigation/PageHeader.tsx`): o título é da moldura, a tela não repete. Botão principal: `<PageActions>`. Tela de dentro (uma chamada, uma modalidade): `<DetailHeader title={...} />`, que põe o nome e a volta no alto. O que gruda no alto usa `top: calc(var(--shell-top) + ...)`.
 - **Aberto por cima de uma lista** (ficha, janela, tela de dentro): `useUrlPanel('parametro')`. Fica no endereço, e o voltar do celular fecha só ele.
 - **Tabelas**: `ResponsiveTable` (`src/components/ui/responsive-table.tsx`). As colunas são descritas uma vez; no celular vira um cartão por linha.
@@ -201,9 +201,9 @@ Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → p
 - **ADM** Administrador · **ORG** Organizador (variante legada `ORE`) · **RDD** Representante de Delegação (escopo por `get_user_delegacao_filiais`) · **ATL** Atleta · **PGR** Responsável/Guardião · **JUZ** Juiz · **MST/MSTR** Master · **FMON/FMO** Filósofo Monitor.
 - Detalhes e permissões em `docs/PAPEIS_E_PERMISSOES.md`.
 
-## Documentação do sistema (aba Documentações)
+## Documentação do sistema (tela Documentações)
 
-A página Administração (`src/pages/Administration.tsx`, só ADM) tem uma aba **Documentações** que renderiza markdown de `docs/`. Para **adicionar um novo documento**:
+A tela **Documentações** (menu Configurar o evento, só ADM) mostra o markdown de `docs/`. Para **adicionar um novo documento**:
 
 1. Criar o arquivo em `docs/NOME.md`.
 2. Adicionar uma entrada em `src/lib/docs/registry.ts`: `import x from '../../../docs/NOME.md?raw'` + `{ slug, title, description, category, updatedAt, content: x }`. Categorias: `Referência | Atualização | Melhoria | Correção`.

@@ -51,9 +51,8 @@ export function EventAnswerDialog({ event, questionId, branches, onClose }: Even
     getSuccessText: () => `${label}: mudança salva`,
     errorText: 'A mudança não foi salva',
     refresh: queryClient => Promise.all([
+      // Também muda o menu: o nome e os recursos ligados
       queryClient.invalidateQueries({ queryKey: ['event', event.id] }),
-      // O nome e os recursos ligados aparecem no menu
-      queryClient.invalidateQueries({ queryKey: ['active-event', event.id] }),
       queryClient.invalidateQueries({ queryKey: ['public-events'] }),
       queryClient.invalidateQueries({ queryKey: ['events'] }),
     ]),

@@ -43,7 +43,7 @@ export function ChildrenSection({ event, query, schedules, contacts, isAudience,
   if (dependents.length === 0) {
     if (!isAudience) {
       return canRegister && (
-        <Button asChild variant="link" className="w-full text-base underline lg:w-fit lg:px-0">
+        <Button asChild variant="link" className="w-full whitespace-normal text-base underline lg:w-fit lg:px-0">
           <Link to={REGISTER_PATH}>Inscrever uma criança de até 12 anos</Link>
         </Button>
       );
