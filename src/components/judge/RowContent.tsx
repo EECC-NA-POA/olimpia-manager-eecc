@@ -22,7 +22,7 @@ interface RowContentProps {
 export const RowContent = ({ hasNumbers, number, result, children }: RowContentProps) => (
   <>
     {hasNumbers && <span className="min-w-10 shrink-0 font-display text-2xl font-bold leading-none tabular-nums text-olimpics-green-deep">{number}</span>}
-    <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-2.5 gap-y-1">
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
       <span className="min-w-0 flex-[1_1_6rem]">{children}</span>
       {result}
     </span>
