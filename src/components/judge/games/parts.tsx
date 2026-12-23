@@ -19,6 +19,9 @@ interface ScreenProps {
 /** Nome comprido não cabe em uma linha com a letra grande: passa para duas menores, sem mudar a altura do alto */
 const fitQuestion = (text: HTMLParagraphElement | null) => { text?.classList.toggle('is-long', text.scrollHeight > text.clientHeight); };
 
+/** "2 x 0" não se parte entre as linhas */
+const keepScore = (text: string) => text.replace(/(\d) x (\d)/g, '$1\u00A0x\u00A0$2');
+
 /** Uma tela do jogo. O alto tem sempre a mesma altura, longe do X de fechar. */
 export const Screen = ({ id, title, question, onBack, children }: ScreenProps) => (
   <LauncherScreen
@@ -30,7 +33,7 @@ export const Screen = ({ id, title, question, onBack, children }: ScreenProps) =
         {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-12 w-11 shrink-0" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Button>}
         <div className="min-w-0 flex-1 self-start">
           <p className="truncate text-sm font-medium leading-5">{title}</p>
-          <div aria-live="polite"><p key={question} ref={fitQuestion} className="game-question">{question}</p></div>
+          <div aria-live="polite"><p key={question} ref={fitQuestion} className="game-question">{keepScore(question)}</p></div>
         </div>
       </div>
     }

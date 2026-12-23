@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { type Choice, ChoiceGrid, ChoiceList } from '@/components/ui/choice-list';
 import { VenueMini } from '@/components/venue/VenueMini';
 import type { TemplateKind } from '@/lib/scoringTemplates';
+import { isSport, SPORTS } from '@/lib/sports';
 import type { Venue } from '@/lib/venues';
 
 type KindChoice = Choice<TemplateKind | 'custom'> & { venue?: Venue };
@@ -17,8 +18,13 @@ const KINDS: KindChoice[] = [
   { value: 'custom', label: 'De outro jeito', hint: 'Montar a ficha campo por campo' },
 ];
 
-const getKind = (kind: TemplateKind | null) => KINDS.find(({ value }) => value === kind);
-export const getKindLabel = (kind: TemplateKind | null) => getKind(kind)?.label ?? '';
+/** No tatame é luta, e no cabo de guerra é disputa */
+function getKind(kind: TemplateKind | null, venue: Venue | null) {
+  const found = KINDS.find(({ value }) => value === kind);
+  const match = kind === 'games' && isSport(venue) ? SPORTS[venue].match : undefined;
+  return found && match ? { ...found, label: `Mais ${match.many} ganhas`, hint: undefined } : found;
+}
+export const getKindLabel = (kind: TemplateKind | null, venue: Venue | null) => getKind(kind, venue)?.label ?? '';
 
 interface KindQuestionProps {
   kind: TemplateKind | null;
@@ -41,7 +47,7 @@ export function KindQuestion({ kind, venue, onPick, onCustom }: KindQuestionProp
       />
     );
   }
-  const current = getKind(kind)!;
+  const current = getKind(kind, venue)!;
   return (
     <ChoiceList<TemplateKind | 'others'>
       label="Quem ganha"
