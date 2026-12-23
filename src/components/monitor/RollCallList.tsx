@@ -104,7 +104,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
       )}
 
       {canEdit && newPanel.value === CHOOSING && (
-        <Dialog open onOpenChange={newPanel.close}>
+        <Dialog open inHistory onOpenChange={newPanel.close}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>Chamada de qual modalidade?</DialogTitle>

@@ -96,7 +96,7 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
 
   return (
     <>
-      <Dialog open onOpenChange={open => { if (!open) handleClose(); }}>
+      <Dialog open inHistory onOpenChange={open => { if (!open) handleClose(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="break-words">{name}</DialogTitle>

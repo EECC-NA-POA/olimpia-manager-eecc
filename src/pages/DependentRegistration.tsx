@@ -7,6 +7,7 @@ import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useEventData } from '@/hooks/useEventData';
 import { ATHLETE_DASHBOARD, getAthleteDashboardLabel } from '@/lib/access/athleteDashboard';
 import { getEnrollmentClosedMessage } from '@/lib/eventEnrollment';
@@ -27,7 +28,7 @@ export default function DependentRegistration() {
   const childrenPath = dashboardLabel ? ATHLETE_DASHBOARD : '/athlete-profile';
 
   // Quem abriu direto por este endereço não tem para onde voltar
-  const leave = () => key === 'default' ? navigate(childrenPath, { replace: true }) : navigate(-1);
+  const leave = () => key === 'default' ? navigate(childrenPath, { replace: true }) : goBackScreens();
   const exitButton = (
     <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={leave}>
       <ArrowLeft className="mr-2 h-4 w-4" />

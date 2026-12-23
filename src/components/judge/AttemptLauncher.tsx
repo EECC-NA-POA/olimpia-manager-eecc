@@ -301,7 +301,7 @@ interface ShellProps {
 
 /** Tela inteira no celular, janela no computador */
 const Shell = ({ title, description, onClose, children }: ShellProps) => (
-  <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+  <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className={cn('flex max-h-dvh max-w-md flex-col gap-2 p-4 sm:p-6', FULL_SCREEN)} onInteractOutside={event => event.preventDefault()}>
       <div className="pr-10">
         <DialogTitle className="truncate text-base font-semibold [@media(max-height:600px)]:sr-only">{title}</DialogTitle>

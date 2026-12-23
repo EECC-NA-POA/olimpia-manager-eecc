@@ -6,6 +6,7 @@ import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useScoreCounts } from '@/hooks/useScoring';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesSummary } from './RulesSummary';
@@ -25,7 +26,7 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
 
   const linkState: SetupLinkState = { fromList: !!(state as SetupLinkState | null)?.fromList };
   // Quem abriu direto por este endereço não tem a lista antes no histórico
-  const leave = () => linkState.fromList ? navigate(-1) : navigate({ search: getScoringListSearch() }, { replace: true });
+  const leave = () => linkState.fromList ? goBackScreens() : navigate({ search: getScoringListSearch() }, { replace: true });
 
   return (
     <div className="w-full max-w-lg max-lg:mx-auto">

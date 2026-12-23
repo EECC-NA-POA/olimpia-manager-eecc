@@ -58,7 +58,7 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !enroll.isPending) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open && !enroll.isPending) onClose(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="leading-snug">Inscrever em qual modalidade?</DialogTitle>

@@ -97,7 +97,6 @@ export function EnrollList({
 
       {isAsking && (
         <ConfirmDialog
-          closesOnBack
           title="Confira antes de inscrever"
           description={exceedsLimit
             ? `Você marcou ${selectedText}, e ${freeSpots === 0 ? 'não há mais vagas' : freeSpots === 1 ? 'só resta 1 vaga' : `só restam ${freeSpots} vagas`} em ${getModalityLabel(modality)}.`

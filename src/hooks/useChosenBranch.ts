@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { PublicBranch } from '@/lib/publicEvents';
+import { goBackScreens } from './useBackButton';
 
 const KEY = 'olimpia_public_branch';
 const PARAM = 'sede';
@@ -23,7 +24,8 @@ export function useChosenBranch(branches: PublicBranch[]) {
     } catch { /* navegação privada */ }
     if (params.has(PARAM)) {
       params.delete(PARAM);
-      setParams(params, { replace: true });
+      // A janela da sede sai do histórico antes: senão o endereço novo entraria no lugar dela, e não da página
+      goBackScreens(0, () => setParams(params, { replace: true }));
     }
   };
 

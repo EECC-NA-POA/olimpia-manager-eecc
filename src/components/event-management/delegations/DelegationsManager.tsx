@@ -58,7 +58,6 @@ export function DelegationsManager({ eventId }: { eventId: string }) {
       )}
       {removing && (
         <ConfirmDialog
-          closesOnBack
           title={`Remover ${removing.name}?`}
           description={[
             'As sedes e as pessoas continuam no evento.',

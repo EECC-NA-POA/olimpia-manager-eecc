@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useAuth } from '@/contexts/AuthContext';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useNavigation } from '@/hooks/useNavigation';
 import ErrorBoundary from './ErrorBoundary';
 import { Footer } from './Footer';
@@ -28,7 +29,7 @@ export function MainNavigation() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const page = useMemo(() => ({ actionsSlot, setDetail }), [actionsSlot]);
 
-  const backToList = () => state?.fromList ? navigate(-1) : navigate(menu.listUrl!, { replace: true });
+  const backToList = () => state?.fromList ? goBackScreens() : navigate(menu.listUrl!, { replace: true });
   const heading: Heading = {
     title: detail?.title ?? menu.title,
     back: detail || menu.isInnerPath ? { label: menu.title, onClick: detail?.onBack ?? backToList, disabled: detail?.isBackDisabled } : undefined,

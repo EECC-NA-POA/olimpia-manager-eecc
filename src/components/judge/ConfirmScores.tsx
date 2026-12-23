@@ -3,7 +3,6 @@ import { CheckCheck, Loader2 } from 'lucide-react';
 import { PersonChecklist } from '@/components/dashboard/components/PersonChecklist';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useBackButton } from '@/hooks/useBackButton';
 import { useConfirmScores } from '@/hooks/useScoring';
 import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
@@ -62,7 +61,6 @@ export function ConfirmScores(props: ConfirmScoresProps) {
 function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, entries, onClose }: ConfirmScoresProps & { onClose: () => void }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const confirm = useConfirmScores();
-  useBackButton(1, onClose);
   // Quem deixou de estar na lista, porque a nota mudou, não vai junto
   const selected = entries.filter(({ id }) => selectedIds.includes(id));
 

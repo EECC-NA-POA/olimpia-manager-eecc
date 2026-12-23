@@ -42,7 +42,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
   ];
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{account.name}</DialogTitle>

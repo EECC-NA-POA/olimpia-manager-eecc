@@ -12,7 +12,7 @@ const CLOSED_KEY = 'olimpia_menu_fechados';
 export const NARROW_ITEM = 'relative flex min-h-[3.25rem] w-full flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-center text-xs font-medium leading-tight';
 
 const taskClass = (isCurrent: boolean) => cn(
-  'flex min-h-[max(2.25rem,var(--tap))] w-full items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium leading-tight transition-colors',
+  'flex min-h-[max(2.25rem,var(--tap))] w-full scroll-my-8 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium leading-tight transition-colors',
   FOCUS_RING,
   isCurrent ? 'bg-olimpics-green-deep text-white' : 'text-gray-900 hover:bg-olimpics-green-deep/10'
 );
@@ -81,7 +81,10 @@ export function OpenGroups({ menu: { groups, current } }: { menu: TaskMenu }) {
   }, [current?.id, currentTitle]);
 
   useLayoutEffect(() => {
-    listRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+    const showCurrent = () => listRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+    showCurrent();
+    // A letra dos títulos chega depois e empurra os itens
+    document.fonts.ready.then(showCurrent);
   }, [current?.id, isCurrentClosed]);
 
   return (

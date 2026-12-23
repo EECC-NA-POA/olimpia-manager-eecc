@@ -43,7 +43,7 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
   }
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="break-words">{modality.nome}</DialogTitle>

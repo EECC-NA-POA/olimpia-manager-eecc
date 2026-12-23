@@ -39,5 +39,5 @@ interface PaymentStatusDialogProps {
 }
 
 export const PaymentStatusDialog = ({ athleteName, status, amount, ...props }: PaymentStatusDialogProps) => (
-  <ConfirmDialog closesOnBack {...getQuestion(status, athleteName, amount)} destructive={status === 'cancelado'} {...props} />
+  <ConfirmDialog {...getQuestion(status, athleteName, amount)} destructive={status === 'cancelado'} {...props} />
 );

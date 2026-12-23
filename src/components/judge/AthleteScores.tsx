@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { ClipboardPen, PlayCircle } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
@@ -60,7 +61,6 @@ function AthleteScoreList({
 
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
-  const navigate = useNavigate();
   const scorePanel = useScorePanel();
   const queue = useScoreQueue();
   const waitingIds = queue.waiting.filter(score => score.modalityId === modalityId).map(({ athleteId }) => athleteId);
@@ -68,7 +68,7 @@ function AthleteScoreList({
   const launchMode = params.get(LAUNCH_PARAM);
   const openLauncher = (mode: string) => setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode }, { state: { launched: true } });
   const closeLauncher = () => {
-    if (state?.launched) return navigate(-1);
+    if (state?.launched) return goBackScreens();
     const { [LAUNCH_PARAM]: _mode, ...rest } = Object.fromEntries(params);
     setParams(rest, { replace: true });
   };

@@ -59,7 +59,6 @@ export function UnenrollList({ modality, athletes, enrollments }: UnenrollListPr
 
       {isAsking && (
         <ConfirmDialog
-          closesOnBack
           title={`Retirar ${selectedText} da modalidade?`}
           description={`A inscrição em ${getModalityLabel(modality)} será apagada. Para voltar, será preciso inscrever de novo.`}
           confirmLabel={`Retirar ${selectedText}`}
