@@ -70,7 +70,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const line = readLine(draft, racers, digits, target, finish.readNow());
   const turn = listWaitingTurns(draft, racers)[0];
   const getRacer = (key?: string) => racers.find(racer => racer.key === key);
-  const isDone = racers.every(racer => hasArrived(draft, racer) || draft.absent.includes(racer.key));
+  const isDone = racers.every(racer => racer.isOut || hasArrived(draft, racer) || draft.absent.includes(racer.key));
 
   const format = (ms: number) => showTime(roundTime(Math.max(0, ms), decimals), decimals);
   const showRaw = ({ at }: Arrival) => format(at - finish.getTurnStart(at));
@@ -133,7 +133,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
         hint: line.wave === null ? 'É de uma prova que não largou. Largou junto?'
           : `${line.racer.wave === null ? `Está sem ${text.turn.one}` : `É da ${describeTurn(text, line.racer.wave)}`}. Saiu com a ${line.wave}?`,
       };
-      case 'unknown': return { tone: 'warn', title: `Ninguém com o ${digits}`, hint: 'Guardar assim e ver depois', onConfirm: guard };
+      case 'unknown': return !finish.isReady ? { tone: 'idle', title: 'Carregando os nomes...', hint: 'O CHEGOU continua valendo' } : { tone: 'warn', title: `Ninguém com o ${digits}`, hint: 'Guardar assim e ver depois', onConfirm: guard };
       case 'typing': return { tone: 'idle', title: `${digits}...` };
       default: return !finish.isStored ? { tone: 'warn', title: 'Não feche esta página', hint: 'Este celular não deixa guardar a chegada' }
         : isDone ? { tone: 'idle', title: 'Todos chegaram', hint: 'Toque em Terminar' }
@@ -253,10 +253,9 @@ interface NameGridProps {
 }
 
 function NameGrid({ finish: { draft, racers, isInstant }, showArrival, onPick }: NameGridProps) {
-  const sorted = [...racers].sort((a, b) => Number(a.number ?? Infinity) - Number(b.number ?? Infinity) || a.name.localeCompare(b.name, 'pt-BR'));
   return (
     <div role="group" aria-label="Quem chegou" className="finish-names">
-      {sorted.map(racer => {
+      {racers.map(racer => {
         const arrival = findArrival(draft, racer.key);
         const time = arrival ? showArrival(arrival) : racer.saved;
         const content = <><span className="line-clamp-2 min-w-0 break-words">{nameRacer(racer)}</span>{time && <span className="ml-auto shrink-0 tabular-nums">{time}</span>}</>;

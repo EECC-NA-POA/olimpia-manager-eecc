@@ -19,7 +19,7 @@ export interface AthleteResult {
 }
 
 export interface ModalityResults {
-  modality: Pick<EventModality, 'id' | 'nome' | 'categoria' | 'tipo_pontuacao' | 'faixa_etaria'>;
+  modality: Pick<EventModality, 'id' | 'nome' | 'categoria' | 'tipo_modalidade' | 'tipo_pontuacao' | 'faixa_etaria'>;
   /** Vazio quando o cadastro não diz */
   isWoman?: boolean;
   /** As regras da pontuação, com a montagem, na ordem da ficha */
@@ -78,7 +78,7 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
   const modalityIds = [...new Set(scores.map(({ modalityId }) => modalityId))];
 
   const [modalities, fields, people] = await Promise.all([
-    supabase.from('modalidades').select('id, nome, categoria, tipo_pontuacao, faixa_etaria').in('id', modalityIds),
+    supabase.from('modalidades').select('id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria').in('id', modalityIds),
     supabase.from('campos_modelo').select('*').in('modelo_id', [...new Set(scores.map(({ modelId }) => modelId).filter(Boolean))]).order('ordem_exibicao'),
     supabase.from('usuarios').select('id, genero').in('id', athleteIds),
   ]);
@@ -94,7 +94,7 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
         const ownFields = getFields(own.at(-1)?.modelId);
         const valid = pickScores(own, ownFields);
         return {
-          modality: modalities.data.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_pontuacao: null, faixa_etaria: null },
+          modality: modalities.data.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_modalidade: null, tipo_pontuacao: null, faixa_etaria: null },
           isWoman: isWoman(gender),
           fields: ownFields,
           scores: valid,

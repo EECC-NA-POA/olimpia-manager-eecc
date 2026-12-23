@@ -3,21 +3,23 @@ import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import type { PieceData } from '@/components/venue/Piece';
 import { useBackButton } from '@/hooks/useBackButton';
-import type { Race } from '@/hooks/useRace';
+import type { Race, RaceResult } from '@/hooks/useRace';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { listLanes } from '@/lib/heats';
+import { shortenName } from '@/lib/names';
 import { countEntrants, toSentence } from '@/lib/planText';
 import {
   addArrival, addTap, close, closeSingle, depart, dropTap, getDrift, getElapsed, getMark, getMissing, getPending, getStep, getTimed, getValidTaps,
-  type HeatDraft, type Instant, isWaitingNames, keepOnly, type Mark, MAX_DRIFT, RACE_SITUATIONS, type RacePerson, reopen, restart, resume, setLane, setMark, swapLanes,
+  type HeatDraft, type Instant, isWaitingNames, keepOnly, type Mark, MAX_DRIFT, type RacePerson, reopen, restart, resume, setLane, setMark, swapLanes,
   swapMarks, undo,
 } from '@/lib/race';
 import { MISSED, SITUATION_KEY } from '@/lib/scoring';
 import { InstantButton } from '../InstantButton';
 import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
+import { WhoRan } from '../WhoRan';
 import { describeUnmade } from './describeUnmade';
 import { HeatBoard } from './HeatBoard';
 import { HeatSaved } from './HeatSaved';
@@ -27,7 +29,7 @@ import { TimeEntry } from './TimeEntry';
 
 /** Uma pergunta por cima da tela do passo. Responder ou voltar fecha. */
 type Question =
-  | { kind: 'person' | 'reason' | 'time' | 'owner' | 'outsider' | 'move' | 'untimed'; id: string }
+  | { kind: 'person' | 'reason' | 'time' | 'owner' | 'outsider' | 'move' | 'untimed' | 'ran'; id: string }
   | { kind: 'lane'; lane: number }
   | { kind: 'single'; ms: number }
   | { kind: 'extra' | 'arrival' | 'other' | 'heat' };
@@ -84,7 +86,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     if (sent && isSafe) change(current => sent.length > 0 ? keepOnly(current, sent) : null);
   }, [sent, isSafe, change]);
 
-  const { people } = draft;
+  const { people, ran = {} } = draft;
   const isSingle = lane !== null;
   const heatName = race.describeHeat(heat);
   const taps = getValidTaps(draft);
@@ -175,8 +177,27 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   };
 
   const askReason = (id: string, footer?: ReactNode) => choose(`motivo:${id}`, `O que houve com ${race.getCall(id)}?`, [
-    ...RACE_SITUATIONS, { value: 'time', label: 'Digitar o tempo' },
+    ...race.situations, { value: 'time', label: 'Digitar o tempo' },
   ], value => value === 'time' ? setQuestion({ kind: 'time', id }) : answer(current => setMark(current, id, { situation: value })), footer);
+
+  const askRan = (id: string, onBack = back): Screen => ({
+    key: `correu:${id}`, title: `Quem correu pela ${race.getName(id)}?`,
+    body: (
+      <WhoRan
+        key={id}
+        members={race.getEntrant(id)?.members ?? []}
+        size={race.teamSize}
+        ran={ran[id] ?? race.getRan(id, heat) ?? []}
+        onSave={ids => answer(current => ({ ...current, ran: { ...current.ran, [id]: ids } }))}
+        onBack={onBack}
+      />
+    ),
+  });
+
+  /** Quem o juiz disse vale mais que a ordem da organização */
+  const describeRan = (id: string) => ran[id]
+    ? race.getEntrant(id)?.members?.filter(({ athleteId }) => ran[id].includes(athleteId)).map(({ name }) => shortenName(name, 0)).join(', ')
+    : race.describeTeam(id);
 
   const nameArrival = (id: string) => {
     if (pending > 0) answer(current => addArrival(current, id));
@@ -187,6 +208,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     switch (asked.kind) {
       case 'person': return askPerson(asked.id);
       case 'reason': return askReason(asked.id);
+      case 'ran': return askRan(asked.id);
       case 'time': return {
         key: `tempo:${asked.id}`, title: `Tempo de ${race.getCall(asked.id)}`,
         body: (
@@ -258,9 +280,11 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       ...(mark && 'ms' in mark ? [{ label: `Este tempo é de outra ${race.noun}`, onPick: () => setQuestion({ kind: people.length > 1 ? 'owner' : 'outsider', id }) }] : []),
       { label: 'O que houve', hint: 'Não compareceu, não terminou, ficou sem tempo ou foi desclassificado', onPick: () => setQuestion({ kind: 'reason', id }) },
     ];
+    if (race.getMembers(id).length > race.teamSize) options.push({ label: step === 'ready' ? 'Quem corre' : 'Quem correu', onPick: () => setQuestion({ kind: 'ran', id }) });
     return {
       ...choose(`pessoa:${id}`, race.getName(id), options.map(({ label, hint }) => ({ value: label, label, hint })), value => options.find(({ label }) => label === value)!.onPick()),
       line: [place.lane !== null && `Raia ${place.lane}`, mark && race.describeMark(mark)].filter(Boolean).join(', ') || undefined,
+      hint: describeRan(id) || undefined,
     };
   };
 
@@ -271,7 +295,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       <>
         {drawBoard(({ id }) => {
           const mark = draft.manual[id];
-          return { onPick: () => setQuestion({ kind: 'person', id }), ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
+          return { onPick: () => setQuestion({ kind: 'person', id }), ...(ran[id] && { detail: describeRan(id) }), ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
         }, number => setQuestion({ kind: 'lane', lane: number }))}
         {draft.previousStart && <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => change(resume)}>Foi engano: voltar ao relógio</Button>}
         <InstantButton
@@ -356,12 +380,12 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   ));
 
   const send = () => {
-    const results = people.flatMap((person): (RacePerson & { mark: Mark })[] => {
+    const results = people.flatMap((person): RaceResult[] => {
       const mark = getMark(draft, person.id);
       const saved = race.runners.find(({ id, heat: other }) => id === person.id && other === heat)?.score;
       // O motivo que já estava na nota, até de outro juiz, não precisa ir de novo
       const isSame = mark && 'situation' in mark && saved?.values[SITUATION_KEY]?.text === mark.situation;
-      return mark && !isSame ? [{ ...person, mark }] : [];
+      return mark && !isSame ? [{ ...person, mark, ran: ran[person.id] }] : [];
     });
     race.save(heat, results.filter(({ id }) => race.canSave(id)));
     setSent(results.filter(({ id }) => !race.canSave(id)).map(({ id }) => id));
@@ -388,7 +412,8 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     ),
   });
 
-  const STEPS = { ready: getReady, running: isNaming ? getNaming : getClock, reason: getReason, review: getReview };
+  const crowded = people.find(({ id }) => { const mark = getMark(draft, id); return mark && 'ms' in mark && !ran[id] && !race.getRan(id, heat); });
+  const STEPS = { ready: getReady, running: isNaming ? getNaming : getClock, reason: getReason, review: crowded ? () => askRan(crowded.id, goBack) : getReview };
   const { key, title, line, hint, body }: Screen = sent
     ? {
       key: 'guardada', title: `${toSentence(heatName)} guardada`,

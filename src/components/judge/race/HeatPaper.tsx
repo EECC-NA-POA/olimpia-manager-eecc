@@ -4,11 +4,12 @@ import { ChoiceList } from '@/components/ui/choice-list';
 import { useBackButton } from '@/hooks/useBackButton';
 import type { Race } from '@/hooks/useRace';
 import { toSentence } from '@/lib/planText';
-import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
+import type { Mark, RacePerson } from '@/lib/race';
 import { readPaperDecimals, writePaperDecimals } from '@/lib/heatDraft';
 import { LastSaved } from '../LastSaved';
 import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
+import { WhoRan } from '../WhoRan';
 import { describeUnmade } from './describeUnmade';
 import { HeatBoard } from './HeatBoard';
 import { HeatSaved } from './HeatSaved';
@@ -33,7 +34,9 @@ interface HeatPaperProps {
 /** Passar a folha a limpo: uma pessoa por vez, na ordem das raias, e cada uma já fica guardada */
 export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfirm, onClose }: HeatPaperProps) {
   const [decimals, setDecimals] = useState(() => readPaperDecimals(race.judgeId, race.modality.id) ?? (race.place === 'pool' ? 2 : null));
-  const [question, setQuestion] = useState<'person' | 'reason' | 'decimals' | null>(null);
+  const [question, setQuestion] = useState<'person' | 'reason' | 'decimals' | 'ran' | null>(null);
+  /** O tempo digitado, enquanto a tela pergunta quem correu pela equipe */
+  const [typed, setTyped] = useState<Mark | null>(null);
   const [last, setLast] = useState<RacePerson | null>(null);
   const [isDone, setIsDone] = useState(false);
 
@@ -57,8 +60,13 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
     return mark && 'ms' in mark ? [mark.ms] : [];
   });
 
-  const save = (mark: Mark) => {
-    race.save(heat, [{ ...current, mark }]);
+  const save = (mark: Mark, ran?: string[]) => {
+    if ('ms' in mark && !ran && !race.getRan(current.id, heat)) {
+      setTyped(mark);
+      setQuestion('ran');
+      return;
+    }
+    race.save(heat, [{ ...current, mark, ran }]);
     setLast(current);
     setCurrent(findNext(current));
     setQuestion(null);
@@ -70,6 +78,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
     : isAsking === 'decimals' ? 'Como estão os tempos na folha?'
     : isAsking === 'person' ? (isListed ? 'De quem é este tempo?' : 'De quem é a próxima linha?')
     : isAsking === 'reason' ? `O que houve com ${race.getCall(current.id)}?`
+    : isAsking === 'ran' ? `Quem correu pela ${race.getName(current.id)}?`
     : `${current.lane === null ? '' : `Raia ${current.lane}: `}${race.getName(current.id)}`;
   const context = `${toSentence(heatName)}, ${race.title}`;
 
@@ -116,10 +125,12 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
           </div>
           {current ? backButton : last && <Button className="h-14 shrink-0 text-lg font-bold" onClick={() => setIsDone(true)}>Terminei a folha</Button>}
         </>
+      ) : isAsking === 'ran' ? (
+        <WhoRan members={race.getEntrant(current.id)?.members ?? []} size={race.teamSize} onSave={ran => save(typed!, ran)} onBack={() => setQuestion(null)} />
       ) : isAsking === 'reason' ? (
         <>
           <div className={SCROLL_AREA}>
-            <ChoiceList label="O que houve" choices={RACE_SITUATIONS} value={null} onPick={situation => save({ situation })} />
+            <ChoiceList label="O que houve" choices={race.situations} value={null} onPick={situation => save({ situation })} />
           </div>
           {backButton}
         </>

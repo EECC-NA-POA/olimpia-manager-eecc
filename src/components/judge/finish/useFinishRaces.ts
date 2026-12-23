@@ -24,7 +24,7 @@ const isReady = (item: PlanItem): item is OpenRace => item.modelId !== null && i
 /** As provas sem raia do evento, para saber quem larga junto com esta */
 export function useOpenRaces({ eventId, modality }: Pick<LauncherProps, 'eventId' | 'modality'>) {
   const { data, isError } = usePlans(eventId, false);
-  return { others: data?.filter(isReady).filter(({ modalityId }) => modalityId !== modality.id), isSettled: !!data || isError };
+  return { others: data?.filter(isReady).filter(({ modalityId }) => modalityId !== modality.id), hasFailed: isError };
 }
 
 /** Esta prova e as que largam com ela. As outras chegam depois: enquanto isso, falta a prova inteira. */
@@ -48,7 +48,6 @@ export function useFinishRaces({ eventId, modality, context, entrants }: Launche
   return {
     races: [{ modality, modelId: context.modelId, fields: context.modelFields, entrants, scores: context.scores }, ...loaded],
     isComplete: loaded.length === others.length,
-    isError: teams.isError || athletes.some(({ isError }) => isError) || scores.some(({ isError }) => isError),
     /** Alguém pode ter sido confirmado com a prova andando */
     refreshPeople: () => ['numbered-athletes', 'teams'].forEach(key => { void queryClient.refetchQueries({ queryKey: [key, eventId], type: 'active' }); }),
   };
