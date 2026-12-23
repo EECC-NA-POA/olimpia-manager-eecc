@@ -26,7 +26,7 @@ export function SetBoxes({ rules, sets, left = 0, current, pieces, onPick }: Set
         const set = sets[index];
         const isDone = index < sets.length;
         const owner = isPull && set ? pieces[set[0] > set[1] ? 0 : 1]! : null;
-        const text = !isDone ? index === current && 'agora' : set ? formatPair(set, left) : 'feito';
+        const text = !isDone ? index === current && 'agora' : set ? formatPair(set, left) : getPart(rules).isMasculine ? 'feito' : 'feita';
         const canPick = !!onPick && isDone;
         const Box = canPick ? 'button' : 'div';
         return (
@@ -37,7 +37,7 @@ export function SetBoxes({ rules, sets, left = 0, current, pieces, onPick }: Set
               style={owner ? paint(owner.color) : undefined}
             >
               {/* Cinco puxadas: a palavra inteira não cabe */}
-              <span className={cn('text-xs', canPick && 'underline underline-offset-2')}>{isPull && count > 3 ? `${index + 1}ª` : getPartLabel(rules, index)}</span>
+              <span className={cn('text-[min(.75rem,4vw)]', canPick && 'underline underline-offset-2')}>{isPull && count > 3 ? `${index + 1}ª` : getPartLabel(rules, index)}</span>
               {/* O nome também não: a cor diz de quem foi */}
               {owner
                 ? <span className="mt-0.5 h-4 w-9 rounded bg-[var(--front)] ring-1 ring-white"><span className="sr-only">{owner.name}</span></span>
