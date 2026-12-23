@@ -57,6 +57,7 @@ export function CriteriaPlanner(props: PlannerProps) {
       without: 'sem número',
       takeOut: 'Tirar o número',
       draw: isWork ? 'Sortear os números' : 'Sortear a ordem',
+      draft: hidesNames ? 'Por enquanto, só a organização vê. O jurado vê o número, sem o nome.' : undefined,
     },
     surface: venue === 'mic' || !venue ? 'stage' : venue,
     pose: 'stand',

@@ -54,7 +54,7 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
         label={label}
         value={venue}
         choices={[
-          ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="h-14 w-full rounded-none" /> })),
+          ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="aspect-[5/2] h-auto w-full rounded-none" /> })),
           // Mais alto é sempre uma barra
           ...(kind === 'height' ? [] : [{ value: OTHER, label: 'Outro' } as const]),
         ]}

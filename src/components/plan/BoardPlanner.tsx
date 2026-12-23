@@ -491,7 +491,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         <div className="mx-auto mt-4 max-w-xl lg:max-w-none">
           <ActionBar>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p className="text-sm">Por enquanto, só a organização e os juízes veem.</p>
+              <p className="text-sm">{words.draft ?? 'Por enquanto, só a organização e os juízes veem.'}</p>
               <Button size="lg" className="flex-1 text-base sm:flex-none" onClick={editor.show}>Mostrar aos atletas</Button>
             </div>
           </ActionBar>

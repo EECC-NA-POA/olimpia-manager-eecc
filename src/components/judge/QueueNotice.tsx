@@ -7,6 +7,7 @@ import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { readGameKeys } from '@/lib/gameKeys';
 import type { QueuedScore } from '@/lib/scoreQueue';
 import { cn } from '@/lib/utils';
+import { isBlind } from '@/lib/votes';
 
 interface QueueNoticeProps {
   className?: string;
@@ -30,7 +31,8 @@ export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticePro
   if (!first || (onlyProblems && !refused && isStored)) return null;
 
   const games = countGames(waiting);
-  const owner = waiting.length > 1 ? `${waiting.length} pessoas` : athletes?.find(({ id }) => id === first.athleteId)?.name ?? '1 pessoa';
+  // O jurado que só pode ver o número do trabalho leria aqui de quem ele é
+  const owner = waiting.length > 1 ? `${waiting.length} pessoas` : isBlind(first.fields) ? '1 trabalho' : athletes?.find(({ id }) => id === first.athleteId)?.name ?? '1 pessoa';
   const Icon = refused ? TriangleAlert : isOffline ? CloudOff : Loader2;
   if (!refused && !isOffline && isStored) {
     const sending = <p role="status" className={cn('flex items-center gap-2 text-sm', className)}><Icon className="h-4 w-4 shrink-0 animate-spin" />Enviando...</p>;
