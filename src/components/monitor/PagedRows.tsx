@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { RowList } from '@/components/ui/row-list';
+import { RowBox } from '@/components/ui/row-box';
 
 interface PagedRowsProps<T> {
   items: T[];
@@ -19,7 +19,7 @@ export function PagedRows<T>({ items, step, twoColumns, children }: PagedRowsPro
 
   return (
     <div className="space-y-3">
-      <RowList twoColumns={twoColumns}>{items.slice(0, visibleCount).map(children)}</RowList>
+      <RowBox twoColumns={twoColumns}>{items.slice(0, visibleCount).map(children)}</RowBox>
       <MoreButton hiddenCount={items.length - visibleCount} onClick={() => setVisibleCount(visibleCount + step)} />
     </div>
   );

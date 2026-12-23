@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
+import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
-import { RowList } from '@/components/ui/row-list';
+import { RowBox } from '@/components/ui/row-box';
 import { useAuth } from '@/contexts/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
@@ -21,7 +23,8 @@ import { readActivityDraft } from './activityDraft';
 import { formatDay, getAudienceText, getPlaceText, getUntilText, getWhenLines } from './activityText';
 
 const NEW = 'nova';
-const SEARCH_FROM = 12;
+/** A partir daqui a lista ganha busca, e cada dia abre e fecha */
+const LONG_FROM = 12;
 
 interface ScheduleSectionProps {
   eventId: string;
@@ -64,14 +67,25 @@ interface ActivityListProps extends ScheduleSectionProps {
   options: ModalityOption[];
 }
 
+interface Group {
+  title: string;
+  activities: Activity[];
+  /** Na lista comprida: o que falta resolver, o que o monitor mais muda e o próximo dia */
+  isOpenAtFirst: boolean;
+}
+
 /** O monitor procura o treino dele, que se repete. Quem administra segue os dias do evento. */
-const getGroups = (activities: Activity[], isWeeklyFirst: boolean) => {
+const getGroups = (activities: Activity[], isWeeklyFirst: boolean): Group[] => {
   const single = activities.filter(({ isWeekly }) => !isWeekly);
-  const undated = { title: 'Sem data', activities: single.filter(({ date }) => !date) };
-  const weekly = { title: 'Toda semana', activities: activities.filter(({ isWeekly }) => isWeekly) };
-  const days = [...new Set(single.map(({ date }) => date).filter(Boolean))].sort().map(date => ({
+  const undated = { title: 'Sem data', activities: single.filter(({ date }) => !date), isOpenAtFirst: true };
+  const weekly = { title: 'Toda semana', activities: activities.filter(({ isWeekly }) => isWeekly), isOpenAtFirst: isWeeklyFirst };
+  const dates = [...new Set(single.map(({ date }) => date).filter(Boolean))].sort();
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const nextDate = dates.find(date => date >= today) ?? dates[0];
+  const days = dates.map(date => ({
     title: formatDay(date),
     activities: single.filter(activity => activity.date === date).sort((a, b) => a.start.localeCompare(b.start)),
+    isOpenAtFirst: date === nextDate,
   }));
   return [undated, ...(isWeeklyFirst ? [weekly, ...days] : [...days, weekly])].filter(group => group.activities.length > 0);
 };
@@ -82,6 +96,11 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   const isWholeEvent = !ownModalityIds;
   const panel = useUrlPanel('atividade');
   const [search, setSearch] = useState('');
+  /** Só os grupos em que a pessoa tocou */
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const isLong = activities.length > LONG_FROM;
+  // Buscando, tudo o que foi achado fica à vista
+  const isFolding = isLong && !search.trim();
 
   const labels = new Map(options.map(({ id, label }) => [id, label]));
   const found = activities.filter(({ name }) => matchesSearch(name, search));
@@ -109,18 +128,17 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
 
   return (
     <div className={cn('space-y-6 md:max-w-3xl', isWholeEvent && 'xl:max-w-none')}>
-      {!isButtonAtBottom && newButton}
+      {((canCreate && !isButtonAtBottom) || isLong) && (
+        <div className="flex flex-col gap-4 md:flex-row md:items-center">
+          {!isButtonAtBottom && newButton}
+          {isLong && <div className="md:w-80"><SearchInput label="Buscar atividade" value={search} onChange={setSearch} /></div>}
+        </div>
+      )}
 
       {canCreate && !isFormOpen && readActivityDraft(getDraftTarget(NEW)) && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <p className="min-w-[12rem] flex-1">Você começou uma atividade e não salvou.</p>
           <Button variant="outline" className="bg-background" onClick={() => panel.open(NEW)}>Continuar</Button>
-        </div>
-      )}
-
-      {activities.length > SEARCH_FROM && (
-        <div className="md:max-w-md">
-          <SearchInput label="Buscar atividade" value={search} onChange={setSearch} />
         </div>
       )}
 
@@ -132,12 +150,13 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
         <p className="py-6 text-center">Nenhuma atividade com este nome.</p>
       ) : (
         // No computador, os dias do evento correm em duas colunas, como num jornal
-        <div className={cn('-mb-6', isWholeEvent && 'xl:columns-2 xl:gap-8')}>
-          {getGroups(found, !isWholeEvent).map(group => (
-            <section key={group.title} className="mb-6 break-inside-avoid space-y-2">
-              <h2 className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{group.title}</h2>
-              <RowList>
-                {group.activities.map(activity => (
+        <div className={cn(isFolding ? '-mb-3' : '-mb-6', isWholeEvent && 'xl:columns-2 xl:gap-8')}>
+          {getGroups(found, !isWholeEvent).map(({ title, activities: groupActivities, isOpenAtFirst }) => {
+            const isOpen = toggled[title] ?? isOpenAtFirst;
+            const heading = <span className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{title}</span>;
+            const rows = (
+              <RowBox>
+                {groupActivities.map(activity => (
                   <li key={activity.id}>
                     <ActivityRow
                       activity={activity}
@@ -148,9 +167,28 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
                     />
                   </li>
                 ))}
-              </RowList>
-            </section>
-          ))}
+              </RowBox>
+            );
+            return (
+              <div key={title} className={cn('break-inside-avoid', isFolding ? 'mb-3' : 'mb-6')}>
+                {isFolding ? (
+                  <FoldedSection
+                    title={heading}
+                    hint={groupActivities.length === 1 ? '1 atividade' : `${groupActivities.length} atividades`}
+                    isOpen={isOpen}
+                    onToggle={() => setToggled({ ...toggled, [title]: !isOpen })}
+                  >
+                    {rows}
+                  </FoldedSection>
+                ) : (
+                  <section className="space-y-2">
+                    <h2 className="flex">{heading}</h2>
+                    {rows}
+                  </section>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 

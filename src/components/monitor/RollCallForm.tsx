@@ -16,7 +16,7 @@ import { createId, readDraft, type RollCallDraft, writeDraft } from '@/lib/rollC
 import { searchPeople } from '@/lib/text';
 import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
 import { AttendanceRow, hasCome } from './AttendanceRow';
-import { FoldedSection } from './FoldedSection';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { groupByBranch } from './groupByBranch';
 import { PagedRows } from './PagedRows';
 import { RollCallDetailsDialog } from './RollCallDetailsDialog';

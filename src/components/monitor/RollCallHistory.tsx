@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
-import { RowList } from '@/components/ui/row-list';
+import { RowBox } from '@/components/ui/row-box';
 import { useRollCallHistory } from '@/hooks/useAttendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
-import { FoldedSection } from './FoldedSection';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 
 interface RollCallHistoryProps {
   rollCallId: string;
@@ -27,7 +27,7 @@ function Changes({ rollCallId, athletes }: RollCallHistoryProps) {
   return (
     <QuerySection query={history} errorMessage="Não foi possível carregar o histórico">
       {changes => changes.length === 0 ? <p className="text-muted-foreground">Nenhuma alteração registrada.</p> : (
-        <RowList>
+        <RowBox>
           {changes.map(change => (
             <li key={change.id} className="px-4 py-3">
               <p className="break-words">
@@ -37,7 +37,7 @@ function Changes({ rollCallId, athletes }: RollCallHistoryProps) {
               <p className="text-sm text-muted-foreground">{change.authorName}, {format(new Date(change.date), "dd/MM/yyyy 'às' HH:mm")}</p>
             </li>
           ))}
-        </RowList>
+        </RowBox>
       )}
     </QuerySection>
   );

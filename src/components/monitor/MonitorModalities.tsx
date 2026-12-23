@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
-import { RowList } from '@/components/ui/row-list';
+import { RowBox } from '@/components/ui/row-box';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import type { Representation } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { searchPeople } from '@/lib/text';
 import { getRepresentationLabel } from '@/components/attendance/representation';
-import { FoldedSection } from './FoldedSection';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { groupByBranch } from './groupByBranch';
 import { MoreButton } from './PagedRows';
 
@@ -87,7 +87,7 @@ function Athletes({ eventId, representation }: { eventId: string; representation
             {shown.map(({ id, name, athletes: branchAthletes }) => (
               <section key={id} className="space-y-2">
                 <h3 className="break-words text-sm font-semibold">{name} ({found.find(branch => branch.id === id)!.athletes.length})</h3>
-                <RowList twoColumns>
+                <RowBox twoColumns>
                   {branchAthletes.map(athlete => (
                     <li key={athlete.id}>
                       <p className="flex min-h-12 items-center gap-3 px-3 py-2">
@@ -96,7 +96,7 @@ function Athletes({ eventId, representation }: { eventId: string; representation
                       </p>
                     </li>
                   ))}
-                </RowList>
+                </RowBox>
               </section>
             ))}
             <MoreButton hiddenCount={people.length - visibleCount} onClick={() => setVisibleCount(visibleCount + STEP)} />

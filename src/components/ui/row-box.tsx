@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-interface RowListProps {
+interface RowBoxProps {
   /** Um `<li>` por linha. Botão que ocupa a linha usa `focus-visible:ring-inset`, senão o foco é cortado. */
   children: ReactNode
   /** Duas colunas no computador */
@@ -11,7 +11,7 @@ interface RowListProps {
 }
 
 /** Linhas numa caixa só. A divisória é o vão da grade: em duas colunas não sobra linha dobrada nem buraco. */
-export const RowList = ({ children, twoColumns, label }: RowListProps) => (
+export const RowBox = ({ children, twoColumns, label }: RowBoxProps) => (
   <ul
     aria-label={label}
     className={cn(

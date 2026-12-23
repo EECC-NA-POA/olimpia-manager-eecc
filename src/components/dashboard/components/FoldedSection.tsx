@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface FoldedSectionProps {
-  title: string;
+  title: ReactNode;
   hint?: string;
   isOpen: boolean;
   onToggle: () => void;
