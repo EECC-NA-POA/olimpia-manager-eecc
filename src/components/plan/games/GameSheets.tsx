@@ -21,7 +21,6 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const { rules, noun, tournament, plan, byId, getName, getLabel, describeGroup } = games;
   const { sport: { family, place, unit, moves, tie, tieLabel }, format: { melhor_de, tempos } } = rules;
   const isCourt = family === 'court';
-  const courts = plan!.size / 2;
   /** Com um grupo só, todo jogo é dele */
   const hasStage = plan!.groups?.length !== 1;
   const part = getPart(rules);
@@ -33,8 +32,9 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
     : Array.from({ length: melhor_de }, (_, index) => `${index + 1}${part.isMasculine ? 'º' : 'ª'} ${part.one}`);
   const sideHeaders = moves ? [rules.venue === 'judo' ? 'De branco' : 'De vermelho', 'De azul'] : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
   const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
-  const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(courts, place)}`, own: tournament.games }]
-    : Array.from({ length: courts }, (_, index) => ({ heading: `${toSentence(place.one)} ${index + 1}`, own: tournament.games.filter(({ court }) => court === index + 1) }));
+  // Uma mesa a menos no meio da prova: o que já foi jogado nela continua no papel
+  const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(plan!.size / 2, place)}`, own: tournament.games }]
+    : Array.from({ length: Math.max(...tournament.games.map(({ court }) => court)) }, (_, index) => ({ heading: `${toSentence(place.one)} ${index + 1}`, own: tournament.games.filter(({ court }) => court === index + 1) }));
 
   const describeSide = ({ sides, result }: TournamentGame, index: number) => {
     const { id, slot } = sides[index];

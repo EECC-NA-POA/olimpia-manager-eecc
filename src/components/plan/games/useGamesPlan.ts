@@ -193,7 +193,8 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     });
   };
 
-  const canTakeOut = !!hand?.id && !isOut(hand.id) && !!plan?.groups && !hasStarted && !parseSlot(hand.id);
+  /** Com um jogo só, tirar alguém apagaria a montagem inteira */
+  const canTakeOut = !!hand?.id && !isOut(hand.id) && !!plan?.groups && plan.places.length > 2 && !hasStarted && !parseSlot(hand.id);
   const takeOut = (ids: string[], message: string) => save(ids.reduce((next, id) => moveToGroup(rules, next, id, null, played), plan!), message);
   /** Cada um no menor grupo em que ainda cabe */
   const fillMissing = () => {
