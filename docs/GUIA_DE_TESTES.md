@@ -116,7 +116,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 5.1 | Atleta vê a própria pontuação | Menu → **Minhas pontuações** | Resultado de cada modalidade, com "Oficial" no que foi conferido | A colocação não aparece para o atleta. Quem cadastrou criança vê o resultado dela também |
 | 5.2 | Organizador confere estatísticas | Dashboard → **Estatísticas** | Total Pago/Pendente, status, inscrições por modalidade | Números batem com a lista de atletas |
 | 5.3 | Clicar nos cards de status | Estatísticas → card Confirmado/Pendente | Vai para Atletas já filtrado | Contagem do card = lista filtrada |
-| 5.4 | Organizador vê quem ganhou | **Classificação** → tocar na prova | O pódio, a lista e, em cima, "Pronta para a premiação" ou o que ainda falta | Só a organização abre esta tela |
+| 5.4 | Organizador vê quem ganhou | **Classificação** → tocar na prova | O pódio, a lista e, em cima, "Pronta para a premiação" ou o que ainda falta | Só a organização abre esta tela. Sem internet, ela continua aberta e diz "Sem atualizar desde" e a hora |
 
 ---
 
