@@ -40,7 +40,8 @@ const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick
   });
   // No revezamento com gente a mais, a reserva fica mesmo sem nota
   const scored = signatures.filter(Boolean);
-  return new Set(scored.length === getTeamSize(modelFields) ? scored : signatures).size > 1;
+  const isWholeRelay = getRulesKind(modelFields) === 'race' && scored.length === getTeamSize(modelFields);
+  return new Set(isWholeRelay ? scored : signatures).size > 1;
 };
 
 function TeamScoreList({
