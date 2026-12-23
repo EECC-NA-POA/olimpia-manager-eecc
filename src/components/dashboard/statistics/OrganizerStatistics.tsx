@@ -29,7 +29,7 @@ export function OrganizerStatistics({ eventId, athletes, analytics, onOpenAthlet
   const isSingleBranch = branches.data?.length < 2;
 
   return (
-    <EventNumbers eventId={eventId} athletes={athletes} emptyTitle="Ninguém se inscreveu ainda">
+    <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, modalities, branches]} emptyTitle="Ninguém se inscreveu ainda">
       {(people, event) => {
         const isOver = getEnrollmentStatus(event) === 'event_closed';
         return (

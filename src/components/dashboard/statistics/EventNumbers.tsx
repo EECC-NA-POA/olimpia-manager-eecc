@@ -10,17 +10,19 @@ import { getDeadlineText, isCollecting } from './deadline';
 interface EventNumbersProps {
   eventId: string;
   athletes: UseQueryResult<AthleteManagement[]>;
+  /** As consultas dos cartões. Se alguma não atualizar, o aviso é um só, no alto */
+  others: UseQueryResult<unknown>[];
   emptyTitle: string;
   children: (people: AthleteManagement[], event: Event) => ReactNode;
 }
 
 /** Carregar, falhar e estar vazio são iguais para a organização e para a delegação */
-export function EventNumbers({ eventId, athletes, emptyTitle, children }: EventNumbersProps) {
+export function EventNumbers({ eventId, athletes, others, emptyTitle, children }: EventNumbersProps) {
   const event = useEventData(eventId);
   const query = {
     data: athletes.data && event.data && { people: athletes.data, event: event.data },
-    isError: athletes.isError || event.isError,
-    refetch: () => { athletes.refetch(); event.refetch(); },
+    isError: athletes.isError || event.isError || others.some(({ data, isError }) => isError && data !== undefined),
+    refetch: () => [athletes, event, ...others].forEach(({ refetch }) => refetch()),
   };
 
   return (

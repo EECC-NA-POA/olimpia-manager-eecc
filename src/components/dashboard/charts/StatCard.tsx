@@ -34,11 +34,14 @@ export function NameList({ label, names, max }: { label?: ReactNode; names: stri
   );
 }
 
-/** Enquanto carrega, o cartão já ocupa o seu lugar. O aviso de erro traz a própria moldura. */
+/**
+ * Enquanto carrega, o cartão já ocupa o seu lugar. O aviso de erro traz a própria moldura.
+ * Quando só a atualização falha, quem avisa é a página, uma vez só (veja `EventNumbers`).
+ */
 export function CardQuery<T>(props: QuerySectionProps<T>) {
   const { data, isError } = props.query;
-  const section = <QuerySection {...props} />;
-  return data === undefined && !isError ? <StatCard>{section}</StatCard> : section;
+  if (data !== undefined) return <>{props.children(data)}</>;
+  return isError ? <QuerySection {...props} /> : <StatCard><QuerySection {...props} /></StatCard>;
 }
 
 interface HeroCardProps {

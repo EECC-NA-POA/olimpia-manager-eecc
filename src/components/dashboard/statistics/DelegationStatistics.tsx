@@ -35,7 +35,7 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
   const owner = hasManyBranches ? 'das suas sedes' : 'da sua sede';
 
   return (
-    <EventNumbers eventId={eventId} athletes={athletes} emptyTitle={`Ninguém ${owner} se inscreveu ainda`}>
+    <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, enrollments]} emptyTitle={`Ninguém ${owner} se inscreveu ainda`}>
       {(people, event) => {
         const isOver = getEnrollmentStatus(event) === 'event_closed';
         return (
