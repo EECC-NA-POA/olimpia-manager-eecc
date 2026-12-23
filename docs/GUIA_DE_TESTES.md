@@ -16,7 +16,7 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 |---|---|---|
 | **Atleta** | Inscrição no evento, modalidades, pagamento, cronograma, ver resultado | Nenhum (auto-serviço) |
 | **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, visão geral | Papel ADM/ORG já atribuído |
-| **Juiz** | Dar nota aos atletas e às equipes, ver a colocação | Papel **atribuído** por ADM/ORG |
+| **Juiz** | Dar nota aos atletas e às equipes | Papel **atribuído** por ADM/ORG |
 | **Rep. de Delegação** | Atletas das sedes da delegação, inscrição em lote, representantes | Papel + delegação configurada |
 | **Filósofo Monitor** | Criar chamada, registrar presença, histórico | Ser **representante de modalidade** |
 
@@ -89,7 +89,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 3.8 | Conferir os resultados | "Conferir resultados" → marcar quem está certo → "Confirmar" | O cartão mostra "Conferido" | Editar a nota depois tira o "Conferido" |
 | 3.9 | Atleta olha o celular antes e depois | **Pontuações** | Antes: aviso "Ainda pode mudar: falta o juiz conferir". Depois: "Oficial" | A tela se atualiza sozinha em até 30 segundos |
 | 3.10 | Lançar quem não teve resultado | "Não teve resultado? Escolha o motivo" | O cartão mostra a situação, sem tempo nem colocação | Zero não é aceito em tempo e distância |
-| 3.11 | Conferir a colocação | Cartões | "1º lugar" e seguintes aparecem sozinhos | Não aparece se dois juízes deram nota para a mesma pessoa |
+| 3.11 | Procurar a colocação | Cartões | Nenhum cartão mostra "1º lugar" | Só a organização vê quem ganhou (Rodada 5) |
 | 3.12 | Salto ou dardo: lançar na hora da prova | "Lançar na hora da prova" → digitar 4, 3, 2 → "Salvar 4,32 m" | A próxima pessoa aparece sozinha. "Queimou" é um toque só | Precisa do modelo "Quem vai mais longe ou mais alto". "Desfazer" volta para a pessoa anterior |
 | 3.13 | Testar sem internet | Ligar o modo avião e lançar 2 ou 3 marcas | Aparece "Guardado, sem internet" e a prova segue | Desligar o modo avião: em até 15 segundos tudo é enviado |
 | 3.14 | Pessoa que não está na hora | "Chamar depois" | Ela volta no fim da rodada | "Mais opções" tem: passou a vez, não compareceu, desclassificar |
@@ -127,7 +127,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 - **Tela do papel some do menu sem aviso:** Provas depende do toggle **Pontuação**; Chamadas depende de **Chamada**. Se o módulo estiver desligado no evento, a tela não aparece mesmo com o papel certo.
 - **Atleta não confirmado não aparece pro juiz nem vira representante.** O filtro `confirmado` é silencioso: a tela só mostra "nenhum atleta".
-- **A nota é por juiz.** Com duas notas para a mesma pessoa, a colocação não aparece. No salto e no dardo, dois juízes podem dividir as tentativas: só some se lançarem valores diferentes para a mesma.
+- **A nota é por juiz.** Se dois juízes lançarem valores diferentes para a mesma pessoa, ela fica sem colocação e aparece em "Conferir com os juízes", na classificação. No salto e no dardo, dois juízes podem dividir as tentativas.
 - **Acesso direto por URL** (`/delegacao`, `/monitor`) abre a tela mesmo sem escopo (dados vêm vazios): vale testar.
 - **Papel só vale após recarregar** a sessão do usuário após ser atribuído.
 
