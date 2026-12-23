@@ -22,7 +22,7 @@ const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
 };
 const OTHER = 'other';
 /** A coluna tem a largura da maior palavra: com a letra grande do celular, as três viram duas e nada parte no meio */
-const DENSE_GRID = 'tracking-tight [&_button>span]:px-1 [&_button>span>span]:leading-tight min-[350px]:grid-cols-[repeat(auto-fill,minmax(max(5.75rem,(100%-1.1rem)/3),1fr))]';
+const DENSE_GRID = 'grid-cols-[repeat(2,minmax(min-content,1fr))] tracking-tight [&_button>span]:px-1 [&_button>span>span]:leading-tight min-[350px]:grid-cols-[repeat(auto-fill,minmax(max(5.75rem,(100%-1.1rem)/3),1fr))]';
 
 /** O desenho sai daqui. Só pergunta quando o nome da modalidade não diz, e na revisão dá para trocar. */
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
