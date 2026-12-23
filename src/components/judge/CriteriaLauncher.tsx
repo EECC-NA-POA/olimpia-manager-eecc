@@ -14,7 +14,7 @@ import type { ScoreChanges } from '@/lib/api/scores';
 import { calculateResult, DISQUALIFIED, isConfirmed, MISSED, SITUATION_KEY } from '@/lib/scoring';
 import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
-import { describeSituation, formatMark, getCriteria, getKeypadMarks, getMarks, getPanelSize, getWaitingIds, KEY_COLUMNS, OWN_SHEET, toSheetChanges } from '@/lib/votes';
+import { describeSituation, formatMark, getCriteria, getExampleMark, getKeypadMarks, getMarks, getPanelSize, getWaitingIds, KEY_COLUMNS, OWN_SHEET, toSheetChanges } from '@/lib/votes';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type CriteriaEntry, describeEntry, getSheetTotal, isSheetDone, toCast } from './criteriaEntries';
@@ -175,7 +175,7 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
   const usesOrder = !isPaper && !isWork;
   const options: Choice<Option>[] = [
     ...(usesOrder ? [{ value: 'person' as const, label: `Escolher ${other.toLowerCase()}` }] : []),
-    ...(criterion ? [{ value: 'mark' as const, label: 'Digitar outra nota', hint: 'Como 8,7' }] : []),
+    ...(criterion ? [{ value: 'mark' as const, label: 'Digitar outra nota', hint: `Como ${getExampleMark(criterion)}` }] : []),
     ...(isOwn ? [
       { value: 'missing' as const, label: describeSituation(MISSED, isWork), hint: 'Os outros jurados não precisam dar nota' },
       { value: 'disqualify' as const, label: 'Desclassificar', hint: 'Fica sem nota' },
@@ -240,7 +240,7 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {usesOrder && chosenId ? (
+        {usesOrder && chosenId && id !== waitingIds[0] ? (
           <Button type="button" variant="ghost" onClick={drafts[draftId] ? postpone : () => goTo(null)}>Voltar à ordem</Button>
         ) : usesOrder ? (
           <Button type="button" variant="ghost" disabled={following.length === 0} onClick={postpone}>Chamar depois</Button>

@@ -9,7 +9,7 @@ import { SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
-import { describeVotes, getCriteria, getPanelScore, isBlind, type PanelScore } from '@/lib/votes';
+import { describeSituation, describeVotes, getCriteria, getPanelScore, isBlind, type PanelScore } from '@/lib/votes';
 import type { BoardProps, PlanBoard, PlannerProps } from './board';
 import { BoardPlanner } from './BoardPlanner';
 import { CriteriaSheets } from './CriteriaSheets';
@@ -73,6 +73,7 @@ export function CriteriaPlanner(props: PlannerProps) {
       const panel = panels.get(id)!;
       return hasEnded(panel) ? undefined : describeVotes(panel) ?? undefined;
     },
+    describeSituation: situation => describeSituation(situation, isWork),
     onOpen: setOpenId,
     queue: 'numbered',
     isSingleTurn: true,

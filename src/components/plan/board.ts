@@ -123,6 +123,8 @@ export interface PlanBoard {
   Below?: ComponentType<BelowProps>;
   /** Embaixo do nome, no lugar do número e da sede */
   getDetail?: (entrant: Entrant, plan: HeatPlan | null) => ReactNode;
+  /** Por que não tem nota, com as palavras da prova: trabalho não falta, ele não é entregue */
+  describeSituation?: (situation: string) => string;
   /** Tocar em quem já tem nota, e por isso não muda de lugar, abre o que ela tem */
   onOpen?: (id: string) => void;
   /**
