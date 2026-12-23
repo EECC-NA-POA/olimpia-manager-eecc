@@ -130,7 +130,6 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Imagens da marca**: `src/assets/brand/` (webp). Título grande: `font-display`. Verde escuro de fundo: `olimpics-green-deep`. Creme: `olimpics-cream`.
 - **Desenho ou foto de atletas** traz sempre uma mulher e um homem, com o mesmo destaque. Na tocha (`TorchArt`), os dois aparecem inteiros em toda largura: onde o espaço é em pé, `tallWhen` troca o desenho. Mudou a altura de uma faixa, confira as duas cabeças de 320 a 2560 px.
 - **Botão com altura mínima, nunca fixa** (`h-auto min-h-12 whitespace-normal`): com a letra do aparelho em 150%, o texto quebra em duas linhas.
-- **Não usar `(?<=` nem `(?<!` em expressão regular**: quebra a página inteira em iPhone com iOS 16.3 ou mais antigo.
 - **Não apagar nada de `public/lovable-uploads/`**: a imagem pode estar em um evento ou em um link já compartilhado.
 
 ## Cadastro, login e inscrição (2026-12)
