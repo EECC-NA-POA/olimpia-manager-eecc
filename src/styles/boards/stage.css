@@ -22,7 +22,8 @@
 /* O atleta: a tábua dele é a que está em jogo */
 .stage-you .stage-sign { background: #EE7E01; color: #1A1206; box-shadow: none; } .stage-you .stage-number { color: #1A1206; }
 .stage-number { flex: none; font: 700 32px/1 'Barlow Condensed', sans-serif; color: #FFE08A; }
-.stage-name, .stage-next { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Barlow Condensed', sans-serif; }
+/* A folga embaixo é a perna do g e do p, que o corte comeria */
+.stage-name, .stage-next { display: block; overflow: hidden; margin-bottom: -4px; padding-bottom: 4px; white-space: nowrap; text-overflow: ellipsis; font-family: 'Barlow Condensed', sans-serif; }
 .stage-name { font-size: 23px; line-height: 23px; font-weight: 700; }
 .stage-next { font-size: 16px; line-height: 17px; font-weight: 600; }
 
