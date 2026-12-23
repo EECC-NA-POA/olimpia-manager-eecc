@@ -34,10 +34,10 @@ export function QuestionDialog({
   const formRef = useRef<HTMLFormElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const focusedStep = useRef(step)
-  const lastSubmit = useRef(0)
+  const lastSubmit = useRef(performance.now())
   const [isLeaving, setIsLeaving] = useState(false)
 
-  // O segundo toque de um toque duplo cairia no botão da pergunta seguinte
+  // O segundo toque de um toque duplo cairia no botão desta pergunta, ou da seguinte
   const isDoubleTap = () => performance.now() - lastSubmit.current < 400
 
   const leave = () => {

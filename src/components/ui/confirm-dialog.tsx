@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { DOUBLE_TAP_MS } from "@/components/ui/dialog"
 
 interface ConfirmDialogProps {
   title: string
@@ -40,6 +41,8 @@ export function ConfirmDialog({
   onClose,
   children,
 }: ConfirmDialogProps) {
+  const openedAt = React.useRef(performance.now())
+
   return (
     <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose() }}>
       <AlertDialogContent>
@@ -53,7 +56,7 @@ export function ConfirmDialog({
           <Button
             variant={destructive ? "destructive" : "default"}
             disabled={isSaving || confirmDisabled}
-            onClick={onConfirm}
+            onClick={() => { if (performance.now() - openedAt.current > DOUBLE_TAP_MS) onConfirm() }}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}
