@@ -1,4 +1,5 @@
 import { FINAL_PREFIX, isInternalField } from '@/lib/scoring';
+import type { StartLink } from '@/lib/raceStart';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -70,12 +71,20 @@ async function findUsedKeys(modelId: number, keys: string[]): Promise<Set<string
   return new Set(used.filter((key): key is string => key !== null));
 }
 
+export interface SaveScoringModelParams {
+  modelId: number | null;
+  modalityId: number;
+  rows: ModelFieldRow[];
+  /** Quem larga junto fica gravado também na outra modalidade */
+  links?: StartLink[];
+}
+
 /**
  * Troca os campos do modelo. Grava os novos antes de apagar os que saíram: se a
  * internet cair no meio, o juiz não fica sem ficha. Campo com nota lançada não é
  * apagado, só deixa de ser obrigatório: devolve o nome destes.
  */
-export async function saveScoringModel({ modelId, modalityId, rows }: { modelId: number | null; modalityId: number; rows: ModelFieldRow[] }): Promise<string[]> {
+export async function saveScoringModel({ modelId, modalityId, rows, links = [] }: SaveScoringModelParams): Promise<string[]> {
   const id = modelId ?? await ensureModel(modalityId);
   const { data, error } = await supabase.from('campos_modelo').select('id, chave_campo, rotulo_campo, tipo_input').eq('modelo_id', id);
   if (error) throw error;
@@ -88,10 +97,13 @@ export async function saveScoringModel({ modelId, modalityId, rows }: { modelId:
     row,
     current: existing.find(field => field.id === row.id) ?? existing.find(field => field.chave_campo === row.chave_campo),
   }));
-  await Promise.all(matches.map(async ({ row, current }) => {
-    if (!current) return;
+  const changes = [
+    ...matches.flatMap(({ row, current }) => current ? [{ id: current.id, columns: toColumns(id, row) }] : []),
+    ...links.map(({ id: linkId, metadados }) => ({ id: linkId, columns: { metadados } })),
+  ];
+  await Promise.all(changes.map(async ({ id: fieldId, columns }) => {
     const { data: changed, error: updateError } = await supabase
-      .from('campos_modelo').update(toColumns(id, row)).eq('id', current.id).select('id');
+      .from('campos_modelo').update(columns).eq('id', fieldId).select('id');
     if (updateError) throw updateError;
     if (changed.length === 0) throw NOT_ALLOWED;
   }));

@@ -7,6 +7,7 @@ import { StepForm } from '@/components/auth/StepForm';
 import { useSaveScoringModel } from '@/hooks/useScoringModels';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { toRows } from '@/lib/scoringModelForm';
+import { getStartGroup, getStartLinks, getTogether, suggestStartGroup } from '@/lib/raceStart';
 import { getDroppedLabels, readAnswers, suggestAnswers, type TemplateAnswers, type TemplateKind, toTemplateForm } from '@/lib/scoringTemplates';
 import { guessVenue } from '@/lib/venues';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -20,6 +21,8 @@ import type { ModalityRules } from './useModalityRules';
 
 interface SetupFormProps {
   rules: ModalityRules;
+  /** As outras modalidades do evento */
+  others: ModalityRules[];
   hasScores: boolean;
   /** No lugar do "Voltar", no primeiro passo */
   exitButton: ReactNode;
@@ -28,13 +31,22 @@ interface SetupFormProps {
   onSaved: () => void;
 }
 
+/** As respostas gravadas ou, antes disso, o que o nome da modalidade diz */
+function getInitialAnswers(rules: ModalityRules, others: ModalityRules[]): TemplateAnswers {
+  const saved = readAnswers(rules.modality, rules.fields);
+  const together = getStartGroup(rules.modalityId, [rules, ...others]);
+  return saved
+    ? { ...saved, together }
+    : { ...suggestAnswers(rules.modality), together: [...new Set([...together, ...suggestStartGroup(rules.modality, others)])] };
+}
+
 /** De 1 a 4 perguntas com o desenho da prova, já respondidas pelo nome da modalidade */
-export function SetupForm({ rules, hasScores, exitButton, onCustom, onSaved }: SetupFormProps) {
+export function SetupForm({ rules, others, hasScores, exitButton, onCustom, onSaved }: SetupFormProps) {
   const navigation = useFormSteps();
   const { correct, rewind } = navigation;
   const save = useSaveScoringModel(rules.name);
   const [error, setError] = useState<string | null>(null);
-  const [initial] = useState((): TemplateAnswers => readAnswers(rules.modality, rules.fields) ?? suggestAnswers(rules.modality));
+  const [initial] = useState(() => getInitialAnswers(rules, others));
   const form = useForm<SetupValues>({
     resolver: zodResolver(setupSchema) as any,
     shouldFocusError: false,
@@ -49,6 +61,7 @@ export function SetupForm({ rules, hasScores, exitButton, onCustom, onSaved }: S
     values,
     venue,
     rules,
+    others,
     set: (field, value) => form.setValue(field as any, value as any, { shouldDirty: true }),
   };
   const pickKind = (value: TemplateKind) => {
@@ -82,7 +95,7 @@ export function SetupForm({ rules, hasScores, exitButton, onCustom, onSaved }: S
     const dropped = getDroppedLabels(template, rules.fields);
     review = (
       <>
-        <RulesArt answers={values} />
+        <RulesArt answers={values} rules={rules} others={others} />
         <div className="rounded-lg bg-primary/10 p-4">
           <RulesSummary fields={toRows(template, rules.fields) as CampoModelo[]} />
         </div>
@@ -106,7 +119,13 @@ export function SetupForm({ rules, hasScores, exitButton, onCustom, onSaved }: S
   const onSubmit = async (answers: SetupValues) => {
     setError(null);
     try {
-      await save.mutateAsync({ modelId: rules.modelId, modalityId: rules.modalityId, rows: toRows(toTemplateForm(answers, rules.fields), rules.fields) });
+      const together = getTogether(answers, others).map(({ modalityId }) => modalityId);
+      await save.mutateAsync({
+        modelId: rules.modelId,
+        modalityId: rules.modalityId,
+        rows: toRows(toTemplateForm({ ...answers, together }, rules.fields), rules.fields),
+        links: getStartLinks(rules.modalityId, together, others),
+      });
       rewind();
       onSaved();
     } catch (saveError) {

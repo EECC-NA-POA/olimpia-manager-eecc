@@ -7,12 +7,12 @@ import { attemptsMinis } from './minis/attempts';
 import { criteriaMinis } from './minis/criteria';
 import { gamesMinis } from './minis/games';
 import { Floor, type Mini } from './minis/mini';
-import { raceMinis, wavesMini } from './minis/race';
+import { crowdMini, raceMinis, relayMini, relayPoolMini, wavesMini } from './minis/race';
 import { roundsMinis } from './minis/rounds';
 
-/** `waves`: largada em turmas, sem raias */
-type MiniName = Venue | 'waves';
-const ART: Record<MiniName, Mini> = { ...raceMinis, waves: wavesMini, ...attemptsMinis, ...roundsMinis, ...criteriaMinis, ...gamesMinis };
+/** `crowd` e `waves`: largada sem raias, todos juntos ou em turmas */
+type MiniName = Venue | 'crowd' | 'waves' | 'relay' | 'relayPool';
+const ART: Record<MiniName, Mini> = { ...raceMinis, crowd: crowdMini, waves: wavesMini, relay: relayMini, relayPool: relayPoolMini, ...attemptsMinis, ...roundsMinis, ...criteriaMinis, ...gamesMinis };
 
 /** Sem saber o lugar, uma medalha: o lugar errado confundiria */
 const medal = (

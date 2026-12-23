@@ -16,6 +16,9 @@ export const CONFIRMED_KEY = 'conferida';
 /** Em que raia a pessoa correu */
 export const LANE_KEY = 'raia';
 
+/** Em que ordem a pessoa chegou na prova e na onda dela. Só a organização usa, para desempatar. */
+export const POSITION_KEY = 'posicao_chegada';
+
 /** Campo das regras em que a organização guarda quem vai em qual lugar. A tela de regras não mexe nele. */
 export const PLAN_KEY = 'sorteio';
 
@@ -54,7 +57,7 @@ export const getHeatLabel = (heat: number, lane?: number | string | null) =>
 /** Nome interno de um campo novo, tirado do que a organização escreveu, sem repetir os que já existem */
 export function createFieldKey(label: string, usedKeys: string[]): string {
   const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY, LANE_KEY];
+  const taken = [...usedKeys, ...SETTING_KEYS, ...HEAT_KEYS, SITUATION_KEY, LANE_KEY, POSITION_KEY];
   const base = slug || 'campo';
   let key = base;
   for (let number = 2; taken.includes(key); number += 1) key = `${base}_${number}`;

@@ -41,6 +41,7 @@ export function useEntrants(eventId: string, modality: EventModality, refetchInt
   const athletes = useNumberedAthletes(eventId, modality.id, !isTeam, refetchInterval);
   const data: Entrant[] | undefined = isTeam
     ? addFigure(teams.data?.filter(({ modalityId }) => modalityId === modality.id).map(toTeamEntrant), modality)
+      ?.map(team => ({ ...team, members: addFigure(team.members, modality) }))
     : addFigure(athletes.data, modality);
   const { isError, refetch } = isTeam ? teams : athletes;
   return { data, isError, refetch };

@@ -1,4 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { getPlanText, type PlanText } from '@/lib/planText';
 import { getCalculation } from '@/lib/scoring';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
 
@@ -9,8 +10,8 @@ const getWinnerText = ({ resultType, lowerWins }: ModelForm) =>
     : resultType === 'distancia' ? 'Ganha a maior distância'
     : `Ganha quem faz ${lowerWins ? 'menos' : 'mais'} pontos`;
 
-const getHeatsText = ({ usesHeats, lanes, allowsFinal }: ModelForm) =>
-  usesHeats && ['Em baterias', lanes && `até ${lanes} raias`, allowsFinal && 'com final'].filter(Boolean).join(', ');
+const getHeatsText = ({ usesHeats, lanes, allowsFinal }: ModelForm, { turn }: PlanText) =>
+  usesHeats && [`Em ${turn.many}`, lanes && `até ${lanes} raias`, allowsFinal && 'com final'].filter(Boolean).join(', ');
 
 /** "1ª tentativa, 2ª tentativa..." vira "1ª a 6ª tentativa" */
 function joinLabels(labels: string[]) {
@@ -21,7 +22,7 @@ function joinLabels(labels: string[]) {
 
 export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
   const form = toForm(fields);
-  const heats = getHeatsText(form);
+  const heats = getHeatsText(form, getPlanText(fields));
   const calculation = getCalculation(fields);
   const partKeys = calculation?.parts.map(({ chave_campo: key }) => key) ?? [];
   const typed = form.fields.filter(({ source }) => !calculation || ![calculation.result.chave_campo, ...partKeys].includes(source?.chave_campo ?? ''));

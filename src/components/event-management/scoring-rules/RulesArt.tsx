@@ -1,20 +1,40 @@
 import type { ReactNode } from 'react';
 import { LanePreview } from '@/components/venue/LaneBoard';
 import { AttemptsPreview } from '@/components/venue/MarksVenue';
+import { RelayPreview } from '@/components/venue/RelayTrack';
 import { SeriesSheet } from '@/components/venue/SeriesSheet';
+import { StartPreview } from '@/components/venue/StartBoard';
 import { VenueMini } from '@/components/venue/VenueMini';
+import { isTeamModality } from '@/hooks/useEventModalities';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
-import type { AttemptVenue, RoundVenue } from '@/lib/venues';
+import { getTogether, nameRaces } from '@/lib/raceStart';
+import { getRaceStart } from '@/lib/templates/race';
+import type { AttemptVenue, RaceVenue, RoundVenue } from '@/lib/venues';
+import type { ModalityRules } from './useModalityRules';
 
-type DrawRules = (answers: TemplateAnswers) => ReactNode;
+interface RulesArtProps {
+  answers: TemplateAnswers;
+  rules: ModalityRules;
+  /** As outras modalidades do evento: na corrida, podem largar junto */
+  others: ModalityRules[];
+}
 
+type DrawRules = (answers: TemplateAnswers, props: RulesArtProps) => ReactNode;
+
+const drawRace: DrawRules = (answers, { rules, others }) => {
+  const start = getRaceStart(answers);
+  if (start !== 'lanes') {
+    const races = nameRaces([rules, ...getTogether(answers, others)].map(({ modality }) => modality));
+    return <StartPreview venue={answers.venue as RaceVenue | null} isInWaves={start === 'heats'} races={races} />;
+  }
+  const Preview = isTeamModality(rules.modality) ? RelayPreview : LanePreview;
+  return <div className="flex h-36 flex-col justify-center"><Preview place={answers.venue === 'pool' ? 'pool' : 'track'} lanes={answers.lanes} /></div>;
+};
 const drawPlace: DrawRules = ({ venue }) => <VenueMini venue={venue} isWide className="h-24 w-full rounded-lg" />;
 
 /** O desenho pronto de cada jeito de ganhar, com o que foi respondido */
 const DRAWINGS: Record<TemplateKind, DrawRules> = {
-  race: answers => answers.start === 'lanes'
-    ? <div className="flex h-36 flex-col justify-center"><LanePreview place={answers.venue === 'pool' ? 'pool' : 'track'} lanes={answers.lanes} /></div>
-    : drawPlace(answers),
+  race: drawRace,
   attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as AttemptVenue | null} attempts={Math.min(6, attempts + extraAttempts)} />,
   rounds: ({ venue, rounds, shots }) => <SeriesSheet venue={venue as RoundVenue | null} rounds={rounds} shots={shots} />,
   criteria: drawPlace,
@@ -22,4 +42,4 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
 };
 
 /** Como a prova ficou, em desenho: na revisão e quando as regras são salvas */
-export const RulesArt = ({ answers }: { answers: TemplateAnswers }) => answers.kind && <>{DRAWINGS[answers.kind](answers)}</>;
+export const RulesArt = (props: RulesArtProps) => props.answers.kind && <>{DRAWINGS[props.answers.kind](props.answers, props)}</>;
