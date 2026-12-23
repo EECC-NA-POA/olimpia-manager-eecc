@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
-import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
@@ -13,8 +11,7 @@ import { ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DoneTitle } from '@/components/ui/done-title';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { useSessionDraft } from '@/hooks/useSessionDraft';
-import { useUnsavedNotice } from '@/hooks/useUnsavedNotice';
+import { useDraftForm } from '@/hooks/useDraftForm';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import type { EventRegulation } from '@/lib/types/database';
 import { refreshRegulations, saveRegulation } from './regulationApi';
@@ -70,35 +67,18 @@ interface RegulationFormProps {
 /** Colocar ou mudar o regulamento, uma pergunta por tela */
 export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeave }: RegulationFormProps) {
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useSessionDraft<RegulationValues | null>(`regulamento-${regulation?.id ?? eventId}`, null);
+  const { form, values, isChanged, dropDraft } = useDraftForm({
+    name: `regulamento-${regulation?.id ?? eventId}`,
+    schema: regulationSchema,
+    initialValues: getInitialValues(regulation),
+    notice: 'Falta salvar o regulamento',
+  });
   const navigation = useFormSteps();
   const [isSaving, setIsSaving] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isDoneRef = useRef(false);
 
-  const initialValues = getInitialValues(regulation);
-  const form = useForm<RegulationValues>({
-    resolver: zodResolver(regulationSchema),
-    shouldFocusError: false,
-    defaultValues: draft ?? initialValues,
-  });
-  const values = form.watch();
-  const serialized = JSON.stringify(values);
-  const isChanged = serialized !== JSON.stringify(initialValues);
-
-  useEffect(() => {
-    if (!isDoneRef.current) setDraft(isChanged ? JSON.parse(serialized) : null);
-    // `setDraft` é nova a cada desenho
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serialized, isChanged]);
-  useUnsavedNotice(() => isChanged && !isDoneRef.current, 'Falta salvar o regulamento');
-
-  const dropDraft = () => {
-    isDoneRef.current = true;
-    setDraft(null);
-  };
   const leave = () => { dropDraft(); onLeave(); };
 
   const hasLink = values.format === 'link' || values.format === 'both';

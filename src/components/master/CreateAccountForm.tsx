@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MessageCircle } from 'lucide-react';
-import { useForm, type UseFormReturn } from 'react-hook-form';
+import type { UseFormReturn } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { AnswerReview, formatReviewDate } from '@/components/auth/AnswerReview';
@@ -19,9 +18,11 @@ import { TextField } from '@/components/events/eventQuestions';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { DoneTitle } from '@/components/ui/done-title';
+import { DraftNotice } from '@/components/ui/draft-notice';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { MaskedInput } from '@/components/ui/masked-input';
 import { useAuth } from '@/contexts/AuthContext';
+import { useDraftForm } from '@/hooks/useDraftForm';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
@@ -73,15 +74,15 @@ export function CreateAccountForm({ onRestart }: { onRestart: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedAccount | null>(null);
 
-  const form = useForm<AccountValues>({
-    resolver: zodResolver(accountSchema),
-    shouldFocusError: false,
-    defaultValues: {
+  const { form, values, isRestored, dropDraft } = useDraftForm({
+    name: 'conta',
+    schema: accountSchema,
+    initialValues: {
       nome: '', data_nascimento: undefined, tipo_documento: 'CPF', numero_documento: '', genero: '', email: '',
       ddi: '+55', telefone: '', country: 'Brasil', state: '', branchId: '', cadastra_eventos: false,
     },
+    notice: 'Falta criar a conta',
   });
-  const values = form.watch();
 
   const steps: FormStep<AccountValues>[] = [
     {
@@ -90,6 +91,7 @@ export function CreateAccountForm({ onRestart }: { onRestart: () => void }) {
       focus: 'nome',
       content: (
         <>
+          {isRestored && <DraftNotice onRestart={() => { dropDraft(); onRestart(); }} />}
           <FullNameField form={form} placeholder="Nome e sobrenome" autoComplete="off" />
           <BirthDateField form={form} autoComplete="off" />
         </>
@@ -201,6 +203,7 @@ export function CreateAccountForm({ onRestart }: { onRestart: () => void }) {
         cadastra_eventos: data.cadastra_eventos,
       }, password, user!.id);
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      dropDraft();
       navigation.rewind();
       setCreated({ name, email, password, phone: `${data.ddi}${onlyDigits(data.telefone)}` });
     } catch (creationError) {

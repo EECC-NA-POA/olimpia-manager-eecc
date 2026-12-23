@@ -56,7 +56,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
                 <dt className="text-sm text-muted-foreground">{label}</dt>
                 <dd className="text-base [overflow-wrap:anywhere]">{value}</dd>
               </div>
-              <CopyButton text={value} variant="ghost" className="shrink-0 text-primary">Copiar</CopyButton>
+              <CopyButton text={value} variant="ghost" className="shrink-0 px-2 text-primary">Copiar</CopyButton>
             </div>
           ))}
           {account.hasProfile && (
@@ -65,7 +65,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
                 <dt className="text-sm text-muted-foreground">Sede</dt>
                 <dd className="break-words text-base">{account.branchName ?? 'Sem sede'}</dd>
               </div>
-              <Button variant="ghost" className="shrink-0 text-primary" onClick={() => setStep('branch')}>Mudar</Button>
+              <Button variant="ghost" className="shrink-0 px-2 text-primary" onClick={() => setStep('branch')}>Mudar</Button>
             </div>
           )}
         </dl>

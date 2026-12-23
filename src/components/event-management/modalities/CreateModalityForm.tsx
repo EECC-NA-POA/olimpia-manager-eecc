@@ -1,13 +1,13 @@
 import { type ReactNode, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { AnswerReview } from '@/components/auth/AnswerReview';
 import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { Button } from '@/components/ui/button';
 import { DoneTitle } from '@/components/ui/done-title';
+import { DraftNotice } from '@/components/ui/draft-notice';
+import { useDraftForm } from '@/hooks/useDraftForm';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { getSetupSearch } from '../scoring-rules/setupLink';
 import { createModality, refreshModalities } from './modalityApi';
@@ -33,11 +33,15 @@ export function CreateModalityForm({ eventId, exitButton, listSearch, onRestart 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: number; name: string } | null>(null);
-  const form = useForm<ModalityValues>({ resolver: zodResolver(modalitySchema), shouldFocusError: false, defaultValues: NEW_MODALITY });
-  const values = form.watch();
+  const { form, values, isRestored, dropDraft } = useDraftForm({
+    name: `modalidade-${eventId}`,
+    schema: modalitySchema,
+    initialValues: NEW_MODALITY,
+    notice: 'Falta criar a modalidade',
+  });
 
   const steps: FormStep<ModalityValues>[] = [
-    ...QUESTION_IDS.map((id): FormStep<ModalityValues> => {
+    ...QUESTION_IDS.map((id, index): FormStep<ModalityValues> => {
       const { title, fields, focus, isChoice, render } = getModalityQuestion(id);
       return {
         title,
@@ -45,7 +49,12 @@ export function CreateModalityForm({ eventId, exitButton, listSearch, onRestart 
         focus,
         hideLabels: true,
         isChoice,
-        content: answer => render({ form, answer }),
+        content: answer => (
+          <>
+            {index === 0 && isRestored && <DraftNotice onRestart={() => { dropDraft(); onRestart(); }} />}
+            {render({ form, answer })}
+          </>
+        ),
       };
     }),
     {
@@ -76,6 +85,7 @@ export function CreateModalityForm({ eventId, exitButton, listSearch, onRestart 
     try {
       const answers = toModalityAnswers(data);
       const id = await createModality(eventId, answers);
+      dropDraft();
       navigation.rewind();
       setCreated({ id, name: answers.nome });
     } catch (creationError) {
