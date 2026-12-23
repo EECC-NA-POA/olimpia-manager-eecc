@@ -60,7 +60,7 @@ export function ListDetail({ param, options, searchLabel, getTitle, children }: 
   return (
     <div className="grid grid-cols-[17.5rem_minmax(0,1fr)] items-start gap-8">
       {/* Fica à vista enquanto o outro lado rola. O respiro é do contorno de foco, que a rolagem cortaria. */}
-      <div className="sticky top-5 -m-1 max-h-[calc(100vh-2.5rem)] overflow-y-auto p-1">{list}</div>
+      <div className="sticky top-5 -m-1 max-h-[calc(100vh-14rem)] overflow-y-auto p-1">{list}</div>
       {detail}
     </div>
   );
