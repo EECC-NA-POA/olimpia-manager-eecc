@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { MoreButton } from '@/components/ui/row-box';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 
 export interface BarItem {
@@ -56,7 +57,7 @@ export function RankedBars({ items, max, initialCount = 3, barClassName = 'bg-pr
           return (
             <li key={id}>
               {onSelect
-                ? <button type="button" onClick={onSelect} className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2.5 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{content}</button>
+                ? <button type="button" onClick={() => { ignoreSecondTap(); onSelect(); }} className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2.5 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{content}</button>
                 : <div className="py-2.5">{content}</div>}
             </li>
           );
