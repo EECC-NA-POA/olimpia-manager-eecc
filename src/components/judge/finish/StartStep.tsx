@@ -117,7 +117,7 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
         </span>
       </button>
       {draft.races.length > 1 && (
-        <div role="group" aria-label="Quem larga agora" className="grid shrink-0 grid-cols-2 gap-2">
+        <div role="group" aria-label="Quem larga agora" className={cn('grid shrink-0 gap-2', races.length === 2 && 'grid-cols-2')}>
           {races.map(({ modality, entrants }, index) => {
             const isOn = !isApart(modality.id);
             return (
@@ -129,17 +129,19 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
                 disabled={isOn && draft.races.filter(id => !isApart(id)).length === 1}
                 onClick={() => change(current => ({ ...current, apart: isOn ? [...current.apart, modality.id] : current.apart.filter(id => id !== modality.id) }))}
                 className={cn(
-                  'flex min-h-12 items-center gap-2 rounded-lg border-2 px-2 py-1 text-left font-semibold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative flex min-h-12 items-center gap-2 overflow-hidden rounded-lg border-2 px-2 pb-2 pt-0.5 text-left font-semibold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isOn ? 'border-primary bg-primary/10' : 'border-input bg-white',
                 )}
               >
                 <span aria-hidden className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded border-2', isOn ? 'border-primary bg-primary text-primary-foreground' : 'border-input')}>
                   {isOn && <Check className="h-4 w-4" />}
                 </span>
-                <span className="min-w-0">
-                  <span className="line-clamp-2 break-words">{raceNames.get(modality.id)!.name}</span>
-                  <span className="flex items-center gap-1.5 text-sm font-medium"><span aria-hidden className={`start-stripe is-race-${Math.min(index, 3)}`} />{countEntrants(entrants.length, isTeam)}</span>
+                <span className={cn('min-w-0 flex-1', races.length > 2 && 'flex items-center gap-2')}>
+                  <span className="line-clamp-2 flex-1 break-words">{raceNames.get(modality.id)!.name}</span>
+                  <span className="shrink-0 text-sm font-medium">{countEntrants(entrants.length, isTeam)}</span>
                 </span>
+                {/* A mesma faixa do papel de quem é desta prova */}
+                <span aria-hidden className={`is-race-${Math.min(index, 3)} absolute inset-x-0 bottom-0 h-1.5`} style={{ background: 'var(--stripe)' }} />
               </button>
             );
           })}

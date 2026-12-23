@@ -220,9 +220,11 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
             change(current => depart(current, turn, finish.readNow(at)));
             remember({ label: turn.wave === null ? 'a largada' : `a ${describeTurn(text, turn.wave)}`, apply: undoStart, isStart: true });
           }}
-          className={cn('h-12 shrink-0 truncate bg-primary px-3 text-xl normal-case tracking-normal text-primary-foreground active:brightness-90', rest > 0 && 'opacity-50')}
+          className={cn('h-12 shrink-0 bg-primary px-3 text-xl normal-case tracking-normal text-primary-foreground active:brightness-90', rest > 0 && 'opacity-50')}
         >
-          LARGOU {describeStart(turn, { isTeam, text, raceName: races.length > 1 && draft.apart.includes(turn.racers[0].raceId) ? raceNames.get(turn.racers[0].raceId)!.name : undefined })}
+          <span className="line-clamp-2 leading-[1.05] [text-wrap:balance]">
+            LARGOU {describeStart(turn, { isTeam, text, raceName: races.length > 1 && draft.apart.includes(turn.racers[0].raceId) ? raceNames.get(turn.racers[0].raceId)!.name : undefined })}
+          </span>
         </InstantButton>
       )}
       <InstantButton
