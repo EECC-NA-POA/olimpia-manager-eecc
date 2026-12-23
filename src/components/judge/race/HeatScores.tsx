@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, ClipboardPen, Plus, Timer } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { FinalPicker } from '@/components/plan/FinalPicker';
@@ -91,8 +91,14 @@ export function HeatScores(props: LauncherProps) {
     .map(({ id }) => [id, { situation: MISSED }])));
   /** Até a largada, quem a organização põe na bateria aparece também para quem já mexeu nela */
   const getDraft = (current?: HeatDraft) => !current ? createDraft() : getStep(current) === 'ready' ? { ...current, people: own } : current;
-  const goToHeat = (next: Heat, others: Record<string, string> = {}) =>
+  const lastHeat = useRef(heat);
+  const goToHeat = (next: Heat, others: Record<string, string> = {}) => {
+    lastHeat.current = next;
     setParams({ ...Object.fromEntries(params), [HEAT_PARAM]: toParam(next), ...others }, { replace: true, state: window.history.state?.usr });
+  };
+  // Quem passou para a bateria 2 dentro do cronômetro sai na 2, e não na que estava aberta antes dele
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (heat !== lastHeat.current) goToHeat(lastHeat.current); }, [heat]);
   const goToNext = () => {
     if (!race.hasPlan) setNewHeat(nextHeat);
     setLaunch(launch + 1);
