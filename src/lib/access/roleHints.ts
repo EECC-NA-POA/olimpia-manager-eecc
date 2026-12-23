@@ -16,3 +16,8 @@ export const ROLE_HINTS: Record<string, RoleHint | undefined> = {
   ATL: { does: 'Compete nas modalidades.', loses: 'aparecer como atleta' },
   PGR: { does: 'Assiste ao evento, sem competir.', loses: 'aparecer como público' },
 };
+
+const CODES_IN_ORDER = Object.keys(ROLE_HINTS);
+
+/** Na ordem acima: primeiro quem cuida do evento, depois quem se inscreve */
+export const compareRoles = (first: string, second: string) => CODES_IN_ORDER.indexOf(first) - CODES_IN_ORDER.indexOf(second);

@@ -16,7 +16,7 @@ import { EventRegulationsSection } from '@/components/event-management/EventRegu
 import { ScoringRulesSection } from '@/components/event-management/scoring-rules/ScoringRulesSection';
 import { ScoringSetup } from '@/components/event-management/scoring-rules/ScoringSetup';
 import { MODALITY_PARAM, SCORING_SECTION, SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
-import { EventProfilesSection } from '@/components/event-management/EventProfilesSection';
+import { EventProfilesSection } from '@/components/event-management/event-profiles/EventProfilesSection';
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
 
 export default function Administration() {
@@ -62,7 +62,7 @@ function AdministrationContent() {
 
   const sections: Section[] = [
     { value: 'basic-info', label: 'Informações Básicas', icon: FileText, content: <EventBasicInfo eventData={eventData} /> },
-    { value: 'profiles', label: 'Perfis e Taxas', icon: UserCheck, content: <EventProfilesSection eventId={currentEventId} /> },
+    { value: 'profiles', label: 'Taxas e papéis', icon: UserCheck, content: <EventProfilesSection eventId={eventData.id} /> },
     { value: 'branches', label: 'Sedes que participam', icon: Users, content: <EventBranchesSection eventId={currentEventId} /> },
     { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={currentEventId} /> },
     { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <ScheduleSection eventId={currentEventId} canEdit /> },

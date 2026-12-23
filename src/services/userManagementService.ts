@@ -1,257 +1,144 @@
+import { differenceInYears } from 'date-fns';
+import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
+import { ActionError } from '@/lib/api/actionErrors';
+import { fetchAllPages } from '@/lib/api/fetchAllPages';
+import { parseDateOnly } from '@/lib/dates';
+import { isStrongPassword } from '@/lib/passwordRules';
 import { supabase } from '@/lib/supabase';
-import { cleanDocumentNumber } from '@/utils/documentValidation';
+import type { SignUpProfile } from '@/types/auth';
 
-export interface CreateUserData {
-  nome_completo: string;
-  email: string;
-  senha: string;
-  telefone: string;
-  tipo_documento: string;
-  numero_documento: string;
-  genero: string;
-  data_nascimento: string;
-  filial_id: string;
-  cadastra_eventos?: boolean;
+/** Uma conta tem o acesso (e-mail e senha) e o cadastro (os dados da pessoa) */
+export interface Account {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  documentType: string | null;
+  documentNumber: string | null;
+  branchId: string | null;
+  branchName: string | null;
+  hasLogin: boolean;
+  hasProfile: boolean;
+  /** Criança cadastrada por um responsável: não ter acesso é o normal */
+  isDependent: boolean;
 }
 
-export interface UserDeletionOptions {
-  deleteFromBoth: boolean;
-  confirmationEmail: string;
-  confirmationDocument: string;
-}
+export const getAccountProblem = ({ hasLogin, hasProfile, isDependent }: Account) => {
+  if (!hasProfile) return 'Não terminou o cadastro';
+  return !hasLogin && !isDependent ? 'Não consegue entrar' : null;
+};
 
-class UserManagementService {
-  async checkUserExists(email: string, documento?: string) {
-    try {
-      // Verificar se existe em public.usuarios (não em auth.users via query)
-      let publicUserByEmail = null;
-      let publicUserByDoc = null;
-
-      const { data: userByEmail, error: emailError } = await supabase
-        .from('usuarios')
-        .select('email')
-        .eq('email', email)
-        .single();
-
-      if (emailError && emailError.code !== 'PGRST116') {
-        throw emailError;
-      }
-      publicUserByEmail = userByEmail;
-
-      if (documento) {
-        const { data: userByDoc, error: docError } = await supabase
-          .from('usuarios')
-          .select('numero_documento')
-          .eq('numero_documento', documento)
-          .single();
-
-        if (docError && docError.code !== 'PGRST116') {
-          throw docError;
-        }
-        publicUserByDoc = userByDoc;
-      }
-
+export async function fetchAccounts(): Promise<Account[]> {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase.rpc('get_users_with_auth_status', { p_filial_id: null, p_is_master: true }).order('id').range(from, to)
+  );
+  return rows
+    .map(row => {
+      const hasLogin = row.tipo_cadastro !== 'Apenas Usuário';
+      const birthDate = parseDateOnly(row.data_nascimento);
       return {
-        existsInAuth: false, // Não podemos verificar auth.users via query direta
-        existsInPublicByEmail: !!publicUserByEmail,
-        existsInPublicByDocument: !!publicUserByDoc
+        id: row.id,
+        name: row.nome_completo || row.email || 'Sem nome',
+        email: row.email,
+        phone: row.telefone,
+        documentType: row.tipo_documento,
+        documentNumber: row.documento_numero,
+        branchId: row.filial_id,
+        branchName: row.filial_nome,
+        hasLogin,
+        hasProfile: row.tipo_cadastro !== 'Apenas Auth',
+        isDependent: !hasLogin && !!birthDate && differenceInYears(new Date(), birthDate) <= MAX_DEPENDENT_AGE,
       };
-    } catch (error) {
-      console.error('Error checking user existence:', error);
-      throw error;
-    }
-  }
+    })
+    .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
+}
 
-  async createUser(userData: CreateUserData) {
-    try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        throw new Error('Usuário não autenticado');
-      }
+export interface NewAccount extends SignUpProfile {
+  email: string;
+  cadastra_eventos: boolean;
+}
 
-      // Verificar existência antes de criar
-      const exists = await this.checkUserExists(userData.email, userData.numero_documento);
-      
-      if (exists.existsInPublicByEmail) {
-        throw new Error('Já existe um usuário com este email na base de dados');
-      }
-      
-      if (exists.existsInPublicByDocument) {
-        throw new Error('Já existe um usuário com este documento na base de dados');
-      }
+// Sem O, 0, l, I e 1, que se confundem quando alguém copia à mão
+const PASSWORD_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%&*';
 
-      // Executar SQL direto para criar usuário em auth.users
-      const { data: authResult, error: authError } = await supabase.rpc('create_auth_user', {
-        user_email: userData.email,
-        user_password: userData.senha,
-        user_metadata: {
-          nome_completo: userData.nome_completo,
-          telefone: userData.telefone,
-          tipo_documento: userData.tipo_documento,
-          numero_documento: userData.numero_documento,
-          genero: userData.genero,
-          data_nascimento: userData.data_nascimento
-        }
-      });
+export function generatePassword(): string {
+  const numbers = crypto.getRandomValues(new Uint32Array(12));
+  const password = Array.from(numbers, number => PASSWORD_CHARACTERS[number % PASSWORD_CHARACTERS.length]).join('');
+  return isStrongPassword(password) ? password : generatePassword();
+}
 
-      if (authError) {
-        console.error('Error creating auth user:', authError);
-        throw new Error('Erro ao criar usuário no sistema de autenticação: ' + authError.message);
-      }
+async function assertIsNew(column: 'email' | 'numero_documento', value: string, message: string) {
+  const { data, error } = await supabase.from('usuarios').select('id').eq(column, value).limit(1);
+  if (error) throw error;
+  if (data.length > 0) throw new ActionError(message);
+}
 
-      // Usar o ID retornado para criar em public.usuarios
-      const userId = authResult;
-      
-      const { error: publicError } = await supabase
-        .from('usuarios')
-        .insert({
-          id: userId,
-          nome_completo: userData.nome_completo,
-          email: userData.email,
-          telefone: userData.telefone,
-          tipo_documento: userData.tipo_documento,
-          numero_documento: userData.numero_documento,
-          genero: userData.genero,
-          data_nascimento: userData.data_nascimento,
-          filial_id: userData.filial_id,
-          usuario_registrador_id: user.id,
-          cadastra_eventos: userData.cadastra_eventos || false,
-          confirmado: true, // Auto-confirm users created by admin
-          ativo: true
-        });
+export async function createAccount({ email, cadastra_eventos, ...profile }: NewAccount, password: string, creatorId: string) {
+  await assertIsNew('email', email, 'Já existe uma conta com este e-mail.');
+  await assertIsNew('numero_documento', profile.numero_documento, 'Já existe uma conta com este documento.');
 
-      if (publicError) {
-        console.error('Error creating public user:', publicError);
-        // Tentar limpar auth.users se falhou em public.usuarios
-        await supabase.rpc('delete_auth_user', { user_id: userId });
-        throw new Error('Erro ao criar perfil do usuário: ' + publicError.message);
-      }
+  const { data: userId, error } = await supabase.rpc('create_auth_user', {
+    user_email: email,
+    user_password: password,
+    user_metadata: profile,
+  });
+  if (error) throw error;
 
-      return { success: true, userId };
-    } catch (error) {
-      console.error('Error in createUser:', error);
-      throw error;
-    }
-  }
+  // Um gatilho do banco pode já ter criado o cadastro com os dados acima: grava por cima
+  const { error: profileError } = await supabase.from('usuarios').upsert({
+    ...profile,
+    id: userId,
+    email,
+    cadastra_eventos,
+    usuario_registrador_id: creatorId,
+    confirmado: true,
+    ativo: true,
+  }, { onConflict: 'id' });
+  if (!profileError) return;
 
-  async deleteUser(userId: string, options: UserDeletionOptions) {
-    try {
-      // Buscar dados do usuário usando função SQL segura
-      const { data: userDetails, error: userError } = await supabase.rpc(
-        'get_user_details_for_deletion', 
-        { p_user_id: userId }
-      );
+  // Sem o cadastro, o acesso sozinho não serve e prende o e-mail
+  await supabase.from('usuarios').delete().eq('id', userId);
+  const { error: undoError } = await supabase.rpc('delete_auth_user', { user_id: userId });
+  if (undoError) console.error('Não foi possível desfazer o acesso criado:', undoError);
+  throw profileError;
+}
 
-      console.log('🔍 DEBUG - Resultado da função SQL:', { userDetails, userError });
+const REFUSED_TEXT = 'O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.';
 
-      if (userError) {
-        console.error('❌ Erro na função SQL:', userError);
-        throw new Error('Erro ao buscar dados do usuário: ' + userError.message);
-      }
+export async function changeAccountBranch(accountId: string, branchId: string) {
+  const { data, error } = await supabase.from('usuarios').update({ filial_id: branchId }).eq('id', accountId).select('id');
+  if (error) throw error;
+  if (!data.length) throw new ActionError(REFUSED_TEXT);
+}
 
-      if (!userDetails || userDetails.length === 0) {
-        throw new Error('Usuário não encontrado em nenhuma das tabelas');
-      }
+async function deleteLogin(accountId: string) {
+  const { data: wasFound, error } = await supabase.rpc('delete_auth_user', { user_id: accountId });
+  if (error) throw error;
+  if (wasFound === false) throw new ActionError('O sistema não encontrou o acesso desta pessoa.');
+}
 
-      const userDetail = userDetails[0];
-      const isAuthOnly = userDetail.is_auth_only;
-      
-      const user = {
-        email: userDetail.email || '',
-        numero_documento: userDetail.numero_documento || ''
-      };
-
-      // Normalizar dados para comparação
-      const normalizedUserEmail = (user.email || '').toLowerCase().trim();
-      const normalizedConfirmationEmail = (options.confirmationEmail || '').toLowerCase().trim();
-      const normalizedUserDocument = cleanDocumentNumber(user.numero_documento || '');
-      const normalizedConfirmationDocument = cleanDocumentNumber(options.confirmationDocument || '');
-
-      console.log('🔍 DEBUG - Dados de validação:', {
-        userEmail: normalizedUserEmail,
-        confirmationEmail: normalizedConfirmationEmail,
-        userDocument: normalizedUserDocument,
-        confirmationDocument: normalizedConfirmationDocument,
-        isAuthOnly,
-        exists_in_usuarios: userDetail.exists_in_usuarios,
-        exists_in_auth: userDetail.exists_in_auth
-      });
-
-      // Validar confirmação com dados normalizados
-      const emailMatches = normalizedUserEmail === normalizedConfirmationEmail;
-      const documentMatches = isAuthOnly
-        ? true // Para auth-only, não exigir confirmação de documento
-        : (normalizedUserDocument ? normalizedUserDocument === normalizedConfirmationDocument : true);
-
-      if (!emailMatches || !documentMatches) {
-        console.error('❌ Validação falhou:', {
-          emailMatch: emailMatches,
-          documentMatch: documentMatches,
-        });
-        throw new Error('Email ou documento de confirmação não conferem');
-      }
-
-      console.log('✅ Validação passou - prosseguindo com exclusão');
-
-      if (isAuthOnly) {
-        // Para usuários apenas auth, excluir apenas da auth.users
-        const { error: authError } = await supabase.rpc('delete_auth_user', { 
-          user_id: userId 
-        });
-
-        if (authError) {
-          throw new Error('Erro ao excluir usuário do sistema de autenticação: ' + authError.message);
-        }
-      } else {
-        // Lógica original para usuários completos
-        if (options.deleteFromBoth) {
-          // Excluir de ambas as tabelas (cascata completa)
-          const { error: publicError } = await supabase
-            .from('usuarios')
-            .delete()
-            .eq('id', userId);
-
-          if (publicError) {
-            throw new Error('Erro ao excluir usuário da base de dados: ' + publicError.message);
-          }
-
-          const { error: authError } = await supabase.rpc('delete_auth_user', { 
-            user_id: userId 
-          });
-
-          if (authError) {
-            console.error('Error deleting from auth.users:', authError);
-            // Não jogar erro aqui pois o principal (public) já foi excluído
-          }
-        } else {
-          // Excluir apenas de auth.users (mantém histórico) e desativar usuário
-          const { error: authError } = await supabase.rpc('delete_auth_user', { 
-            user_id: userId 
-          });
-
-          if (authError) {
-            throw new Error('Erro ao excluir usuário do sistema de autenticação: ' + authError.message);
-          }
-
-          // Marcar como inativo na tabela usuarios para manter histórico
-          const { error: updateError } = await supabase
-            .from('usuarios')
-            .update({ ativo: false })
-            .eq('id', userId);
-
-          if (updateError) {
-            console.error('Error deactivating user:', updateError);
-            throw new Error('Erro ao desativar usuário: ' + updateError.message);
-          }
-        }
-      }
-
-      return { success: true };
-    } catch (error) {
-      console.error('Error in deleteUser:', error);
-      throw error;
-    }
+/** A pessoa não entra mais, e o que ela fez nos eventos continua */
+export async function removeAccountAccess({ id, hasLogin }: Account) {
+  if (hasLogin) await deleteLogin(id);
+  const { data, error } = await supabase.from('usuarios').update({ ativo: false }).eq('id', id).select('id');
+  if (error || !data.length) {
+    console.error('A conta sem acesso continuou ativa:', error);
+    throw new ActionError('A pessoa não entra mais, mas a conta dela continua na lista. Tente de novo.');
   }
 }
 
-export const userManagementService = new UserManagementService();
+/** Apaga a pessoa e tudo o que é dela nos eventos */
+export async function eraseAccount({ id, hasLogin, hasProfile }: Account) {
+  if (hasProfile) {
+    const { data, error } = await supabase.from('usuarios').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data.length) throw new ActionError(REFUSED_TEXT);
+  }
+  if (!hasLogin) return;
+  await deleteLogin(id).catch(error => {
+    console.error('O acesso não foi apagado:', error);
+    throw new ActionError(hasProfile
+      ? 'Os dados da pessoa foram apagados, mas o acesso dela não. Abra a conta de novo na lista e apague outra vez.'
+      : 'O acesso não foi apagado. Tente de novo.');
+  });
+}

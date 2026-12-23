@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import type { FieldPathByValue, Path, UseFormReturn } from 'react-hook-form';
+import type { FieldPathByValue, FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -39,14 +39,14 @@ export interface EventQuestion {
   render: (context: QuestionContext) => ReactNode;
 }
 
-interface TextFieldProps extends Omit<ComponentProps<typeof Input>, 'form' | 'name'> {
-  form: EventForm;
-  name: FieldPathByValue<EventFormValues, string>;
+interface TextFieldProps<T extends FieldValues> extends Omit<ComponentProps<typeof Input>, 'form' | 'name'> {
+  form: UseFormReturn<T>;
+  name: FieldPathByValue<T, string>;
   label: string;
   description?: string;
 }
 
-export const TextField = ({ form, name, label, description, ...props }: TextFieldProps) => (
+export const TextField = <T extends FieldValues>({ form, name, label, description, ...props }: TextFieldProps<T>) => (
   <FormField
     control={form.control}
     name={name}
