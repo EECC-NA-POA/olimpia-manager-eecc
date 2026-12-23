@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { AnswerReview } from '@/components/auth/AnswerReview';
 import { Button } from '@/components/ui/button';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import type { Delegation } from '@/lib/api/delegations';
 import { joinNames } from '@/lib/text';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,7 @@ export function DelegationCard({ delegation, readOnly, onChange, onRemove }: Del
       <button
         type="button"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => { ignoreSecondTap(); setIsOpen(!isOpen); }}
         className="flex min-h-14 w-full items-start gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="min-w-0 flex-1 space-y-1 break-words text-sm">

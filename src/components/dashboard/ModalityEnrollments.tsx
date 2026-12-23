@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { formatDocument, formatPhone } from '@/lib/masks';
 import { cn } from '@/lib/utils';
 import { SearchInput } from './components/SearchInput';
@@ -17,8 +18,10 @@ export function ModalityEnrollments({ enrollments }: { enrollments: EnrolledUser
 
   // Buscando, as modalidades já vêm abertas, e o toque fecha
   const isOpen = (modality: string) => toggled.includes(modality) !== !!search.trim();
-  const toggle = (modality: string) =>
+  const toggle = (modality: string) => {
+    ignoreSecondTap();
     setToggled(toggled.includes(modality) ? toggled.filter(current => current !== modality) : [...toggled, modality]);
+  };
 
   return (
     <div className="space-y-4">

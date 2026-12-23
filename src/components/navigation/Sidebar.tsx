@@ -60,7 +60,7 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
         </Link>
       </div>
 
-      <nav aria-label="Menu principal" className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', isNarrow ? 'p-1.5' : 'px-3 py-2')}>
+      <nav aria-label="Menu principal" className={cn('relative min-h-0 flex-1 overflow-y-auto overscroll-contain', isNarrow ? 'p-1.5' : 'px-3 py-2')}>
         {menu.isLoading ? (
           <div aria-hidden className="space-y-3 p-2">
             {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} className="h-7 bg-olimpics-green-deep/10" />)}
