@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import {
-  ARRIVAL_KEY, calculateResult, CONFIRMED, CONFIRMED_KEY, type FieldValue, FINAL_HEAT, FINAL_PREFIX, getCalculation, isConfirmed, isHeatKey, LANE_KEY,
+  calculateResult, CONFIRMED, CONFIRMED_KEY, type FieldValue, FINAL_HEAT, FINAL_PREFIX, getCalculation, isConfirmed, isHeatKey, LANE_KEY,
   NOT_CONFIRMED, parseHeat, SITUATION_KEY, splitFinal,
 } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -120,6 +120,8 @@ export interface SaveScoreParams extends ScoreOwner {
 }
 
 const NOT_ALLOWED = { code: '42501' };
+/** O banco só aceita uma nota deste juiz para a pessoa, e já existe uma */
+class RepeatedScoreError extends ActionError {}
 
 /** Sem permissão o banco não acusa erro, só não muda nada */
 const assertChanged = ({ data, error }: { data: unknown[] | null; error: unknown }) => {
@@ -175,7 +177,7 @@ async function createScore(params: WriteParams, parts: ScorePart[]) {
     .select('id')
     .single();
   if (error?.code === '23505') {
-    throw new ActionError('Você já tem uma nota para esta pessoa nesta modalidade, e o sistema não aceitou outra. Avise a organização.');
+    throw new RepeatedScoreError('Você já tem uma nota para esta pessoa nesta modalidade, e o sistema não aceitou outra. Avise a organização.');
   }
   if (error) throw error;
 
@@ -258,7 +260,7 @@ export async function saveScore({ target, values, heatKey, ...params }: SaveScor
 }
 
 /** Só com estes campos não há resultado nenhum: a nota apareceria como lançada */
-const isDetail = (key: string) => isHeatKey(key) || [LANE_KEY, ARRIVAL_KEY, CONFIRMED_KEY].includes(key);
+const isDetail = (key: string) => isHeatKey(key) || [LANE_KEY, CONFIRMED_KEY].includes(key);
 
 export interface SaveChangesParams extends Omit<WriteParams, 'notes'> {
   fields: CampoModelo[];
@@ -272,17 +274,19 @@ export interface SaveChangesParams extends Omit<WriteParams, 'notes'> {
  */
 function getParts(own: Score[], fields: CampoModelo[], changes: ScoreChanges) {
   const calculation = getCalculation(fields);
-  return splitFinal(changes).map(({ prefix, values }) => {
+  return splitFinal(changes).flatMap(({ prefix, values }) => {
+    // Sem tempo e sem motivo não é pedido para apagar: o que a pessoa já tem fica como está
+    if (!calculation && Object.keys(applyChanges({}, values)).every(isDetail)) return [];
     const heatKey = prefix ? undefined : Object.keys(values).find(isHeatKey);
     const heat = prefix ? FINAL_HEAT : heatKey ? parseHeat(values[heatKey]?.text) : null;
     const current = own.filter(score => score.heat === heat).at(-1)
       ?? (heatKey ? own.filter(score => score.heat !== FINAL_HEAT).at(-1) : undefined);
     const part = { current, heat, prefix: current?.prefix ?? prefix };
     const merged = applyChanges(current?.values ?? {}, values);
-    if (!calculation) return { ...part, isEmpty: Object.keys(merged).every(isDetail), values, merged };
+    if (!calculation) return [{ ...part, isEmpty: false, values, merged }];
     const { [calculation.result.chave_campo]: _result, ...filled } = merged;
     const result = { [calculation.result.chave_campo]: filled[SITUATION_KEY] ? null : calculateResult(calculation, filled) };
-    return { ...part, isEmpty: Object.keys(filled).every(isDetail), values: { ...values, ...result }, merged: applyChanges(filled, result) };
+    return [{ ...part, isEmpty: Object.keys(filled).every(isDetail), values: { ...values, ...result }, merged: applyChanges(filled, result) }];
   });
 }
 
@@ -303,7 +307,17 @@ export const applyQueued = (scores: Score[], judgeId: string, queued: Pick<SaveC
  * Muda só os campos informados, na nota que a pessoa já tem com este juiz. Pode ser repetida
  * com as mesmas mudanças. `mine` são as notas deste juiz na modalidade, lidas agora.
  */
-export async function saveChanges({ fields, changes, ...params }: SaveChangesParams, mine: Score[]) {
+export async function saveChanges(params: SaveChangesParams, mine: Score[]) {
+  try {
+    await writeChanges(params, mine);
+  } catch (error) {
+    if (!(error instanceof RepeatedScoreError)) throw error;
+    // Outro aparelho nesta mesma conta criou a nota agora há pouco: lida de novo, ela é corrigida
+    await writeChanges(params, await fetchScores(params.eventId, params.modalityId, params.judgeId));
+  }
+}
+
+async function writeChanges({ fields, changes, ...params }: SaveChangesParams, mine: Score[]) {
   const own = mine.filter(score => score.athleteId === params.athleteId && score.teamId === params.teamId);
   const parts = getParts(own, fields, changes);
 

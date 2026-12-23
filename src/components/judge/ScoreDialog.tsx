@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useDeleteScore, useSaveScore } from '@/hooks/useScoring';
 import type { SaveScoreParams, Score } from '@/lib/api/scores';
-import { calculateResult, type FieldValue, formatSaved, getCalculation, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
+import { calculateResult, type FieldValue, FINAL_HEAT, formatSaved, getCalculation, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ScoreFieldInput } from './ScoreFieldInput';
@@ -41,6 +41,8 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
   const save = useSaveScore(name);
   const remove = useDeleteScore(name);
   const calculation = getCalculation(fields);
+  /** A final mora na linha da bateria, que tem uma observação só: escrever aqui apagaria a de lá */
+  const hasNotes = target.target.heat !== FINAL_HEAT || score?.prefix === '';
   const typedFields = calculation ? fields.filter(field => field !== calculation.result) : fields;
   const [initial] = useState(() => ({
     texts: Object.fromEntries(typedFields.map(field => {
@@ -144,10 +146,12 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor={`${id}-notes`}>Observação (opcional)</Label>
-              <Textarea id={`${id}-notes`} className="text-base" rows={2} value={notes} onChange={event => setNotes(event.target.value)} />
-            </div>
+            {hasNotes && (
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-notes`}>Observação (opcional)</Label>
+                <Textarea id={`${id}-notes`} className="text-base" rows={2} value={notes} onChange={event => setNotes(event.target.value)} />
+              </div>
+            )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={handleClose}>Voltar</Button>
