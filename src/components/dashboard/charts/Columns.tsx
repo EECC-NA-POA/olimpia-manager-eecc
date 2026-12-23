@@ -30,7 +30,7 @@ export function Columns({ points, label, ends, suffix = '', max, highlightLast =
                 {value !== null && <>{value}<span className={cn(!isLast && 'max-[359px]:hidden')}>{suffix}</span></>}
               </span>
               <div
-                className={cn('w-[82%] max-w-6 rounded-t', isLast ? 'bg-primary' : 'bg-primary/40 group-hover:bg-primary/60')}
+                className={cn('w-[82%] max-w-6 rounded-t', isLast ? 'bg-primary' : 'bg-primary/40 md:group-hover:bg-primary/60')}
                 style={{ height: `calc((100% - 20px) * ${(value ?? 0) / full})` }}
               />
             </div>
