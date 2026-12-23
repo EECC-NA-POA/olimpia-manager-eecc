@@ -7,6 +7,7 @@ import { type AthleteResult, type ModalityResults, useAthleteResults } from '@/h
 import { useDependents } from '@/hooks/useDependents';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { hasRole } from '@/lib/access/roles';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { SITUATION_KEY } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 
@@ -26,8 +27,8 @@ export default function Scores() {
       const modalities = results.data.get(person.id) ?? [];
       return modalities.length > 0 ? [{ ...person, modalities }] : [];
     }),
-    isError: dependents.isError || results.isError,
-    refetch: () => { if (dependents.isError) dependents.refetch(); results.refetch(); },
+    isError: [dependents, results].some(query => query.isError || hasLoadFailed(query)),
+    refetch: () => (dependents.data ? results : dependents).refetch(),
   };
   const hasDependents = !!dependents.data?.length;
 
@@ -68,7 +69,7 @@ interface ResultCardProps {
 const ResultCard = ({ modalityName, result: { bateria, conferido, valores }, isFinished }: ResultCardProps) => {
   const situation = valores.find(({ chave }) => chave === SITUATION_KEY);
   const main = situation ?? valores[0];
-  const others = valores.filter(value => value !== main).map(({ rotulo, valor }) => `${rotulo}: ${valor}`).join(', ');
+  const others = valores.filter(value => value !== main);
 
   return (
     <li className={cn(CARD, 'break-words p-4 text-base')}>
@@ -80,7 +81,12 @@ const ResultCard = ({ modalityName, result: { bateria, conferido, valores }, isF
         {!situation && main.rotulo}
       </p>
       {bateria && <p className="mt-1 text-muted-foreground">{bateria}</p>}
-      {others && <p className="mt-1 text-muted-foreground">{others}</p>}
+      {others.length > 0 && (
+        <p className="mt-1 text-muted-foreground">
+          {/* A linha quebra entre um e outro, e não entre o número e o "m" */}
+          {others.map(({ chave, rotulo, valor }) => <span key={chave} className="mr-4 inline-block">{rotulo}: {valor}</span>)}
+        </p>
+      )}
       {conferido ? (
         <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-green-800"><Check aria-hidden className="h-4 w-4" />Oficial</p>
       ) : !isFinished && (

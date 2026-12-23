@@ -64,8 +64,15 @@ export function ModalityDays<T extends ModalityEnrollment>({ enrollments, schedu
             {isPast && <span className="font-normal text-muted-foreground"> (já aconteceu)</span>}
           </Heading>
           <ul className={cn('divide-y divide-border', CARD)}>
-            {rows.map((row, index) => (
-              <ModalityRow key={index} row={row} isPast={isPast} contacts={contacts} onWithdraw={isPast ? undefined : onWithdraw} />
+            {rows.map(row => (
+              <ModalityRow
+                // Pela posição, a linha aberta de quem saiu passaria para a modalidade seguinte
+                key={[row.enrollment.id, row.schedule?.horario_inicio, row.schedule?.horario_fim, row.place].join('|')}
+                row={row}
+                isPast={isPast}
+                contacts={contacts}
+                onWithdraw={isPast ? undefined : onWithdraw}
+              />
             ))}
           </ul>
         </div>

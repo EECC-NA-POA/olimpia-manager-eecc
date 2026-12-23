@@ -7,11 +7,10 @@ import { toast } from 'sonner';
 import { BirthDateField } from '@/components/auth/form-sections/personal-info/BirthDateField';
 import { FullNameField } from '@/components/auth/form-sections/personal-info/FullNameField';
 import { type EditProfileFormData, editProfileSchema } from '@/components/auth/types/form-types';
-import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { MaskedInput } from '@/components/ui/masked-input';
+import { QuestionDialog } from '@/components/ui/question-dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { parseDateOnly } from '@/lib/dates';
 import { maskBrazilianPhone, onlyDigits } from '@/lib/masks';
@@ -95,23 +94,24 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
     },
   });
 
-  const { isDirty } = form.formState;
-
   // Confere só a pergunta aberta: um cadastro antigo com outro dado incompleto não impede de salvar este
   const save = async () => {
-    if (!saveMutation.isPending && await form.trigger(field)) saveMutation.mutate(form.getValues());
+    if (await form.trigger(field)) saveMutation.mutate(form.getValues());
   };
 
   const inputs: Record<ProfileField, ReactNode> = {
     nome: <FullNameField form={form} />,
     data_nascimento: <BirthDateField form={form} />,
     genero: (
-      <ChoiceList
-        label={title}
-        choices={GENDERS}
-        value={form.watch('genero')}
-        onPick={gender => form.setValue('genero', gender, { shouldDirty: true })}
-        isSelection
+      <FormField
+        control={form.control}
+        name="genero"
+        render={({ field: input }) => (
+          <FormItem>
+            <ChoiceList label={title} choices={GENDERS} value={input.value} onPick={input.onChange} isSelection />
+            <FormMessage />
+          </FormItem>
+        )}
       />
     ),
     telefone: (
@@ -140,33 +140,18 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !saveMutation.isPending) onClose(); }}>
-      {/* Tocar fora sem querer não pode apagar o que já foi escrito */}
-      <DialogContent
-        className="sm:max-w-md"
-        onInteractOutside={event => { if (isDirty) event.preventDefault(); }}
-        onOpenAutoFocus={event => {
-          if (field === 'genero') return;
-          // O foco automático marcaria o texto todo, e a primeira tecla apagaria tudo
-          event.preventDefault();
-          form.setFocus(field);
-        }}
+    <Form {...form}>
+      <QuestionDialog
+        title={title}
+        description={hint}
+        isDirty={form.formState.isDirty}
+        isSaving={saveMutation.isPending}
+        submitLabel={saveMutation.isPending ? 'Salvando...' : 'Salvar'}
+        onSubmit={save}
+        onClose={onClose}
       >
-        <DialogHeader>
-          <DialogTitle className="leading-snug">{title}</DialogTitle>
-          <DialogDescription className={hint ? 'text-base' : 'sr-only'}>{hint ?? 'Escreva e toque em Salvar'}</DialogDescription>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form noValidate onSubmit={event => { event.preventDefault(); void save(); }} className="space-y-6">
-            <div className="[&_label]:sr-only">{inputs[field]}</div>
-            <DialogFooter>
-              <Button type="button" variant="outline" className="h-12 text-base" onClick={onClose} disabled={saveMutation.isPending}>Cancelar</Button>
-              <Button type="submit" className="h-12 text-base" disabled={saveMutation.isPending}>{saveMutation.isPending ? 'Salvando...' : 'Salvar'}</Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+        <div data-autofocus className="[&_label]:sr-only">{inputs[field]}</div>
+      </QuestionDialog>
+    </Form>
   );
 }
