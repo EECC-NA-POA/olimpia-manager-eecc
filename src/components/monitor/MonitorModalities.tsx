@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { RowList } from '@/components/ui/row-list';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import type { Representation } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
@@ -9,7 +10,7 @@ import { searchPeople } from '@/lib/text';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { FoldedSection } from './FoldedSection';
 import { groupByBranch } from './groupByBranch';
-import { PagedRows } from './PagedRows';
+import { MoreButton } from './PagedRows';
 
 const SEARCH_FROM = 8;
 const STEP = 50;
@@ -65,12 +66,16 @@ function Modality({ eventId, representation }: { eventId: string; representation
 function Athletes({ eventId, representation }: { eventId: string; representation: Representation }) {
   const athletes = useNumberedAthletes(eventId, representation.modalityId);
   const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(STEP);
 
   return (
     <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
       {data => {
         if (data.length === 0) return <p>Ninguém confirmado ainda.</p>;
-        const found = searchPeople(data, search);
+        const found = groupByBranch(searchPeople(data, search), representation.branchId);
+        const people = found.flatMap(branch => branch.athletes);
+        // Aos poucos, contando todas as sedes juntas
+        const shown = groupByBranch(people.slice(0, visibleCount), representation.branchId);
         return (
           <div className="space-y-5">
             {data.length > SEARCH_FROM && (
@@ -78,22 +83,23 @@ function Athletes({ eventId, representation }: { eventId: string; representation
                 <SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} />
               </div>
             )}
-            {found.length === 0 && <p className="py-6 text-center">Ninguém com este nome ou número.</p>}
-            {groupByBranch(found, representation.branchId).map(({ id, name, athletes: people }) => (
+            {shown.length === 0 && <p className="py-6 text-center">Ninguém com este nome ou número.</p>}
+            {shown.map(({ id, name, athletes: branchAthletes }) => (
               <section key={id} className="space-y-2">
-                <h3 className="break-words text-sm font-semibold">{name} ({people.length})</h3>
-                <PagedRows items={people} step={STEP} twoColumns>
-                  {({ id: athleteId, number, name: athleteName }) => (
-                    <li key={athleteId}>
+                <h3 className="break-words text-sm font-semibold">{name} ({found.find(branch => branch.id === id)!.athletes.length})</h3>
+                <RowList twoColumns>
+                  {branchAthletes.map(athlete => (
+                    <li key={athlete.id}>
                       <p className="flex min-h-12 items-center gap-3 px-3 py-2">
-                        <span className="min-w-10 shrink-0 text-center font-display text-xl font-bold leading-none tabular-nums text-olimpics-green-deep">{number}</span>
-                        <span className="min-w-0 break-words leading-snug">{athleteName}</span>
+                        <span className="min-w-10 shrink-0 text-center font-display text-xl font-bold leading-none tabular-nums text-olimpics-green-deep">{athlete.number}</span>
+                        <span className="min-w-0 break-words leading-snug">{athlete.name}</span>
                       </p>
                     </li>
-                  )}
-                </PagedRows>
+                  ))}
+                </RowList>
               </section>
             ))}
+            <MoreButton hiddenCount={people.length - visibleCount} onClick={() => setVisibleCount(visibleCount + STEP)} />
           </div>
         );
       }}

@@ -102,10 +102,10 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 4.1 | Entrar como Rep. de Delegação | **Menu → Delegação** | Dashboard da Delegação (dados só das filiais do escopo) | Se "Delegação" não aparece: papel RDD não atribuído |
 | 4.2 | Inscrição em lote | Aba **Inscrição em Lote** → escolher modalidade → marcar atletas → Inscrever | Atletas inscritos na modalidade | O seletor lista **todas** as modalidades; a lista de atletas é só do escopo |
 | 4.3 | Tornar atleta representante de modalidade | Aba **Representantes** | Cria representante (habilita o monitor) | Atleta precisa estar **confirmado** na modalidade |
-| 4.4 | Entrar como Filósofo Monitor | **Menu → Filósofo Monitor** | Seções Chamadas, Modalidades, Cronograma, Avisos aos atletas e Frequência | "Nenhuma chamada por aqui" sem o botão de nova chamada? Falta ser representante (4.3) |
-| 4.5 | Fazer uma chamada | **Fazer nova chamada** → tocar em Presente, Atrasado ou Ausente → **Salvar chamada** | Aparece no alto da lista | Quem ficar sem marcar é salvo como ausente |
+| 4.4 | Entrar como Filósofo Monitor | **Menu → Filósofo Monitor** | Seções Chamadas, Modalidades, Cronograma, Avisos aos atletas e Frequência | "Você ainda não é monitor de nenhuma modalidade"? Falta ser representante (4.3) |
+| 4.5 | Fazer uma chamada | **Fazer nova chamada** → tocar em quem veio (e em **Atrasado**, se for o caso) → **Salvar** | Aparece no alto da lista | Quem é da sede do monitor e ficar sem marcar é salvo como ausente. Quem é de outra sede só entra se for marcado |
 | 4.6 | Sair sem salvar | No meio da chamada, usar o voltar do celular | A lista mostra "Você começou uma chamada" com **Continuar** | O que foi marcado tem que voltar |
-| 4.7 | Editar uma chamada | Tocar na chamada → mudar → **Salvar chamada** | Números da Frequência mudam | Conferir se a hora continua a mesma |
+| 4.7 | Editar uma chamada | Tocar na chamada → mudar → **Salvar** | Números da Frequência mudam | Conferir se a hora continua a mesma |
 | 4.8 | Ver o histórico | Entrar como organizador → abrir a chamada → **Histórico de alterações** | Quem mudou, o quê e quando | Só a organização vê |
 | 4.9 | Enviar aviso | **Avisos aos atletas** → escolher modalidades → **Enviar aviso** | Chega nas notificações dos atletas | Só para as modalidades marcadas |
 

@@ -40,7 +40,7 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
   const save = useSaveActivity(discardDraft);
   const remove = useDeleteActivity();
   const isSending = useRef(false);
-  const form = useForm<ActivityForm>({ resolver: zodResolver(activitySchema) as any, shouldFocusError: false, defaultValues: recovered ?? initial });
+  const form = useForm<ActivityForm>({ resolver: zodResolver(activitySchema), shouldFocusError: false, defaultValues: recovered ?? initial });
 
   const answers = JSON.stringify(form.watch());
   const isDirty = answers !== JSON.stringify(initial);
