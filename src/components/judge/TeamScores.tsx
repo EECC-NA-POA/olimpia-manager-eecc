@@ -32,7 +32,7 @@ export function TeamScores(props: TeamScoresProps) {
   );
 }
 
-/** A nota da equipe é gravada em cada atleta dela: quem entrou depois fica sem, até salvar de novo */
+/** A nota da equipe é gravada em cada atleta dela: quem entrou depois, ou perdeu o envio, fica sem até salvar de novo */
 const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick<ScoringContext, 'fields' | 'modelFields'>) => {
   if (scores.length === 0) return false;
   const signatures = team.members.map(({ athleteId }) => {

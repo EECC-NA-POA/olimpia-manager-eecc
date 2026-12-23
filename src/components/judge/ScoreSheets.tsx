@@ -37,7 +37,7 @@ export interface ScoredEntry {
   /** "Já tem nota: bateria 1" */
   otherHeats: string | null;
   isWaiting: boolean;
-  /** Entrou gente na equipe depois da nota */
+  /** Entrou gente na equipe depois da nota, ou o envio caiu no meio */
   isIncomplete?: boolean;
 }
 
@@ -83,9 +83,10 @@ export function ScoreSheets({
     if (entry.target.athleteIds.length === 0) return 'Sem atletas: peça à organização ou à delegação para montar a equipe';
     if (isSending(entry)) return 'Enviando a nota';
     if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque para terminar';
+    // Antes das notas diferentes, que o alto da lista também diz: só este juiz pode completar
+    if (entry.isIncomplete) return 'Falta a nota de parte da equipe';
     // O número não se separa da unidade no fim da linha
     if (isDoubtful) return `Notas diferentes: ${joinNames(listConflict(fields, entry.all, modelFields))}`.replace(/(\d) /g, '$1\u00a0');
-    if (entry.isIncomplete) return 'Falta a nota de quem entrou depois';
     if (!entry.mine && entry.others.length > 0) return 'Nota de outro juiz';
     return entry.otherHeats;
   };
