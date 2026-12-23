@@ -14,7 +14,7 @@ export interface CriteriaEntry {
   /** Como chamar na tela: sem o nome, quando o jurado não pode saber de quem é */
   name: string;
   athleteIds: string[];
-  /** As notas deste jurado: uma, ou a de cada pessoa da equipe */
+  /** As notas deste jurado: uma, ou a de cada pessoa da equipe, com a mais completa no fim */
   scores: Score[];
   /** A mais completa delas */
   values: Score['values'];
@@ -38,7 +38,7 @@ export function getCriteriaEntries({ entrants, scores, modelFields, judgeId, que
   const current = applyQueued(scores, judgeId, queued);
   return sortByOrder(entrants, getPlace).map(entrant => {
     const all = getRaceScores(current, [entrant]);
-    const mine = all.filter(score => score.judgeId === judgeId);
+    const mine = all.filter(score => score.judgeId === judgeId).sort((a, b) => Object.keys(a.values).length - Object.keys(b.values).length);
     const number = getPlace(entrant.id);
     return {
       entrant,
@@ -46,7 +46,7 @@ export function getCriteriaEntries({ entrants, scores, modelFields, judgeId, que
       name: hidesNames ? `Trabalho ${number}` : entrant.name,
       athleteIds: entrant.members?.map(({ athleteId }) => athleteId) ?? [entrant.id],
       scores: mine,
-      values: mine.reduce<Score['values']>((fullest, { values }) => Object.keys(values).length >= Object.keys(fullest).length ? values : fullest, {}),
+      values: mine.at(-1)?.values ?? {},
       situation: getPanelScore(all, modelFields).situation,
     };
   });

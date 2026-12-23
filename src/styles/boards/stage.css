@@ -59,6 +59,7 @@
 .mark-area { --key: 46px; --title: 28px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 4px; margin-top: auto; min-height: calc(var(--title) + var(--rows) * (var(--key) + 6px)); }
 .mark-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; white-space: nowrap; }
 .mark-title strong { overflow: hidden; text-overflow: ellipsis; font: 700 22px/var(--title) 'Barlow Condensed', sans-serif; }
+.mark-title .mark-typed { flex: none; font-size: 26px; }
 .mark-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; touch-action: manipulation; }
 .mark-keys button { height: var(--key); margin-bottom: 2px; border-radius: 8px; background: #fff; color: #12402A; border: 1px solid #8FA598; box-shadow: 0 2px 0 #8FA598; font: 700 26px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .mark-keys button.is-half { background: #E3EDE6; }

@@ -1,28 +1,30 @@
-import { useState } from 'react';
-import { TriangleAlert, Undo2 } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { Pencil, TriangleAlert, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { LastSaved } from './LastSaved';
 import { QueueNotice } from './QueueNotice';
-import type { Marks } from './useMarks';
 
 interface SavedSlotProps {
-  last: Marks['last'];
+  last: { name: string; text: string } | null;
   /** Antes da primeira marca */
-  hint: string;
-  onUndo: () => void;
+  hint: ReactNode;
+  onUndo?: () => void;
+  /** Abre de novo para trocar uma parte, no lugar de desfazer tudo */
+  onFix?: () => void;
 }
 
 /** A última marca. O que o sistema recusou aparece neste mesmo lugar: embaixo, empurraria os botões. */
-export function SavedSlot({ last, hint, onUndo }: SavedSlotProps) {
+export function SavedSlot({ hint, ...saved }: SavedSlotProps) {
   const { waiting, refused, isStored } = useScoreQueue();
-  if (waiting.length > 0 && (refused || !isStored)) return <Unsent last={last} onUndo={onUndo} />;
-  if (last) return <LastSaved {...last} onUndo={onUndo} />;
+  if (waiting.length > 0 && (refused || !isStored)) return <Unsent {...saved} />;
+  if (saved.last) return <LastSaved name={saved.last.name} text={saved.last.text} onUndo={saved.onUndo} onFix={saved.onFix} />;
   return <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">{hint}</p>;
 }
 
-function Unsent({ last, onUndo }: Omit<SavedSlotProps, 'hint'>) {
+function Unsent({ last, onUndo, onFix }: Omit<SavedSlotProps, 'hint'>) {
   const [isOpen, setIsOpen] = useState(false);
+  const Icon = onFix ? Pencil : Undo2;
   return (
     <div role="status" className="relative flex min-h-12 shrink-0 items-center rounded-lg bg-amber-50 text-amber-900">
       <button
@@ -38,9 +40,9 @@ function Unsent({ last, onUndo }: Omit<SavedSlotProps, 'hint'>) {
         </span>
       </button>
       {last && (
-        <Button type="button" variant="ghost" className="shrink-0 px-3 underline" onClick={onUndo}>
-          <Undo2 className="mr-1 h-4 w-4" />
-          Desfazer
+        <Button type="button" variant="ghost" className="shrink-0 px-3 underline" onClick={onFix ?? onUndo}>
+          <Icon className="mr-1 h-4 w-4" />
+          {onFix ? 'Corrigir' : 'Desfazer'}
         </Button>
       )}
       {isOpen && <QueueNotice className="absolute inset-x-0 top-full z-10 mt-1 border-2 border-amber-400 shadow-lg" />}
