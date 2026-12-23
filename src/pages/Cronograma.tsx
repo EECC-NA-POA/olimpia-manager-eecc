@@ -110,7 +110,7 @@ function DayBar({ sections, chosen, onChoose, className }: DayBarProps) {
   useEffect(() => chosenRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), []);
 
   return (
-    <div role="group" aria-label="Escolha o dia" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6', className)}>
+    <div role="group" aria-label="Escolha o dia" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 md:flex-wrap', className)}>
       {sections.map(({ key, shortTop, shortBottom }) => {
         const isChosen = key === chosen;
         const isDate = key !== WEEKLY && key !== UNDATED;

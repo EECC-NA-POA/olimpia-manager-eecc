@@ -44,7 +44,7 @@ export function RequireArea({ area, children }: RequireAreaProps) {
         Esta página é só para quem trabalha na organização do evento. Se você
         deveria ter acesso, fale com a organização.
       </p>
-      <Button size="lg" onClick={() => navigate('/dashboard', { replace: true })}>
+      <Button size="lg" className="min-h-12 text-base" onClick={() => navigate('/dashboard', { replace: true })}>
         Ir para o início
       </Button>
     </div>

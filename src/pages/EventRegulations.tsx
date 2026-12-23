@@ -38,26 +38,36 @@ const readChapters = (text: string) => {
 
 function RegulationText({ text }: { text: string }) {
   const { html, chapters } = useMemo(() => readChapters(text), [text]);
+  const reading = <div className="rich-text max-w-prose" dangerouslySetInnerHTML={{ __html: html }} />;
+
+  if (chapters.length < MIN_CHAPTERS) return reading;
+
+  const links = (
+    <ul className="pb-2">
+      {chapters.map(({ id, title }) => (
+        <li key={id}>
+          <a href={`#${id}`} className="flex min-h-12 items-center break-words py-2 text-primary underline">{title}</a>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <>
-      {chapters.length >= MIN_CHAPTERS && (
-        <details className="group border-y">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
-            Capítulos
-            <ChevronDown className="h-5 w-5 text-primary transition-transform group-open:rotate-180" aria-hidden />
-          </summary>
-          <ul className="pb-2">
-            {chapters.map(({ id, title }) => (
-              <li key={id}>
-                <a href={`#${id}`} className="flex min-h-12 items-center break-words py-2 text-primary underline">{title}</a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <div className="rich-text" dangerouslySetInnerHTML={{ __html: html }} />
-    </>
+    <div className="space-y-5 xl:grid xl:grid-cols-[minmax(0,65ch)_16rem] xl:gap-12 xl:space-y-0">
+      <details className="group max-w-prose border-y xl:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+          Capítulos
+          <ChevronDown className="h-5 w-5 text-primary transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        {links}
+      </details>
+      {reading}
+      {/* No computador o índice fica ao lado do texto e acompanha a leitura */}
+      <nav aria-label="Capítulos" className="sticky top-8 hidden max-h-[calc(100dvh-4rem)] self-start overflow-y-auto border-l pl-6 xl:block">
+        <p className="font-semibold">Capítulos</p>
+        {links}
+      </nav>
+    </div>
   );
 }
 
@@ -112,7 +122,7 @@ function Regulation({ eventId }: { eventId: string }) {
       )}
 
       {text ? (
-        <div className="max-w-prose space-y-5"><RegulationText text={text} /></div>
+        <RegulationText text={text} />
       ) : !link && (
         <p>O texto do regulamento ainda não está disponível. Fale com a organização.</p>
       )}
