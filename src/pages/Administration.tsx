@@ -17,7 +17,6 @@ import { ScoringRulesSection } from '@/components/event-management/scoring-rules
 import { ScoringSetup } from '@/components/event-management/scoring-rules/ScoringSetup';
 import { MODALITY_PARAM, SCORING_SECTION, SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
 import { EventProfilesSection } from '@/components/event-management/EventProfilesSection';
-import { EventAdministrationSection } from '@/components/event-management/EventAdministrationSection';
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
 
 export default function Administration() {

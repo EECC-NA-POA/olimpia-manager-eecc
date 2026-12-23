@@ -1,7 +1,4 @@
-import { codesInclude, fetchRoleCodes } from '@/lib/access/eventRoles';
 import { supabase } from '@/lib/supabase';
-import { validateAdminPermission } from '@/lib/security/roleValidation';
-import { toast } from 'sonner';
 import { cleanDocumentNumber } from '@/utils/documentValidation';
 
 export interface CreateUserData {
@@ -13,6 +10,7 @@ export interface CreateUserData {
   numero_documento: string;
   genero: string;
   data_nascimento: string;
+  filial_id: string;
   cadastra_eventos?: boolean;
 }
 
@@ -66,17 +64,9 @@ class UserManagementService {
 
   async createUser(userData: CreateUserData) {
     try {
-      // Security check: Only admins can create users
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) {
         throw new Error('Usuário não autenticado');
-      }
-
-      // Check if current user has admin permissions
-      const hasAdminRole = codesInclude(await fetchRoleCodes(user.id), 'admin');
-
-      if (!hasAdminRole) {
-        throw new Error('Acesso negado: Apenas administradores podem criar usuários');
       }
 
       // Verificar existência antes de criar
@@ -112,14 +102,6 @@ class UserManagementService {
       // Usar o ID retornado para criar em public.usuarios
       const userId = authResult;
       
-      // Get current user's filial_id
-      const { data: currentUser } = await supabase.auth.getUser();
-      const { data: userProfile } = await supabase
-        .from('usuarios')
-        .select('filial_id')
-        .eq('id', currentUser.user?.id)
-        .single();
-
       const { error: publicError } = await supabase
         .from('usuarios')
         .insert({
@@ -131,8 +113,8 @@ class UserManagementService {
           numero_documento: userData.numero_documento,
           genero: userData.genero,
           data_nascimento: userData.data_nascimento,
-          filial_id: userProfile?.filial_id,
-          usuario_registrador_id: currentUser.user?.id,
+          filial_id: userData.filial_id,
+          usuario_registrador_id: user.id,
           cadastra_eventos: userData.cadastra_eventos || false,
           confirmado: true, // Auto-confirm users created by admin
           ativo: true

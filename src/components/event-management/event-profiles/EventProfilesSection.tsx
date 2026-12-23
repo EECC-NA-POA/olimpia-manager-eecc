@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Plus, Users } from 'lucide-react';
 import { LoadingImage } from '@/components/ui/loading-image';
 import { useProfileTypes, useEventProfiles } from './hooks/useProfilesData';
-import { useCreateUpdateProfile, useDeleteProfile, ProfileFormValues } from './hooks/useProfileMutations';
+import { useCreateUpdateProfile, ProfileFormValues } from './hooks/useProfileMutations';
 import { ProfilesTable } from './components/ProfilesTable';
 import { EmptyProfilesState } from './components/EmptyProfilesState';
 import { ProfileFormDialog } from './components/ProfileFormDialog';
@@ -19,7 +19,6 @@ export function EventProfilesSection({ eventId }: EventProfilesSectionProps) {
   const { data: profiles = [], isLoading } = useEventProfiles(eventId);
   
   const createUpdateProfileMutation = useCreateUpdateProfile(eventId, editingProfile);
-  const deleteProfileMutation = useDeleteProfile(eventId);
 
   const handleEditProfile = (profile: Profile) => {
     setEditingProfile(profile);
@@ -91,8 +90,6 @@ export function EventProfilesSection({ eventId }: EventProfilesSectionProps) {
             <ProfilesTable 
               profiles={profiles}
               onEditProfile={handleEditProfile}
-              onDeleteProfile={(profileId) => deleteProfileMutation.mutate(profileId)}
-              isDeleting={deleteProfileMutation.isPending}
             />
           )}
         </CardContent>

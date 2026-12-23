@@ -20,6 +20,29 @@ export type ProfileFormValues = {
   qr_code_codigo?: string;
 };
 
+/** Cria a taxa de quem ainda não tem e muda a de quem já tem */
+async function saveFee(eventId: string, profileId: number, data: ProfileFormValues) {
+  const { data: saved, error } = await supabase
+    .from('taxas_inscricao')
+    .upsert({
+      evento_id: eventId,
+      perfil_id: profileId,
+      valor: data.valor,
+      isento: data.isento,
+      mostra_card: data.mostra_card,
+      pix_key: data.pix_key || null,
+      data_limite_inscricao: data.data_limite_inscricao || null,
+      contato_nome: data.contato_nome || null,
+      contato_telefone: data.contato_telefone || null,
+      link_formulario: data.link_formulario || null,
+      qr_code_image: data.qr_code_image || null,
+      qr_code_codigo: data.qr_code_codigo || null,
+    }, { onConflict: 'perfil_id' })
+    .select('id');
+  if (error) throw error;
+  if (!saved?.length) throw new Error('o sistema não gravou a taxa. Confira se você é administrador deste evento.');
+}
+
 export function useCreateUpdateProfile(eventId: string | null, editingProfile: Profile | null) {
   const queryClient = useQueryClient();
 
@@ -40,27 +63,7 @@ export function useCreateUpdateProfile(eventId: string | null, editingProfile: P
 
         if (profileError) throw profileError;
 
-        // Update registration fee
-        const existingFee = editingProfile.taxas_inscricao?.[0];
-        if (existingFee) {
-        const { error: feeError } = await supabase
-          .from('taxas_inscricao')
-          .update({
-            valor: data.valor,
-            isento: data.isento,
-            mostra_card: data.mostra_card,
-            pix_key: data.pix_key || null,
-            data_limite_inscricao: data.data_limite_inscricao || null,
-            contato_nome: data.contato_nome || null,
-            contato_telefone: data.contato_telefone || null,
-            link_formulario: data.link_formulario || null,
-            qr_code_image: data.qr_code_image || null,
-            qr_code_codigo: data.qr_code_codigo || null,
-          })
-          .eq('id', existingFee.id);
-
-          if (feeError) throw feeError;
-        }
+        await saveFee(eventId, editingProfile.id, data);
       } else {
         // Create profile
         const { data: newProfile, error: profileError } = await supabase
@@ -76,25 +79,7 @@ export function useCreateUpdateProfile(eventId: string | null, editingProfile: P
 
         if (profileError) throw profileError;
 
-        // Create registration fee
-        const { error: feeError } = await supabase
-          .from('taxas_inscricao')
-          .insert({
-            perfil_id: newProfile.id,
-            evento_id: eventId,
-            valor: data.valor,
-            isento: data.isento,
-            mostra_card: data.mostra_card,
-            pix_key: data.pix_key || null,
-            data_limite_inscricao: data.data_limite_inscricao || null,
-            contato_nome: data.contato_nome || null,
-            contato_telefone: data.contato_telefone || null,
-            link_formulario: data.link_formulario || null,
-            qr_code_image: data.qr_code_image || null,
-            qr_code_codigo: data.qr_code_codigo || null,
-          });
-
-        if (feeError) throw feeError;
+        await saveFee(eventId, newProfile.id, data);
       }
     },
     onSuccess: () => {
@@ -104,29 +89,6 @@ export function useCreateUpdateProfile(eventId: string | null, editingProfile: P
     onError: (error: any) => {
       console.error('Error saving profile:', error);
       toast.error('Erro ao salvar perfil: ' + error.message);
-    },
-  });
-}
-
-export function useDeleteProfile(eventId: string | null) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (profileId: number) => {
-      const { error } = await supabase
-        .from('perfis')
-        .delete()
-        .eq('id', profileId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['event-profiles', eventId] });
-      toast.success('Perfil excluído com sucesso!');
-    },
-    onError: (error: any) => {
-      console.error('Error deleting profile:', error);
-      toast.error('Erro ao excluir perfil: ' + error.message);
     },
   });
 }

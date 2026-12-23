@@ -3,17 +3,15 @@ import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Edit, Trash2, DollarSign } from 'lucide-react';
+import { Edit, DollarSign } from 'lucide-react';
 import { Profile } from '../types';
 
 interface ProfilesTableProps {
   profiles: Profile[];
   onEditProfile: (profile: Profile) => void;
-  onDeleteProfile: (profileId: number) => void;
-  isDeleting: boolean;
 }
 
-export function ProfilesTable({ profiles, onEditProfile, onDeleteProfile, isDeleting }: ProfilesTableProps) {
+export function ProfilesTable({ profiles, onEditProfile }: ProfilesTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -65,14 +63,6 @@ export function ProfilesTable({ profiles, onEditProfile, onDeleteProfile, isDele
                     onClick={() => onEditProfile(profile)}
                   >
                     <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onDeleteProfile(profile.id)}
-                    disabled={isDeleting}
-                  >
-                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               </TableCell>

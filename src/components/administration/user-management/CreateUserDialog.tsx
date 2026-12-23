@@ -101,6 +101,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
         numero_documento: data.numero_documento,
         genero: data.genero,
         data_nascimento: data.data_nascimento,
+        filial_id: data.branchId,
         cadastra_eventos: data.cadastra_eventos || false,
       });
 
