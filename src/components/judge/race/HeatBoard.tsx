@@ -2,7 +2,6 @@ import { type Lane, LaneBoard } from '@/components/venue/LaneBoard';
 import type { PieceData } from '@/components/venue/Piece';
 import type { Race } from '@/hooks/useRace';
 import { getLaneSeats } from '@/lib/heats';
-import { shortenName } from '@/lib/names';
 import type { RacePerson } from '@/lib/race';
 
 interface HeatBoardProps {
@@ -23,15 +22,15 @@ export function HeatBoard({ race, label, people, lane, isRacing, getPiece, onPic
   const lanes = seats.map(({ lane: number, person }): Lane => {
     if (!person) return { number, onPick: onPickFree && number ? () => onPickFree(number) : undefined };
     const entrant = race.getEntrant(person.id);
-    const name = race.getName(person.id);
+    const piece = getPiece(person);
     return {
       number,
-      name: race.isTeam ? name : shortenName(name),
-      // O nome da equipe já ocupa as duas linhas
+      // Sem nada embaixo, o nome inteiro da equipe ocupa as duas linhas
+      name: race.isTeam && !piece.result && !piece.detail ? race.getName(person.id) : race.getShortName(person.id),
       detail: race.isTeam ? undefined : [entrant?.number && `Nº ${entrant.number}`, entrant?.branchName].filter(Boolean).join(', '),
       color: race.getColor(person.id),
       isWoman: entrant?.isWoman,
-      ...getPiece(person),
+      ...piece,
     };
   });
   return <LaneBoard place={race.place} label={label} lanes={lanes} isRacing={isRacing} />;

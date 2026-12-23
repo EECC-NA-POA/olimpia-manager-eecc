@@ -55,7 +55,12 @@ export function HeatScores(props: LauncherProps) {
 
   const getRunner = (id: string, heat: Heat) => runners.find(runner => runner.id === id && runner.heat === heat);
   const getPlanned = (heat: Heat): RacePerson[] => runners.filter(runner => runner.heat === heat).map(({ id, lane }) => ({ id, lane }));
-  const getPeople = (heat: Heat) => (heat !== null && drafts[heat]?.people) || getPlanned(heat);
+  /** Quem o juiz pôs em uma raia fica no lugar de quem a montagem tinha ali */
+  const getPeople = (heat: Heat): RacePerson[] => {
+    const chosen = (heat !== null && drafts[heat]?.people) || [];
+    return [...chosen, ...getPlanned(heat).filter(({ id, lane }) =>
+      !chosen.some(other => other.id === id) && (getRunner(id, heat)?.score || !chosen.some(other => other.lane !== null && other.lane === lane)))];
+  };
   const getOwn = (heat: Heat) => ownLane === null ? getPeople(heat) : getPeople(heat).filter(({ lane }) => lane === ownLane);
   const isPending = (heat: Heat) => heat !== null && !!drafts[heat] && getStep(drafts[heat]) !== 'ready';
   const isDone = (heat: Heat) => !isPending(heat) && getOwn(heat).length > 0 && getOwn(heat).every(({ id }) => getRunner(id, heat)?.score);
@@ -104,16 +109,20 @@ export function HeatScores(props: LauncherProps) {
 
   const isTiming = heat !== null && canEdit && (kind === 'cronometro' || (!!draft && isRunning(draft) && leftHeat !== heat));
 
+  /** O que já foi dito no cronômetro aparece aqui também, antes de ser enviado */
+  const readShown = (id: string) => {
+    if (draft && isPending(heat) && draft.people.some(person => person.id === id)) return getMark(draft, id);
+    const score = getRunner(id, heat)?.score;
+    return score ? race.readMark(score) : null;
+  };
   const places = people
-    .flatMap(({ id }) => { const score = getRunner(id, heat)?.score; const mark = score && race.readMark(score); return mark && 'ms' in mark ? [{ id, ms: mark.ms }] : []; })
+    .flatMap(({ id }) => { const mark = readShown(id); return mark && 'ms' in mark ? [{ id, ms: mark.ms }] : []; })
     .sort((a, b) => a.ms - b.ms);
   const getPiece = ({ id, lane }: RacePerson): PieceData => {
-    if (!race.canSave(id)) return { detail: 'Sem atletas na equipe' };
-    const onPick = canEdit && !isPending(heat) ? () => open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
-    if (race.getRefusal(id)) return { onPick, action: 'Não foi aceito. Toque aqui' };
-    const score = getRunner(id, heat)?.score;
-    const mark = score && race.readMark(score);
-    if (!mark) return { onPick };
+    const mark = readShown(id);
+    const onPick = canEdit && !isPending(heat) && race.canSave(id) ? () => open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
+    if (race.getRefusal(id)) return { onPick, tone: 'you', action: 'Não foi aceito. Toque aqui' };
+    if (!mark) return { onPick, ...(!race.canSave(id) && { detail: 'Sem atletas na equipe' }) };
     if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
     return { onPick, result: race.describeMark(mark).replace(' s', ''), detail: `${places.findIndex(place => place.id === id) + 1}º lugar` };
   };
@@ -128,8 +137,8 @@ export function HeatScores(props: LauncherProps) {
   const unmade = people.filter(({ id }) => !race.canSave(id)).map(({ id }) => race.getName(id));
   const isComplete = isDone(heat);
   /** O juiz mudou as raias antes da largada, ou a organização mudou depois dele */
-  const isChanged = !!draft && !isPending(heat) && getPlanned(heat).length > 0
-    && getPlanned(heat).map(({ id, lane }) => `${id}:${lane}`).sort().join() !== draft.people.map(({ id, lane }) => `${id}:${lane}`).sort().join();
+  const listSeats = (seats: RacePerson[]) => seats.map(({ id, lane }) => `${lane}:${id}`).sort().join();
+  const isChanged = !!draft && !isPending(heat) && getPlanned(heat).length > 0 && listSeats(getPlanned(heat)) !== listSeats(people);
 
   const getDraftState = (current: HeatDraft) => {
     if (isWaitingNames(current)) return ['Faltam os nomes', 'Colocar os nomes'];
@@ -237,6 +246,7 @@ export function HeatScores(props: LauncherProps) {
               label={toSentence(heatName)}
               people={people}
               lane={null}
+              isRacing={isPending(heat) || undefined}
               getPiece={getPiece}
               onPickFree={canEdit && heat !== null && !isPending(heat) ? lane => open(`raia:${lane}`) : undefined}
             />

@@ -9,7 +9,7 @@ import { listLanes } from '@/lib/heats';
 import { countEntrants, toSentence } from '@/lib/planText';
 import {
   addArrival, addTap, close, closeSingle, depart, dropTap, getDrift, getElapsed, getMark, getMissing, getPending, getStep, getTimed, getValidTaps,
-  type HeatDraft, type Instant, keepOnly, type Mark, MAX_DRIFT, RACE_SITUATIONS, type RacePerson, reopen, restart, resume, setLane, setMark, swapLanes,
+  type HeatDraft, type Instant, isWaitingNames, keepOnly, type Mark, MAX_DRIFT, RACE_SITUATIONS, type RacePerson, reopen, restart, resume, setLane, setMark, swapLanes,
   swapMarks, undo,
 } from '@/lib/race';
 import { MISSED, SITUATION_KEY } from '@/lib/scoring';
@@ -65,7 +65,7 @@ interface HeatLauncherProps {
 export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirst, otherHeats, nextHeat, onChangeHeat, onNext, onConfirm, onClose }: HeatLauncherProps) {
   useWakeLock();
   const queue = useScoreQueue();
-  const [isNaming, setIsNaming] = useState(false);
+  const [isNaming, setIsNaming] = useState(() => isWaitingNames(draft));
   const [question, setQuestion] = useState<Question | null>(null);
   /** As equipes que ainda não têm onde guardar o tempo. Nulo antes de enviar. */
   const [sent, setSent] = useState<string[] | null>(null);
@@ -183,12 +183,12 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       case 'lane': return search('quem', asked.lane === null ? 'Quem vai correr?' : `Quem está na raia ${asked.lane}?`, people.map(({ id }) => id),
         id => answer(current => setLane(current, asked.lane, id)));
       case 'single': return search('quem', `Quem estava na raia ${lane}?`, [], id => answer(current => closeSingle(setLane(current, lane, id), id, asked.ms)));
-      case 'other': return search('outra', namingTitle, timed, nameArrival);
+      case 'other': return search('outra', pending > 0 ? namingTitle : 'Quem chegou sem toque?', timed, nameArrival);
       case 'extra': return listTaps('a-mais', 'Um toque foi a mais. Qual?', 'Procure dois tempos quase iguais de pessoas que não chegaram juntas.', taps.map((ms, index) => ({
         key: String(ms), name: timed[index] ? race.getName(timed[index]) : 'Sem nome ainda', hint: getGap(index), time: showTime(ms),
         onPick: () => answer(current => dropTap(current, ms)),
       })));
-      case 'untimed': return listTaps('sem-toque', 'Faltou um toque. Quem ficou sem tempo?', 'Procure duas pessoas que chegaram juntas.', [...timed, asked.id].map((id, index) => ({
+      case 'untimed': return listTaps('sem-toque', 'Quem ficou sem toque?', 'Procure duas pessoas que chegaram juntas.', [...timed, asked.id].map((id, index) => ({
         key: id, name: race.getName(id), hint: getGap(index) ?? (index === timed.length ? 'Você tocou agora' : undefined), time: taps[index] === undefined ? '' : showTime(taps[index]),
         onPick: () => answer(current => addArrival(current, asked.id, id)),
       })));
@@ -230,7 +230,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
 
   const getReady = (): Screen => ({
     key: 'pronto', title: 'Pronto para largar',
-    hint: isFirst ? 'Aperte quando o braço da largada descer.' : undefined,
+    hint: isSingle ? 'Pergunte o nome de quem está na raia.' : isFirst ? 'Aperte quando o braço da largada descer.' : undefined,
     body: (
       <>
         {drawBoard(({ id }) => {

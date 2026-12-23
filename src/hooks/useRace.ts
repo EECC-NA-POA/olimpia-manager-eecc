@@ -11,6 +11,9 @@ import { getModalityVenue } from '@/lib/scoringTemplates';
 import { getModalityLabel, isTeamModality } from './useEventModalities';
 import { useScoreQueue } from './useScoreQueue';
 
+/** Quantas letras cabem na raia ao lado do tempo */
+const MAX_TEAM_NAME = 14;
+
 /** O que todas as telas de uma prova com raias usam: quem é quem, o que já foi lançado e como guardar */
 export function useRace({ eventId, judgeId, modality, context, entrants }: LauncherProps) {
   const queue = useScoreQueue();
@@ -31,6 +34,9 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   const text = getPlanText(fields);
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const getName = (id: string) => byId.get(id)?.name ?? 'Nome não carregado';
+  /** As palavras que todas as equipes têm não dizem qual é qual */
+  const teamWords = entrants.map(({ name }) => name.split(' '));
+  const isShared = (word: string) => teamWords.every(words => words.includes(word));
   const describeScore = ({ values }: Score) => getResultText(fields, values) ?? values[SITUATION_KEY]?.text ?? '';
   const getColor = getTeamColors(entrants.map(({ branchName }) => branchName));
   /** Em quem a nota é gravada: na prova de equipe, em cada pessoa dela */
@@ -46,6 +52,12 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     getColor: (id: string) => getColor(byId.get(id)?.branchName ?? ''),
     /** "bateria 2" ou "final". Nulo é nota antiga, lançada sem bateria. */
     describeHeat: (heat: number | null) => heat === null ? 'sem bateria' : describeTurn(text, heat),
+    /** Para caber em uma linha: "Caxias Revezamento B" vira "Caxias B" */
+    getShortName: (id: string) => {
+      const name = getName(id);
+      if (!isTeam) return shortenName(name);
+      return (name.length > MAX_TEAM_NAME && name.split(' ').filter(word => !isShared(word)).join(' ')) || name;
+    },
     /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
     getCall: (id: string) => {
       const name = getName(id);
