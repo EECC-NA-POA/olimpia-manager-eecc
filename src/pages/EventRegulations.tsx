@@ -1,149 +1,133 @@
-
-import React from 'react';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent } from '@/components/ui/card';
-import { LoadingState } from '@/components/dashboard/components/LoadingState';
-import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { format } from 'date-fns';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { NoEventSelected } from '@/components/dashboard/components/NoEventSelected';
 import { Button } from '@/components/ui/button';
-import { ExternalLink } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
+import { parseTimestamp } from '@/lib/dates';
 import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
-import { EventRegulation } from '@/lib/types/database';
-import { useEventData } from '@/hooks/useEventData';
-import '../styles/regulation-display.css';
+import { supabase } from '@/lib/supabase';
+import type { EventRegulation } from '@/lib/types/database';
 
-const EventRegulations = () => {
-  const { currentEventId } = useAuth();
-  const { data: event } = useEventData(currentEventId);
+/** Com menos do que isto, rolar a tela é mais rápido do que abrir o índice */
+const MIN_CHAPTERS = 3;
 
-  const { data: regulation, isLoading, isLoadingError, refetch } = useQuery({
-    queryKey: ['active-regulation', currentEventId],
-    queryFn: async () => {
-      if (!currentEventId) return null;
-      
+const isPdfOrDriveDoc = (url: string) => /pdf|drive\.google\.com/i.test(url);
+
+/** Link de abrir do Google Drive vira o link que aceita ser mostrado dentro da página */
+const getEmbedUrl = (url: string) => {
+  const fileId = url.includes('drive.google.com') && url.match(/(?:\/file\/d\/|[?&]id=)([\w-]+)/)?.[1];
+  return fileId ? `https://drive.google.com/file/d/${fileId}/preview` : url;
+};
+
+/** Os capítulos são os títulos 1 e 2 que a organização marcou no editor */
+const readChapters = (text: string) => {
+  const { body } = new DOMParser().parseFromString(sanitizeHtml(text), 'text/html');
+  const headings = [...body.querySelectorAll('h1, h2')].filter(heading => heading.textContent?.trim());
+  headings.forEach((heading, index) => { heading.id = `cap-${index + 1}`; });
+  return {
+    html: body.innerHTML,
+    chapters: headings.map(({ id, textContent }) => ({ id, title: textContent! })),
+  };
+};
+
+function RegulationText({ text }: { text: string }) {
+  const { html, chapters } = useMemo(() => readChapters(text), [text]);
+
+  return (
+    <>
+      {chapters.length >= MIN_CHAPTERS && (
+        <details className="group border-y">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+            Capítulos
+            <ChevronDown className="h-5 w-5 text-primary transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="pb-2">
+            {chapters.map(({ id, title }) => (
+              <li key={id}>
+                <a href={`#${id}`} className="flex min-h-12 items-center break-words py-2 text-primary underline">{title}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <div className="rich-text" dangerouslySetInnerHTML={{ __html: html }} />
+    </>
+  );
+}
+
+function Regulation({ eventId }: { eventId: string }) {
+  const query = useQuery({
+    queryKey: ['active-regulation', eventId],
+    queryFn: async (): Promise<EventRegulation | null> => {
       const { data, error } = await supabase
         .from('eventos_regulamentos')
         .select('*')
-        .eq('evento_id', currentEventId)
+        .eq('evento_id', eventId)
         .eq('is_ativo', true)
         .order('criado_em', { ascending: false })
         .limit(1)
         .maybeSingle();
-
       if (error) throw error;
-
-      return data as EventRegulation | null;
+      return data;
     },
-    enabled: !!currentEventId,
   });
 
-  // Check if the link is a PDF or Google Drive document
-  const isPDFOrDriveDoc = (url: string | null) => {
-    if (!url) return false;
-    const lowerUrl = url.toLowerCase();
-    return lowerUrl.includes('.pdf') || lowerUrl.includes('pdf') || lowerUrl.includes('drive.google.com');
-  };
-
-  // Convert Google Drive view link to embed link
-  const getEmbedUrl = (url: string | null) => {
-    if (!url) return null;
-    
-    // If it's a Google Drive link, convert to embed format
-    if (url.includes('drive.google.com')) {
-      // Extract file ID from various Google Drive URL formats
-      let fileId = null;
-      
-      // Format: https://drive.google.com/file/d/FILE_ID/view
-      const viewMatch = url.match(/\/file\/d\/([a-zA-Z0-9-_]+)/);
-      if (viewMatch) {
-        fileId = viewMatch[1];
-      }
-      
-      // Format: https://drive.google.com/open?id=FILE_ID
-      const openMatch = url.match(/[?&]id=([a-zA-Z0-9-_]+)/);
-      if (openMatch) {
-        fileId = openMatch[1];
-      }
-      
-      if (fileId) {
-        return `https://drive.google.com/file/d/${fileId}/preview`;
-      }
-    }
-    
-    // Return original URL for regular PDFs
-    return url;
-  };
-
-  if (isLoading) {
-    return <LoadingState />;
+  if (hasLoadFailed(query)) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar o regulamento" />;
+  if (query.isPending) return <LoadingState />;
+  if (!query.data) {
+    return <EmptyState title="Ainda não há regulamento" description="Quando a organização publicar, ele aparece aqui." />;
   }
 
-  if (isLoadingError) {
-    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar o regulamento" />;
-  }
+  const { titulo, versao, atualizado_em, criado_em, regulamento_link: link, regulamento_texto, is_regulamento_texto } = query.data;
+  const text = is_regulamento_texto !== false ? regulamento_texto : null;
+  const isPdf = !!link && isPdfOrDriveDoc(link);
 
   return (
-    <div className="md:px-6 md:py-6">
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold md:text-3xl">Regulamento</h1>
-          <p className="text-muted-foreground">
-            Regulamento oficial do evento {event?.nome || 'atual'}
-          </p>
-        </div>
-
-        {regulation ? (
-          <Card className="overflow-hidden">
-            <CardContent className="p-4 md:p-6">
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-xl font-semibold md:text-2xl">{regulation.titulo}</h2>
-                  <div className="text-sm text-muted-foreground">Versão: {regulation.versao}</div>
-                </div>
-
-                {regulation.regulamento_link && (
-                  <Button asChild size="lg" className="w-full text-base md:w-auto md:self-start">
-                    <a href={regulation.regulamento_link} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink />
-                      Abrir o regulamento
-                    </a>
-                  </Button>
-                )}
-
-                {/* No celular o quadro prende a rolagem e muitos navegadores nem mostram o PDF: lá fica só o botão */}
-                {regulation.regulamento_link && isPDFOrDriveDoc(regulation.regulamento_link) && (
-                  <iframe
-                    src={getEmbedUrl(regulation.regulamento_link)}
-                    className="hidden h-[75vh] w-full rounded-lg border md:block"
-                    title="Regulamento do evento"
-                    loading="lazy"
-                  />
-                )}
-
-                {regulation.is_regulamento_texto !== false && regulation.regulamento_texto ? (
-                  <div 
-                    className="regulation-content mt-4 text-left"
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(regulation.regulamento_texto) }}
-                  />
-                ) : !regulation.regulamento_link ? (
-                  <p className="py-4 text-center text-muted-foreground">
-                    O texto do regulamento ainda não está disponível. Fale com a organização.
-                  </p>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          <EmptyState
-            title="Ainda não há regulamento"
-            description="Quando a organização publicar, ele aparece aqui."
-          />
-        )}
+    <div className="space-y-5">
+      <div className="max-w-prose space-y-1">
+        <h2 className="break-words font-display text-[1.75rem] font-semibold leading-tight">{titulo}</h2>
+        <p className="text-sm text-muted-foreground">
+          Versão {versao}, de {format(parseTimestamp(atualizado_em ?? criado_em), 'dd/MM/yyyy')}
+        </p>
       </div>
+
+      {link && (
+        <Button asChild size="lg" className="min-h-12 w-full text-base md:w-auto">
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            <ExternalLink />
+            {isPdf ? 'Abrir o PDF' : 'Abrir o regulamento'}
+          </a>
+        </Button>
+      )}
+
+      {/* No celular o quadro prende a rolagem e muitos navegadores nem mostram o PDF: lá fica só o botão */}
+      {isPdf && (
+        <iframe src={getEmbedUrl(link)} className="hidden h-[75vh] w-full rounded-lg border md:block" title="Regulamento do evento" loading="lazy" />
+      )}
+
+      {text ? (
+        <div className="max-w-prose space-y-5"><RegulationText text={text} /></div>
+      ) : !link && (
+        <p>O texto do regulamento ainda não está disponível. Fale com a organização.</p>
+      )}
     </div>
   );
-};
+}
 
-export default EventRegulations;
+/** Regulamento do evento, para ler */
+export default function EventRegulations() {
+  const { currentEventId } = useAuth();
+  if (!currentEventId) return <NoEventSelected />;
+  return (
+    <>
+      <h1 className="sr-only">Regulamento</h1>
+      <Regulation eventId={currentEventId} />
+    </>
+  );
+}

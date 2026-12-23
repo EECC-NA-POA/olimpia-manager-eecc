@@ -21,12 +21,8 @@ export const sanitizeHtml = (html: string): string => {
   });
 };
 
-/**
- * Extracts the first line of HTML content and sanitizes it
- * @param html - The HTML string to process
- * @returns Sanitized first line of HTML
- */
-export const sanitizeFirstLine = (html: string): string => {
-  const firstLine = html.split('\n')[0] || html.substring(0, 200);
-  return sanitizeHtml(firstLine);
+/** Texto sem formatação, para a prévia e para a busca. O espaço evita colar o fim de um bloco no começo do outro. */
+export const toPlainText = (html: string): string => {
+  const spaced = sanitizeHtml(html).replace(/<(?:br|\/(?:p|div|li|h[1-6]|blockquote))>/g, ' ');
+  return (new DOMParser().parseFromString(spaced, 'text/html').body.textContent ?? '').replace(/\s+/g, ' ').trim();
 };
