@@ -4,6 +4,7 @@ import { getCalculation } from '@/lib/scoring';
 import { countEntrants, countNoun, getPlanText, type PlanText } from '@/lib/planText';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
 import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
+import { describeFormat, type GameRules, readGameRules } from '@/lib/sports';
 import { getTargetWords, readTargetRules } from '@/lib/targets';
 import type { RoundVenue } from '@/lib/venues';
 
@@ -31,7 +32,22 @@ function getTargetsText(fields: CampoModelo[]) {
   return `${countNoun(targets, place)}, com ${countEntrants(perTarget, false)} em cada ${place.isMasculine ? 'um' : 'uma'}`;
 }
 
+function GameSummary({ rules }: { rules: GameRules }) {
+  const { family, points: [win, draw] } = rules.sport;
+  return (
+    <span className="block space-y-1">
+      <span className="block font-medium">Ganha quem vence mais {family === 'fight' ? 'lutas' : 'jogos'}</span>
+      {family !== 'fight' && <span className="block text-sm text-muted-foreground">{describeFormat(rules)}</span>}
+      <span className="block text-sm text-muted-foreground">
+        {draw > 0 && `Vitória vale ${win} pontos e empate vale ${draw}. `}Com grupos, passam os 2 primeiros de cada um.
+      </span>
+    </span>
+  );
+}
+
 export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
+  const game = readGameRules(fields);
+  if (game) return <GameSummary rules={game} />;
   const form = toForm(fields);
   const heats = getRulesKind(fields) === 'rounds' ? getTargetsText(fields) : getHeatsText(form, getPlanText(fields));
   const calculation = getCalculation(fields);

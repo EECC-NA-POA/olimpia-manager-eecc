@@ -13,9 +13,8 @@ import { useScores } from '@/hooks/useScoring';
 import { AREAS, canAccessArea } from '@/lib/access/roles';
 import { isActiveEnrollment, isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { countNoun } from '@/lib/planText';
-import { getRulesKind } from '@/lib/scoringTemplates';
 import { PlanHeader } from './PlanHeader';
-import { PLANNERS } from './planners';
+import { getPlanner } from './planners';
 
 interface PlanScreenProps {
   eventId: string;
@@ -35,8 +34,7 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
     refetch: () => [entrants, scores, readOnly].forEach(({ isError, refetch }) => { if (isError) refetch(); }),
   };
 
-  const kind = getRulesKind(fields);
-  const Planner = kind && PLANNERS[kind];
+  const Planner = getPlanner(fields);
   const header = <PlanHeader modality={modality} onBack={onBack} />;
 
   if (!Planner || modelId === null) {

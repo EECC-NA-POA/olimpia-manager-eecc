@@ -11,7 +11,7 @@ export interface TableRow {
   played: number;
   /** Gols, sets, puxadas ou golpes: feitos e sofridos */
   scored: Pair;
-  /** Por que está na frente de quem vem logo depois com os mesmos pontos: "na frente " + "por saldo de gols" */
+  /** Por que está na frente de quem vem depois com os mesmos pontos: "na frente " + "por saldo de gols" */
   reason?: string;
   /** Faltou a todos os jogos: não passa */
   isOut: boolean;

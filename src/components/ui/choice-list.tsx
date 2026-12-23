@@ -57,12 +57,14 @@ interface ChoiceGridProps<T extends string> {
   value: T | null | undefined
   onPick: (value: T) => void
   label: string
+  /** Três por linha, para nome curto */
+  isDense?: boolean
 }
 
 /** Muitas opções que se reconhecem pelo desenho: duas por linha, sem rolar a tela */
-export function ChoiceGrid<T extends string>({ choices, value, onPick, label }: ChoiceGridProps<T>) {
+export function ChoiceGrid<T extends string>({ choices, value, onPick, label, isDense }: ChoiceGridProps<T>) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2">
+    <div role="group" aria-label={label} className={cn("grid grid-cols-2 gap-2", isDense && "min-[350px]:grid-cols-3")}>
       {choices.map(choice => (
         <button
           key={choice.value}
@@ -72,8 +74,8 @@ export function ChoiceGrid<T extends string>({ choices, value, onPick, label }: 
           className={cn("flex min-h-20 flex-col overflow-hidden text-left", optionClass(choice.value === value))}
         >
           {choice.art}
-          <span className="flex flex-1 flex-col justify-center px-2.5 py-1.5">
-            <span className="block break-words text-[15px] font-semibold leading-tight">{choice.label}</span>
+          <span className={cn("flex flex-1 flex-col justify-center py-1.5", isDense ? "px-1.5" : "px-2.5")}>
+            <span className={cn("block break-words font-semibold leading-tight", isDense ? "text-sm" : "text-[15px]")}>{choice.label}</span>
             {choice.hint && <span className="mt-0.5 block text-xs text-gray-700">{choice.hint}</span>}
           </span>
         </button>
