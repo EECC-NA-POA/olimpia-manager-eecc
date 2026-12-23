@@ -7,9 +7,8 @@ import { getEnrollmentClosedMessage } from '@/lib/eventEnrollment';
 import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { formatToCurrency } from '@/utils/formatters';
-import { type DependentEnrollments, useDependentEnrollments } from '../hooks/useDependentEnrollments';
-import { useModalityContacts } from '../hooks/useModalityContacts';
-import { type ModalityScheduleItem, useModalitySchedules } from '../hooks/useModalitySchedules';
+import type { DependentEnrollments, useDependentEnrollments } from '../hooks/useDependentEnrollments';
+import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
 import { type ModalityContacts, ModalityDays, RejectedModalities, splitEnrollments } from './ModalityDays';
 import { CARD, Section } from './Section';
 
@@ -23,21 +22,18 @@ const describeAge = (birthDate: string) => {
 };
 
 interface ChildrenSectionProps {
-  userId: string;
   event: Event;
-  branchId: string | null | undefined;
+  query: ReturnType<typeof useDependentEnrollments>;
+  schedules: ModalityScheduleItem[] | undefined;
+  contacts: ModalityContacts;
   /** Responsável que não compete: para ele, a criança é o assunto da tela */
   isAudience?: boolean;
   isReadOnly?: boolean;
 }
 
 /** As crianças que a pessoa inscreveu, com dia, hora e lugar de cada modalidade */
-export function ChildrenSection({ userId, event, branchId, isAudience, isReadOnly }: ChildrenSectionProps) {
-  const query = useDependentEnrollments(userId, event.id);
+export function ChildrenSection({ event, query, schedules, contacts, isAudience, isReadOnly }: ChildrenSectionProps) {
   const { data: dependents = [] } = query;
-  const { data: schedules } = useModalitySchedules(event.id);
-  const contacts = useModalityContacts(event.id, branchId);
-
   const closedMessage = getEnrollmentClosedMessage(event);
   const canRegister = !isReadOnly && !closedMessage;
 

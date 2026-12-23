@@ -95,6 +95,8 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
     },
   });
 
+  const { isDirty } = form.formState;
+
   // Confere só a pergunta aberta: um cadastro antigo com outro dado incompleto não impede de salvar este
   const save = async () => {
     if (!saveMutation.isPending && await form.trigger(field)) saveMutation.mutate(form.getValues());
@@ -140,7 +142,16 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
   return (
     <Dialog open onOpenChange={open => { if (!open && !saveMutation.isPending) onClose(); }}>
       {/* Tocar fora sem querer não pode apagar o que já foi escrito */}
-      <DialogContent className="sm:max-w-md" onInteractOutside={event => { if (form.formState.isDirty) event.preventDefault(); }}>
+      <DialogContent
+        className="sm:max-w-md"
+        onInteractOutside={event => { if (isDirty) event.preventDefault(); }}
+        onOpenAutoFocus={event => {
+          if (field === 'genero') return;
+          // O foco automático marcaria o texto todo, e a primeira tecla apagaria tudo
+          event.preventDefault();
+          form.setFocus(field);
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className={hint ? 'text-base' : 'sr-only'}>{hint ?? 'Escreva e toque em Salvar'}</DialogDescription>

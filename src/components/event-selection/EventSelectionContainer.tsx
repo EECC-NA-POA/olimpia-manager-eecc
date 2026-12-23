@@ -1,4 +1,5 @@
 
+import eeccLogo from '@/assets/brand/eecc.webp';
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
@@ -40,7 +41,9 @@ export function EventSelectionContainer() {
               <Link to="/dashboard"><ArrowLeft />Voltar</Link>
             </Button>
           )}
-          <img src="/lovable-uploads/EECC_marca_portugues_cores_RGB.png" alt="Escola do Esporte com Coração" className="h-8 w-auto" />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white">
+            <img src={eeccLogo} alt="Escola do Esporte com Coração" className="h-9 w-auto" />
+          </span>
           {canCreateEvents && (
             <Button asChild variant="ghost" className="ml-auto px-3 text-base text-white hover:bg-white/10 hover:text-white">
               <Link to={CREATE_EVENT_ROUTE}><Plus />Criar evento</Link>

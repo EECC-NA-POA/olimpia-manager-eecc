@@ -131,7 +131,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         </div>
       </div>
 
-      {/* Aqui entra o desenho do lugar da pessoa na prova: {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} />} */}
+      {/* Aqui entra o desenho do lugar da pessoa na prova: {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} schedules={schedules.data ?? []} />} */}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">
         <div className="space-y-4 empty:hidden lg:col-start-2">
@@ -165,7 +165,14 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
               )}
             </MyModalitiesSection>
           )}
-          <ChildrenSection userId={userId} event={event.data} branchId={profile.data?.filial_id} isAudience={isAudience} isReadOnly={isReadOnly} />
+          <ChildrenSection
+            event={event.data}
+            query={dependents}
+            schedules={schedules.data}
+            contacts={contacts}
+            isAudience={isAudience}
+            isReadOnly={isReadOnly}
+          />
         </div>
 
         <div className="lg:col-start-2">

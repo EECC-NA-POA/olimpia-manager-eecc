@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatDateOnly } from '@/lib/dates';
 import { getEnrollmentStatus } from '@/lib/eventEnrollment';
-import { type SituationKind, getEventCity, getPublicSituation } from '@/lib/publicEvents';
+import { type SituationKind, formatEventDates, getEventCity, getPublicSituation } from '@/lib/publicEvents';
 import { cn } from '@/lib/utils';
 import type { UserEvent } from './useEventQuery';
 
@@ -22,6 +22,8 @@ const SITUATION_COLOR: Partial<Record<SituationKind, string>> = {
 /** Para quem já participa, só interessa a situação que muda alguma coisa */
 const describeSituation = (event: UserEvent, kind: SituationKind, text: string) => {
   if (kind === 'testing') return 'Evento em teste';
+  // A data grande não traz o ano, e dos que terminaram ele faz falta
+  if (kind === 'finished') return formatEventDates(event);
   if (event.isParticipant) return kind === 'suspended' ? text : null;
   if (!event.hasBranchPermission) return 'A sua sede não participa deste evento.';
   if (getEnrollmentStatus(event) === 'open' && event.enrollmentOptions.length === 0) return 'A organização ainda não liberou as inscrições.';

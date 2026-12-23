@@ -24,7 +24,7 @@ export function useDependentEnrollments(userId: string, eventId: string) {
           id,
           nome_completo,
           data_nascimento,
-          inscricoes_modalidades!inner (id, status, evento_id, modalidade:modalidades (id, nome)),
+          inscricoes_modalidades!inner (id, status, evento_id, modalidade:modalidades!inner (id, nome)),
           pagamentos (status, valor, isento, evento_id, taxa_inscricao:taxas_inscricao (valor, isento))
         `)
         .eq('usuario_registrador_id', userId)

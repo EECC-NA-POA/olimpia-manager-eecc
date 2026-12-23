@@ -69,8 +69,8 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
   const reviewItems: ReviewItem[] = [
     { label: 'Nome', value: values.nome.trim(), step: 0 },
     { label: 'Nascimento', value: formatReviewDate(values.data_nascimento), step: 1 },
-    { label: 'Gênero', value: values.genero, step: 2 },
-    { label: 'Documento', value: values.numero_documento.trim(), step: 3 },
+    { label: 'Documento', value: values.numero_documento.trim(), step: 2 },
+    { label: 'Gênero', value: values.genero, step: 3 },
     { label: 'Modalidades', value: chosenModalities.map(({ nome }) => nome).join('\n'), step: 4 },
   ];
 
@@ -91,6 +91,13 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
       content: <BirthDateField form={form} autoComplete="off" />,
     },
     {
+      title: 'Qual é o documento da criança?',
+      hint: 'Se ela ainda não tem, deixe em branco e continue.',
+      fields: ['tipo_documento', 'numero_documento'],
+      focus: 'numero_documento',
+      content: <DocumentFields form={form} optional cpfFirst />,
+    },
+    {
       title: 'Qual é o gênero da criança?',
       hint: 'É por ele que aparecem as modalidades dela.',
       fields: ['genero'],
@@ -105,16 +112,10 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
       ),
     },
     {
-      title: 'Qual é o documento da criança?',
-      hint: 'Se ela ainda não tem, deixe em branco e continue.',
-      fields: ['tipo_documento', 'numero_documento'],
-      focus: 'numero_documento',
-      content: <DocumentFields form={form} optional cpfFirst />,
-    },
-    {
       title: 'Em que modalidades a criança vai competir?',
       hint: 'Marque uma ou mais.',
       fields: ['modalidades'],
+      follows: 3,
       content: <ModalitiesField form={form} eventId={eventId} modalities={modalities} />,
     },
     {
@@ -138,7 +139,7 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
           ? 'Já existe um cadastro com este documento. Confira o número.'
           : 'Não deu para inscrever sem documento. Digite o CPF ou outro documento da criança.',
       });
-      navigation.correct(3);
+      navigation.correct(2);
     } else if (result) {
       setSubmitError(result.message);
     }

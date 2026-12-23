@@ -2,6 +2,9 @@ import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChildrenSection } from '@/components/athlete-dashboard/components/ChildrenSection';
 import { CARD, Section } from '@/components/athlete-dashboard/components/Section';
+import { useDependentEnrollments } from '@/components/athlete-dashboard/hooks/useDependentEnrollments';
+import { useModalityContacts } from '@/components/athlete-dashboard/hooks/useModalityContacts';
+import { useModalitySchedules } from '@/components/athlete-dashboard/hooks/useModalitySchedules';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
@@ -11,6 +14,7 @@ import { useEventData } from '@/hooks/useEventData';
 import { hasRole } from '@/lib/access/roles';
 import { formatDateOnly } from '@/lib/dates';
 import { formatDocument, formatPhone } from '@/lib/masks';
+import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { EditProfileDialog, type ProfileField } from './athlete/EditProfileDialog';
 
@@ -47,7 +51,6 @@ export default function AthleteProfilePage() {
   }
 
   const roleNames = user.papeis?.map(papel => papel.nome).join(', ');
-  // Quem só trabalha no evento não tem o painel do atleta no menu: as crianças dele ficam aqui
   const hasAthleteDashboard = hasRole(user, 'atleta', 'publico') || user.papeis?.length === 0;
 
   return (
@@ -89,7 +92,7 @@ export default function AthleteProfilePage() {
               </p>
             )}
           </Section>
-          {!hasAthleteDashboard && event && <ChildrenSection userId={user.id} event={event} branchId={profile.filial_id} />}
+          {!hasAthleteDashboard && event && <StaffChildren userId={user.id} event={event} branchId={profile.filial_id} />}
         </div>
       </div>
 
@@ -98,4 +101,13 @@ export default function AthleteProfilePage() {
       )}
     </div>
   );
+}
+
+/** Quem só trabalha no evento não tem o painel do atleta no menu: as crianças dele ficam aqui */
+function StaffChildren({ userId, event, branchId }: { userId: string; event: Event; branchId: string | null }) {
+  const query = useDependentEnrollments(userId, event.id);
+  const schedules = useModalitySchedules(event.id);
+  const contacts = useModalityContacts(event.id, branchId);
+  if (schedules.isLoading) return null;
+  return <ChildrenSection event={event} query={query} schedules={schedules.data} contacts={contacts} />;
 }

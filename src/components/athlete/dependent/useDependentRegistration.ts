@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
-import { getAuthErrorMessage } from '@/lib/auth/authErrors';
-import { onlyDigits } from '@/lib/masks';
 import { getDependentsQueryKey } from '@/components/athlete-dashboard/hooks/useDependentEnrollments';
 import type { DependentRegisterFormData } from '@/components/auth/types/form-types';
 import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
+import { supabase } from '@/lib/supabase';
+import { getAuthErrorMessage } from '@/lib/auth/authErrors';
+import { onlyDigits } from '@/lib/masks';
 
 const EVENT_NOT_READY =
   'Este evento ainda não está pronto para inscrever crianças. Avise a organização.';
