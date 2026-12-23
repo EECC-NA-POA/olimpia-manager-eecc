@@ -32,7 +32,8 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   if (game?.result) {
     return (
       <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>
-        {endSentence(describeResult(rules, game.result, desk.getNames(game.result.ids)))} <strong className="whitespace-nowrap">{status}</strong>
+        {/* Nome comprido passa de duas linhas: se foi enviado vem antes, e o placar não quebra no meio */}
+        <strong className="whitespace-nowrap">{endSentence(status)}</strong> {endSentence(describeResult(rules, game.result, desk.getNames(game.result.ids))).replace(/ x /g, '\u00A0x\u00A0')}
       </Strip>
     );
   }
