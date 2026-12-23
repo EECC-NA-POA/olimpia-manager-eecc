@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
-import { isScoreOf, type Score } from '@/lib/api/scores';
-import { getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { isScoreOf } from '@/lib/api/scores';
+import { isConfirmed } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { ConfirmScores } from './ConfirmScores';
@@ -27,8 +27,6 @@ interface AthleteScoresProps {
   canEdit: boolean;
   /** Os botões que abrem a tela de lançar deste jeito de ganhar. Em uma bateria não aparecem. */
   children?: ReactNode;
-  /** A colocação, com as notas de todos os juízes. Nula quando eles não concordam. */
-  rank?: (entries: { id: string; scores: Score[] }[]) => Map<string, number> | null;
   /** Abre outra tela no lugar da ficha de nota */
   onEdit?: (athleteId: string) => void;
 }
@@ -50,7 +48,7 @@ export function AthleteScores(props: AthleteScoresProps) {
 }
 
 function AthleteScoreList({
-  eventId, judgeId, modalityId, modalityName, canEdit, children, rank, onEdit, athletes, modelId, modelFields, fields, scores,
+  eventId, judgeId, modalityId, modalityName, canEdit, children, onEdit, athletes, modelId, modelFields, fields, scores,
 }: AthleteScoresProps & ScoringContext & { athletes: NumberedAthlete[] }) {
   const [search, setSearch] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
@@ -59,7 +57,7 @@ function AthleteScoreList({
   const queue = useScoreQueue();
   const waitingIds = queue.waiting.filter(score => score.modalityId === modalityId).map(({ athleteId }) => athleteId);
 
-  // Na banca, um jurado não vê a nota do outro nem a colocação
+  // Na banca, um jurado não vê a nota do outro
   const isPanel = getRulesKind(modelFields) === 'criteria';
   const athleteScores = scores.filter(({ teamId, judgeId: owner }) => teamId === null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({
@@ -74,10 +72,6 @@ function AthleteScoreList({
     const target = { athleteIds: [athlete.id], teamId: null, heat };
     return { athlete, target, ...latestByJudge(athleteScores.filter(score => isScoreOf(score, target)), judgeId) };
   });
-  const rule = getPlacementRule(modelFields);
-  const hasTwoJudges = entries.some(({ all }) => all.length > 1);
-  const placements = rank?.(entries.map(({ athlete, all }) => ({ id: athlete.id, scores: all })))
-    ?? (rule && !hasTwoJudges && !isPanel ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule) : null);
   const scoredCount = entries.filter(({ all }) => all.length > 0).length;
   const found = entries.filter(({ athlete, all }) =>
     (!onlyMissing || all.length === 0) && (matchesSearch(athlete.name, search) || athlete.number === search.trim())
@@ -109,9 +103,6 @@ function AthleteScoreList({
             Só quem está sem nota
           </Button>
         </div>
-        {rule && hasTwoJudges && !placements && (
-          <p className="rounded-lg bg-muted p-3 text-sm">Mais de um juiz deu nota para a mesma pessoa. Por isso a colocação não aparece.</p>
-        )}
       </div>
 
       {found.length === 0 ? (
@@ -132,7 +123,6 @@ function AthleteScoreList({
                 mine={mine}
                 isChecked={!!mine && isConfirmed(mine.values)}
                 others={others}
-                placement={placements?.get(athlete.id)}
                 // Com marca ainda por enviar, a ficha mostraria o valor antigo
                 canEdit={canEdit && !waitingIds.includes(athlete.id)}
                 target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}

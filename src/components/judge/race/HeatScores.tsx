@@ -104,9 +104,6 @@ export function HeatScores(props: LauncherProps) {
 
   const isTiming = heat !== null && canEdit && (kind === 'cronometro' || (!!draft && isRunning(draft) && leftHeat !== heat));
 
-  const places = people
-    .flatMap(({ id }) => { const score = getRunner(id, heat)?.score; const mark = score && race.readMark(score); return mark && 'ms' in mark ? [{ id, ms: mark.ms }] : []; })
-    .sort((a, b) => a.ms - b.ms);
   const getPiece = ({ id, lane }: RacePerson): PieceData => {
     if (!race.canSave(id)) return { detail: 'Sem atletas na equipe' };
     const onPick = canEdit && !isPending(heat) ? () => open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
@@ -115,7 +112,7 @@ export function HeatScores(props: LauncherProps) {
     const mark = score && race.readMark(score);
     if (!mark) return { onPick };
     if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
-    return { onPick, result: race.describeMark(mark).replace(' s', ''), detail: `${places.findIndex(place => place.id === id) + 1}º lugar` };
+    return { onPick, result: race.describeMark(mark).replace(' s', '') };
   };
 
   // Quem marca uma raia só confere de uma vez, e quem marca todas, uma bateria por vez

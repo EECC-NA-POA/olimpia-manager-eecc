@@ -9,7 +9,7 @@ import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { hasConflict } from '@/lib/attempts';
 import { getRunnerId } from '@/lib/heats';
 import { toSentence } from '@/lib/planText';
-import { getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { getPlacementRule, isConfirmed } from '@/lib/scoring';
 import type { Shooter } from '@/lib/targetLaunch';
 import { describeTargetLane } from '@/lib/targets';
 import { matchesSearch } from '@/lib/text';
@@ -59,10 +59,6 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
   const getScores = (id: string) => scores.filter(score => getRunnerId(score) === id);
   const hasDoubt = (id: string) => hasConflict(getScores(id), calculation.parts);
   const rule = getPlacementRule(modelFields);
-  // Dois juízes lançaram a mesma série com valores diferentes: não há como saber quem ganhou
-  const placements = rule && !shooters.some(({ id }) => hasDoubt(id))
-    ? getPlacements(shooters.map(({ id, values, situation }) => ({ id, saved: situation ? undefined : values[rule.key] })), rule)
-    : null;
   const hasScore = ({ series, situation, values }: Shooter) => !!situation || series.some(Boolean) || (!!rule && !!values[rule.key]);
   const scoredCount = shooters.filter(hasScore).length;
   const found = shooters.filter(shooter => (!onlyMissing || !hasScore(shooter)) && (matchesSearch(shooter.name, search) || shooter.number === search.trim()));
@@ -117,7 +113,6 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
             const { id, name, number, branchName } = shooter;
             const seat = launch.findSeat(id);
             const own = getScores(id).filter(score => score.judgeId === judgeId);
-            const placement = placements?.get(id);
             const isScored = hasScore(shooter);
             return (
               <li key={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
@@ -127,8 +122,7 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
                     <p className="text-sm text-muted-foreground">{[number && `Nº ${number}`, branchName].filter(Boolean).join(', ')}</p>
                     {seat && <p className="text-sm text-muted-foreground">Turno {seat.turn}, {describeTargetLane(rules, seat.lane)}</p>}
                   </div>
-                  {placement ? <span className="shrink-0 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">{placement}º lugar</span>
-                    : !isScored && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm">Sem nota</span>}
+                  {!isScored && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm">Sem nota</span>}
                 </div>
                 {isScored && <SeriesTable rules={rules} calculation={calculation} values={shooter.values} />}
                 {hasDoubt(id) && (

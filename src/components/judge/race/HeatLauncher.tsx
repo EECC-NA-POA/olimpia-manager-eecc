@@ -289,7 +289,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
             : drawBoard(({ id }) => {
               const mark = getMark(draft, id);
               const position = timed.indexOf(id);
-              if (mark && 'ms' in mark) return { result: showTime(mark.ms), detail: position === -1 ? undefined : `${position + 1}º lugar` };
+              if (mark && 'ms' in mark) return { result: showTime(mark.ms), detail: position === -1 ? undefined : `${position + 1}º a chegar` };
               if (mark && !draft.manual[id]) return { tone: 'muted', detail: race.describeMark(mark) };
               return { onPick: () => nameArrival(id), badge: pending > 0 ? `${timed.length + 1}º` : undefined, ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
             })}
@@ -344,7 +344,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
           const onPick = () => setQuestion({ kind: 'person', id });
           if (!mark) return { onPick, detail: 'Fica para depois' };
           if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
-          return { onPick, result: race.describeMark(mark).replace(' s', ''), detail: isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º lugar` };
+          return { onPick, result: race.describeMark(mark).replace(' s', ''), detail: isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º a chegar` };
         })}
         <div className="grid shrink-0 grid-cols-3 gap-2">
           {backButton(goBack)}
