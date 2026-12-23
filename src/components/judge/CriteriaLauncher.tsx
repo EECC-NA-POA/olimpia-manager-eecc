@@ -240,7 +240,7 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {usesOrder && chosenId ? (
+        {usesOrder && chosenId && id !== waitingIds[0] ? (
           <Button type="button" variant="ghost" onClick={drafts[draftId] ? postpone : () => goTo(null)}>Voltar à ordem</Button>
         ) : usesOrder ? (
           <Button type="button" variant="ghost" disabled={following.length === 0} onClick={postpone}>Chamar depois</Button>
