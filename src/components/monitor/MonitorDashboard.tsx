@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { AttendanceReport } from '@/components/attendance/AttendanceReport';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
@@ -10,13 +8,11 @@ import { useSection } from '@/components/navigation/useSection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRollCalls } from '@/hooks/useAttendance';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { MonitorModalities } from './MonitorModalities';
 import { MonitorNotifications } from './MonitorNotifications';
 import { RollCallList } from './RollCallList';
 import { RollCallScreen } from './RollCallScreen';
-
-const ROLL_CALL_PARAM = 'chamada';
-const NEW_PARAM = 'nova';
 
 export default function MonitorDashboard() {
   const { user, currentEventId } = useAuth();
@@ -29,10 +25,9 @@ export default function MonitorDashboard() {
 
 function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId: string }) {
   const section = useSection();
-  // Na URL, o botão voltar do celular volta para a lista de chamadas
-  const [params, setParams] = useSearchParams();
-  const rollCallId = params.get(ROLL_CALL_PARAM);
-  const newFor = params.get(NEW_PARAM);
+  // Na URL: recarregar ou voltar não perde a chamada aberta
+  const rollCallPanel = useUrlPanel('chamada');
+  const newPanel = useUrlPanel('nova');
   const event = useReadOnlyEvent(userId, eventId);
   const isOrganizer = event.data?.hasPrivilegedRole;
   const rollCalls = useRollCalls(eventId, userId, isOrganizer);
@@ -42,13 +37,11 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
     refetch: () => { event.refetch(); if (event.data) rollCalls.refetch(); },
   };
 
-  useEffect(() => { window.scrollTo(0, 0); }, [rollCallId, newFor]);
-
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
       {({ mine, rollCalls: calls, isReadOnly }) => {
-        const rollCall = calls.find(({ id }) => id === rollCallId) ?? null;
-        const representation = rollCall?.representation ?? mine.find(({ id }) => id === newFor);
+        const rollCall = calls.find(({ id }) => id === rollCallPanel.value) ?? null;
+        const representation = rollCall?.representation ?? mine.find(({ id }) => id === newPanel.value);
         if (representation && (rollCall || !isReadOnly)) {
           return (
             <RollCallScreen
@@ -59,7 +52,7 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
               representation={representation}
               rollCall={rollCall}
               canEdit={!isReadOnly}
-              onClose={() => setParams({}, { replace: true })}
+              onClose={rollCall ? rollCallPanel.close : newPanel.close}
             />
           );
         }
@@ -76,8 +69,8 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                 mine={mine}
                 rollCalls={calls}
                 canEdit={!isReadOnly}
-                onOpen={id => setParams({ [ROLL_CALL_PARAM]: id })}
-                onCreate={id => setParams({ [NEW_PARAM]: id })}
+                onOpen={rollCallPanel.open}
+                onCreate={newPanel.open}
               />
             )}
             {section === 'modalidades' && <MonitorModalities eventId={eventId} mine={mine} />}

@@ -35,11 +35,11 @@ export function StateBranchSelector({
   const { data: branches, isLoading } = useEventBranches(eventId);
 
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Carregando filiais...</div>;
+    return <div className="text-sm text-gray-500">Carregando sedes...</div>;
   }
 
   if (!branches) {
-    return <div className="text-sm text-red-600">Erro ao carregar filiais</div>;
+    return <div className="text-sm text-red-600">Erro ao carregar sedes</div>;
   }
 
   // Agrupar filiais por estado
@@ -102,7 +102,7 @@ export function StateBranchSelector({
     <div>
       <Label className="text-sm font-medium">Destinatários *</Label>
       <div className="mt-2 space-y-2 max-h-96 overflow-y-auto border border-gray-200 rounded-md p-3">
-        {/* Opção "Todas as filiais" */}
+        {/* Opção "Todas as sedes" */}
         <div className="flex items-center space-x-2 pb-2 border-b">
           <Checkbox
             id="all-branches"
@@ -110,7 +110,7 @@ export function StateBranchSelector({
             onCheckedChange={handleSelectAllBranches}
           />
           <Label htmlFor="all-branches" className="font-medium text-green-700">
-            Todas as filiais
+            Todas as sedes
           </Label>
         </div>
         
@@ -141,7 +141,7 @@ export function StateBranchSelector({
                       </div>
                       <div className="flex items-center space-x-2">
                         <span className="text-xs text-muted-foreground">
-                          {stateBranches.length} filiais
+                          {stateBranches.length} {stateBranches.length === 1 ? 'sede' : 'sedes'}
                         </span>
                         {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </div>

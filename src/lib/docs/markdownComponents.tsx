@@ -58,6 +58,6 @@ export const markdownComponents: Components = {
     );
   },
   pre: ({ children }) => (
-    <pre className="bg-muted rounded-lg p-4 overflow-x-auto my-4 text-sm">{children}</pre>
+    <pre className="bg-muted text-foreground rounded-lg p-4 overflow-x-auto my-4 text-sm">{children}</pre>
   ),
 };

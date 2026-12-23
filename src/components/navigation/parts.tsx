@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { type AriaAttributes, type ReactNode, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { DialogClose } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +24,19 @@ export const UnreadBadge = ({ count, className }: { count: number; className?: s
     <span className="sr-only"> não lidas</span>
   </span>
 );
+
+interface SheetLinkProps extends Pick<AriaAttributes, 'aria-current'> {
+  to: string;
+  className: string;
+  children: ReactNode;
+}
+
+/** Link de dentro do Menu do celular. Entra no lugar dele no histórico: o voltar leva à tela em que a pessoa estava. */
+export function SheetLink({ to, ...props }: SheetLinkProps) {
+  const { pathname, search } = useLocation();
+  // Já está nela: só fecha o Menu, senão o voltar pararia duas vezes na mesma tela
+  return to === pathname + search ? <DialogClose {...props} /> : <Link to={to} replace {...props} />;
+}
 
 /** Busca de novo tudo o que a tela mostra */
 export function RefreshButton({ className, iconOnly }: { className?: string; iconOnly?: boolean }) {
