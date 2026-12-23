@@ -8,3 +8,5 @@
 /* Na luta os dois estão no meio, e a palavra fica embaixo deles */
 .own-game.is-fight :is(.court-ground, .court-players) { top: 57%; }
 .own-game.is-fight .flip-word { top: auto; bottom: 9px; translate: -50% 0; }
+/* Em tela de 320 o tatame é baixo: a placa menor não encosta em quem luta */
+@media (max-width: 340px) { .own-game.is-fight .flip-word { bottom: 5px; font-size: 22px; line-height: 25px; } }
