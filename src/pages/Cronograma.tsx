@@ -34,6 +34,8 @@ interface Section {
 
 const WEEKLY = 'weekly';
 const UNDATED = 'undated';
+/** Com mais dias do que isto, o computador também mostra um de cada vez */
+const MAX_DAYS_SIDE_BY_SIDE = 4;
 const COLUMNS_CLASS = 'grid gap-4 md:gap-8 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -94,14 +96,21 @@ const SectionTitle = ({ children }: { children: ReactNode }) => (
   <h2 className="font-display text-2xl font-semibold">{children}</h2>
 );
 
-function DayBar({ sections, chosen, onChoose }: { sections: Section[]; chosen: string; onChoose: (key: string) => void }) {
+interface DayBarProps {
+  sections: Section[];
+  chosen: string;
+  onChoose: (key: string) => void;
+  className?: string;
+}
+
+function DayBar({ sections, chosen, onChoose, className }: DayBarProps) {
   const chosenRef = useRef<HTMLButtonElement>(null);
 
   // Evento comprido: o dia de hoje pode começar fora da tela
   useEffect(() => chosenRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), []);
 
   return (
-    <div role="group" aria-label="Escolha o dia" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 md:hidden">
+    <div role="group" aria-label="Escolha o dia" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6', className)}>
       {sections.map(({ key, shortTop, shortBottom }) => {
         const isChosen = key === chosen;
         const isDate = key !== WEEKLY && key !== UNDATED;
@@ -235,7 +244,8 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
   }
 
   const chosen = (sections.find(({ key }) => key === chosenKey) ?? days.find(({ key }) => key >= today) ?? sections[0]).key;
-  const visibility = (...keys: string[]) => (keys.includes(chosen) ? undefined : 'max-md:hidden');
+  const showsOneDay = days.length > MAX_DAYS_SIDE_BY_SIDE;
+  const visibility = (...keys: string[]) => !keys.includes(chosen) && (showsOneDay ? 'hidden' : 'max-md:hidden');
 
   return (
     <div className="space-y-5">
@@ -246,14 +256,16 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
           <Button variant="outline" onClick={() => enrollments.refetch()}>Tentar novamente</Button>
         </div>
       )}
-      {sections.length > 1 && <DayBar sections={sections} chosen={chosen} onChoose={setChosenKey} />}
+      {sections.length > 1 && (
+        <DayBar sections={sections} chosen={chosen} onChoose={setChosenKey} className={showsOneDay ? undefined : 'md:hidden'} />
+      )}
       {days.length > 0 && (
-        <div className={cn(COLUMNS_CLASS, days.length === 1 && 'max-w-2xl', visibility(...dates))}>
-          {days.map(({ key, content }) => <section key={key} className={visibility(key)}>{content}</section>)}
+        <div className={cn(COLUMNS_CLASS, (days.length === 1 || showsOneDay) && 'max-w-2xl', visibility(...dates))}>
+          {days.map(({ key, content }) => <section key={key} className={cn(visibility(key))}>{content}</section>)}
         </div>
       )}
       {others.map(({ key, content }) => (
-        <section key={key} className={cn(visibility(key), days.length > 0 && 'md:border-t md:pt-6')}>{content}</section>
+        <section key={key} className={cn(visibility(key), days.length > 0 && !showsOneDay && 'md:border-t md:pt-6')}>{content}</section>
       ))}
     </div>
   );
