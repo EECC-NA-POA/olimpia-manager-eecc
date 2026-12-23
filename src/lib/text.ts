@@ -4,3 +4,13 @@ export const normalizeText = (text: string | null | undefined) =>
 
 export const matchesSearch = (text: string | null | undefined, search: string) =>
   normalizeText(text).includes(normalizeText(search));
+
+/** Acha a pessoa por parte do nome ou pelo começo do número de identificação */
+export const matchesPerson = ({ name, number }: { name: string | null | undefined; number?: string | null }, search: string) =>
+  matchesSearch(name, search) || (!!search.trim() && !!number?.startsWith(search.trim()));
+
+/** Quem tem o número igual ao digitado vem antes de quem só começa com ele */
+export const searchPeople = <T extends { name: string; number?: string }>(people: T[], search: string): T[] => {
+  const isExact = ({ number }: T) => Number(number === search.trim());
+  return people.filter(person => matchesPerson(person, search)).sort((a, b) => isExact(b) - isExact(a));
+};
