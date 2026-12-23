@@ -24,6 +24,9 @@
 .game-swap { position: absolute; z-index: 4; left: calc(50% - 28px); top: calc(50% - 44px); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 4px 0 2px #0A2718; }
 .game-swap:active { translate: 0 2px; }
 .game-swap svg { width: 26px; height: 26px; stroke-width: 2.6; }
+/* Na mesa pequena vai no canto: no meio esconderia as pedras, as cartas ou as mãos */
+.game-board.is-close .game-swap { left: auto; right: 6px; top: 6px; width: 46px; height: 46px; }
+.game-board.is-close .game-swap::after { content: ""; position: absolute; inset: -5px; }
 
 /* O placar ao vivo: nome, meia quadra e botão, tudo um lado só. Em tela alta, o placar tem o seu lugar embaixo da quadra. */
 .live { position: relative; display: grid; flex: 1 1 auto; grid-template-columns: 1fr 1fr; gap: 0 8px; min-height: 236px; max-height: 456px; }

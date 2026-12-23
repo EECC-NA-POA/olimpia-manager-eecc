@@ -119,7 +119,7 @@ export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', Cou
         <Tile at={[117, 52]} ends={[1, 4]} /><Tile at={[137, 52, 90]} ends={[4, 4]} /><Tile at={[157, 52]} ends={[4, 2]} /><Tile at={[184, 52]} ends={[2, 6]} /><Tile at={[204, 58.5, 90]} ends={[6, 3]} /><Tile at={[184, 72]} ends={[5, 3]} />
       </>
     ),
-    band: <Band color={M.plank} side={M.leg}><path d="M-480 12H480M-450 77H450" stroke="#8F5A28" strokeWidth="1.300" strokeDasharray="54 18 24 30" opacity=".6" /><Tile at={[0, 23.5, 90]} ends={[6, 5]} /><Tile at={[0, 43]} ends={[5, 5]} /><Tile at={[0, 62.5, 90]} ends={[5, 2]} /></Band>,
+    band: <Band color={M.plank} side={M.leg}><path d="M-480 12H480M-450 77H450" stroke="#8F5A28" strokeWidth="1.300" strokeDasharray="54 18 24 30" opacity=".6" /><Tile at={[-6.5, 11.5]} ends={[6, 4]} /><Tile at={[0, 31, 90]} ends={[4, 1]} /><Tile at={[0, 57, 90]} ends={[1, 5]} /><Tile at={[6.5, 76.5]} ends={[5, 3]} /></Band>,
   },
   cards: {
     ...AROUND, floor: '#3B2430', rim: '#23131B', hole: '#23131B', pose: SEATED, gear: <Fan />,
