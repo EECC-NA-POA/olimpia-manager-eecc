@@ -314,7 +314,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       {question === 'redraw' && (
         <ConfirmDialog
           title="Sortear tudo de novo?"
-          description="Os atletas já veem onde competem. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer."
+          description="Os atletas já veem onde competem. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer. Se a prova já começou, não sorteie."
           confirmLabel="Sortear de novo"
           destructive
           onConfirm={onRedraw}

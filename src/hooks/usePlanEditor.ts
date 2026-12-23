@@ -5,6 +5,8 @@ import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { PlanConflictError, saveHeatPlan } from '@/lib/api/heatPlan';
 import { type HeatPlan, isSamePlan, toSavedPlan } from '@/lib/heats';
+import { useSessionDraft } from './useSessionDraft';
+import { useUnsavedNotice } from './useUnsavedNotice';
 
 export type PlanStatus = 'idle' | 'saving' | 'saved' | 'failed';
 
@@ -14,15 +16,22 @@ export type PlanStatus = 'idle' | 'saving' | 'saved' | 'failed';
  */
 export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
   const queryClient = useQueryClient();
-  const [plan, setPlan] = useState(saved);
-  const [status, setStatus] = useState<PlanStatus>('idle');
+  /** A montagem que o banco não aceitou, e a que ele tinha nessa hora */
+  const [draft, setDraft] = useSessionDraft<{ base: HeatPlan | null; plan: HeatPlan } | null>(`montagem-${modelId}`, null);
+  /** O que ficou sem salvar da outra vez. Se alguém mudou a prova de lá para cá, vale o que está no banco. */
+  const [left] = useState(draft && isSamePlan(draft.base, saved) ? draft.plan : null);
+  const [plan, setPlan] = useState(left ?? saved);
+  const [status, setStatus] = useState<PlanStatus>(left ? 'failed' : 'idle');
   /** As montagens antes de cada mudança, com o que mudou */
   const [past, setPast] = useState<{ plan: HeatPlan | null; text: string }[]>([]);
   /** O que o banco tem, até onde esta tela sabe */
   const base = useRef(saved);
   /** O que ainda falta gravar */
-  const wanted = useRef<HeatPlan | null>(null);
+  const wanted = useRef(left);
   const isSaving = useRef(false);
+  /** O motivo que a pessoa já leu: mudar mais alguém não repete o aviso */
+  const lastReason = useRef<string | null>(null);
+  useUnsavedNotice(() => status === 'failed', 'A montagem não foi salva');
 
   const accept = (current: HeatPlan | null) => {
     base.current = current;
@@ -32,6 +41,7 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
   useEffect(() => {
     // Com mudança a caminho, quem confere se outra pessoa mudou é a gravação
     if (wanted.current) return;
+    if (draft) setDraft(null);
     if (!isSamePlan(saved, base.current)) setPast([]);
     accept(saved);
   }, [saved]);
@@ -48,16 +58,24 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
         // Durante o envio pode ter havido outra mudança: aí a volta seguinte grava
         if (wanted.current === next) wanted.current = null;
       }
+      setDraft(null);
+      lastReason.current = null;
       setStatus('saved');
     } catch (error) {
       console.error('Montagem não salva', error);
-      toast.error('A mudança não foi salva', { description: getActionErrorDescription(error) });
+      const reason = getActionErrorDescription(error);
+      if (reason !== lastReason.current) toast.error('A mudança não foi salva', { description: reason });
+      lastReason.current = reason;
       if (error instanceof PlanConflictError) {
+        setDraft(null);
         wanted.current = null;
         setPast([]);
         setStatus('idle');
         accept(error.current);
-      } else setStatus('failed');
+      } else {
+        setDraft({ base: base.current, plan: wanted.current! });
+        setStatus('failed');
+      }
     } finally {
       isSaving.current = false;
     }
@@ -102,6 +120,9 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
       set({ ...(last.plan ?? { ...plan, places: [] }), isDraft: plan.isDraft });
     },
     show: () => { if (plan) set({ ...plan, isDraft: false }); },
-    retry: save,
+    retry: () => {
+      lastReason.current = null;
+      save();
+    },
   };
 }

@@ -32,7 +32,7 @@ const isOpen = ({ scored, total, tournament }: Row) => scored > 0 && (scored < t
 const GROUPS: { title: string; has: (row: Row) => boolean }[] = [
   { title: 'Com resultado de todos', has: row => row.scored > 0 && !isOpen(row) },
   { title: 'Em andamento', has: isOpen },
-  { title: 'Sem resultado ainda', has: ({ scored }) => scored === 0 },
+  { title: 'Esperando resultado', has: ({ scored }) => scored === 0 },
 ];
 
 /** Todas as modalidades, começando pelas que já podem ter premiação */

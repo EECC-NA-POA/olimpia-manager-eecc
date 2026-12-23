@@ -26,8 +26,8 @@ export const useScores = (eventId: string, modalityId: number, refetchInterval?:
 const countJudges = (modalities: Map<number, ScoredModality>) => new Map([...modalities].map(([id, { judgeIds }]) => [id, judgeIds.size]));
 
 /** Quantos juízes já deram nota em cada modalidade */
-export const useJudgeCounts = (eventId: string) =>
-  useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoredModalities(eventId), select: countJudges });
+export const useJudgeCounts = (eventId: string, enabled = true) =>
+  useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoredModalities(eventId), select: countJudges, enabled });
 
 const refresh = (queryClient: QueryClient) =>
   Promise.all(['scores', 'score-counts', 'athlete-results'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
