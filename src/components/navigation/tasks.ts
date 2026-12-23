@@ -91,7 +91,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
     title: 'Provas e resultados',
     icon: Trophy,
     tasks: [
-      { id: 'provas', label: 'Provas', icon: ClipboardPen, notice: 'Escolha a modalidade para lançar os resultados.', places: [inArea('juiz', undefined, { needs: ['scores'] })] },
+      { id: 'provas', label: 'Provas', icon: ClipboardPen, notice: 'Escolha a modalidade para ver ou lançar os resultados.', places: [inArea('juiz', undefined, { needs: ['scores'] })] },
       { id: 'chamadas', label: 'Chamadas', icon: ClipboardCheck, hint: 'Marque quem veio e veja as chamadas já feitas.', places: [myModalities('chamadas')] },
       { id: 'minhas-modalidades', label: 'Minhas modalidades', icon: Medal, hint: 'As modalidades em que você é monitor e quem está em cada uma.', places: [myModalities('modalidades')] },
       {
@@ -103,7 +103,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
         places: [wholeEvent('teams'), myDelegation('teams')],
       },
       {
-        id: 'classificacao', label: 'Classificação', icon: Award, notice: 'Escolha a prova para ver quem ganhou. Só a organização vê.',
+        id: 'classificacao', label: 'Classificação', icon: Award, notice: 'Escolha a modalidade para ver quem ganhou. Só a organização vê.',
         places: [page('/classificacao', { area: 'provas', needs: ['scores'] })],
       },
       {
