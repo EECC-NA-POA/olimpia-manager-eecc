@@ -31,6 +31,8 @@ export interface Place {
 export interface Task {
   id: string;
   label: string;
+  /** Na barra do celular, quando o nome não cabe em uma linha */
+  shortLabel?: string;
   icon: LucideIcon;
   /** O que se faz ali. Só no computador: no celular o nome da tela já diz, e a lista sobe. */
   hint?: string;
@@ -121,7 +123,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
     title: 'Configurar o evento',
     icon: Settings2,
     tasks: [
-      { id: 'dados-do-evento', label: 'Dados do evento', icon: FileText, hint: 'Nome, datas, local e a página que divulga o evento.', places: [inArea('administracao', 'basic-info')] },
+      { id: 'dados-do-evento', label: 'Dados do evento', shortLabel: 'Evento', icon: FileText, hint: 'Nome, datas, local e a página que divulga o evento.', places: [inArea('administracao', 'basic-info')] },
       { id: 'perfis-e-taxas', label: 'Taxas e papéis', icon: Ticket, hint: 'Quanto custa participar, como se paga e o que cada papel da equipe faz.', places: [inArea('administracao', 'profiles')] },
       { id: 'sedes', label: 'Sedes que participam', icon: Building2, hint: 'Marque as sedes que entram neste evento.', places: [inArea('administracao', 'branches')] },
       { id: 'modalidades', label: 'Modalidades', icon: Medal, hint: 'Crie as modalidades e diga quem pode competir em cada uma.', places: [inArea('administracao', 'modalities')] },
@@ -136,7 +138,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
     title: 'Usuários',
     icon: UserCog,
     tasks: [
-      { id: 'perfis-dos-usuarios', label: 'Papéis no evento', icon: UserCog, hint: 'Diga o que cada pessoa faz neste evento: atleta, juiz, monitor, organização.', places: [inArea('master', 'user-profiles')] },
+      { id: 'perfis-dos-usuarios', label: 'Papéis no evento', shortLabel: 'Papéis', icon: UserCog, hint: 'Diga o que cada pessoa faz neste evento: atleta, juiz, monitor, organização.', places: [inArea('master', 'user-profiles')] },
       { id: 'cadastro-de-usuarios', label: 'Contas', icon: UserPlus, hint: 'Crie a conta de uma pessoa, mude a sede ou tire o acesso.', places: [inArea('master', 'user-management')] },
     ],
   },

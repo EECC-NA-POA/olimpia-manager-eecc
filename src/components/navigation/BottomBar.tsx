@@ -69,9 +69,9 @@ function Bar({ menu: { bar, current, isLoading }, className, isInSheet, children
         {isLoading && [0, 1, 2].map(index => (
           <div key={index} aria-hidden className={SLOT}><Skeleton className="h-7 w-14 rounded-full" /><Skeleton className="mt-1 h-3 w-14" /></div>
         ))}
-        {bar.map(({ id, to, icon, label }) => (
+        {bar.map(({ id, to, icon, label, shortLabel = label }) => (
           <BarLink key={id} to={to} aria-current={id === current?.id ? 'page' : undefined} className={SLOT}>
-            <SlotContent icon={icon} label={label} isActive={id === current?.id && !isInSheet} />
+            <SlotContent icon={icon} label={shortLabel} isActive={id === current?.id && !isInSheet} />
           </BarLink>
         ))}
         {children}
