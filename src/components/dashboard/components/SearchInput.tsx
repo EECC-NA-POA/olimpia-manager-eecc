@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface SearchInputProps {
   value: string;
@@ -22,7 +23,7 @@ export function SearchInput({ value, onChange, label = 'Buscar por nome' }: Sear
         placeholder={label}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="pl-9 pr-12 [&::-webkit-search-cancel-button]:hidden"
+        className={cn('pl-9 [&::-webkit-search-cancel-button]:hidden', value && 'pr-12')}
       />
       {value && (
         <Button

@@ -24,7 +24,7 @@ export function ModalityEnrollments({ enrollments }: { enrollments: EnrolledUser
     <div className="space-y-4">
       <div className="flex flex-col gap-2 md:flex-row">
         <div className="flex-1">
-          <SearchInput label="Buscar por nome ou documento" value={search} onChange={value => { setSearch(value); setToggled([]); }} />
+          <SearchInput label="Buscar nome ou documento" value={search} onChange={value => { setSearch(value); setToggled([]); }} />
         </div>
         <Button variant="outline" onClick={() => window.print()}>
           <Printer />

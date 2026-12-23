@@ -39,7 +39,7 @@ export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: Enro
       {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
       <Tabs defaultValue="pendentes">
-        <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm">
+        <TabsList aria-label="Situação das inscrições" className="hyphens-auto break-words max-[389px]:text-sm max-[339px]:text-[0.8125rem] max-[339px]:[&>*]:px-0">
           <TabsTrigger value="pendentes" count={peopleToReview}>Para aprovar</TabsTrigger>
           <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
           <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas</TabsTrigger>

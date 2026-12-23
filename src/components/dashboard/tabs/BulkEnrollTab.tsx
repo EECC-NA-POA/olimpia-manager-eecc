@@ -51,7 +51,7 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
           <div className="max-w-5xl space-y-4">
             <div className="flex items-center justify-between gap-2 rounded-xl border bg-card py-2 pl-4 pr-2">
               <div className="min-w-0">
-                <h2 className="break-words font-semibold leading-snug">{getModalityLabel(modality)}</h2>
+                <h1 className="break-words text-lg font-semibold leading-snug">{getModalityLabel(modality)}</h1>
                 <p className="text-sm text-muted-foreground"><VacancyHint modality={modality} /></p>
               </div>
               <Button variant="link" className="shrink-0 px-3" onClick={modalityPanel.close}>
