@@ -16,7 +16,7 @@ interface GamesDialogProps {
 
 const GamesDialog = ({ title, description, onClose, children }: { title: string; description: string; onClose: () => void; children: ReactNode }) => (
   <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className="max-w-lg">
+    <DialogContent className="max-w-lg p-4 sm:p-6">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -80,9 +80,9 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
           const score = !result || rules.sport.moves ? 'x' : result.score.join(' x ');
           const note = result && describeResult(rules, result);
           return (
-            <li key={number} className="px-3 py-2">
+            <li key={number} className="px-2 py-2 sm:px-3">
               <span className="block text-xs text-gray-600">{toSentence(noun.one)} {number}{!result && ', falta'}</span>
-              <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2">
+              <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-1.5">
                 {names.map((name, index) => (
                   <span key={index} className={cn('break-words leading-5', index === 0 ? 'order-1 text-right' : 'order-3', result?.winner === index && 'font-bold')}>{name}</span>
                 ))}

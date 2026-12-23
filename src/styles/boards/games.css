@@ -35,13 +35,14 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-seat.board-row { height: 46px; }
 .games-seat .board-spot { height: 46px; margin: 0; }
 .games-seat .board-plate { margin: 0; padding: 0 8px 0 15px; border-radius: 8px; }
+.games-seat .is-hole .board-plate { padding-left: 18px; }
 .games-seat .board-piece:not(.is-hole) .board-plate::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 8px 0 0 8px; background: var(--front); box-shadow: inset -1px 0 #0003; }
 .games-seat.is-plain .board-plate, .games-seat.is-muted .board-plate, .games-seat.is-selected .board-plate { padding-left: 10px; }
 .games-seat.is-plain .board-plate::before, .games-seat.is-muted .board-plate::before, .games-seat.is-selected .board-plate::before { display: none; }
 /* O nome vem primeiro: o que o toque faz fica no selo, e em palavras para o leitor de tela */
 .games-seat .board-piece .board-name, .is-courts .board-piece .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; overflow-wrap: anywhere; }
 .games-seat .board-second, .is-courts .board-second { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-.games-seat.is-muted .board-name { font-size: 15px; font-weight: 600; }
+.games-seat.is-muted .board-name, .is-courts .is-muted .board-name { font-size: 14px; font-weight: 600; }
 .games-seat.is-done .board-piece .board-plate { margin: 0; padding: 0 9px 0 15px; }
 .games-seat.is-done.is-muted .board-piece .board-plate { --face: #ECE7DB; padding-left: 10px; color: var(--ink); }
 /* O selo fica do lado de fora, para não encostar na placa do outro lado da rede. O laranja é só de quem está na mão. */
@@ -61,6 +62,8 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-hall .board-bench { margin: 16px 12px 0; padding: 36px 0 4px; }
 .games-hall .board-bench-floor { inset: 0 -4px -6px; padding: 7px 8px 0; border-radius: 12px; background: #0000001a; color: var(--floor-ink); }
 .games-hall .board-bench.is-empty { margin-bottom: -4px; padding: 40px 0 0; }
+.games-hall .board-out { flex: none; }
+.games-hall .is-empty .board-bench-floor { padding-top: 0; }
 
 /* Quantas quadras: uma de cada, com o número no meio */
 .games-place { position: relative; overflow: hidden; aspect-ratio: 328 / 184; border-radius: 10px; box-shadow: 0 4px 0 #0003; animation: board-land .22s ease-out; }
@@ -70,10 +73,9 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 
 /* A tabela de um grupo. A linha inteira se toca e se arrasta. */
 .games-standings { overflow: hidden; border-radius: 14px; background: #fff; color: #15241C; box-shadow: 0 0 0 1.5px #CFD6D2, 0 4px 0 1px #C3CCC7; }
-.games-standings-head, .games-standing { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 42px 34px 42px; align-items: center; column-gap: 6px; padding: 0 9px 0 16px; text-align: left; }
-.has-position .games-standing { grid-template-columns: 22px minmax(0, 1fr) 42px 34px 42px; }
-.has-pairs .games-standings-head, .has-pairs .games-standing { grid-template-columns: minmax(0, 1fr) 42px 34px 54px; }
-.has-pairs.has-position .games-standing { grid-template-columns: 22px minmax(0, 1fr) 42px 34px 54px; }
+.games-standings-head, .games-standing { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 44px 36px var(--last, 42px); align-items: center; column-gap: 7px; padding: 0 8px 0 14px; text-align: left; }
+.has-position .games-standing { grid-template-columns: 22px minmax(0, 1fr) 44px 36px var(--last, 42px); }
+.has-pairs { --last: 54px; }
 .games-standings-head { min-height: 44px; border-bottom: 1.5px solid #CFD6D2; font-size: 12px; font-weight: 600; color: #45524A; }
 .games-standings-head h3 { font: 700 21px/24px 'Barlow Condensed', sans-serif; color: #15241C; }
 .games-standings-head span, .games-standing > b { text-align: center; }
@@ -86,6 +88,8 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-standing strong { display: block; overflow-wrap: anywhere; font-size: 16px; line-height: 19px; }
 .games-standing small { display: block; font-size: 13px; line-height: 16px; color: #45524A; }
 .games-standing.is-passing { background: #E8F3EB; }
+.games-standing.is-muted::before { background: #CFD6D2; }
+.games-standing.is-muted strong { font-weight: 600; color: #45524A; }
 .games-standing.is-selected { background: #EE7E01; color: #201400; }
 .games-standing.is-target { background: #FFF3DF; box-shadow: inset 0 0 0 2px #EE7E01; }
 .games-standing.is-over { box-shadow: inset 0 0 0 3px #EE7E01; }
@@ -100,18 +104,22 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
 @media (max-width: 340px) {
   .games-list { padding: 0 9px; }
   .games-band, .games-chairs { gap: 16px 20px; padding-inline: 12px; }
-  .games-seat .board-name { font-size: 15px; }
-  .games-seat .board-seal { left: -16px; }
-  .games-seat.is-right .board-seal { right: -16px; }
+  .games-seat .board-name, .is-courts .board-name { font-size: 15px; }
   .games-title { font-size: 20px; }
-  .games-standings-head, .games-standing { column-gap: 4px; padding: 0 6px 0 13px; }
+  .games-standings-head, .games-standing { grid-template-columns: minmax(0, 1fr) 43px 33px var(--last, 38px); column-gap: 5px; padding: 0 4px 0 12px; }
+  .has-position .games-standing { grid-template-columns: 18px minmax(0, 1fr) 43px 33px var(--last, 38px); }
+  .has-pairs { --last: 42px; }
+  .games-standing > b { font-size: 20px; }
+  .games-standing strong { font-size: 15px; }
 }
 @media (min-width: 1024px) {
   .board-tabs.is-games button { flex: 0 1 200px; }
   .games-hall { padding: 10px 6px 20px; }
   .games-list { grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: 20px 22px; padding: 0 14px; }
   .games-list > * { width: 100%; max-width: 27rem; justify-self: center; }
-  .games-list.is-courts > * { max-width: 36rem; }
+  .games-list.is-courts, .games-list.is-tables { grid-template-columns: repeat(var(--columns), minmax(0, 34rem)); justify-content: center; }
+  .games-list.is-courts > *, .games-list.is-tables > * { max-width: none; }
+  .games-standings { --last: 60px; }
   .games-hall .board-bench, .games-hall .board-bench.is-empty { margin: 6px 14px 16px; }
   .games-hall .board-bench-people { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
 }
