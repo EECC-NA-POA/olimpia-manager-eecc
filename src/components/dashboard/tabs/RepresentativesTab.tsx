@@ -22,17 +22,19 @@ export function RepresentativesTab({ eventId, branches, canEdit }: Representativ
   const { data: modalities } = useEventModalities(eventId);
   const { data: representations } = useEventRepresentations(eventId);
 
-  // O banco pode mostrar a cada conta só os representantes da própria sede. Quem não vê as outras não sabe se falta alguém nelas.
+  // O banco pode mostrar a cada conta só a própria sede, ou só a linha em que ela mesma representa. Quem não vê o resto não sabe se falta alguém.
+  const others = representations?.filter(({ athleteId }) => athleteId !== user?.id);
   const canTell = (branchId: string) =>
-    hasRole(user, 'admin')
+    !others
+    || hasRole(user, 'admin')
     || (hasRole(user, 'delegacao') && branchId === user?.filial_id)
-    || !!representations?.some(item => item.branchId !== user?.filial_id);
+    || others.some(item => item.branchId === branchId || item.branchId !== user?.filial_id);
 
   const getStatus = (branchId: string) => {
-    if (!modalities || !representations) return {};
+    if (!modalities || !representations || !canTell(branchId)) return {};
     const covered = new Set(representations.filter(item => item.branchId === branchId).map(({ modalityId }) => modalityId));
-    if (covered.size === 0 && !canTell(branchId)) return {};
     const needed = modalities.filter(({ id, status }) => status === 'Ativa' || covered.has(id));
+    if (needed.length === 0) return {};
     const missingCount = needed.filter(({ id }) => !covered.has(id)).length;
     if (missingCount === 0) return { status: 'Completa' };
     return { status: `${missingCount === 1 ? 'Falta 1' : `Faltam ${missingCount}`} de ${needed.length}`, isPending: true };

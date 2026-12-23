@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { fetchEventBranchIds, saveEventBranches } from '@/components/event-management/event-branches/eventBranchesApi';
 import { ActionError } from '@/lib/api/actionErrors';
 import type { Event } from '@/lib/types/database';
 import type { EventFormValues } from '../EventFormSchema';
@@ -173,18 +174,30 @@ async function saveFee(eventId: string, profileId: number | undefined, data: Eve
 
 async function linkBranches(eventId: string, branchIds: string[]) {
   const { error } = await supabase.from('eventos_filiais').insert(branchIds.map(filial_id => ({ evento_id: eventId, filial_id })));
-  if (error) throw error;
+  if (!error) return;
+  if (error.code !== '23505') throw error;
+  // Repetido: uma tentativa anterior já gravou as sedes, e a pessoa pode ter mudado a resposta depois dela
+  const linkedIds = await fetchEventBranchIds(eventId);
+  await saveEventBranches(eventId, Object.fromEntries([...linkedIds, ...branchIds].map(id => [id, branchIds.includes(id)])));
 }
 
-/** Quem cria administra o evento e também pode competir nele */
+/**
+ * Quem cria administra o evento e também pode competir nele. A criação pode estar sendo
+ * retomada, depois de a página fechar no meio: o que já foi gravado não se repete.
+ */
 async function assignCreatorRoles(eventId: string, userId: string, profiles: ProfileIds) {
+  const { data: current } = await supabase.from('papeis_usuarios').select('perfil_id').eq('usuario_id', userId).eq('evento_id', eventId);
+  const missing = [profiles.ADM, profiles.ATL, profiles.MST].filter(id => id && !current?.some(({ perfil_id }) => perfil_id === id));
+  if (missing.length === 0) return;
   const { error } = await supabase.from('papeis_usuarios').insert(
-    [profiles.ADM, profiles.ATL, profiles.MST].filter(Boolean).map(perfil_id => ({ usuario_id: userId, perfil_id, evento_id: eventId }))
+    missing.map(perfil_id => ({ usuario_id: userId, perfil_id, evento_id: eventId }))
   );
   if (error) throw error;
 }
 
 async function enrollCreator(eventId: string, userId: string, athleteProfileId: number) {
+  const { data: current } = await supabase.from('inscricoes_eventos').select('id').eq('usuario_id', userId).eq('evento_id', eventId).limit(1);
+  if (current?.length) return;
   const { data: fee, error: feeError } = await supabase.from('taxas_inscricao').select('id').eq('perfil_id', athleteProfileId).single();
   if (feeError) throw feeError;
   const { error } = await supabase.from('inscricoes_eventos').insert({
