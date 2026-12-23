@@ -54,10 +54,10 @@ export interface Seat {
   lane: number;
 }
 
-/** Entre os juízes, vale o último toque: um deu o lugar, e outro pode ter tirado */
+/** Só de quem ainda não jogou. Entre os juízes, vale o último toque: um deu o lugar, e outro pode ter tirado. */
 export function readSeats(scores: Pick<Score, 'athleteId' | 'teamId' | 'values'>[]): Seat[] {
-  const lines = scores.flatMap(score => [...readGameKeys(score.values)].map(([number, { lugar, equipe, conferida }]) => (
-    { athleteId: score.athleteId, number, id: equipe ? String(equipe.value) : getRunnerId(score), lane: lugar?.value, time: conferida?.text ?? '' }
+  const lines = scores.flatMap(score => [...readGameKeys(score.values)].map(([number, { lugar, resultado, equipe, conferida }]) => (
+    { athleteId: score.athleteId, number, id: equipe ? String(equipe.value) : getRunnerId(score), lane: resultado ? undefined : lugar?.value, time: conferida?.text ?? '' }
   )));
   return lines.flatMap(({ time, lane, ...line }) =>
     lane && !lines.some(other => other.athleteId === line.athleteId && other.number === line.number && other.time > time) ? [{ ...line, lane }] : []);
@@ -72,6 +72,8 @@ function orient(game: PlayedGame, [first, second]: [string | null, string | null
 
 const getContent = ({ ids, winner, score, penalties, move, reason }: PlayedGame) => JSON.stringify([ids, winner, score, penalties, move, reason]);
 const isDifferent = (a: PlayedGame, b: PlayedGame) => getContent(a) !== getContent(b) || (!!a.sets && !!b.sets && JSON.stringify(a.sets) !== JSON.stringify(b.sets));
+/** Na mesma ordem do que vale: cada juiz pode ter lançado de um lado */
+const listConflicts = (result: PlayedGame, others: PlayedGame[]) => others.map(other => orient(other, result.ids)).filter(other => isDifferent(other, result));
 
 /** Quem o jogo manda para a vaga `V` ou `P` */
 function getPasser({ number, result, sides }: TournamentGame, takesWinner: boolean): Omit<GameSide, 'slot'> {
@@ -80,7 +82,8 @@ function getPasser({ number, result, sides }: TournamentGame, takesWinner: boole
   if (result?.reason) return { id: null, isEmpty: true, isProvisional: !result.isConfirmed };
   const empty = result ? -1 : sides.findIndex(({ isEmpty }) => isEmpty);
   if (empty < 0) return { id: null, waitsFor: [number] };
-  return takesWinner ? sides[1 - empty] : { id: null, isEmpty: true };
+  // Enquanto falta conferir quem não veio, passar direto também pode mudar
+  return { ...(takesWinner ? sides[1 - empty] : { id: null, isEmpty: true }), isProvisional: sides.some(({ isProvisional }) => isProvisional) };
 }
 
 /** Fora do que foi montado: vale para quem jogou, mas não conta no grupo */
@@ -138,7 +141,7 @@ export function getTournament(rules: GameRules, plan: Pick<HeatPlan, 'places' | 
       phase: phases.find(phase => phase.games.some(other => other.number === number))?.name,
       sides: (result ? result.ids.map((id, index) => ({ slot: slots[index], id: id || null })) : opened) as [GameSide, GameSide],
       result,
-      conflicts: result ? others.filter(other => isDifferent(other, result)) : [],
+      conflicts: result ? listConflicts(result, others) : [],
       bypassed: result ? opened.flatMap(({ id }) => id && !result.ids.includes(id) ? [id] : []) : [],
     };
     games.set(number, full);
@@ -155,7 +158,7 @@ export function getTournament(rules: GameRules, plan: Pick<HeatPlan, 'places' | 
   return {
     games: planned.map(({ number }) => games.get(number)!),
     extras: [...extras.values()].map(([result, ...others]): TournamentGame => ({
-      ...toExtra(result.number, result.ids), result, conflicts: others.map(other => orient(other, result.ids)).filter(other => isDifferent(other, result)),
+      ...toExtra(result.number, result.ids), result, conflicts: listConflicts(result, others),
     })).sort((a, b) => a.number - b.number),
     tables,
   };
@@ -165,7 +168,11 @@ export const isPending = ({ result, sides }: TournamentGame) => !result && !side
 export const isReady = (game: TournamentGame) => isPending(game) && game.sides.every(({ id }) => id);
 
 /** O que falta a alguém, do menor número para o maior: o primeiro é o próximo jogo. Quem não vem mais perde todos por W.O. */
-export const getPendingGames = ({ games }: Tournament, id: string) => games.filter(game => isPending(game) && game.sides.some(side => side.id === id));
+export function getPendingGames({ games }: Tournament, id: string) {
+  const own = games.filter(game => isPending(game) && game.sides.some(side => side.id === id));
+  // Só com as próprias notas, a pessoa não sabe que o adversário não vem: o lugar na fase seguinte diz que ela passou direto
+  return own.filter(({ number }) => !own.some(({ sides }) => sides.some(side => side.id === id && side.slot === `V${number}`)));
+}
 
 /** O próximo da quadra: dos que já têm os dois lados, primeiro os de grupo. Se nenhum está pronto, o primeiro que espera. */
 export function getNextOnCourt({ games }: Tournament, court: number): TournamentGame | undefined {
