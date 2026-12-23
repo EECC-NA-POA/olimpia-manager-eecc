@@ -2,10 +2,9 @@ import { ChoiceList, ToggleList } from '@/components/ui/choice-list';
 import { Stepper } from '@/components/ui/stepper';
 import { MATERIALS as M } from '@/components/venue/materials';
 import { StagePanel } from '@/components/venue/StageScene';
-import { getCriteriaOptions, MAX_PANEL } from '@/lib/templates/criteria';
+import { canHideNames, getCriteriaOptions, MAX_PANEL } from '@/lib/templates/criteria';
 import { normalizeText } from '@/lib/text';
 import type { CriteriaVenue } from '@/lib/venues';
-import { isWorkVenue } from '@/lib/venues/criteria';
 import { CriteriaQuestion } from './CriteriaQuestion';
 import type { GetQuestions } from './question';
 
@@ -96,7 +95,7 @@ export const getCriteriaQuestions: GetQuestions = ({ form, values, set, venue, r
           onPick={value => answer(() => set('isBlind', value === 'no'))}
         />
       ),
-      answer: isWorkVenue(venue) ? { label: 'O jurado vê o nome', value: isBlind ? 'Não, só o número do trabalho' : 'Sim' } : undefined,
+      answer: canHideNames(values, venue) ? { label: 'O jurado vê o nome', value: isBlind ? 'Não, só o número do trabalho' : 'Sim' } : undefined,
     },
   ];
 };
