@@ -93,7 +93,7 @@ export function BranchPicker({ isOpen, chosen, isForOther, countOpenEvents, onCh
   return (
     <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent
-        className="flex h-[90dvh] max-w-md flex-col gap-4 overflow-hidden p-5"
+        className="flex h-[90%] max-w-md flex-col gap-4 overflow-hidden p-5"
         onOpenAutoFocus={event => {
           // No celular o foco na busca abriria o teclado em cima da lista
           if (!window.matchMedia('(pointer: coarse)').matches) return;
