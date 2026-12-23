@@ -158,9 +158,7 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
         <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 rounded-lg bg-primary/10 pl-3 text-sm">
           {lastRow ? (
             <>
-              <p role="status" className="min-w-0 truncate">
-                Linha {lineNumber - 1}: <strong>{lastRow.name}, {lastRow.time}</strong>
-              </p>
+              <p role="status" className="flex min-w-0 gap-1.5"><span className="truncate">Linha {lineNumber - 1}: {lastRow.name}</span><strong className="shrink-0">{lastRow.time}</strong></p>
               <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={() => { change(current => undoLine(current, Date.now())); go(null); }}>
                 <Undo2 className="mr-1 h-4 w-4" />Desfazer
               </Button>

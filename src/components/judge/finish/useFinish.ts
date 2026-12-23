@@ -13,7 +13,7 @@ import { getRaceScores, getRunnerId, getRunners, isFinal as isFinalHeat, readHea
 import { getPlanText } from '@/lib/planText';
 import type { Instant } from '@/lib/race';
 import { getStartGroup, nameRaces } from '@/lib/raceStart';
-import { getLegs, getTeamSize } from '@/lib/relay';
+import { getRunning, getTeamSize } from '@/lib/relay';
 import type { QueuedScore } from '@/lib/scoreQueue';
 import { getHeatSettings, getResultText, getTimeField, MISSED, SITUATION_KEY, STOPPED } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
@@ -104,10 +104,7 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
     const entrant = getEntrant(racer);
     if (!entrant.members) return [racer.id];
     const { fields } = getRace(racer.raceId);
-    const size = getTeamSize(fields);
-    const legs = getLegs(entrant, readHeatPlan(fields), size).flatMap(member => member ? [member.athleteId] : []);
-    if (legs.length === size) return legs;
-    return entrant.members.length <= size ? entrant.members.map(({ athleteId }) => athleteId) : draft.ran[racer.key] ?? null;
+    return getRunning(entrant, readHeatPlan(fields), getTeamSize(fields)) ?? draft.ran[racer.key] ?? null;
   };
   const toQueued = (racer: Racer, result: FinishResult | string): QueuedScore[] => {
     const { modelId, fields } = getRace(racer.raceId);

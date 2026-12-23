@@ -2,17 +2,24 @@ import type { LauncherProps } from '@/components/judge/launchers';
 import type { LanePlace } from '@/components/venue/LaneBoard';
 import { getTeamColors } from '@/components/venue/Piece';
 import { applyQueued, type Score } from '@/lib/api/scores';
-import { getRaceScores, getRunners, isDone, isFinal, readHeatPlan } from '@/lib/heats';
+import { getRaceScores, getRunnerId, getRunners, isDone, isFinal, readHeatPlan } from '@/lib/heats';
 import { getFirstName, shortenName } from '@/lib/names';
 import { describePlace, describeTurn, getPlanText } from '@/lib/planText';
-import { type Mark, type RacePerson, readMark, roundTime, toChanges, toOfficial } from '@/lib/race';
-import { describeTime, FINAL_HEAT, getHeatSettings, getResultText, getTimeField, SITUATION_KEY } from '@/lib/scoring';
+import { type Mark, RACE_SITUATIONS, type RacePerson, readMark, roundTime, toChanges, toOfficial } from '@/lib/race';
+import { describeTeam, getRunning, getTeamSize } from '@/lib/relay';
+import { describeTime, DISQUALIFIED, FINAL_HEAT, getHeatSettings, getResultText, getTimeField, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import { getModalityLabel, isTeamModality } from './useEventModalities';
 import { useScoreQueue } from './useScoreQueue';
 
 /** Quantas letras cabem na raia ao lado do tempo */
 const MAX_TEAM_NAME = 14;
+
+export interface RaceResult extends RacePerson {
+  mark: Mark;
+  /** Quem correu pela equipe, quando o juiz disse */
+  ran?: string[];
+}
 
 /** O que todas as telas de uma prova com raias usam: quem é quem, o que já foi lançado e como guardar */
 export function useRace({ eventId, judgeId, modality, context, entrants }: LauncherProps) {
@@ -41,8 +48,19 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   /** "bateria 2" ou "final". Nulo é nota antiga, lançada sem bateria. */
   const describeHeat = (heat: number | null) => heat === null ? 'sem bateria' : describeTurn(text, heat);
   const getColor = getTeamColors(entrants.map(({ branchName }) => branchName));
-  /** Em quem a nota é gravada: na prova de equipe, em cada pessoa dela */
-  const getTargets = (id: string) => byId.get(id)?.members?.map(({ athleteId }) => ({ athleteId, teamId: Number(id) })) ?? [{ athleteId: id, teamId: null }];
+  /** A pessoa ou, na prova de equipe, todas as da equipe */
+  const getMembers = (id: string) => byId.get(id)?.members?.map(({ athleteId }) => athleteId) ?? [id];
+  const teamSize = getTeamSize(fields);
+  /** Quem correu pela equipe: quem já tem o tempo dela ou quem a organização pôs. Nulo: há gente a mais e ninguém disse quem foi. */
+  const getRan = (id: string, heat: number | null): string[] | null => {
+    const team = byId.get(id);
+    if (!team?.members) return [id];
+    const timed = scores.filter(score => {
+      const mark = score.heat === heat && getRunnerId(score) === id && readMark(score.values, timeKey);
+      return mark && 'ms' in mark;
+    });
+    return timed.length > 0 ? [...new Set(timed.map(({ athleteId }) => athleteId))] : getRunning(team, plan, teamSize);
+  };
 
   return {
     eventId, judgeId, modality, fields, entrants, place, decimals, scores, runners, isTeam, getName, describeScore,
@@ -95,16 +113,24 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
       })
       .sort((a, b) => Number(a.isDone) - Number(b.isDone)),
     /** Equipe sem atletas pode correr, mas a nota dela ainda não tem onde ser gravada */
-    canSave: (id: string) => getTargets(id).length > 0,
-    getTargets,
-    save: (heat: number | null, results: (RacePerson & { mark: Mark })[]) => queue.add(results.flatMap(({ id, lane, mark }) => getTargets(id).map(target => ({
-      ...target, modalityId: modality.id, modelId, fields: [], changes: toChanges(mark, { heat, lane }, { heatKey: settings.key, timeKey, decimals }),
+    canSave: (id: string) => getMembers(id).length > 0,
+    getMembers,
+    getRan,
+    teamSize,
+    /** No revezamento, com o que mais desclassifica */
+    situations: RACE_SITUATIONS.map(option => isTeam && option.value === DISQUALIFIED
+      ? { ...option, hint: place === 'pool' ? 'Saiu antes do toque ou trocou a ordem' : 'Bastão fora da zona ou trocou a ordem' } : option),
+    /** "1º Ana, 2º Bia...", para conferir na raia */
+    describeTeam: (id: string) => describeTeam(byId.get(id) ?? { id, name: '' }, plan),
+    /** O tempo da equipe vai para quem correu por ela */
+    save: (heat: number | null, results: RaceResult[]) => queue.add(results.flatMap(({ id, lane, mark, ran = getRan(id, heat) ?? getMembers(id) }) => ran.map(athleteId => ({
+      athleteId, teamId: byId.get(id)?.members ? Number(id) : null, modalityId: modality.id, modelId, fields: [], changes: toChanges(mark, { heat, lane }, { heatKey: settings.key, timeKey, decimals }),
     })))),
     /** Por que o banco não aceitou a marca desta pessoa */
-    getRefusal: (id: string) => getTargets(id).map(({ athleteId }) => queue.getRefusal(modality.id, athleteId)).find(Boolean) ?? null,
-    isWaiting: (id: string) => waiting.some(({ athleteId }) => getTargets(id).some(target => target.athleteId === athleteId)),
+    getRefusal: (id: string) => getMembers(id).map(athleteId => queue.getRefusal(modality.id, athleteId)).find(Boolean) ?? null,
+    isWaiting: (id: string) => waiting.some(({ athleteId }) => getMembers(id).includes(athleteId)),
     retry: queue.retry,
-    discard: (id: string) => getTargets(id).forEach(({ athleteId }) => queue.discard(modality.id, athleteId)),
+    discard: (id: string) => getMembers(id).forEach(athleteId => queue.discard(modality.id, athleteId)),
   };
 }
 

@@ -21,6 +21,14 @@ export const getLegs = ({ id, members = [] }: RelayTeam, plan: Pick<HeatPlan, 'o
 /** Quem está na equipe e não corre nenhum trecho */
 export const getReserves = ({ members = [] }: RelayTeam, legs: (TeamMember | null)[]) => members.filter(member => !legs.includes(member));
 
+/** Quem corre pela equipe: a ordem inteira ou, sem ela, todos, se não sobra ninguém. Nulo: há gente a mais e ninguém disse quem corre. */
+export function getRunning(team: RelayTeam, plan: Pick<HeatPlan, 'order'> | null, size: number): string[] | null {
+  const legs = getLegs(team, plan, size).flatMap(member => member ? [member.athleteId] : []);
+  if (legs.length === size) return legs;
+  const members = (team.members ?? []).map(({ athleteId }) => athleteId);
+  return members.length <= size ? members : null;
+}
+
 /** Ainda dá para dizer mais alguém. Equipe com três não tem como completar os quatro. */
 export const isOrderMissing = (team: RelayTeam, plan: Pick<HeatPlan, 'order'> | null, size: number) => {
   const legs = getLegs(team, plan, size);

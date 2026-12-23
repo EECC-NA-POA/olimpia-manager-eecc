@@ -17,7 +17,7 @@
 .is-done .relay-gap { color: inherit; }
 
 .relay-open { --lane: 56px; --num: 40px; --end: 60px; }
-.relay-open .board-lanes { display: grid; gap: 10px; }
+.relay-open .board-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .relay-open.board-track .board-lanes { background: #B34A2B; }
 .relay-open.board-track .board-lanes::after { display: none; }
 .relay-open.board-track .board-lane:nth-child(n)::after { background-position: -9px 0, 0 0; }
