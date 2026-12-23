@@ -49,12 +49,12 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
             {problem ?? 'Dados da conta'}
           </DialogDescription>
         </DialogHeader>
-        <dl className="divide-y">
+        <dl className="min-w-0 divide-y">
           {contacts.map(({ label, value }) => value && (
             <div key={label} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
                 <dt className="text-sm text-muted-foreground">{label}</dt>
-                <dd className="break-words text-base">{value}</dd>
+                <dd className="text-base [overflow-wrap:anywhere]">{value}</dd>
               </div>
               <CopyButton text={value} variant="ghost" className="shrink-0 text-primary">Copiar</CopyButton>
             </div>
@@ -69,7 +69,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
             </div>
           )}
         </dl>
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           {account.phone && (
             <Button asChild variant="outline" className="w-full">
               <a href={getWhatsAppUrl(account.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle />Chamar no WhatsApp</a>

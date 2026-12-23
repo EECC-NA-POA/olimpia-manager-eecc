@@ -58,14 +58,17 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
         <EmptyState title="Nenhuma modalidade com este nome" />
       ) : (
         <RowList
+          key={search}
+          pageSize={20}
           label="Modalidades"
-          gridClassName="md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+          gridClassName="grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           rows={found}
           rowKey={({ modalityId }) => String(modalityId)}
           onPick={({ modalityId }) => setOpenId(modalityId)}
           columns={[
             {
               header: 'Modalidade',
+              className: 'col-span-2 md:col-span-1',
               cell: ({ modality }) => (
                 <>
                   {modality.nome}

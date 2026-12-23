@@ -1,132 +1,195 @@
-
-import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
-import { RegulationsList } from './regulation/RegulationsList';
-import { RegulationForm } from './regulation/RegulationForm';
-import { EventRegulation } from '@/lib/types/database';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
+import { MoreHorizontal, Plus } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
-import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSaveMutation } from '@/hooks/useSaveMutation';
+import type { EventRegulation } from '@/lib/types/database';
+import { cn } from '@/lib/utils';
+import {
+  deleteRegulation, fetchRegulations, getShownRegulation, publishRegulation, refreshRegulations, unpublishRegulation,
+} from './regulation/regulationApi';
+import { RegulationForm } from './regulation/RegulationForm';
+import { SECTION_PARAM } from './scoring-rules/setupLink';
 
-interface EventRegulationsSectionProps {
-  eventId: string;
+const LIST_SEARCH = `?${SECTION_PARAM}=regulations`;
+/** Na URL: o "voltar" do celular sai do formulário e volta para a lista */
+export const REGULATION_PARAM = 'regulamento';
+const NEW_REGULATION = 'novo';
+
+const useRegulations = (eventId: string) =>
+  useQuery({ queryKey: ['regulations', eventId], queryFn: () => fetchRegulations(eventId) });
+
+export function EventRegulationsSection({ eventId }: { eventId: string }) {
+  const query = useRegulations(eventId);
+  return (
+    <QuerySection query={query} errorMessage="Não foi possível carregar o regulamento">
+      {regulations => <RegulationList eventId={eventId} regulations={regulations} />}
+    </QuerySection>
+  );
 }
 
-export function EventRegulationsSection({ eventId }: EventRegulationsSectionProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [currentRegulation, setCurrentRegulation] = useState<EventRegulation | null>(null);
-  const { user } = useAuth();
+type Action = 'publish' | 'unpublish' | 'delete';
 
-  const { data: regulations, isLoading } = useQuery({
-    queryKey: ['regulations', eventId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('eventos_regulamentos')
-        .select('*')
-        .eq('evento_id', eventId)
-        .order('criado_em', { ascending: false });
-      
-      if (error) throw error;
-      return data as EventRegulation[];
-    }
+const formatDay = (timestamp: string) => new Date(timestamp).toLocaleDateString('pt-BR');
+
+function RegulationList({ eventId, regulations }: { eventId: string; regulations: EventRegulation[] }) {
+  const navigate = useNavigate();
+  const [asking, setAsking] = useState<{ action: Action; regulation: EventRegulation } | null>(null);
+  const shown = getShownRegulation(regulations);
+  const sorted = shown ? [shown, ...regulations.filter(({ id }) => id !== shown.id)] : regulations;
+  const open = (id: string) => navigate({ search: `${LIST_SEARCH}&${REGULATION_PARAM}=${id}` });
+
+  const ACTIONS: Record<Action, { run: (id: string) => Promise<unknown>; done: string }> = {
+    publish: { run: id => publishRegulation(eventId, id), done: 'Os atletas já podem ler o regulamento' },
+    unpublish: { run: unpublishRegulation, done: 'Regulamento fora do ar' },
+    delete: { run: deleteRegulation, done: 'Regulamento excluído' },
+  };
+  const change = useSaveMutation<{ action: Action; regulation: EventRegulation }>({
+    save: ({ action, regulation }) => ACTIONS[action].run(regulation.id),
+    getSuccessText: ({ action }) => ACTIONS[action].done,
+    errorText: 'A mudança não foi feita',
+    refresh: queryClient => refreshRegulations(queryClient, eventId),
   });
 
-  const hasRegulations = regulations && regulations.length > 0;
-
-  const handleEdit = (regulation: EventRegulation) => {
-    setCurrentRegulation(regulation);
-    setIsEditing(true);
-  };
-
-  const handleAddNew = () => {
-    setCurrentRegulation({
-      id: '',
-      evento_id: eventId,
-      versao: '1.0',
-      titulo: '',
-      regulamento_texto: '',
-      regulamento_link: null,
-      is_ativo: true,
-      criado_por: '',
-      criado_em: '',
-      atualizado_por: null,
-      atualizado_em: null
-    });
-    setIsEditing(true);
-  };
-
-  const handleBack = () => {
-    setIsEditing(false);
-    setCurrentRegulation(null);
-  };
-
-  if (isLoading) {
-    return <LoadingState />;
+  if (regulations.length === 0) {
+    return (
+      <EmptyState
+        title="Nenhum regulamento ainda"
+        description="Enquanto isso, o atleta lê que ainda não há regulamento."
+        action={<Button onClick={() => open(NEW_REGULATION)}><Plus />Colocar o regulamento</Button>}
+      />
+    );
   }
 
+  const getQuestion = ({ action, regulation: { id, titulo } }: NonNullable<typeof asking>) => {
+    const isShown = id === shown?.id;
+    if (action === 'publish') {
+      return {
+        title: 'Trocar o regulamento?',
+        description: <><strong>{titulo}</strong> passa a aparecer no lugar de <strong>{shown?.titulo}</strong>.</>,
+        confirmLabel: 'Trocar',
+      };
+    }
+    if (action === 'unpublish') {
+      return {
+        title: `Tirar ${titulo} do ar?`,
+        description: isShown && !sorted.slice(1).some(({ is_ativo }) => is_ativo)
+          ? 'O atleta passa a ler que ainda não há regulamento.'
+          : 'Ele fica guardado, só a organização vê.',
+        confirmLabel: 'Tirar do ar',
+      };
+    }
+    return {
+      title: `Excluir ${titulo}?`,
+      description: isShown ? 'O atleta deixa de ver este regulamento. Não dá para desfazer.' : 'Não dá para desfazer.',
+      confirmLabel: 'Excluir regulamento',
+    };
+  };
+
   return (
-    <Card>
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 px-3 sm:px-6 py-3 sm:py-6">
-        <div className="space-y-1">
-          <CardTitle className="text-base sm:text-lg">Regulamentos do Evento</CardTitle>
-          <CardDescription className="text-xs sm:text-sm">
-            Gerencie os regulamentos aplicáveis ao evento
-          </CardDescription>
-        </div>
-        <div className="flex gap-2">
-          {!isEditing && (
-            <Button 
-              onClick={handleAddNew} 
-              className="flex items-center gap-2 w-full sm:w-auto text-xs sm:text-sm bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
-              size="sm"
-            >
-              <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-              Adicionar Regulamento
-            </Button>
-          )}
-          {isEditing && (
-            <Button 
-              variant="outline" 
-              onClick={handleBack}
-              className="w-full sm:w-auto text-xs sm:text-sm"
-              size="sm"
-            >
-              Voltar para Lista
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
-        {isEditing ? (
-          <RegulationForm 
-            eventId={eventId} 
-            regulation={currentRegulation} 
-            userId={user?.id || ''}
-            onComplete={handleBack}
-            onCancel={handleBack}
-          />
-        ) : hasRegulations ? (
-          <RegulationsList 
-            eventId={eventId}
-            onEdit={handleEdit}
-          />
-        ) : (
-          <EmptyState
-            title="Nenhum regulamento cadastrado"
-            description="Adicione um novo regulamento para o evento."
-            action={
-              <Button onClick={handleAddNew} size="sm" className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary">
-                <Plus className="h-4 w-4 mr-2" />
-                Adicionar Regulamento
-              </Button>
-            }
-          />
-        )}
-      </CardContent>
-    </Card>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button variant="outline" className="w-full md:w-auto" onClick={() => open(NEW_REGULATION)}><Plus />Novo regulamento</Button>
+      </div>
+      <ul className="space-y-3">
+        {sorted.map(regulation => {
+          const isShown = regulation.id === shown?.id;
+          const { id, titulo, versao, is_ativo, regulamento_link, regulamento_texto, atualizado_em, criado_em } = regulation;
+          return (
+            <li key={id} className="space-y-3 rounded-xl border bg-card p-4 md:flex md:items-center md:justify-between md:gap-6 md:space-y-0">
+              <div className="min-w-0">
+                <h3 className="break-words text-lg font-semibold">{titulo}</h3>
+                <p className={cn('text-base font-medium', isShown ? 'text-primary' : is_ativo ? 'text-olimpics-orange-strong' : 'text-muted-foreground')}>
+                  {isShown ? 'Aparece para os atletas' : is_ativo ? 'Ativo, mas o atleta só vê o mais novo' : 'Guardado'}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Versão {versao}, {[regulamento_link && 'link', regulamento_texto && 'texto'].filter(Boolean).join(' e ') || 'sem conteúdo'}
+                  {(atualizado_em ?? criado_em) && `, mudado em ${formatDay(atualizado_em ?? criado_em)}`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 md:shrink-0">
+                {isShown && (
+                  <Button asChild variant="outline" className="w-full sm:w-auto"><Link to="/regulamento">Ver como o atleta vê</Link></Button>
+                )}
+                <Button variant="outline" className="flex-1 sm:flex-none" aria-label={`Mudar ${titulo}`} onClick={() => open(id)}>Mudar</Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="flex-1 sm:flex-none" aria-label={`Mais opções de ${titulo}`}><MoreHorizontal />Mais</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {isShown || (is_ativo && shown) ? (
+                      <DropdownMenuItem className="min-h-11 text-base" onSelect={() => setAsking({ action: 'unpublish', regulation })}>Tirar do ar</DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem
+                        className="min-h-11 text-base"
+                        onSelect={() => shown ? setAsking({ action: 'publish', regulation }) : change.mutate({ action: 'publish', regulation })}
+                      >
+                        Publicar este
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem className="min-h-11 text-base text-destructive focus:text-destructive" onSelect={() => setAsking({ action: 'delete', regulation })}>
+                      Excluir
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {asking && (
+        <ConfirmDialog
+          {...getQuestion(asking)}
+          destructive={asking.action === 'delete'}
+          isSaving={change.isPending}
+          onConfirm={() => change.mutate(asking, { onSettled: () => setAsking(null) })}
+          onClose={() => setAsking(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** As perguntas do regulamento, em tela própria */
+export function RegulationEditor({ eventId }: { eventId: string }) {
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const query = useRegulations(eventId);
+  const requestedId = params.get(REGULATION_PARAM);
+  const leave = () => setParams({ [SECTION_PARAM]: 'regulations' }, { replace: true });
+
+  return (
+    <div className="mx-auto w-full max-w-[720px] rounded-xl border bg-card p-4 md:p-6">
+      <QuerySection query={query} errorMessage="Não foi possível carregar o regulamento">
+        {regulations => {
+          const regulation = regulations.find(({ id }) => id === requestedId) ?? null;
+          const shown = getShownRegulation(regulations);
+          if (!regulation && requestedId !== NEW_REGULATION) {
+            return (
+              <EmptyState
+                title="Regulamento não encontrado"
+                description="Ele pode ter sido excluído."
+                action={<Button onClick={leave}>Voltar para a lista</Button>}
+              />
+            );
+          }
+          return (
+            <RegulationForm
+              eventId={eventId}
+              userId={user!.id}
+              regulation={regulation}
+              shownTitle={shown && shown.id !== regulation?.id ? shown.titulo : undefined}
+              onLeave={leave}
+            />
+          );
+        }}
+      </QuerySection>
+    </div>
   );
 }

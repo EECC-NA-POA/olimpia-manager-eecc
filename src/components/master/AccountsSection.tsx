@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
-import { Pager } from '@/components/dashboard/components/Pager';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
@@ -16,8 +15,6 @@ import { AccountDialog } from './AccountDialog';
 
 /** Na URL, como a seção: o "voltar" do celular sai do cadastro e volta para a lista */
 export const NEW_ACCOUNT_PARAM = 'conta';
-
-const ACCOUNTS_PER_PAGE = 10;
 
 const matchesAccount = ({ name, email, branchName, documentNumber }: Account, search: string) => {
   const digits = onlyDigits(search);
@@ -38,13 +35,10 @@ function AccountList({ accounts }: { accounts: Account[] }) {
   const [, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [onlyProblems, setOnlyProblems] = useState(false);
-  const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const withProblem = accounts.filter(getAccountProblem);
   const found = (onlyProblems ? withProblem : accounts).filter(account => matchesAccount(account, search));
-  const totalPages = Math.ceil(found.length / ACCOUNTS_PER_PAGE);
-  const currentPage = Math.min(page, Math.max(totalPages, 1));
   const openAccount = accounts.find(({ id }) => id === openId);
 
   return (
@@ -56,17 +50,13 @@ function AccountList({ accounts }: { accounts: Account[] }) {
           Criar conta
         </Button>
       </div>
-      <SearchInput
-        value={search}
-        onChange={text => { setSearch(text); setPage(1); }}
-        label="Buscar por nome, e-mail, documento ou sede"
-      />
+      <SearchInput value={search} onChange={setSearch} label="Buscar por nome, e-mail, documento ou sede" />
       {withProblem.length > 0 && (
         <Button
           variant="outline"
           aria-pressed={onlyProblems}
           className="w-full justify-between text-base md:w-auto"
-          onClick={() => { setOnlyProblems(!onlyProblems); setPage(1); }}
+          onClick={() => setOnlyProblems(!onlyProblems)}
         >
           {onlyProblems
             ? 'Ver todas as contas'
@@ -79,9 +69,11 @@ function AccountList({ accounts }: { accounts: Account[] }) {
         <EmptyState title="Ninguém com esse nome, documento ou sede" />
       ) : (
         <RowList
+          key={`${search} ${onlyProblems}`}
+          pageSize={20}
           label="Contas"
           gridClassName="md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)]"
-          rows={found.slice((currentPage - 1) * ACCOUNTS_PER_PAGE, currentPage * ACCOUNTS_PER_PAGE)}
+          rows={found}
           rowKey={({ id }) => id}
           onPick={({ id }) => setOpenId(id)}
           columns={[
@@ -103,7 +95,6 @@ function AccountList({ accounts }: { accounts: Account[] }) {
           ]}
         />
       )}
-      <Pager page={currentPage} totalPages={totalPages} onChange={setPage} />
 
       {openAccount && <AccountDialog account={openAccount} onClose={() => setOpenId(null)} />}
     </div>

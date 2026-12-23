@@ -14,7 +14,7 @@ import { useBranchData } from '@/hooks/dashboard/useBranchData';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 
 export default function CreateEvent() {
-  const { user } = useAuth();
+  const { user, profileError } = useAuth();
   const { key } = useLocation();
   const navigate = useNavigate();
   const permission = useCanCreateEvents();
@@ -33,7 +33,9 @@ export default function CreateEvent() {
 
   const renderContent = () => {
     if (created) return <EventCreated created={created} />;
-    if (!user || isLoading || permission.isLoading) return <LoadingState />;
+    // O cadastro, com a sede de quem cria, chega depois da conta
+    const isProfileMissing = user?.confirmado === undefined && !profileError;
+    if (!user || isProfileMissing || isLoading || permission.isLoading) return <LoadingState />;
     if (permission.isError) return <ErrorState compact onRetry={permission.refetch} message="Não conseguimos conferir a sua permissão" />;
     if (!permission.canCreateEvents) {
       return (
@@ -58,8 +60,8 @@ export default function CreateEvent() {
   };
 
   return (
-    <div className="min-h-screen bg-olimpics-background px-4 py-4 md:py-10">
-      <div className="mx-auto w-full max-w-lg">
+    <div className="min-h-screen bg-olimpics-background px-4 py-4 md:pb-10 md:pt-[12vh]">
+      <div className="mx-auto w-full max-w-[35rem]">
         <h1 className="sr-only">Criar evento</h1>
         <Card className="border-border/50 shadow-sm">
           <CardContent className="px-4 pt-3 sm:px-6">{renderContent()}</CardContent>

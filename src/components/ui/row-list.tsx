@@ -1,6 +1,7 @@
-import type { ReactNode } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import { ChevronRight } from "lucide-react"
 
+import { Pager } from "@/components/dashboard/components/Pager"
 import { cn } from "@/lib/utils"
 
 const rowClass =
@@ -17,34 +18,51 @@ interface RowListProps<T> {
   rowKey: (row: T) => string
   onPick: (row: T) => void
   label: string
+  pageSize: number
 }
 
-/** Lista em que a linha inteira é o botão: abre com um toque ou pelo teclado */
-export function RowList<T>({ columns, gridClassName, rows, rowKey, onPick, label }: RowListProps<T>) {
+/**
+ * Lista em que a linha inteira é o botão: abre com um toque ou pelo teclado.
+ * Quem filtra passa o filtro em `key`, para voltar à primeira página.
+ */
+export function RowList<T>({ columns, gridClassName, rows, rowKey, onPick, label, pageSize }: RowListProps<T>) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [chosenPage, setChosenPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
+  const page = Math.min(chosenPage, totalPages)
+
+  const goToPage = (newPage: number) => {
+    setChosenPage(newPage)
+    listRef.current?.scrollIntoView({ block: "start" })
+  }
+
   return (
-    <div>
-      <div aria-hidden className={cn("hidden gap-4 pb-2 pl-4 pr-12 text-sm font-medium text-muted-foreground md:grid", gridClassName)}>
-        {columns.map(({ header, className }) => <span key={header} className={className}>{header}</span>)}
+    <div ref={listRef} className="scroll-mt-20 space-y-4">
+      <div>
+        <div aria-hidden className={cn("hidden gap-4 pb-2 pl-4 pr-12 text-sm font-medium text-muted-foreground md:grid", gridClassName)}>
+          {columns.map(({ header, className }) => <span key={header} className={className}>{header}</span>)}
+        </div>
+        <ul aria-label={label} className={listClass}>
+          {rows.slice((page - 1) * pageSize, page * pageSize).map(row => (
+            <li key={rowKey(row)}>
+              <button type="button" onClick={() => onPick(row)} className={cn(rowClass, "min-h-16")}>
+                <span className={cn("grid min-w-0 flex-1 gap-x-4 gap-y-0.5 md:items-center", gridClassName)}>
+                  {columns.map(({ header, cell, className }, index) => (
+                    <span
+                      key={header}
+                      className={cn("block min-w-0 break-words", index === 0 ? "text-base font-semibold" : "text-sm text-muted-foreground", className)}
+                    >
+                      {cell(row)}
+                    </span>
+                  ))}
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul aria-label={label} className={listClass}>
-        {rows.map(row => (
-          <li key={rowKey(row)}>
-            <button type="button" onClick={() => onPick(row)} className={cn(rowClass, "min-h-16")}>
-              <span className={cn("grid min-w-0 flex-1 gap-x-4 gap-y-0.5 md:items-center", gridClassName)}>
-                {columns.map(({ header, cell, className }, index) => (
-                  <span
-                    key={header}
-                    className={cn("block min-w-0 break-words", index === 0 ? "text-base font-semibold" : "text-sm text-muted-foreground", className)}
-                  >
-                    {cell(row)}
-                  </span>
-                ))}
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Pager page={page} totalPages={totalPages} onChange={goToPage} />
     </div>
   )
 }

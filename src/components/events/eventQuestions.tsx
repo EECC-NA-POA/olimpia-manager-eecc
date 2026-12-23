@@ -102,6 +102,9 @@ const NO_BRANCH = 'none';
 const joinFilled = (parts: string[], separator = ', ') => parts.map(part => part.trim()).filter(Boolean).join(separator);
 const describeChoice = <T extends string>(choices: Choice<T>[], value: T | null) => choices.find(choice => choice.value === value)?.label ?? '';
 
+/** Evento antigo pode estar sem o país: conta como Brasil */
+const isForeign = (country = '') => !['', 'brasil'].includes(country.trim().toLowerCase());
+
 function describeDays({ data_inicio_evento: starts, data_fim_evento: ends }: EventFormValues) {
   if (!starts) return 'A confirmar';
   return !ends || ends === starts ? formatDateOnly(starts) : `${formatDateOnly(starts)} a ${formatDateOnly(ends)}`;
@@ -146,7 +149,7 @@ export const EVENT_QUESTIONS = {
   about: {
     title: 'Como vai ser o evento?',
     hint: 'O que vai acontecer, quem pode participar e o que levar. Aparece na página do evento.',
-    label: 'Como é',
+    label: 'Descrição',
     fields: ['descricao'],
     focus: 'descricao',
     hideLabels: true,
@@ -199,13 +202,13 @@ export const EVENT_QUESTIONS = {
     label: 'Cidade',
     fields: ['cidade', 'estado', 'pais'],
     columns: ['cidade', 'estado', 'pais'],
-    describe: ({ cidade, estado, pais }) => joinFilled([cidade, estado, pais.trim().toLowerCase() === 'brasil' ? '' : pais]),
+    describe: ({ cidade, estado, pais }) => joinFilled([cidade, estado, isForeign(pais) ? pais : '']),
     render: ({ form }) => (
       <>
         <TextField form={form} name="cidade" label="Cidade" />
         <TextField form={form} name="estado" label="Estado" />
         {/* No Brasil, que é quase sempre, a pergunta não aparece */}
-        {(form.watch('tipo') === 'internacional' || form.formState.defaultValues?.pais !== 'Brasil') && (
+        {(form.watch('tipo') === 'internacional' || isForeign(form.formState.defaultValues?.pais)) && (
           <TextField form={form} name="pais" label="País" />
         )}
       </>
@@ -281,7 +284,7 @@ export const EVENT_QUESTIONS = {
   },
   features: {
     title: 'O que o evento vai usar?',
-    label: 'Recursos',
+    label: 'O evento usa',
     fields: ['has_scores', 'has_attendance'],
     columns: ['has_scores', 'has_attendance'],
     describe: values => FEATURES.filter(({ name }) => values[name]).map(({ label }) => label).join(' e ') || 'Nenhum',
