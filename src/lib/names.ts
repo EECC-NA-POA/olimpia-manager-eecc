@@ -19,4 +19,12 @@ export function abbreviateName(name: string) {
   return last ? `${first} ${last[0]}.` : first;
 }
 
+/** O que separa "Vôlei A" de "Vôlei B" está no fim: nome de equipe comprido perde o meio */
+export function trimMiddle(name: string, limit = 26) {
+  const [end] = name.match(/\S+( \S{1,3})?$/) ?? [name];
+  const room = limit - end.length - 2;
+  if (name.length <= limit || room < 3) return name;
+  return `${name.slice(0, room + 1).replace(/\s+\S*$/, '')}… ${end}`;
+}
+
 export const joinNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;

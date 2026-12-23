@@ -13,6 +13,11 @@
 .game-board:is(.is-pulled-0, .is-pulled-1) .court-players { overflow: visible; clip-path: inset(0 -40px 0 0); }
 .game-board:is(.is-pulled-0, .is-pulled-1) .is-right .court-players { clip-path: inset(0 0 0 -40px); }
 .game-board :is(.score-flips, .flip-word) { top: 36%; }
+/* O que já se sabe e o que se pergunta de cada lado ficam em um selo na quina de fora, sem roubar lugar do nome */
+.game-board .board-seal, .game-board .board-result { position: absolute; z-index: 2; top: -16px; left: -16px; right: auto; min-width: 32px; width: auto; height: 32px; padding: 0 7px; border-radius: 16px; font: 700 21px/32px 'Barlow Condensed', sans-serif; text-align: center; }
+.game-board .is-right .board-seal, .game-board .is-right .board-result { left: auto; right: -16px; }
+.game-board .board-result { background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 3px 0 2px #082516; }
+.game-board .is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
 .game-swap { position: absolute; z-index: 4; left: calc(50% - 28px); top: calc(50% - 44px); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 4px 0 2px #0A2718; }
 .game-swap:active { translate: 0 2px; }
 .game-swap svg { width: 26px; height: 26px; stroke-width: 2.6; }
@@ -24,6 +29,7 @@
 .live-side { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 8px; border-radius: 14px; text-align: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
 .live-side:focus-visible { outline: 3px solid #12402A; outline-offset: 3px; }
 .live-name { display: flex; align-items: center; height: 44px; padding: 0 8px; border-radius: 9px; border-left: 8px solid var(--front); background: #FFFDF6; color: #15241C; box-shadow: 0 3px 0 #CDBE9F, 0 0 0 1px #15241c1f; font-size: 16px; line-height: 19px; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .live-name.is-long { font-size: 13px; line-height: 14px; } }
 .live-half { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 /* A meia quadra encosta na linha do meio */
 .live-half .court-players { inset: 0 -4px auto 0; width: calc(100% + 4px); height: auto; aspect-ratio: 164 / 184; }

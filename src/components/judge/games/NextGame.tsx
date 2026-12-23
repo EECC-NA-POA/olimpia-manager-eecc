@@ -98,7 +98,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
           <button type="button" className="game-swap" onClick={() => setLeft(left === 0 ? 1 : 0)} aria-label="Trocar os lados"><ArrowLeftRight /></button>
         )}
       </CourtBoard>
-      {position >= 0 && following && <p className="truncate text-sm">Depois: {desk.getNames([following.sides[0].id, following.sides[1].id]).join(' e ')}</p>}
+      {position >= 0 && following && <p className="line-clamp-2 text-sm">Depois: {desk.getNames([following.sides[0].id, following.sides[1].id]).join(' e ')}</p>}
       <Footer>
         {draft && <Main onClick={() => launch.open({ mode: getDraftMode(draft), game: number })}><Play />Continuar</Main>}
         {isReady && !draft && !sport.moves && (isPaper ? (

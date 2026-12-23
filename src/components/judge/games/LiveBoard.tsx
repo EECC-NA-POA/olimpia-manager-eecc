@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CourtGround, CourtPlayers, type CourtSide } from '@/components/venue/CourtBoard';
+import { CourtGround, CourtPlayers, type CourtSide, isLongName } from '@/components/venue/CourtBoard';
 import { COURTS } from '@/components/venue/courts';
 import { paint } from '@/components/venue/Piece';
 import { Flip } from '@/components/venue/ScoreFlips';
@@ -37,7 +37,7 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
         const { name, color, isPair, isWoman } = pieces[side]!;
         const body = (
           <>
-            <span className="live-name"><span className="line-clamp-2">{name}</span></span>
+            <span className={`live-name ${isLongName(name) ? 'is-long' : ''}`}><span className="line-clamp-3">{name}</span></span>
             <span className="live-half">
               <CourtPlayers venue={venue} isRight={index === 1} isPair={isPair} isWoman={isWoman} color={color} />
               {live.server === side && <ServeBall venue={venue} />}
@@ -49,7 +49,7 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
         return venue === 'basket' ? (
           <div key={side} className={className} style={paint(color)}>
             {body}
-            <span className="grid grid-cols-3 gap-2">
+            <span className="grid grid-cols-3 gap-1 min-[360px]:gap-2">
               {BASKETS.map(value => <button key={value} type="button" className="live-plus" onClick={() => onPoint(side, value)} aria-label={`${value} ${value === 1 ? unit.one : unit.many} para ${name}`}>+{value}</button>)}
             </span>
           </div>

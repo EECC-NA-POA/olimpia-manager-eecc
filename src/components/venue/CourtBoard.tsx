@@ -61,6 +61,8 @@ export function CourtPlayers({ venue, isRight, isPair, isWoman, color }: CourtPl
 }
 
 const ORANGE: Tint = ['#EE7E01', '#994F00'];
+/** Em tela estreita não cabe em duas linhas: vai em três, menores */
+export const isLongName = (name = '') => name.length > 20;
 
 export interface CourtBoardProps {
   venue: SportVenue;
@@ -87,7 +89,7 @@ export function CourtBoard({ venue, sides, label, pulledTo, className = '', chil
     >
       <CourtGround venue={venue} />
       {sides.map((side, index) => side && (
-        <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'}`}>
+        <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'} ${isLongName(side.name) ? 'has-long-name' : ''}`}>
           {side.name && side.tone !== 'muted' && (
             <CourtPlayers venue={venue} isRight={index === 1} isPair={side.isPair} isWoman={side.isWoman} color={side.tone === 'selected' || side.tone === 'you' ? ORANGE : side.color} />
           )}

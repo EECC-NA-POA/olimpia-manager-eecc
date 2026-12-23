@@ -12,7 +12,7 @@ import {
 import { isWoman } from '@/lib/gender';
 import { readHeatPlan } from '@/lib/heats';
 import { getLiveGame, type Touch } from '@/lib/liveGame';
-import { shortenName } from '@/lib/names';
+import { shortenName, trimMiddle } from '@/lib/names';
 import type { GameRules } from '@/lib/sports';
 import type { LauncherProps } from '../launchers';
 import { type GameDraft, isStarted, listDrafts, readDraft, STOPPED, writeDraft } from './gameDraft';
@@ -37,7 +37,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
   /** Curto, para as frases. O fim de "Vôlei A" e "Ana L." não cai sozinho na linha de baixo. */
   const getName = (id: string | null) => {
     const entrant = id && people.get(id);
-    return entrant ? getPlayerName(rules, entrant).replace(/ (\S{1,2})$/, '\u00A0$1') : 'Fora da lista';
+    return entrant ? trimMiddle(getPlayerName(rules, entrant)).replace(/ (\S{1,2})$/, '\u00A0$1') : 'Fora da lista';
   };
 
   /** O jogo aberto neste aparelho. Se depois trocaram quem joga, não vale mais. */
@@ -73,7 +73,8 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
         if (!id) return null;
         const owner = owners[side];
         return {
-          name: owner && !owner.members ? shortenName(owner.name) : getName(id),
+          // Nome e sobrenome compridos já enchem uma linha cada, sem a letra do meio
+          name: owner && !owner.members ? shortenName(owner.name).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') : getName(id),
           color: colors[side],
           isPair: rules.sport.family !== 'court' && (owner?.members?.length ?? 0) > 1,
           // Equipe mista tem mulheres e homens em quadra

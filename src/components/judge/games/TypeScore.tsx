@@ -147,7 +147,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
       {boxes}
       <CourtBoard
         venue={venue} label={title} className="game-board"
-        sides={pieces.map((piece, side) => piece && (side === winner ? { ...piece, result: typed ? String(typed[side]) : scale === 'grid' ? String(goal.to) : '?' } : { ...piece, tone: 'target' as const, badge: digits || '?' })) as [CourtSide, CourtSide]}
+        sides={pieces.map((piece, side) => piece && (side === winner ? { ...piece, result: typed ? String(typed[side]) : scale === 'grid' ? String(goal.to) : '✓' } : { ...piece, tone: 'target' as const, badge: digits || '?' })) as [CourtSide, CourtSide]}
       />
       <div className="mt-auto grid shrink-0 gap-2 pt-1">
         {scale === 'grid' && (

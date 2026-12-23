@@ -50,7 +50,7 @@ export function AskPair({ id, title, venue, pieces, names, noun, intro = '', kno
         venue={venue} label={title} className="game-board"
         sides={[0, 1].map(index => ({
           ...pieces[index],
-          ...(index === side ? { tone: 'target' as const, badge: texts[index] || '?' } : { result: texts[index] || '?', onPick: () => setSide(other) }),
+          ...(index === side ? { tone: 'target' as const, badge: texts[index] || '?' } : { result: texts[index], onPick: () => setSide(other) }),
         })) as [CourtSide, CourtSide]}
       />
       <div className="mt-auto grid shrink-0 gap-2 pt-1">
