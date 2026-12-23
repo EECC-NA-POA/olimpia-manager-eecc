@@ -1,32 +1,30 @@
-import { getAuthErrorMessage } from '@/lib/auth/authErrors';
-import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { toast } from "sonner";
-import { supabase } from '@/lib/supabase';
-import { AlertCircle, ArrowLeft, Lock } from 'lucide-react';
-import { LoadingImage } from '@/components/ui/loading-image';
+import { useQuery } from '@tanstack/react-query';
+import { Loader2 } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import * as z from 'zod';
+import { AuthLayout, AuthTitle } from '@/components/auth/AuthLayout';
+import { FormAlert } from '@/components/auth/FormAlert';
+import { PasswordField } from '@/components/auth/form-sections/password/PasswordField';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { Button } from '@/components/ui/button';
+import { Form } from '@/components/ui/form';
+import { LoadingImage } from '@/components/ui/loading-image';
 import { useAuth } from '@/contexts/AuthContext';
 import { parseRecoveryLink, RecoveryLink } from '@/lib/access/recoveryLink';
+import { getAuthErrorMessage } from '@/lib/auth/authErrors';
+import { isStrongPassword } from '@/lib/passwordRules';
+import { supabase } from '@/lib/supabase';
 
 const resetPasswordSchema = z.object({
-  password: z.string()
-    .min(6, 'A senha deve ter no mínimo 6 caracteres')
-    .max(50, 'A senha deve ter no máximo 50 caracteres'),
-  confirmPassword: z.string()
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "As senhas não coincidem",
-  path: ["confirmPassword"],
+  password: z.string().refine(isStrongPassword, 'A senha ainda não tem tudo o que está na lista'),
 });
+
+type ResetPasswordData = z.infer<typeof resetPasswordSchema>;
 
 /** Troca o link do e-mail por uma sessão. O link só vale uma vez. */
 const openRecoveryLink = async (link: RecoveryLink) => {
@@ -43,20 +41,19 @@ const openRecoveryLink = async (link: RecoveryLink) => {
   return error ? 'invalid' as const : 'ok' as const;
 };
 
-const getUpdateErrorMessage = (error: any): string => {
-  if (error?.code === 'same_password') return 'A senha nova precisa ser diferente da antiga.';
-  return getAuthErrorMessage(error, 'Não foi possível salvar a senha nova. Tente de novo ou peça um novo link.');
+const getUpdateErrorMessage = (error: unknown): string => {
+  if ((error as { code?: string })?.code === 'same_password') return 'A senha nova precisa ser diferente da antiga.';
+  return getAuthErrorMessage(error, 'Não foi possível salvar a senha nova. Tente de novo ou peça um link novo.');
 };
 
 export default function ResetPassword() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, signOut } = useAuth();
-  const [error, setError] = React.useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const { user } = useAuth();
+  const [error, setError] = useState<string | null>(null);
 
-  const fromProfile = location.state?.fromProfile;
-  const link = React.useMemo(
+  const fromProfile = !!location.state?.fromProfile;
+  const link = useMemo(
     () => parseRecoveryLink(location.search, location.hash),
     [location.search, location.hash]
   );
@@ -68,150 +65,85 @@ export default function ResetPassword() {
     staleTime: Infinity,
   });
 
-  const form = useForm<z.infer<typeof resetPasswordSchema>>({
+  const form = useForm<ResetPasswordData>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: {
-      password: '',
-      confirmPassword: '',
-    },
+    defaultValues: { password: '' },
   });
+  const { isSubmitting } = form.formState;
 
   // Link usado sai do endereço: recarregar a página não pode dizer que ele expirou
-  React.useEffect(() => {
+  useEffect(() => {
     if (link && linkStatus === 'ok') navigate('/reset-password', { replace: true });
   }, [link, linkStatus, navigate]);
 
-  const onSubmit = async (values: z.infer<typeof resetPasswordSchema>) => {
-    setIsSubmitting(true);
+  const onSubmit = async ({ password }: ResetPasswordData) => {
     setError(null);
-
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password: values.password });
+      const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
 
       // Senha trocada derruba quem estiver logado com a antiga em outros aparelhos
       await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined);
-      await signOut();
-      navigate('/login', { replace: true });
-      toast.success('Senha alterada! Entre com a senha nova.', { duration: 6000 });
+      toast.success('Senha alterada.');
+      navigate(fromProfile ? '/athlete-profile' : '/', { replace: true });
     } catch (updateError) {
       console.error('Erro ao trocar a senha:', updateError);
       setError(getUpdateErrorMessage(updateError));
-      setIsSubmitting(false);
     }
   };
 
   if (isLinkOffline && !isOpeningLink) {
-    return <ErrorState onRetry={() => reopenLink()} message="Não foi possível abrir o link" />;
+    return (
+      <AuthLayout>
+        <ErrorState onRetry={() => reopenLink()} message="Não foi possível abrir o link" />
+      </AuthLayout>
+    );
   }
 
   if (isOpeningLink) {
     return (
-      <div className="flex items-center justify-center min-h-screen p-4">
+      <AuthLayout>
         <LoadingImage text="Abrindo o seu link..." size="lg" />
-      </div>
+      </AuthLayout>
     );
   }
 
   if (linkStatus === 'invalid' || !user) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh] gap-4 px-4 text-center">
-        <AlertCircle className="h-12 w-12 text-amber-500" />
-        <h1 className="text-xl font-semibold">Este link não vale mais</h1>
-        <p className="text-base text-muted-foreground max-w-md">
-          O link para criar a senha só funciona uma vez e por pouco tempo. Peça um novo e use o
-          e-mail mais recente que chegar.
-        </p>
-        <Button size="lg" onClick={() => navigate('/forgot-password', { replace: true })}>
-          Pedir um novo link
-        </Button>
-      </div>
+      <AuthLayout>
+        <div className="space-y-4">
+          <AuthTitle>Este link não vale mais</AuthTitle>
+          <p>
+            Ele já foi usado ou venceu. Se você estava confirmando o e-mail, é só entrar. Se queria trocar a senha,
+            peça um link novo.
+          </p>
+          <div className="space-y-3">
+            <Button asChild size="lg" className="min-h-12 w-full text-base"><Link to="/login" replace>Entrar</Link></Button>
+            <Button asChild size="lg" variant="outline" className="min-h-12 w-full text-base">
+              <Link to="/forgot-password" replace>Pedir um link novo</Link>
+            </Button>
+          </div>
+        </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="container mx-auto flex flex-col items-center justify-center min-h-screen p-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="flex flex-col items-center space-y-2 text-center">
-          <Lock className="h-8 w-8 text-olimpics-green-primary" />
-          <h1 className="text-2xl font-bold">
-            {fromProfile ? 'Alterar Senha' : 'Redefinir Senha'}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Digite sua nova senha abaixo
-          </p>
-        </div>
-
-        {error && (
-          <div className="space-y-4">
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          </div>
-        )}
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="space-y-4">
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nova Senha</FormLabel>
-                    <FormControl>
-                      <PasswordInput
-                        autoComplete="new-password"
-                        placeholder="Crie uma senha"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="confirmPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Confirmar Nova Senha</FormLabel>
-                    <FormControl>
-                      <PasswordInput
-                        autoComplete="new-password"
-                        placeholder="Repita a senha"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="flex flex-col space-y-4">
-              <Button
-                type="submit"
-                className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Salvando...' : 'Salvar nova senha'}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigate(fromProfile ? '/athlete-profile' : '/')}
-                className="w-full"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Voltar
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </div>
-    </div>
+    <AuthLayout>
+      <Form {...form}>
+        <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <AuthTitle>{fromProfile ? 'Trocar a senha' : 'Crie a sua senha nova'}</AuthTitle>
+          <PasswordField form={form} />
+          {error && <FormAlert message={error} />}
+          <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="animate-spin" />}
+            {isSubmitting ? 'Salvando...' : 'Salvar a senha nova'}
+          </Button>
+          <Button asChild variant="link" className="min-h-12 w-full text-base underline">
+            <Link to={fromProfile ? '/athlete-profile' : '/'}>Voltar</Link>
+          </Button>
+        </form>
+      </Form>
+    </AuthLayout>
   );
 }

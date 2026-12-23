@@ -24,6 +24,10 @@ export function formatDateOnly(value: string | null | undefined, pattern = 'dd/M
   return date ? format(date, pattern, { locale: ptBR }) : '';
 }
 
+/** Instante gravado pelo servidor. Sem o fuso escrito, ele está em UTC. */
+export const parseTimestamp = (value: string) =>
+  new Date(/(Z|[+-]\d{2}(:?\d{2})?)$/.test(value) ? value : `${value.replace(' ', 'T')}Z`);
+
 /** Instante → valor de um campo `datetime-local`, na hora do aparelho */
 export const toDateTimeInput = (value: string | Date) => format(new Date(value), "yyyy-MM-dd'T'HH:mm");
 
