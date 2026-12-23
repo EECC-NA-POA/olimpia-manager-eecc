@@ -78,12 +78,12 @@ export function EventItem({ event, isCurrent, onOpen, onRegister }: EventItemPro
           </div>
           <div className="flex flex-col gap-1 md:flex-row md:items-center">
             {event.canAccess && (
-              <Button className="h-12 w-full text-base md:w-auto md:px-8" aria-label={`${openLabel}: ${event.nome}`} onClick={onOpen}>{openLabel}</Button>
+              <Button className="h-auto min-h-12 w-full whitespace-normal text-base md:w-auto md:px-8" aria-label={`${openLabel}: ${event.nome}`} onClick={onOpen}>{openLabel}</Button>
             )}
             {canRegister && (
               <Button
                 variant={event.canAccess ? 'link' : 'default'}
-                className={cn('h-12 w-full text-base md:w-auto', event.canAccess ? 'underline' : 'md:px-8')}
+                className={cn('h-auto min-h-12 w-full whitespace-normal text-base md:w-auto', event.canAccess ? 'underline' : 'md:px-8')}
                 aria-label={`${registerLabel}: ${event.nome}`}
                 onClick={onRegister}
               >

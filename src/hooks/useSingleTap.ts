@@ -11,10 +11,10 @@ let lastChange = -Infinity;
 window.addEventListener('click', event => {
   const { timeStamp: time, clientX: x, clientY: y, target } = event;
   // A tela mudou depois do primeiro toque, na hora ou ao terminar de gravar: o segundo acertaria um botão que a pessoa nem viu
-  const hasJustChanged = lastChange > lastTap.time && time - lastChange < DOUBLE_TAP_MS;
+  const isAfterChange = lastChange > lastTap.time && time - lastChange < DOUBLE_TAP_MS;
   // O primeiro abriu ou fechou uma parte da tela: o segundo desfaria isso
-  const hasJustFolded = lastTap.isFold && time - lastTap.time < DOUBLE_TAP_MS;
-  if ((hasJustChanged || hasJustFolded) && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
+  const isAfterFold = lastTap.isFold && time - lastTap.time < DOUBLE_TAP_MS;
+  if ((isAfterChange || isAfterFold) && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
     event.preventDefault();
     event.stopPropagation();
   } else {
@@ -24,6 +24,9 @@ window.addEventListener('click', event => {
 
 /** A tela mudou debaixo do dedo: o segundo toque não é para o que apareceu ali */
 export const ignoreSecondTap = () => { lastChange = performance.now(); };
+
+/** Quem toca logo depois da mudança ainda está no segundo toque */
+export const hasJustChanged = () => performance.now() - lastChange < DOUBLE_TAP_MS;
 
 /** Fica dentro da janela, ou da pergunta que abre no lugar dos botões, e avisa quando ela abre e quando sai da tela */
 export const useClosingTap = () => useEffect(() => { ignoreSecondTap(); return ignoreSecondTap; }, []);

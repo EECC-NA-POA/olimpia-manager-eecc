@@ -208,7 +208,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
               className={cn('min-h-12 rounded-lg border-2 px-0.5 py-1 leading-tight', isCurrent ? 'border-primary bg-primary/10' : 'border-input bg-white')}
             >
               <span className="block text-xs">{index + 1}ª</span>
-              <span className="block font-semibold">{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? 'agora' : '...'}</span>
+              <span className={cn('block whitespace-nowrap font-semibold', parts.length > 5 && 'max-sm:text-sm')}>{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? 'agora' : '...'}</span>
             </button>
           );
         })}
