@@ -6,7 +6,7 @@ import { RelayPreview } from '@/components/venue/RelayTrack';
 import { StartPreview } from '@/components/venue/StartBoard';
 import { VenueMini } from '@/components/venue/VenueMini';
 import { isTeamModality } from '@/hooks/useEventModalities';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import { getTogether, isOpenStart, nameRaces } from '@/lib/raceStart';
 import { getRaceStart, hasLanes, type RaceStart, RELAY_SIZE } from '@/lib/templates/race';
 import type { RaceVenue, Venue } from '@/lib/venues';

@@ -3,6 +3,7 @@ import type { BranchOption } from '@/hooks/useBranchOptions';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
 import { useConfirmedAthletes } from '@/hooks/useModalityEnrollments';
 import { useAddRepresentative } from '@/hooks/useModalityRepresentatives';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import { ListRow } from '../components/ListRow';
 import { QuerySection } from '../components/QuerySection';
 import { SearchableList } from '../components/SearchableList';
@@ -20,6 +21,7 @@ interface ChooseRepresentativeDialogProps {
 export function ChooseRepresentativeDialog({ eventId, branch, modality, currentIds, onClose }: ChooseRepresentativeDialogProps) {
   const athletes = useConfirmedAthletes(eventId, modality.id, [branch.id]);
   const add = useAddRepresentative(branch.id);
+  const tapOnce = useSingleTap();
   const candidates = athletes.data?.filter(({ id }) => !currentIds.includes(id));
 
   return (
@@ -44,7 +46,7 @@ export function ChooseRepresentativeDialog({ eventId, branch, modality, currentI
                 title={name}
                 disabled={add.isPending}
                 isBusy={add.isPending && add.variables?.athleteId === id}
-                onClick={() => add.mutate({ modalityId: modality.id, athleteId: id, name }, { onSuccess: onClose })}
+                onClick={() => tapOnce(() => add.mutate({ modalityId: modality.id, athleteId: id, name }, { onSuccess: onClose }))}
               />
             )}
           </SearchableList>

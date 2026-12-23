@@ -162,7 +162,7 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .board-bench .board-plate { padding: 0 5px 0 9px; }
 .board-bench .board-seal { left: -5px; top: -3px; right: auto; width: 24px; height: 24px; padding: 3px; }
 
-.board-more { pointer-events: auto; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #fff; box-shadow: 0 0 0 1.5px #0003, 0 3px 0 1px #0003; }
+.board-more { pointer-events: auto; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #fff; color: #15241C; box-shadow: 0 0 0 1.5px #0003, 0 3px 0 1px #0003; }
 
 /* Na tela do juiz, quem está sem raia fica embaixo, do mesmo tamanho das outras */
 .board-outside-title { padding: 6px 0 2px 2px; font-size: 14px; line-height: 20px; font-weight: 600; }

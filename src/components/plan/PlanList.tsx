@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ListChecks } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { ModalityGroup, ModalityRow } from '@/components/dashboard/components/ModalityRow';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
@@ -33,9 +33,10 @@ export function PlanList({ items, teams }: { items: PlanItem[]; teams: Team[] })
     <div className="space-y-4">
       {rows.length === 0 && <EmptyState title="Nenhuma prova para montar" description="As provas aparecem aqui quando o evento tiver modalidades." />}
       {rows.length > 0 && waitingCount > 0 && (
-        <OrganizerLink section="enrollments" variant="secondary" className="w-full justify-between px-3 font-normal">
+        <OrganizerLink section="enrollments" variant="secondary" className="w-full justify-start px-3 font-normal sm:w-auto">
+          <ListChecks className="text-muted-foreground" aria-hidden />
           {countNoun(waitingCount, { one: 'inscrição', many: 'inscrições' })} esperando aprovação
-          <ChevronRight className="text-muted-foreground" aria-hidden />
+          <ChevronRight className="ml-auto text-muted-foreground sm:ml-2" aria-hidden />
         </OrganizerLink>
       )}
       {rows.length > SEARCH_FROM && <SearchInput label="Buscar prova" value={search} onChange={setSearch} />}

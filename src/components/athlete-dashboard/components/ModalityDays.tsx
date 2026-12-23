@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { type WhatsAppGroup, findGroupLinkForModality } from '@/hooks/useModalityGroups';
 import type { Representative } from '@/lib/api/representatives';
 import { getModalityStatusDisplay, isActiveEnrollment, isCancelledEnrollment, isConfirmedEnrollment } from '@/lib/athleteStatus';
+import { getModalityTitle } from '@/lib/modalityEligibility';
 import { cn } from '@/lib/utils';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { type ModalityEnrollment, type ModalityScheduleItem, type ScheduleRow, groupByDay } from '../hooks/useModalitySchedules';
@@ -94,7 +95,7 @@ export const RejectedModalities = ({ enrollments, heading: Heading = 'h3' }: { e
     <ul className={cn('divide-y divide-border', CARD)}>
       {enrollments.map(({ id, status, modalidade }) => (
         <li key={id} className="p-3">
-          <span className="block break-words text-base font-semibold leading-snug">{modalidade.nome}</span>
+          <span className="block break-words text-base font-semibold leading-snug">{getModalityTitle(modalidade)}</span>
           <StatusBadge status={status} />
         </li>
       ))}
@@ -132,7 +133,7 @@ function ModalityRow<T extends ModalityEnrollment>({ row: { enrollment, schedule
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-base font-semibold leading-snug">{modalidade.nome}</span>
+        <span className="block break-words text-base font-semibold leading-snug">{getModalityTitle(modalidade)}</span>
         {place && <span className="block break-words text-base leading-snug text-muted-foreground">{place}</span>}
         {!isPast && <StatusBadge status={status} />}
       </span>

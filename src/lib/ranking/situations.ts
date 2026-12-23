@@ -1,4 +1,4 @@
-import { joinNames } from '../names';
+import { joinNames } from '../text';
 import { countEntrants, countNoun } from '../planText';
 import type { Findings } from './ranker';
 

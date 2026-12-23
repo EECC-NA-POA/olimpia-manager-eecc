@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import { useModalityMutations } from '@/hooks/useModalityMutations';
-import { hasVacancy } from '@/lib/modalityEligibility';
+import { getModalityTitle, hasVacancy } from '@/lib/modalityEligibility';
 import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { AvailableModality, useAvailableModalities } from '../hooks/useAvailableModalities';
@@ -19,11 +19,8 @@ import { CARD, DIALOG_TITLE, Fold } from './Section';
 /** Com poucas modalidades, a busca só ocupa espaço no celular */
 const SEARCH_THRESHOLD = 6;
 
-/** Só o que muda a escolha: ", em equipe", ", feminino". Individual e misto são o comum. */
-const describeVariant = (modality: AvailableModality) => {
-  const category = modality.categoria?.toLowerCase();
-  return [isTeamModality(modality) && 'em equipe', category !== 'misto' && category].filter(Boolean).map(text => `, ${text}`).join('');
-};
+/** Individual é o comum: só a de equipe se escreve */
+const describeTeam = (modality: AvailableModality) => isTeamModality(modality) ? ', em equipe' : '';
 
 interface ChooseModalityDialogProps {
   userId: string;
@@ -60,7 +57,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
 
   const describeDay = ({ id }: AvailableModality) => schedules && describeSchedules(getSchedulesForModality(id, schedules));
   const open = modalities.filter(hasVacancy);
-  const matching = modalities.filter(modality => matchesSearch(`${modality.nome}${describeVariant(modality)}`, search));
+  const matching = modalities.filter(modality => matchesSearch(`${getModalityTitle(modality)}${describeTeam(modality)}`, search));
   const found = matching.filter(hasVacancy);
   const full = matching.filter(modality => !hasVacancy(modality));
 
@@ -88,8 +85,8 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
                   {/* Quando a peça chegar, o desenho do lugar entra aqui: <ModalityMini modality={modality} /> */}
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-base font-semibold leading-snug">
-                      {modality.nome}
-                      <span className="font-normal text-muted-foreground">{describeVariant(modality)}</span>
+                      {getModalityTitle(modality)}
+                      <span className="font-normal text-muted-foreground">{describeTeam(modality)}</span>
                     </span>
                     <span className="block break-words text-sm text-muted-foreground">{describeDay(modality)}</span>
                   </span>
@@ -102,7 +99,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
         {full.length > 0 && (
           <Fold title={`Sem vagas agora (${full.length})`} isOpen={!!search} className="mt-4 border-y-0">
             <ul className="space-y-1 text-base text-muted-foreground">
-              {full.map(modality => <li key={modality.id} className="break-words">{modality.nome}{describeVariant(modality)}</li>)}
+              {full.map(modality => <li key={modality.id} className="break-words">{getModalityTitle(modality)}{describeTeam(modality)}</li>)}
             </ul>
           </Fold>
         )}
@@ -135,7 +132,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
 
         {choosing && (
           <ConfirmDialog
-            title={`Inscrever-se em ${choosing.nome}?`}
+            title={`Inscrever-se em ${getModalityTitle(choosing)}?`}
             description="Depois da inscrição, a organização ou a sua delegação confirma a sua participação."
             confirmLabel={registerMutation.isPending ? 'Inscrevendo...' : 'Confirmar inscrição'}
             isSaving={registerMutation.isPending}

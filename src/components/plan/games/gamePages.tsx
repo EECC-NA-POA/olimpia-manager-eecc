@@ -3,7 +3,7 @@ import { CourtBoard } from '@/components/venue/CourtBoard';
 import { type GameSeat, GroupTable, MatchTable } from '@/components/venue/GroupTable';
 import type { PieceData } from '@/components/venue/Piece';
 import { type Game, getGroupLetter, listPhases, listWaves, type TournamentGame } from '@/lib/games';
-import { joinNames } from '@/lib/names';
+import { joinNames } from '@/lib/text';
 import { countNoun, toSentence } from '@/lib/planText';
 import type { GameRules, Noun } from '@/lib/sports';
 import { Standings } from './Standings';

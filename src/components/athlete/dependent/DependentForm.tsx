@@ -9,7 +9,7 @@ import { type DependentRegisterFormData, dependentRegisterSchema } from '@/compo
 import { ChoiceList } from '@/components/ui/choice-list';
 import { DraftNotice } from '@/components/ui/draft-notice';
 import { useDraftForm } from '@/hooks/useDraftForm';
-import { hasVacancy } from '@/lib/modalityEligibility';
+import { getModalityTitle, hasVacancy } from '@/lib/modalityEligibility';
 import { ALL_FULL, ModalitiesField } from './ModalitiesField';
 import { useChildrenModalities } from './useChildrenModalities';
 import { useDependentRegistration } from './useDependentRegistration';
@@ -72,7 +72,7 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
     { label: 'Nascimento', value: formatReviewDate(values.data_nascimento), step: 1 },
     { label: 'Documento', value: values.numero_documento.trim(), step: 2 },
     { label: 'Gênero', value: values.genero, step: 3 },
-    { label: 'Modalidades', value: chosenModalities.map(({ nome }) => nome).join('\n'), step: 4 },
+    { label: 'Modalidades', value: chosenModalities.map(getModalityTitle).join('\n'), step: 4 },
   ];
 
   const steps: FormStep<DependentRegisterFormData>[] = [

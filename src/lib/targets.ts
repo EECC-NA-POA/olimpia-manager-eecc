@@ -4,11 +4,10 @@ import { mergeJudges } from './attempts';
 import { canMove, type FillOptions, getFreeLanes, getHeatNumbers, getHeatRunners, getRunnerId, type HeatPlan, listLanes, type Place, shuffle } from './heats';
 import type { PlanText } from './planText';
 import { calculateResult, type FieldValue, getCalculation, getScoringFields, MISSED, PASS, SITUATION_KEY } from './scoring';
+import type { Noun } from './sports';
 import type { RoundVenue } from './venues/rounds';
 
 /** Arco, tiro ao alvo, boliche e argola: os lugares, as palavras e a conta de cada série */
-
-interface Noun { one: string; many: string; isMasculine?: boolean }
 
 interface TargetWords {
   /** Onde se atira: "alvo", "pista" */

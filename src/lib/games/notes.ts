@@ -1,6 +1,7 @@
 import type { Score } from '../api/scores';
 import { type GameField, type GameFields, readGameKeys } from '../gameKeys';
-import { abbreviateName, joinNames } from '../names';
+import { abbreviateName } from '../names';
+import { joinNames } from '../text';
 import { DISQUALIFIED, type FieldValue, MISSED } from '../scoring';
 import { type GameRules, getWalkover, type Pair, type Side, toPair } from '../sports';
 import { FIRST_EXTRA } from './plan';

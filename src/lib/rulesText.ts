@@ -78,5 +78,6 @@ export function describeRules(fields: CampoModelo[]) {
   const { length } = getScoringFields(fields);
   // Montadas campo por campo: o que se sabe é quantos campos são
   const detail = (kind && DETAILS[kind](fields)) || (length > 1 && `o juiz preenche ${length} campos`);
-  return [getWinnerText(fields), detail && toSentence(detail)].filter(Boolean).join('. ');
+  // O número não se separa da palavra dele na quebra da linha: "3 jurados", "até 25"
+  return [getWinnerText(fields), detail && toSentence(detail)].filter(Boolean).join('. ').replace(/(\d|até) /gi, '$1\u00A0');
 }

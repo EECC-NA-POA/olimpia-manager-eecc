@@ -1,7 +1,7 @@
 import type { EventModality } from '@/hooks/useEventModalities';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { isWoman } from './gender';
-import { joinNames } from './names';
+import { joinNames } from './text';
 import { countEntrants, countNoun, type PlanText, toSentence } from './planText';
 import { getHeatSettings, getScoringFields } from './scoring';
 import { getRulesKind, type ModalityHints, suggestAnswers, type TemplateAnswers } from './scoringTemplates';

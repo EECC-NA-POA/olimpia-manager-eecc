@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { useBackButton } from "@/hooks/useBackButton"
+import { useSingleTap } from "@/hooks/useSingleTap"
 
 interface ConfirmDialogProps {
   title: string
@@ -44,15 +45,8 @@ export function ConfirmDialog({
   closesOnBack,
   children,
 }: ConfirmDialogProps) {
-  const lastTap = React.useRef(performance.now())
+  const tapOnce = useSingleTap()
   useBackButton(closesOnBack ? 1 : 0, () => { if (!isSaving) onClose() })
-
-  // O segundo toque de um toque duplo confirmaria sem a pessoa ler, ou mandaria duas vezes
-  const handleConfirm = () => {
-    if (performance.now() - lastTap.current < 400) return
-    lastTap.current = performance.now()
-    onConfirm()
-  }
 
   return (
     <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose() }}>
@@ -67,7 +61,7 @@ export function ConfirmDialog({
           <Button
             variant={destructive ? "destructive" : "default"}
             disabled={isSaving || confirmDisabled}
-            onClick={handleConfirm}
+            onClick={() => tapOnce(onConfirm)}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}
