@@ -44,7 +44,7 @@ export function GameResult({ modality, fields, scores, isWoman, isFinished }: Re
             <div>
               <p className="font-display text-2xl font-bold leading-7 text-olimpics-green-deep">{describeOwnGame(rules, game)}</p>
               <p className="break-words [text-wrap:balance]">{game.team ? `${game.team} contra ${rival}` : `Contra ${rival}`}</p>
-              {game.sets && <p className="font-semibold">{describeSets(game.sets)}</p>}
+              {game.sets && game.reason !== 'missed' && <p className="font-semibold">{describeSets(game.sets)}</p>}
             </div>
             <ResultStatus isConfirmed={game.isConfirmed} isFinished={isFinished} />
           </li>
