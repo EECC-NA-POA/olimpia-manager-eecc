@@ -165,7 +165,7 @@ export function RegulationEditor({ eventId }: { eventId: string }) {
   const leave = () => setParams({ [SECTION_PARAM]: 'regulations' }, { replace: true });
 
   return (
-    <div className="mx-auto w-full max-w-[720px] rounded-xl border bg-card p-4 md:p-6">
+    <div className="mx-auto w-full max-w-[720px] rounded-xl border bg-card p-4 max-[359px]:px-2.5 md:p-6">
       <QuerySection query={query} errorMessage="Não foi possível carregar o regulamento">
         {regulations => {
           const regulation = regulations.find(({ id }) => id === requestedId) ?? null;

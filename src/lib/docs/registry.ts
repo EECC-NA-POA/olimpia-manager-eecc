@@ -25,7 +25,7 @@ export const DOCS: DocEntry[] = [
     title: 'Guia de Teste de Fluxo',
     description: 'Roteiro da reunião de validação: papéis, setup, rodadas de teste e como registrar bugs.',
     category: 'Referência',
-    updatedAt: '2026-07-02',
+    updatedAt: '2026-12-23',
     content: guiaDeTestes,
   },
   {
@@ -41,7 +41,7 @@ export const DOCS: DocEntry[] = [
     title: 'Papéis e Permissões',
     description: 'Papéis de usuário (ADM/ORG/RDD/…) e a permissão de isenção.',
     category: 'Referência',
-    updatedAt: '2026-12-22',
+    updatedAt: '2026-12-23',
     content: papeisPermissoes,
   },
 ];

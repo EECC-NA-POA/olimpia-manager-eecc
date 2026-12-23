@@ -1,13 +1,13 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { AnswerReview } from '@/components/auth/AnswerReview';
 import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { Button } from '@/components/ui/button';
+import { DoneTitle } from '@/components/ui/done-title';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { getSetupSearch } from '../scoring-rules/setupLink';
 import { createModality, refreshModalities } from './modalityApi';
@@ -112,17 +112,12 @@ interface ModalityCreatedProps {
 }
 
 function ModalityCreated({ id, name, listSearch, onCreateAnother }: ModalityCreatedProps) {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => titleRef.current?.focus(), []);
-
   return (
     <div className="space-y-6 py-4">
-      <div className="space-y-2 text-center">
-        <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
-        <h2 ref={titleRef} tabIndex={-1} className="font-display text-3xl font-bold outline-none">Modalidade criada</h2>
+      <DoneTitle title="Modalidade criada">
         <p className="break-words text-lg">{name}</p>
         <p className="text-base">Falta a pontuação: sem ela, o juiz não consegue lançar as notas.</p>
-      </div>
+      </DoneTitle>
       <div className="grid gap-3">
         <Button asChild size="lg" className="text-base"><Link to={{ search: getSetupSearch(id) }} replace>Configurar a pontuação</Link></Button>
         <Button variant="outline" size="lg" className="text-base" onClick={onCreateAnother}>Criar outra modalidade</Button>

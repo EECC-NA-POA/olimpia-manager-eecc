@@ -22,14 +22,18 @@ async function changeRegulation(id: string, changes: Partial<EventRegulation>) {
   if (!data.length) throw new ActionError(REFUSED_TEXT);
 }
 
-/** Põe este no ar e tira os outros */
-export async function publishRegulation(eventId: string, id: string) {
-  await changeRegulation(id, { is_ativo: true });
+/** O atleta vê um só: os outros saem do ar */
+async function hideOthers(eventId: string, id: string) {
   const { error } = await supabase.from(TABLE).update({ is_ativo: false }).eq('evento_id', eventId).eq('is_ativo', true).neq('id', id);
   if (error) throw error;
   if (getShownRegulation(await fetchRegulations(eventId))?.id !== id) {
     throw new ActionError('Este regulamento está no ar, mas o atleta continua vendo o outro. Tire o outro do ar.');
   }
+}
+
+export async function publishRegulation(eventId: string, id: string) {
+  await changeRegulation(id, { is_ativo: true });
+  await hideOthers(eventId, id);
 }
 
 export const unpublishRegulation = (id: string) => changeRegulation(id, { is_ativo: false });
@@ -64,7 +68,7 @@ export async function saveRegulation(
     if (error) throw error;
     id = data.id;
   }
-  if (isPublished) await publishRegulation(eventId, id!);
+  if (isPublished) await hideOthers(eventId, id!);
 }
 
 export const refreshRegulations = (queryClient: QueryClient, eventId: string) => Promise.all(

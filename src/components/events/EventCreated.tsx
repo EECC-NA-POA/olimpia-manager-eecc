@@ -1,7 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { DoneTitle } from '@/components/ui/done-title';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { EventShareButtons } from './EventShareButtons';
@@ -10,8 +9,6 @@ import { CREATION_STEPS, type CreatedEvent } from './services/eventCreationServi
 export function EventCreated({ created: { event, missing } }: { created: CreatedEvent }) {
   const { setCurrentEventId } = useAuth();
   const navigate = useNavigate();
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => titleRef.current?.focus(), []);
 
   const openSection = (section: string) => {
     setCurrentEventId(event.id);
@@ -26,11 +23,7 @@ export function EventCreated({ created: { event, missing } }: { created: Created
 
   return (
     <div className="space-y-6 pt-6">
-      <div className="space-y-2 text-center">
-        <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
-        <h2 ref={titleRef} tabIndex={-1} className="font-display text-3xl font-bold outline-none">Evento criado</h2>
-        <p className="break-words text-lg">{event.nome}</p>
-      </div>
+      <DoneTitle title="Evento criado"><p className="break-words text-lg">{event.nome}</p></DoneTitle>
 
       {missing.length > 0 && (
         <div role="alert" className="space-y-2 rounded-lg bg-amber-100 p-4 text-base text-amber-950">

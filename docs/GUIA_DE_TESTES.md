@@ -17,7 +17,7 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 | **Atleta** | Inscrição no evento, modalidades, pagamento, cronograma, ver resultado | Nenhum (auto-serviço) |
 | **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, estatísticas | Papel ADM/ORG já atribuído |
 | **Juiz** | Dar nota aos atletas e às equipes, ver a colocação | Papel **atribuído** por ADM/ORG |
-| **Rep. de Delegação** | Escopo por filial, inscrição em lote, representantes | Papel + delegação configurada |
+| **Rep. de Delegação** | Atletas das sedes da delegação, inscrição em lote, representantes | Papel + delegação configurada |
 | **Filósofo Monitor** | Criar chamada, registrar presença, histórico | Ser **representante de modalidade** |
 
 > ⚠️ **Importante:** os papéis **Juiz**, **Rep. de Delegação** e **Filósofo Monitor** **não são auto-serviço**. O participante não consegue "virar juiz" sozinho — um **Organizador/Admin precisa atribuir** o papel antes (ver Setup). Juiz e Monitor entram pelo **menu lateral**, não pela tela de seleção de perfil.
@@ -28,16 +28,16 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 
 Checklist do organizador antes de todos começarem:
 
-- [ ] **Reabrir o evento para teste.** *Administração → Informações Básicas*, tocando em **Mudar** ao lado de cada resposta:
+- [ ] **Reabrir o evento para teste.** *Administração → Informações do evento*, tocando na linha de cada resposta:
   - **Situação** = **Em teste** (o evento está "Encerrado" hoje).
   - **Datas de inscrição** abertas (início no passado, fim no futuro).
   - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar).
-  - Em **Recursos**, **Pontuação** e **Chamada** **ligadas** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
-- [ ] **Conferir Perfis e Taxas.** *Administração → Perfis e Taxas*: existem perfis com taxa (ex.: **Atleta**, **Público Geral**) e o perfil **Juiz** cadastrado.
-- [ ] **Conferir as regras de pontuação.** *Administração → Regras de Pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Toque em **Configurar** e responda às perguntas (de 1 a 5, quase todas de um toque). Sem regras, o juiz não consegue dar nota.
-- [ ] **Atribuir papéis aos voluntários.** *Administração → Perfis de usuários*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
+  - Em **O evento usa**, **Pontuação** e **Chamada** **ligadas** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
+- [ ] **Conferir as taxas.** *Administração → Taxas e papéis*: quem compete e quem assiste têm um valor, e o papel **Juiz** aparece em "Papéis da equipe".
+- [ ] **Conferir as regras de pontuação.** *Administração → Regras de pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Toque em **Configurar** e responda às perguntas (de 1 a 5, quase todas de um toque). Sem regras, o juiz não consegue dar nota.
+- [ ] **Atribuir papéis aos voluntários.** *Master → Papéis no evento*: toque no nome da pessoa e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
 - [ ] **(Se for testar Delegação/Monitor)**:
-  - *Administração → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.
+  - *Organizador → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.
   - *Delegação → Representantes*: cadastre o **Filósofo Monitor** como **representante de uma modalidade** (o atleta precisa estar **confirmado** naquela modalidade).
 
 > Sugestão: escolha **2–3 modalidades** para focar o teste — uma individual com modelo (ex.: **Corrida 100m** ou **Natação - Crawl 50m**), uma subjetiva (ex.: **Poesia Declamada**) e uma coletiva (ex.: **Vôlei**, testa a aba Equipes).
@@ -64,7 +64,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 |---|---|---|---|---|
 | 1.1 | Confirmar pagamento dos atletas de teste | Dashboard → **Atletas** → abrir atleta → **Confirmado** | Status vira Confirmado; entra no "Total Pago" | Só 1 pagamento por atleta; valor = taxa do perfil |
 | 1.2 | Confirmar inscrições em modalidades | Dashboard → **Inscrições** | Inscrições ficam **confirmadas** | **Crítico:** o juiz só vê atletas com inscrição **confirmado** |
-| 1.3 | Atribuir papéis que faltarem | *Administração → Perfis de usuários* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
+| 1.3 | Atribuir papéis que faltarem | *Master → Papéis no evento* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
 | 1.4 | (Opcional) Isentar um atleta | Card do atleta → **Marcar como isento** | Pede **justificativa**; registra quem concedeu | Só ADM/ORG/RDD; isento não zera o valor da taxa |
 
 ### Rodada 2 — Atleta completa o cadastro
@@ -99,7 +99,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 4.1 | Entrar como Rep. de Delegação | **Menu → Delegação** | Dashboard da Delegação (dados só das filiais do escopo) | Se "Delegação" não aparece: papel RDD não atribuído |
+| 4.1 | Entrar como Rep. de Delegação | **Menu → Delegação** | Dashboard da Delegação (dados só das sedes da delegação) | Se "Delegação" não aparece: papel RDD não atribuído |
 | 4.2 | Inscrição em lote | Aba **Inscrição em Lote** → escolher modalidade → marcar atletas → Inscrever | Atletas inscritos na modalidade | O seletor lista **todas** as modalidades; a lista de atletas é só do escopo |
 | 4.3 | Tornar atleta representante de modalidade | Aba **Representantes** | Cria representante (habilita o monitor) | Atleta precisa estar **confirmado** na modalidade |
 | 4.4 | Entrar como Filósofo Monitor | **Menu → Filósofo Monitor** | Seções Chamadas, Modalidades, Cronograma, Avisos aos atletas e Frequência | "Nenhuma chamada por aqui" sem o botão de nova chamada? Falta ser representante (4.3) |

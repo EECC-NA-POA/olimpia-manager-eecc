@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
@@ -11,6 +11,7 @@ import { TextField } from '@/components/events/eventQuestions';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { DoneTitle } from '@/components/ui/done-title';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { useUnsavedNotice } from '@/hooks/useUnsavedNotice';
@@ -73,6 +74,7 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
   const navigation = useFormSteps();
   const [isSaving, setIsSaving] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isDoneRef = useRef(false);
 
@@ -91,14 +93,13 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
     // `setDraft` é nova a cada desenho
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serialized, isChanged]);
-  useUnsavedNotice(isChanged && !isDoneRef.current, 'Falta salvar o regulamento');
+  useUnsavedNotice(() => isChanged && !isDoneRef.current, 'Falta salvar o regulamento');
 
-  const leave = () => {
+  const dropDraft = () => {
     isDoneRef.current = true;
     setDraft(null);
-    navigation.rewind();
-    onLeave();
   };
+  const leave = () => { dropDraft(); onLeave(); };
 
   const hasLink = values.format === 'link' || values.format === 'both';
   const hasText = values.format === 'text' || values.format === 'both';
@@ -217,8 +218,9 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
         regulamento_texto: hasText ? data.regulamento_texto : '',
         regulamento_link: hasLink ? toUrl(data.regulamento_link) : null,
       }, data.isPublished === 'yes');
-      toast.success(data.isPublished === 'yes' ? 'Regulamento salvo. Os atletas já podem ler.' : 'Regulamento guardado');
-      leave();
+      dropDraft();
+      navigation.rewind();
+      setIsSaved(true);
     } catch (saveError) {
       console.error('Regulamento não salvo:', saveError);
       setError(`O regulamento não foi salvo. ${getActionErrorDescription(saveError)}`);
@@ -227,6 +229,24 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
       refreshRegulations(queryClient, eventId);
     }
   };
+
+  if (isSaved) {
+    const isPublished = values.isPublished === 'yes';
+    return (
+      <div className="space-y-6 py-4">
+        <DoneTitle title={isPublished ? 'Regulamento no ar' : 'Regulamento guardado'}>
+          <p className="break-words text-lg">{values.titulo}</p>
+          <p className="text-base">{isPublished ? 'Os atletas já podem ler.' : 'Só a organização vê. Publique quando quiser.'}</p>
+        </DoneTitle>
+        <div className="grid gap-3">
+          {isPublished && (
+            <Button asChild size="lg" className="text-base"><Link to="/regulamento">Ver como o atleta vê</Link></Button>
+          )}
+          <Button variant={isPublished ? 'outline' : 'default'} size="lg" className="text-base" onClick={onLeave}>Voltar para a lista</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

@@ -26,7 +26,7 @@ export function EventBranchesSection({ eventId }: { eventId: string }) {
 
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar as sedes">
-      {data => <EventBranchPicker eventId={eventId} {...data} />}
+      {data => <EventBranchPicker key={eventId} eventId={eventId} {...data} />}
     </QuerySection>
   );
 }
@@ -46,7 +46,7 @@ function EventBranchPicker({ eventId, branches, linkedIds }: { eventId: string; 
   const selectedIds = [...new Set([...linkedIds, ...Object.keys(changes)])].filter(isLinkedNow);
   const removedNames = branches.filter(({ id }) => changes[id] === false).map(({ nome }) => nome);
 
-  useUnsavedNotice(changeCount > 0, 'Falta salvar as sedes que participam');
+  useUnsavedNotice(() => changeCount > 0, 'Falta salvar as sedes que participam');
 
   const change = (ids: string[]) =>
     setDraft(Object.fromEntries(branches.map(({ id }) => [id, ids.includes(id)]).filter(([id, isOn]) => linkedIds.includes(id as string) !== isOn)));
@@ -60,7 +60,7 @@ function EventBranchPicker({ eventId, branches, linkedIds }: { eventId: string; 
         .map(queryKey => queryClient.invalidateQueries({ queryKey }))
     ),
   });
-  const saveNow = () => save.mutate(undefined, { onSettled: () => setIsConfirming(false) });
+  const saveNow = () => save.mutate(undefined, { onSuccess: () => setDraft(null), onSettled: () => setIsConfirming(false) });
 
   return (
     <div className="flex flex-col gap-4">

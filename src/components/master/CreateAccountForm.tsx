@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, MessageCircle } from 'lucide-react';
+import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
@@ -18,6 +18,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { TextField } from '@/components/events/eventQuestions';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
+import { DoneTitle } from '@/components/ui/done-title';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { MaskedInput } from '@/components/ui/masked-input';
 import { useAuth } from '@/contexts/AuthContext';
@@ -267,19 +268,12 @@ function DocumentQuestion({ form }: { form: UseFormReturn<AccountValues> }) {
 }
 
 function AccountCreated({ account: { name, email, password, phone }, onCreateAnother }: { account: CreatedAccount; onCreateAnother: () => void }) {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => titleRef.current?.focus(), []);
-
   const access = `E-mail: ${email}\nSenha: ${password}`;
   const message = `Olá, ${name.split(' ')[0]}! A sua conta no Olímpia Manager foi criada.\nEntre em ${window.location.origin}/login\n${access}`;
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2 text-center">
-        <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
-        <h2 ref={titleRef} tabIndex={-1} className="font-display text-3xl font-bold outline-none">Conta criada</h2>
-        <p className="break-words text-lg">{name}</p>
-      </div>
+      <DoneTitle title="Conta criada"><p className="break-words text-lg">{name}</p></DoneTitle>
       <dl className="space-y-3 rounded-xl border bg-card p-4">
         <div>
           <dt className="text-sm text-muted-foreground">E-mail</dt>
