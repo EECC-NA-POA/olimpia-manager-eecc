@@ -1,26 +1,25 @@
-import { useState } from 'react';
-import { AlertTriangle, CheckCheck, ClipboardPen, Pencil, PlayCircle, Plus } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { SearchInput } from '@/components/dashboard/components/SearchInput';
-import { Button } from '@/components/ui/button';
 import { SeriesTable } from '@/components/venue/SeriesTable';
 import { getModalityLabel } from '@/hooks/useEventModalities';
-import { useScoreQueue } from '@/hooks/useScoreQueue';
-import { hasConflict } from '@/lib/attempts';
+import { useQueuedScores } from '@/hooks/useScoreQueue';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { byNumber } from '@/lib/callOrder';
 import { getRunnerId } from '@/lib/heats';
-import { getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { countNoun } from '@/lib/planText';
+import { isConfirmed } from '@/lib/scoring';
 import type { Shooter } from '@/lib/targetLaunch';
-import { matchesSearch } from '@/lib/text';
-import { ConfirmScores } from '../ConfirmScores';
+import { getTargetWords } from '@/lib/targets';
 import { DefaultScores } from '../DefaultScores';
+import { LaunchButtons } from '../LaunchButtons';
 import type { LauncherProps } from '../launchers';
+import { hasTwoAnswers } from '../readScore';
+import { ScoreDetails } from '../ScoreDetails';
+import { ScoreList, type ScoreListEntry } from '../ScoreList';
 import { describeSpot } from './roundEntry';
 import { TargetLauncher } from './TargetLauncher';
 import { TargetPaper } from './TargetPaper';
 import { type TargetLaunch, useTargetLaunch } from './useTargetLaunch';
 
-const STEP = 30;
-const SEARCH_FROM = 6;
 /** Na URL, o voltar do celular fecha a tela de lançar */
 const LAUNCH_PARAM = 'lancar';
 const PERSON_PARAM = 'pessoa';
@@ -30,16 +29,15 @@ const PAPER = 'papel';
 /** Arco, tiro ao alvo, boliche e argola: todos os turnos em uma lista só */
 export function TargetScores(props: LauncherProps) {
   const launch = useTargetLaunch(props);
-  return launch ? <ScoreList {...props} launch={launch} /> : <DefaultScores {...props} />;
+  return launch ? <ShooterList {...props} launch={launch} /> : <DefaultScores {...props} />;
 }
 
-function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: LauncherProps & { launch: TargetLaunch }) {
+function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: LauncherProps & { launch: TargetLaunch }) {
   const { fields, modelFields, scores } = context;
   const { shooters, calculation, rules } = launch;
-  const [search, setSearch] = useState('');
-  const [onlyMissing, setOnlyMissing] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(STEP);
-  const queue = useScoreQueue();
+  const queued = useQueuedScores(modality.id);
+  /** Evento encerrado: as séries da pessoa, só para ler */
+  const reader = useUrlPanel('nota');
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -54,104 +52,59 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
     setParams(rest, { replace: true });
   };
 
-  const isWaiting = queue.waiting.some(({ modalityId }) => modalityId === modality.id);
-  const getScores = (id: string) => scores.filter(score => getRunnerId(score) === id);
-  const hasDoubt = (id: string) => hasConflict(getScores(id), calculation.parts);
-  const rule = getPlacementRule(modelFields);
-  // Dois juízes lançaram a mesma série com valores diferentes: não há como saber quem ganhou
-  const placements = rule && !shooters.some(({ id }) => hasDoubt(id))
-    ? getPlacements(shooters.map(({ id, values, situation }) => ({ id, saved: situation ? undefined : values[rule.key] })), rule)
-    : null;
-  const hasScore = ({ series, situation, values }: Shooter) => !!situation || series.some(Boolean) || (!!rule && !!values[rule.key]);
-  const scoredCount = shooters.filter(hasScore).length;
-  const found = shooters.filter(shooter => (!onlyMissing || !hasScore(shooter)) && (matchesSearch(shooter.name, search) || shooter.number === search.trim()));
-  const hiddenCount = found.length - visibleCount;
+  const { round } = getTargetWords(rules.venue, rules.shots);
+  const isWaiting = (id: string) => queued.some(({ athleteId, teamId }) => (teamId === null ? athleteId : String(teamId)) === id);
+  const hasScore = ({ series, situation, values }: Shooter) => !!situation || series.some(Boolean) || !!values[calculation.result.chave_campo];
+
+  const entries = [...shooters].sort(byNumber).map((shooter): ScoreListEntry => {
+    const { id, name, number, branchName, series, situation, total } = shooter;
+    const seat = launch.findSeat(id);
+    const own = launch.getOwn(id);
+    const others = scores.filter(score => score.judgeId !== judgeId && getRunnerId(score) === id);
+    const all = [...others, ...own];
+    const isScored = hasScore(shooter);
+    const done = series.filter(Boolean).length;
+    const isDoubtful = hasTwoAnswers(fields, all);
+    return {
+      id, name, number,
+      details: [
+        branchName,
+        seat ? describeSpot(launch, seat) : '',
+        // Nota antiga pode ter só o total
+        isScored && !situation && done > 0 && done < series.length ? `Fez ${done} de ${countNoun(series.length, round)}` : '',
+      ],
+      scores: own,
+      score: isScored ? { main: String(total), situation, rest: '' } : null,
+      isMine: own.length > 0,
+      isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
+      isWaiting: isWaiting(id),
+      hasTwoAnswers: isDoubtful,
+      note: isDoubtful ? 'Outro juiz lançou um valor diferente. Aqui vale o seu.' : own.length === 0 && others.length > 0 ? 'Nota de outro juiz' : null,
+      onOpen: canEdit ? () => openLauncher(PAPER, id) : isScored ? () => reader.open(id) : undefined,
+    };
+  });
+  const read = canEdit ? undefined : shooters.find(({ id }) => id === reader.value);
 
   return (
     <div className="space-y-4">
-      {canEdit && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Button size="lg" className="h-14 text-base" onClick={() => openLauncher(LIVE)}>
-            <PlayCircle className="mr-2 h-5 w-5" />
-            Lançar na hora da prova
-          </Button>
-          <Button size="lg" variant="outline" className="h-14 text-base" onClick={() => openLauncher(PAPER)}>
-            <ClipboardPen className="mr-2 h-5 w-5" />
-            Passar do papel
-          </Button>
-        </div>
-      )}
+      {canEdit && <LaunchButtons onLive={() => openLauncher(LIVE)} onPaper={() => openLauncher(PAPER)} />}
+      <ScoreList
+        eventId={eventId}
+        modalityId={modality.id}
+        judgeId={judgeId}
+        context={modalityName}
+        fields={fields}
+        modelFields={modelFields}
+        entries={entries}
+        canEdit={canEdit}
+        waitingCount={entries.filter(entry => entry.isWaiting).length}
+      />
       {canEdit && launchMode === LIVE && <TargetLauncher launch={launch} modalityName={modalityName} onClose={closeLauncher} />}
       {canEdit && launchMode === PAPER && <TargetPaper launch={launch} modalityName={modalityName} personId={params.get(PERSON_PARAM) ?? undefined} onClose={closeLauncher} />}
-      {canEdit && !isWaiting && (
-        <ConfirmScores
-          eventId={eventId}
-          modalityId={modality.id}
-          judgeId={judgeId}
-          context={modalityName}
-          fields={fields}
-          entries={shooters.map(({ id, name }) => ({ id, name, scores: getScores(id).filter(score => score.judgeId === judgeId) }))}
-        />
-      )}
-
-      <div className="space-y-3">
-        {shooters.length > SEARCH_FROM && (
-          <SearchInput label="Buscar por nome ou número" value={search} onChange={value => { setSearch(value); setVisibleCount(STEP); }} />
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p>{scoredCount} de {shooters.length} com nota</p>
-          <Button variant={onlyMissing ? 'default' : 'outline'} aria-pressed={onlyMissing} onClick={() => setOnlyMissing(!onlyMissing)}>
-            Só quem está sem nota
-          </Button>
-        </div>
-      </div>
-
-      {found.length === 0 ? (
-        <p className="py-8 text-center text-muted-foreground">
-          {search.trim() ? 'Ninguém encontrado com este nome ou número.' : 'Todos já estão com nota.'}
-        </p>
-      ) : (
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {found.slice(0, visibleCount).map(shooter => {
-            const { id, name, number, branchName } = shooter;
-            const seat = launch.findSeat(id);
-            const own = getScores(id).filter(score => score.judgeId === judgeId);
-            const placement = placements?.get(id);
-            const isScored = hasScore(shooter);
-            return (
-              <li key={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="break-words font-semibold">{name}</h3>
-                    <p className="text-sm text-muted-foreground">{[number && `Nº ${number}`, branchName].filter(Boolean).join(', ')}</p>
-                    {seat && <p className="text-sm text-muted-foreground">{describeSpot(launch, seat)}</p>}
-                  </div>
-                  {placement ? <span className="shrink-0 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">{placement}º lugar</span>
-                    : !isScored && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm">Sem nota</span>}
-                </div>
-                {isScored && <SeriesTable rules={rules} calculation={calculation} values={shooter.values} />}
-                {hasDoubt(id) && (
-                  <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                    <AlertTriangle className="h-5 w-5 shrink-0" />
-                    Outro juiz lançou um valor diferente. Aqui vale o seu.
-                  </p>
-                )}
-                {own.length > 0 && own.every(({ values }) => isConfirmed(values)) && (
-                  <p className="flex items-center gap-1.5 text-sm font-medium text-green-800"><CheckCheck className="h-4 w-4 shrink-0" />Conferido</p>
-                )}
-                {canEdit && (
-                  <Button variant="outline" className="mt-auto w-full" aria-label={`${isScored ? 'Editar a nota' : 'Dar nota'} de ${name}`} onClick={() => openLauncher(PAPER, id)}>
-                    {isScored ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
-                    {isScored ? 'Editar nota' : 'Dar nota'}
-                  </Button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {hiddenCount > 0 && (
-        <Button variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>
+      {read && (
+        <ScoreDetails title={[read.number && `Nº ${read.number}`, read.name].filter(Boolean).join(', ')} context={modalityName} onClose={reader.close}>
+          <SeriesTable rules={rules} calculation={calculation} values={read.values} />
+        </ScoreDetails>
       )}
     </div>
   );

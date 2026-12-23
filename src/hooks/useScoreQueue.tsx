@@ -161,3 +161,9 @@ export function useScoreQueue() {
   if (!value) throw new Error('useScoreQueue fora do ScoreQueueProvider');
   return value;
 }
+
+/** As marcas desta modalidade que ainda não subiram. Fora do painel do juiz não há fila. */
+export function useQueuedScores(modalityId: number) {
+  const queue = useContext(ScoreQueueContext);
+  return useMemo(() => queue?.waiting.filter(score => score.modalityId === modalityId) ?? [], [queue, modalityId]);
+}

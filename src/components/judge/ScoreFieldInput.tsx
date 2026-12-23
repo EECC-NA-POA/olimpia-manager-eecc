@@ -12,6 +12,10 @@ interface ScoreFieldInputProps {
   error: string | null;
   /** Entra na conta do resultado: a ficha já explica como preencher, uma vez só */
   isPart?: boolean;
+  /** Onde a digitação começa */
+  isFirst?: boolean;
+  /** No tempo, começar pelos minutos. Sem isto, pelos segundos. */
+  startsWithMinutes?: boolean;
   /** Como o valor digitado será gravado */
   preview?: string;
 }
@@ -20,12 +24,14 @@ const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
   distancia: 'Em metros. Exemplo: 5,32',
   pontos: 'Exemplo: 8,5',
 };
+/** Vitória, ponto e gol de jogo não têm vírgula */
+const GAME_HINT = 'Exemplo: 3';
 
-export function ScoreFieldInput({ field, value, onChange, error, preview, isPart }: ScoreFieldInputProps) {
+export function ScoreFieldInput({ field, value, onChange, error, preview, isPart, isFirst, startsWithMinutes }: ScoreFieldInputProps) {
   const id = useId();
   const format = getFieldFormat(field);
-  const { min, max, placeholder } = field.metadados ?? {};
-  const hint = placeholder || (!isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
+  const { min, max, placeholder, decide } = field.metadados ?? {};
+  const hint = placeholder || (decide ? GAME_HINT : !isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
   const described = { 'aria-invalid': !!error, 'aria-describedby': `${id}-help` };
   const label = (
     <>
@@ -36,7 +42,7 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
   const help = (
     <div id={`${id}-help`} className="text-sm">
       {error ? <p role="alert" className="text-red-700">{error}</p>
-        : preview && (format === 'tempo' || format === 'distancia') ? <p>Vai ficar <strong>{preview}</strong></p>
+        : preview && (format === 'tempo' || format === 'distancia') ? <p>Vai ficar <strong className="whitespace-nowrap">{preview}</strong></p>
         : hint && <p className="text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -52,12 +58,13 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label htmlFor={`${id}-minutes`} className="font-normal">Minutos</Label>
-            <Input id={`${id}-minutes`} inputMode="numeric" autoComplete="off" value={minutes} onChange={event => change(event.target.value.replace(/\D/g, ''), seconds)} {...described} />
+            <Input id={`${id}-minutes`} data-start={isFirst && startsWithMinutes || undefined} inputMode="numeric" autoComplete="off" value={minutes} onChange={event => change(event.target.value.replace(/\D/g, ''), seconds)} {...described} />
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-seconds`} className="font-normal">Segundos</Label>
             <Input
               id={`${id}-seconds`}
+              data-start={isFirst && !startsWithMinutes || undefined}
               inputMode="decimal"
               autoComplete="off"
               placeholder="12,5"
