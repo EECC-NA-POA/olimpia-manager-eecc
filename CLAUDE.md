@@ -184,7 +184,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 ## Monitor: chamada, frequência e cronograma (2026-12)
 
 - **Chamada**: `RollCallScreen` e `RollCallForm` (`src/components/monitor/`) servem para criar e editar. Um toque na linha marca quem veio; quem não tem registro aparece sem marcar, nunca como presente ou ausente.
-- **Falta é só da sede do monitor**: ao salvar, vira ausente quem é da sede da representação e não foi marcado, e o botão diz quantos. Quem é de outra sede fica em "Outras sedes" e só entra se for marcado.
+- **Falta é só da sede do monitor**: ao salvar, vira ausente quem é da sede da representação e não foi marcado, e o botão diz quantos. Quem é de outra sede fica em "Outras sedes" e só entra se for marcado. As chamadas antigas gravaram falta também para as outras sedes: nem a chamada nem a Frequência mostram.
 - **Chamada de outro monitor** abre só para ler. A organização muda as presenças; data, descrição e observação, só quem criou (regra do banco).
 - **Ler e gravar**: `src/lib/api/attendance.ts`. O id da chamada nasce no celular, então repetir o envio não duplica. Editar grava só as marcações que mudaram: a regra do banco pode recusar as feitas por outro monitor.
 - **Chamada não salva** fica guardada no aparelho (`src/lib/rollCallDraft.ts`) até salvar ou descartar, e a lista avisa. Se a internet cair entre criar a chamada e gravar as presenças, a chamada já está na lista e abre com o que a pessoa marcou (`getDraftTarget`). A atividade do cronograma também, só nesta aba (`activityDraft.ts`).
@@ -192,7 +192,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Excluir chamada** tenta primeiro a chamada e só depois as presenças. O botão aparece para a organização e para quem criou.
 - **Frequência**: `AttendanceReport` (`src/components/attendance/`), a mesma para monitor e organização. Atrasado conta como quem veio. Quem não foi marcado em uma chamada não entra na conta dela. 100% só se todos vieram. A modalidade escolhida fica no endereço.
 - **Atletas confirmados com número**: `useNumberedAthletes`, para juiz e monitor. O número é o de `pagamentos.numero_identificador`, nunca o documento.
-- **Cronograma**: `ScheduleSection` (`src/components/event-management/schedule/`), a mesma tela para a organização e para o monitor, que só vê e muda o que é das modalidades dele. No celular a atividade é uma pergunta por tela (`ActivitySteps`); no computador, uma janela (`ActivityWindow`), com os mesmos campos (`ActivityFields`). Fim menor que o início pergunta se termina no dia seguinte. Gravação em `src/lib/api/schedule.ts`.
+- **Cronograma**: `ScheduleSection` (`src/components/event-management/schedule/`), a mesma tela para a organização e para o monitor, que só vê e muda o que é das modalidades dele. No celular a atividade é uma pergunta por tela (`ActivitySteps`); no computador, uma janela (`ActivityWindow`), com os mesmos campos (`ActivityFields`). Fim menor que o início pergunta se termina no dia seguinte. Gravação em `src/lib/api/schedule.ts`: salvar de novo depois de uma queda da internet continua na atividade que ficou gravada.
 
 ## Papéis de usuário
 
