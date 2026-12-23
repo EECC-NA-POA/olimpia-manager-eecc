@@ -60,7 +60,7 @@ export const HowItWorks = () => (
 const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: 'Como inscrevo uma criança?',
-    answer: 'Quem tem até 12 anos é inscrito por um adulto. Crie a sua conta, com os seus dados, e inscreva-se no evento. Depois, no seu perfil, toque em “Cadastrar dependente”. Se o evento não aceitar, fale com a organização.',
+    answer: 'Quem tem até 12 anos é inscrito por um adulto. Crie a sua conta, com os seus dados, e inscreva-se no evento. Depois, dentro do evento, toque em “Inscrever uma criança”. Se o evento não aceitar, fale com a organização.',
   },
   {
     question: 'Quanto custa?',

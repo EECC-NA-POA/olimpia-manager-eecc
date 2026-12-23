@@ -52,7 +52,7 @@ export function getEventAction({ kind, text, canEnroll }: PublicSituation, viewe
       note: viewer.isRegistered ? 'Sua inscrição está feita' : 'Você faz parte da equipe deste evento',
       action: 'open',
       label: 'Abrir o evento',
-      childHint: canEnroll ? `${CHILD_RULE} abra o evento e, no seu perfil, toque em “Cadastrar dependente”.` : undefined,
+      childHint: canEnroll ? `${CHILD_RULE} abra o evento e toque em “Inscrever uma criança”.` : undefined,
     };
   }
   if (kind === 'testing') return { note: 'A organização ainda está preparando esta página' };
@@ -72,5 +72,5 @@ export function getEventAction({ kind, text, canEnroll }: PublicSituation, viewe
   }
   if (viewer.needsBranch) return { note: 'Escolha a sua sede para continuar', action: 'choose-branch', label: 'Escolher minha sede' };
   if (!viewer.hasOptions) return { ...OTHER_EVENTS, note: 'A organização ainda não liberou as inscrições' };
-  return { note: text, action: 'enroll', label: 'Quero me inscrever', childHint: `${CHILD_RULE} primeiro a sua inscrição e depois, no seu perfil, “Cadastrar dependente”.` };
+  return { note: text, action: 'enroll', label: 'Quero me inscrever', childHint: `${CHILD_RULE} primeiro a sua inscrição e depois, dentro do evento, “Inscrever uma criança”.` };
 }
