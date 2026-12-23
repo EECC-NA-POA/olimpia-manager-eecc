@@ -1,129 +1,270 @@
-import { Link } from 'react-router-dom';
-import torch from '@/assets/brand/torch.webp';
-import torchWide from '@/assets/brand/torch-wide.webp';
-import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEventQuery } from '@/components/auth/event-selection/useEventQuery';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { useChosenBranch } from '@/hooks/useChosenBranch';
+import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import { usePublicEventBranches, usePublicEvents } from '@/hooks/usePublicEvents';
 import { getStateName } from '@/lib/brazilStates';
-import { describeBranches, getBranchNames, getListedEvents, groupEvents } from '@/lib/publicEvents';
+import { getEventAction, getViewer } from '@/lib/publicEventAction';
+import {
+  canStillEnroll, describeEventOwner, filterByBranch, getEventBlocks, getPublicSituation, isHostedBy, keepHyphen,
+  type ChosenBranch, type PublicBranch,
+} from '@/lib/publicEvents';
+import type { Event } from '@/lib/types/database';
+import { cn } from '@/lib/utils';
 import { BranchPicker } from './BranchPicker';
-import { EventRow } from './EventRow';
-import { EventVideo } from './EventVideo';
-import { HomeQuestions, HowItWorks, SchoolFooter } from './HomeSections';
+import { EventList, ListSkeleton } from './EventList';
+import { HomeQuestions, HowItWorks, SchoolClosing, SchoolFooter } from './HomeSections';
+import { HomeBand, HomeCover } from './HomeTop';
+import { PAGE_WIDTH } from './pageWidth';
 
-const ListSkeleton = () => (
-  <div role="status" aria-label="Carregando os eventos">
-    {[1, 2].map(row => (
-      <div key={row} className="grid grid-cols-[4rem_1fr] gap-4 py-6">
-        <Skeleton className="h-20" />
-        <div className="space-y-3">
-          <Skeleton className="h-6 w-3/4" />
-          <Skeleton className="h-5 w-1/2" />
-          <Skeleton className="h-11" />
-        </div>
-      </div>
-    ))}
+const COVER_BUTTON = 'h-auto min-h-[3.25rem] w-full whitespace-normal bg-olimpics-orange-primary py-2 text-center text-lg font-semibold text-foreground hover:bg-olimpics-orange-primary/90 sm:w-auto lg:min-h-14';
+const BAND_BUTTON = 'h-11 shrink-0 border-white/60 bg-transparent px-4 text-base font-semibold text-white hover:bg-white/10 hover:text-white';
+const LIST_BUTTON = 'h-auto min-h-12 whitespace-normal border-primary py-2 text-center text-base font-semibold text-primary';
+
+/** Quanto a lista espera pelas sedes e pela situação da pessoa, para já abrir certa. Depois disso mostra o que tem. */
+const COMPLETE_WAIT_MS = 2_500;
+/** Sem saber qual é a sede de quem entrou, apareceriam os eventos das outras: vale esperar mais */
+const OWN_BRANCH_WAIT_MS = 8_000;
+/** Quem entrou vê os eventos da própria sede. Os outros ficam no endereço: o "voltar" do celular desfaz. */
+const ELSEWHERE_PARAM = 'outras';
+
+/** O que a pessoa pode fazer para a lista ficar completa */
+const ListNotice = ({ text, children }: { text: string; children: ReactNode }) => (
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border pb-4 lg:mb-10 lg:justify-start lg:gap-8 lg:pb-6">
+    <p className="flex-[1_1_12rem] leading-snug lg:flex-none">{text}</p>
+    {children}
   </div>
 );
 
-/** Página principal: os eventos de cada sede. Também em /events, para quem já entrou. */
+/** Página principal: os eventos, com a escolha da sede. Também em /events, para quem já entrou. */
 export function EventsHome() {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const eventsQuery = usePublicEvents();
-  const { data: branches = [] } = usePublicBranches();
-  const { branch, choose } = useChosenBranch(branches);
+  const branchesQuery = usePublicBranches();
+  const linksQuery = usePublicEventBranches((eventsQuery.data ?? []).map(({ id }) => id));
+  const personalQuery = useEventQuery(user?.id);
+  const { data: needsBranch = false, isLoading: isCheckingBranch } = useNeedsBranch(user?.id);
+  const { branch: chosen, isGone, choose } = useChosenBranch(branchesQuery.data);
 
-  const events = getListedEvents(eventsQuery.data ?? []);
-  const linksQuery = usePublicEventBranches(events.map(({ id }) => id));
+  const [isPicking, setIsPicking] = useState(false);
+  const [hasWaited, setHasWaited] = useState(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  const branches = branchesQuery.data ?? [];
   const links = linksQuery.data ?? null;
-  const groups = groupEvents(events, branches, links, branch);
-  // Sem esperar as sedes, a lista trocaria de ordem na frente da pessoa
-  const isLoading = eventsQuery.isLoading || linksQuery.isLoading;
+  const personal = new Map((personalQuery.data ?? []).map(event => [event.id, event]));
+  const ownBranchId = user && (personalQuery.data?.[0]?.userBranchId ?? user.filial_id);
+  const isBranchUnknown = !!user && !ownBranchId && !needsBranch;
+  const maxWait = isBranchUnknown ? OWN_BRANCH_WAIT_MS : COMPLETE_WAIT_MS;
 
-  const enter = user
-    ? { to: '/event-selection', label: 'Ver os meus eventos' }
-    : { to: '/login', label: 'Entrar' };
+  const hasEvents = eventsQuery.isSuccess;
+  useEffect(() => {
+    if (!hasEvents) return;
+    const timer = setTimeout(() => setHasWaited(true), maxWait);
+    return () => clearTimeout(timer);
+  }, [hasEvents, maxWait]);
 
-  const renderEvents = () => {
-    if (isLoading) return <ListSkeleton />;
-    if (eventsQuery.isLoadingError) {
-      return <ErrorState compact onRetry={() => eventsQuery.refetch()} message="Não conseguimos carregar os eventos" />;
-    }
-    if (events.length === 0) {
+  // A sede de quem entrou é a do cadastro
+  const branch: ChosenBranch | null = !user ? chosen : ownBranchId ? branches.find(({ id }) => id === ownBranchId) ?? { id: ownBranchId } : null;
+
+  const hasFailed = eventsQuery.isLoadingError;
+  const isIncomplete = linksQuery.isLoading || branchesQuery.isLoading || (!!user && (personalQuery.isLoading || isCheckingBranch));
+  // Os eventos da sede saem dos vínculos de cada evento ou, sem eles, do nome e do estado da sede
+  const isUnfiltered = !!branch && !personalQuery.data && (linksQuery.isLoading || (!links && !branch.nome && branchesQuery.isLoading));
+  const isLoading = !hasFailed && (eventsQuery.isLoading || (isIncomplete && !hasWaited) || isUnfiltered);
+
+  const all = getEventBlocks(eventsQuery.data ?? []).flatMap(({ events }) => events);
+  const registered = all.filter(({ id }) => personal.get(id)?.isRegistered);
+  // Quem trabalha no evento também acha ele aqui, mesmo sendo de outra sede
+  const own = !branch ? all
+    : personalQuery.data ? all.filter(({ id }) => personal.get(id)?.hasBranchPermission || personal.get(id)?.isParticipant)
+    : filterByBranch(all, links, branch);
+  const others = user ? all.filter(event => !own.includes(event) && !registered.includes(event)) : [];
+  const isElsewhere = !!user && !!branch && params.has(ELSEWHERE_PARAM);
+  /** Não dá para saber de quais eventos a sede participa: a tela não afirma */
+  const isUncertain = !!branch && !personalQuery.data && !links && !isLoading;
+
+  const describeOwner = (event: Event) => {
+    if (linksQuery.isLoading || branchesQuery.isLoading) return undefined;
+    if (!links && branch && personal.get(event.id)?.hasBranchPermission) return 'A sua sede participa';
+    return describeEventOwner(event, branches, links, isElsewhere);
+  };
+  const isHosted = (event: Event) => !!branch && isHostedBy(event, branch);
+  const blocks = getEventBlocks(isElsewhere ? others : own.filter(event => !registered.includes(event)), {
+    isOwn: isUncertain ? isHosted : undefined,
+    getOwner: !branch || isElsewhere ? event => describeOwner(event) ?? '' : undefined,
+  });
+  const canEnroll = (event: Event) => {
+    const { action } = getEventAction(getPublicSituation(event), getViewer(!!user, needsBranch, personal.get(event.id)));
+    return action === 'sign-in' || action === 'enroll';
+  };
+  const countOpenEvents = (branchId: string) =>
+    all.filter(event => getPublicSituation(event).canEnroll && links?.get(event.id)?.includes(branchId)).length;
+
+  const openPicker = () => {
+    openerRef.current = document.activeElement as HTMLElement;
+    setIsPicking(true);
+  };
+  const goToTop = () => {
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => titleRef.current?.focus());
+  };
+  const chooseBranch = (picked: PublicBranch | null) => {
+    choose(picked);
+    openerRef.current = null;
+    setIsPicking(false);
+    goToTop();
+  };
+
+  const isCover = !user && !branch && !isGone;
+
+  const renderCover = () => {
+    if (hasFailed) {
       return (
-        <div className="space-y-5 py-6">
-          <p className="text-lg">Nenhum evento divulgado agora. Quando uma sede abrir inscrições, o evento aparece aqui.</p>
-          <p className="text-base text-foreground/80">Já tem conta? Entre para conferir os eventos da sua sede.</p>
-          <Button asChild size="lg" className="w-full text-base sm:w-auto"><Link to={enter.to}>{enter.label}</Link></Button>
-        </div>
+        <HomeCover titleRef={titleRef} title="Não conseguimos carregar os eventos" text="Confira a internet e tente de novo.">
+          <Button size="lg" className={COVER_BUTTON} onClick={() => eventsQuery.refetch()}>Tentar novamente</Button>
+        </HomeCover>
       );
     }
-    if (groups.length === 0) {
+    if (hasEvents && all.length === 0) {
       return (
-        <div className="space-y-5 py-6">
-          <p className="text-lg">
-            {links
-              ? `A sede ${branch?.nome} não tem evento aberto agora.`
-              : `Não encontramos evento em ${getStateName(branch?.estado)}. Entre para conferir os da sua sede.`}
-          </p>
+        <HomeCover titleRef={titleRef} title="Nenhum evento divulgado agora" text="Já tem conta? Entre para conferir os da sua sede.">
+          <Button asChild size="lg" className={COVER_BUTTON}><Link to="/login">Entrar na minha conta</Link></Button>
+        </HomeCover>
+      );
+    }
+    return (
+      <HomeCover titleRef={titleRef} title="Encontre o evento da sua sede" text="Você se inscreve pela sede da Nova Acrópole que frequenta.">
+        <Button size="lg" className={COVER_BUTTON} onClick={openPicker}>Escolher a minha sede</Button>
+      </HomeCover>
+    );
+  };
+
+  const renderBand = () => {
+    if (isElsewhere) {
+      return (
+        <HomeBand
+          titleRef={titleRef}
+          label={branch.nome && `A sua sede é ${branch.nome}`}
+          title="Eventos de outras sedes"
+          action={<Button variant="outline" className={BAND_BUTTON} onClick={() => { setParams({}, { replace: true }); goToTop(); }}>Ver a minha sede</Button>}
+        />
+      );
+    }
+    if (!branch && !isLoading) {
+      return (
+        <HomeBand
+          titleRef={titleRef}
+          label={needsBranch ? 'Escolha a sua sede para continuar' : isBranchUnknown ? 'Não conseguimos ver qual é a sua sede' : isGone && 'A sede que você tinha escolhido saiu da lista'}
+          title="Eventos de todas as sedes"
+          action={(needsBranch || isGone) && <Button variant="outline" className={BAND_BUTTON} onClick={needsBranch ? () => navigate(EVENT_SELECTION_ROUTE) : openPicker}>Escolher</Button>}
+        />
+      );
+    }
+    const isUnnamed = !branch?.nome && !isLoading && !branchesQuery.isLoading;
+    return (
+      <HomeBand
+        titleRef={titleRef}
+        label={isUnnamed ? 'Não conseguimos carregar as sedes' : isUncertain ? 'Sua sede' : user ? 'Eventos da sua sede' : 'Eventos da sede'}
+        title={branch?.nome ? keepHyphen(branch.nome) : isUnnamed ? 'Eventos da sua sede' : undefined}
+        action={!user && <Button variant="outline" className={BAND_BUTTON} onClick={openPicker}>Trocar</Button>}
+      />
+    );
+  };
+
+  const renderEmpty = () => {
+    if (isElsewhere) return <p className="text-lg">Nenhuma outra sede está com inscrição aberta agora.</p>;
+    if (!branch) return <p className="text-lg">Nenhuma sede está com inscrição aberta agora.</p>;
+    const canAsk = !user && isUncertain;
+    return (
+      <div className="space-y-5">
+        <p className="text-lg">
+          {canAsk
+            ? `Não encontramos inscrição aberta em ${getStateName(branch.estado) || branch.nome || 'sua sede'}. Entre para conferir os eventos da sua sede.`
+            : `A ${branch.nome ? `sede ${branch.nome}` : 'sua sede'} não tem inscrição aberta agora.`}
+        </p>
+        {!user && (
           <div className="flex flex-col gap-3 sm:flex-row">
-            {!links && <Button asChild size="lg" className="text-base"><Link to={enter.to}>{enter.label}</Link></Button>}
-            <Button size="lg" variant="outline" className="text-base" onClick={() => choose(null)}>Ver eventos de todas as sedes</Button>
+            {canAsk && <Button asChild size="lg" className="h-12 text-base"><Link to="/login">Entrar</Link></Button>}
+            <Button size="lg" variant="outline" className={LIST_BUTTON} onClick={() => chooseBranch(null)}>Ver eventos de todas as sedes</Button>
           </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderList = () => {
+    if (isLoading) return <ListSkeleton />;
+    if (hasFailed) {
+      return (
+        <div role="alert" className="space-y-5 py-4">
+          <p className="text-lg">Não conseguimos carregar os eventos. Confira a internet e tente de novo.</p>
+          <Button size="lg" className="h-14 w-full text-lg font-semibold sm:w-auto" onClick={() => eventsQuery.refetch()}>Tentar novamente</Button>
         </div>
       );
     }
     return (
-      <div className="space-y-10">
-        {groups.map(({ title, events: grouped }) => (
-          <section key={title}>
-            <h3 className="border-t-4 border-olimpics-green-deep pt-3 font-display text-3xl font-bold leading-tight text-olimpics-green-deep">{title}</h3>
-            {grouped.map(event => {
-              const names = getBranchNames(event.id, branches, links);
-              return <EventRow key={event.id} event={event} branches={names.length > 1 ? describeBranches(names) : undefined} />;
-            })}
-          </section>
-        ))}
-      </div>
+      <>
+        {user && personalQuery.isLoadingError && (
+          <ListNotice text="Não conseguimos conferir as suas inscrições.">
+            <Button variant="outline" className={LIST_BUTTON} onClick={() => personalQuery.refetch()}>Tentar novamente</Button>
+          </ListNotice>
+        )}
+        {!user && isUncertain && blocks.length > 0 && (
+          <ListNotice text={`Para saber se a sua sede participa ${own.some(isHosted) ? 'dos outros' : 'destes'} eventos, entre na sua conta.`}>
+            <Button asChild variant="outline" className={LIST_BUTTON}><Link to="/login">Entrar</Link></Button>
+          </ListNotice>
+        )}
+        <EventList registered={isElsewhere ? [] : registered} blocks={blocks} describeOwner={describeOwner} canEnroll={canEnroll} empty={renderEmpty()} />
+        {others.length > 0 && !isElsewhere && (
+          <Button variant="link" className="mt-6 h-auto min-h-12 whitespace-normal px-0 text-left text-base underline lg:mt-8" onClick={() => { setParams({ [ELSEWHERE_PARAM]: '1' }); goToTop(); }}>
+            Ver eventos de outras sedes
+          </Button>
+        )}
+        {!user && (
+          <p className="mt-4 border-t border-border pt-5 leading-relaxed lg:mt-7">
+            Já se inscreveu? <Link to="/login" className="tap-area font-semibold text-primary underline underline-offset-4">Entre</Link> para pagar, ver os horários e os resultados.
+          </p>
+        )}
+      </>
     );
   };
 
   return (
     <div className="bg-white pt-14">
-      <section className="bg-olimpics-green-deep md:grid md:h-[34rem] md:grid-cols-2">
-        <picture className="md:order-2 md:h-[34rem]">
-          <source media="(min-width: 768px)" srcSet={torch} />
-          <img src={torchWide} alt="Atleta ajoelhado segurando a tocha" width={900} height={668} className="h-48 w-full object-cover object-[50%_62%] md:h-full md:object-[50%_25%]" />
-        </picture>
-        <div className="flex flex-col justify-center px-4 pb-8 pt-6 text-white md:ml-auto md:w-full md:max-w-xl md:px-8 lg:pr-14">
-          <h1 className="font-display text-5xl font-bold leading-[0.95] lg:text-7xl">Encontre o evento da sua sede</h1>
-          <p className="mb-5 mt-3 text-lg leading-snug text-white/95">
-            Cada pessoa se inscreve pela própria sede. Escolha a sua para ver os eventos dela.
-          </p>
-          {branches.length > 0 && <BranchPicker branches={branches} chosen={branch} onChoose={choose} />}
-        </div>
-      </section>
+      {isCover ? renderCover() : renderBand()}
 
-      <section id="eventos" className="mx-auto max-w-4xl px-4 pb-14 pt-8" aria-busy={isLoading}>
-        <h2 className="sr-only">Eventos</h2>
-        {renderEvents()}
-        {!links && !isLoading && events.length > 0 && groups.length > 0 && (
-          <p className="mt-6 border-t border-border pt-5 text-base text-foreground/80">
-            {user
-              ? <>Para ver só os eventos da sua sede, abra <Link to={enter.to} className="font-semibold text-primary underline">os seus eventos</Link>.</>
-              : <><Link to={enter.to} className="font-semibold text-primary underline">Entre na sua conta</Link> para ver só os eventos da sua sede.</>}
-          </p>
-        )}
-      </section>
+      {(!isCover || isLoading || all.length > 0) && (
+        <section className={cn(PAGE_WIDTH, 'pb-9 pt-4 lg:pb-16 lg:pt-10')} aria-label="Eventos" aria-busy={isLoading}>
+          {renderList()}
+        </section>
+      )}
 
-      <HowItWorks />
-      <EventVideo />
-      <HomeQuestions />
-      <SchoolFooter />
+      {!isLoading && (
+        <>
+          {!user && all.some(event => canStillEnroll(getPublicSituation(event))) && <HowItWorks />}
+          <HomeQuestions />
+          <SchoolClosing hasArt={!isCover} />
+          <SchoolFooter />
+        </>
+      )}
+
+      <BranchPicker
+        isOpen={isPicking}
+        chosen={branch}
+        countOpenEvents={links ? countOpenEvents : undefined}
+        onChoose={chooseBranch}
+        onClose={() => setIsPicking(false)}
+        onClosed={() => (openerRef.current ?? titleRef.current)?.focus()}
+      />
     </div>
   );
 }

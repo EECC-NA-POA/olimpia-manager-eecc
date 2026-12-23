@@ -1,59 +1,114 @@
-import { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateOnly } from '@/lib/dates';
-import { type SituationKind, getEventCity, getEventPath, getPublicSituation } from '@/lib/publicEvents';
+import { parseEventDescription } from '@/lib/eventInfo';
+import { formatEventDates, getEventCity, getEventPath, getPublicSituation, keepHyphen } from '@/lib/publicEvents';
 import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
+import { EventPoster } from './EventPoster';
 
-const SITUATION_COLOR: Partial<Record<SituationKind, string>> = {
-  open: 'text-primary',
-  happening: 'text-olimpics-orange-strong',
+/** Cartaz e texto lado a lado. A coluna do cartaz acompanha a tela, para sobrar espaço ao nome com letra grande. */
+export const ROW_GRID = 'grid grid-cols-[min(7rem,30vw)_minmax(0,1fr)] gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6';
+
+interface EventLineProps {
+  event: Event;
+  /** De que sede é o evento. Indefinido enquanto as sedes não chegam: o lugar fica guardado. */
+  owner?: string;
+  isRegistered?: boolean;
+}
+
+/** O item inteiro responde ao toque e mostra o foco: o link é o nome, esticado sobre o item */
+const EventLink = ({ event }: { event: Event }) => (
+  <Link
+    to={getEventPath(event)}
+    className="outline-none after:absolute after:inset-0 after:outline-offset-4 after:outline-ring focus-visible:after:outline focus-visible:after:outline-2 group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4"
+  >
+    {keepHyphen(event.nome)}
+  </Link>
+);
+
+/** O prazo em verde. Nos últimos dias, em uma etiqueta laranja. Para quem já se inscreveu, só se o evento já começou. */
+const Deadline = ({ event, isRegistered }: EventLineProps) => {
+  const { kind, deadline, countdown, canEnroll } = getPublicSituation(event);
+  if (isRegistered && kind !== 'happening') return null;
+  return (
+    <p className={cn('text-balance font-display text-[min(1.25rem,6.4vw)]/[1.2] font-semibold', canEnroll || isRegistered ? 'text-primary' : 'text-foreground/80')}>
+      {isRegistered ? 'Acontecendo agora' : (
+        <span className={cn(countdown && 'box-decoration-clone rounded-sm bg-olimpics-orange-primary px-1.5 py-0.5 text-foreground')}>{deadline}</span>
+      )}
+    </p>
+  );
 };
 
-/** Um evento da lista pública. A data grande faz o papel de imagem quando não há foto. */
-export function EventRow({ event, branches }: { event: Event; branches?: string }) {
-  const [hasPhoto, setHasPhoto] = useState(!!event.foto_evento);
-  const { kind, text, canEnroll } = getPublicSituation(event);
-  const start = event.data_inicio_evento || event.data_fim_evento;
-  const isLongEvent = !!event.data_inicio_evento && !!event.data_fim_evento && event.data_inicio_evento !== event.data_fim_evento;
+const NAME_CLASS = 'break-words text-balance font-display font-bold text-olimpics-green-deep';
+
+interface EventRowProps extends EventLineProps {
+  /** Quem está vendo pode se inscrever agora */
+  canEnroll: boolean;
+}
+
+/** Evento em destaque: de quem é, o cartaz, o prazo, quando e onde */
+export function EventRow({ event, owner, isRegistered, canEnroll }: EventRowProps) {
+  const { about, info: { place } } = parseEventDescription(event.descricao);
+  const city = getEventCity(event);
+  const where = [place, owner?.endsWith(city) ? '' : city].filter(Boolean).join(', ');
 
   return (
-    <article className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 border-b border-border py-6 last:border-b-0 sm:grid-cols-[5rem_minmax(0,1fr)]">
-      <div className="font-display uppercase leading-none text-olimpics-green-deep">
-        {start ? (
-          <>
-            <span className="block text-5xl font-bold sm:text-6xl">{formatDateOnly(start, 'dd')}</span>
-            <span className="mt-1 block text-xl font-semibold">{formatDateOnly(start, 'MMM')}</span>
-            {isLongEvent && <span className="mt-1 block text-base font-semibold normal-case">até {formatDateOnly(event.data_fim_evento, 'dd/MM')}</span>}
-          </>
-        ) : (
-          <span className="block text-xl font-semibold">Data a definir</span>
-        )}
-      </div>
-
-      <div className={cn('min-w-0 space-y-3', hasPhoto && 'sm:grid sm:grid-cols-[minmax(0,1fr)_18rem] sm:items-start sm:gap-6 sm:space-y-0')}>
-        {hasPhoto && (
-          <img
-            src={event.foto_evento!}
-            alt=""
-            loading="lazy"
-            onError={() => setHasPhoto(false)}
-            className="aspect-[2/1] w-full rounded-md bg-muted object-cover sm:order-2"
-          />
-        )}
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <h4 className="break-words text-xl font-bold leading-snug text-foreground">{event.nome}</h4>
-            {getEventCity(event) && <p className="text-base text-foreground/80">{getEventCity(event)}</p>}
-            {branches && <p className="break-words text-base text-foreground/80">Sedes: {branches}</p>}
-            <p className={cn('text-base font-semibold', SITUATION_COLOR[kind] ?? 'text-foreground/80')}>{text}</p>
+    <article className="group relative border-t-[3px] border-olimpics-green-deep pb-6 pt-2 lg:pb-9">
+      {owner === undefined
+        ? <Skeleton className="mb-3 mt-1 h-5 w-40" />
+        : owner && <p className="break-words font-display text-[1.375rem]/7 font-semibold text-olimpics-green-deep">{keepHyphen(owner)}</p>}
+      <div className={cn(ROW_GRID, 'mt-2')}>
+        <EventPoster event={event} />
+        <div className="space-y-2">
+          <h3 className={cn(NAME_CLASS, 'text-[min(1.625rem,7.2vw)]/[1.02] lg:text-[2rem]/[1.02]')}><EventLink event={event} /></h3>
+          <Deadline event={event} isRegistered={isRegistered} />
+          <div className="break-words leading-snug text-foreground/80">
+            <p className="text-balance font-semibold text-foreground first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
+            {where && <p>{where}</p>}
           </div>
-          <Button asChild size="lg" variant={canEnroll ? 'default' : 'outline'} className="w-full text-base sm:w-auto">
-            <Link to={getEventPath(event)} aria-label={`Ver evento ${event.nome}`}>Ver evento</Link>
-          </Button>
+          {about && <p className="hidden max-w-prose break-words leading-snug text-foreground/80 lg:line-clamp-2">{about}</p>}
+          <div className="pt-1 lg:pt-2">
+            <span
+              aria-hidden
+              className={cn(
+                buttonVariants({ variant: canEnroll ? 'default' : 'outline', size: 'lg' }),
+                'pointer-events-none h-auto min-h-12 w-full whitespace-normal px-4 py-2 text-center text-base font-semibold sm:w-auto sm:px-6',
+                canEnroll && 'group-hover:bg-primary/90',
+              )}
+            >
+              {canEnroll ? 'Ver e se inscrever' : 'Ver evento'}
+            </span>
+          </div>
         </div>
       </div>
+    </article>
+  );
+}
+
+/** Evento em uma linha, com o dia no lugar do cartaz */
+export function EventLine({ event, owner, isRegistered }: EventLineProps) {
+  const start = event.data_inicio_evento || event.data_fim_evento;
+
+  return (
+    <article className="group relative grid grid-cols-[3.5rem_minmax(0,1fr)_1.25rem] items-center gap-3 border-t border-border py-4">
+      <p aria-hidden className="font-display text-olimpics-green-deep">
+        {start && (
+          <>
+            <span className="block text-[2.5rem]/[0.85] font-bold">{formatDateOnly(start, 'dd')}</span>
+            <span className="block text-lg/5 font-semibold">{formatDateOnly(start, 'MMM')}</span>
+          </>
+        )}
+      </p>
+      <div className="space-y-0.5 text-[0.9375rem]/[1.35] text-foreground/80">
+        {owner === undefined ? <Skeleton className="h-5 w-32" /> : owner && <p className="break-words">{keepHyphen(owner)}</p>}
+        <h3 className={cn(NAME_CLASS, 'text-[min(1.375rem,7vw)]/[1.05] lg:text-2xl/[1.05]')}><EventLink event={event} /></h3>
+        <Deadline event={event} isRegistered={isRegistered} />
+        <p className="first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
+      </div>
+      <ChevronRight className="h-5 w-5 text-primary" aria-hidden />
     </article>
   );
 }
