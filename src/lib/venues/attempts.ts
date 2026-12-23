@@ -1,12 +1,13 @@
 import { named, type VenueOption } from './venue';
 
-export type AttemptVenue = 'sand' | 'triple' | 'bar' | 'sector' | 'shot' | 'cage';
+export type AttemptVenue = 'sand' | 'triple' | 'sector' | 'ball' | 'shot' | 'cage' | 'hammer';
 
 export const attemptVenues: VenueOption<AttemptVenue>[] = [
-  named('triple', 'Salto triplo', /triplo/),
-  named('bar', 'Salto em altura', /altura|\bvara\b/),
-  named('sand', 'Salto em distância', /salto/),
-  named('sector', 'Dardo ou pelota', /dardo|pelota/),
-  named('shot', 'Peso', /^(?!.*levanta).*\bpeso\b/),
-  named('cage', 'Disco ou martelo', /disco|martelo/),
+  named('sand', 'Salta em distância', /^(?!.*triplo).*salto/),
+  named('triple', 'Faz salto triplo', /triplo/),
+  named('sector', 'Lança dardo', /dardo|vortex|foguete/),
+  named('ball', 'Lança bola ou pelota', /pelota|\bbola/),
+  named('shot', 'Arremessa peso', /^(?!.*levanta).*\bpeso\b/),
+  named('cage', 'Lança disco', /\bdisco|frisbee/),
+  named('hammer', 'Lança martelo', /martelo/),
 ];

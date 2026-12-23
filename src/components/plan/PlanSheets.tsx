@@ -49,7 +49,8 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
         <section key={heat} className="text-black" style={{ breakAfter: 'page' }}>
           <h1 className="text-2xl font-bold">{title}</h1>
           <p className="mb-4 flex justify-between text-lg">
-            <strong>{toSentence(describeTurn(text, heat))}{heat !== FINAL_HEAT && numbers.length > 1 && ` de ${numbers.length}`}</strong>
+            {/* Com uma vez só, ela não tem nome, como nas telas */}
+            <strong>{heat === FINAL_HEAT ? toSentence(describeTurn(text, heat)) : numbers.length > 1 && `${toSentence(describeTurn(text, heat))} de ${numbers.length}`}</strong>
             <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
           </p>
           <table className="w-full border-collapse text-left">

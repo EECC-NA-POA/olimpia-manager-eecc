@@ -1,8 +1,8 @@
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Stepper } from '@/components/ui/stepper';
-import { AttemptsPreview } from '@/components/venue/MarksVenue';
+import { AttemptsPreview, type MarkPlace } from '@/components/venue/MarksVenue';
 import { MATERIALS as M } from '@/components/venue/materials';
-import type { AttemptVenue } from '@/lib/venues';
+import type { Venue } from '@/lib/venues';
 import { NumberField } from './NumberField';
 import type { GetQuestions } from './question';
 
@@ -20,11 +20,10 @@ const ExtraArt = ({ base, extra }: { base: number; extra: number }) => {
 };
 
 /** Como a modalidade chama cada tentativa */
-export const getAttemptWord = (venue: AttemptVenue | null) =>
-  venue === 'sand' || venue === 'triple' || venue === 'bar' ? 'saltos' : venue === 'shot' ? 'arremessos' : venue ? 'lançamentos' : 'tentativas';
+export const getAttemptWord = (venue: Venue | null) =>
+  !venue ? 'tentativas' : venue === 'shot' ? 'arremessos' : ['sand', 'triple', 'bar', 'pole'].includes(venue) ? 'saltos' : 'lançamentos';
 
-export const getAttemptQuestions: GetQuestions = ({ form, values, set, ...context }) => {
-  const venue = context.venue as AttemptVenue | null;
+export const getAttemptQuestions: GetQuestions = ({ form, values, set, venue }) => {
   const word = getAttemptWord(venue);
   return [
     {
@@ -34,7 +33,7 @@ export const getAttemptQuestions: GetQuestions = ({ form, values, set, ...contex
       fields: [],
       content: (
         <>
-          <AttemptsPreview place={venue} attempts={values.attempts} />
+          <AttemptsPreview place={venue as MarkPlace | null} attempts={values.attempts} />
           <Stepper label="Tentativas" unit={word} min={1} max={6} value={values.attempts} onChange={attempts => set('attempts', attempts)} />
         </>
       ),

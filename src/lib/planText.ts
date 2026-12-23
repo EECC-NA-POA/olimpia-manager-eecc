@@ -26,9 +26,14 @@ export const HEAT_TEXT: PlanText = {
 const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: 'onda', many: 'ondas' } };
 const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
 
+/** Saltos e lançamentos: uma fila de cada vez */
+export const GROUP_TEXT: PlanText = { turn: { one: 'grupo', many: 'grupos', isMasculine: true }, getLane: lane => `vez ${lane}` };
+
 /** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
 const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {
   race: fields => WAVE_VENUES.includes(getSavedVenue(fields) ?? '') ? WAVE_TEXT : HEAT_TEXT,
+  attempts: () => GROUP_TEXT,
+  height: () => GROUP_TEXT,
 };
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {

@@ -4,6 +4,7 @@ import type { TemplateKind } from '@/lib/scoringTemplates';
 import { getAttemptQuestions } from './attempts';
 import { getCriteriaQuestions } from './criteria';
 import { getGameQuestions } from './games';
+import { getHeightQuestions } from './height';
 import type { GetQuestions } from './question';
 import { getRaceQuestions } from './race';
 import { getRoundQuestions } from './rounds';
@@ -12,6 +13,7 @@ import { getRoundQuestions } from './rounds';
 export const QUESTIONS: Record<TemplateKind, GetQuestions> = {
   race: getRaceQuestions,
   attempts: getAttemptQuestions,
+  height: getHeightQuestions,
   rounds: getRoundQuestions,
   criteria: getCriteriaQuestions,
   games: getGameQuestions,

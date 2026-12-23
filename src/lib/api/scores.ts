@@ -1,3 +1,4 @@
+import { getHeightField, getHeightResult } from '@/lib/heights';
 import { supabase } from '@/lib/supabase';
 import {
   calculateResult, CONFIRMED, CONFIRMED_KEY, type FieldValue, FINAL_HEAT, FINAL_PREFIX, getCalculation, isConfirmed, isHeatKey, LANE_KEY,
@@ -274,18 +275,19 @@ export interface SaveChangesParams extends Omit<WriteParams, 'notes'> {
  */
 function getParts(own: Score[], fields: CampoModelo[], changes: ScoreChanges) {
   const calculation = getCalculation(fields);
+  const resultKey = (calculation?.result ?? getHeightField(fields))?.chave_campo;
   return splitFinal(changes).flatMap(({ prefix, values }) => {
     // Sem tempo e sem motivo não é pedido para apagar: o que a pessoa já tem fica como está
-    if (!calculation && Object.keys(applyChanges({}, values)).every(isDetail)) return [];
+    if (!resultKey && Object.keys(applyChanges({}, values)).every(isDetail)) return [];
     const heatKey = prefix ? undefined : Object.keys(values).find(isHeatKey);
     const heat = prefix ? FINAL_HEAT : heatKey ? parseHeat(values[heatKey]?.text) : null;
     const current = own.filter(score => score.heat === heat).at(-1)
       ?? (heatKey ? own.filter(score => score.heat !== FINAL_HEAT).at(-1) : undefined);
     const part = { current, heat, prefix: current?.prefix ?? prefix };
     const merged = applyChanges(current?.values ?? {}, values);
-    if (!calculation) return [{ ...part, isEmpty: false, values, merged }];
-    const { [calculation.result.chave_campo]: _result, ...filled } = merged;
-    const result = { [calculation.result.chave_campo]: filled[SITUATION_KEY] ? null : calculateResult(calculation, filled) };
+    if (!resultKey) return [{ ...part, isEmpty: false, values, merged }];
+    const { [resultKey]: _result, ...filled } = merged;
+    const result = { [resultKey]: filled[SITUATION_KEY] ? null : calculation ? calculateResult(calculation, filled) : getHeightResult(filled) };
     return [{ ...part, isEmpty: Object.keys(filled).every(isDetail), values: { ...values, ...result }, merged: applyChanges(filled, result) }];
   });
 }

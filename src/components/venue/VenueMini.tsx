@@ -6,13 +6,14 @@ import { MATERIALS as M } from './materials';
 import { attemptsMinis } from './minis/attempts';
 import { criteriaMinis } from './minis/criteria';
 import { gamesMinis } from './minis/games';
+import { heightMinis } from './minis/height';
 import { Floor, type Mini } from './minis/mini';
 import { raceMinis, wavesMini } from './minis/race';
 import { roundsMinis } from './minis/rounds';
 
 /** `waves`: largada em turmas, sem raias */
 type MiniName = Venue | 'waves';
-const ART: Record<MiniName, Mini> = { ...raceMinis, waves: wavesMini, ...attemptsMinis, ...roundsMinis, ...criteriaMinis, ...gamesMinis };
+const ART: Record<MiniName, Mini> = { ...raceMinis, waves: wavesMini, ...attemptsMinis, ...heightMinis, ...roundsMinis, ...criteriaMinis, ...gamesMinis };
 
 /** Sem saber o lugar, uma medalha: o lugar errado confundiria */
 const medal = (

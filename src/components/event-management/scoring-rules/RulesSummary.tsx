@@ -1,4 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { formatBar, getHeightField } from '@/lib/heights';
 import { getCalculation } from '@/lib/scoring';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
 
@@ -25,15 +26,20 @@ export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
   const calculation = getCalculation(fields);
   const partKeys = calculation?.parts.map(({ chave_campo: key }) => key) ?? [];
   const typed = form.fields.filter(({ source }) => !calculation || ![calculation.result.chave_campo, ...partKeys].includes(source?.chave_campo ?? ''));
+  const bar = getHeightField(fields)?.metadados?.barra;
   const labels = [
     ...(calculation ? [`${joinLabels(calculation.parts.map(({ rotulo_campo: label }) => label))} (${CALCULATIONS[calculation.type]})`] : []),
     ...typed.map(({ label }) => label),
   ];
   return (
     <span className="block space-y-1">
-      <span className="block font-medium">{getWinnerText(form)}</span>
+      <span className="block font-medium">{bar ? 'Ganha quem passa a barra mais alta' : getWinnerText(form)}</span>
       {heats && <span className="block text-sm text-muted-foreground">{heats}</span>}
-      <span className="block break-words text-sm text-muted-foreground">O juiz preenche: {labels.join(', ')}</span>
+      <span className="block break-words text-sm text-muted-foreground">
+        {bar
+          ? `A barra começa em ${formatBar(bar.inicio)} e sobe de ${bar.sobe} em ${bar.sobe} cm. Três erros seguidos e a pessoa sai.`
+          : `O juiz preenche: ${labels.join(', ')}`}
+      </span>
     </span>
   );
 }
