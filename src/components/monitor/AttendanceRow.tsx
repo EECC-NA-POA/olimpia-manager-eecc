@@ -1,4 +1,5 @@
 import { Check, Clock } from 'lucide-react';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import type { AttendanceStatus } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { cn } from '@/lib/utils';
@@ -20,6 +21,9 @@ interface AttendanceRowProps {
 export function AttendanceRow({ athlete, status, disabled, onChange }: AttendanceRowProps) {
   const isHere = hasCome(status);
   const isLate = status === 'atrasado';
+  // O segundo toque de um toque duplo desfaria a marca
+  const tapPerson = useSingleTap();
+  const tapLate = useSingleTap();
   const person = (
     <>
       <span
@@ -46,7 +50,7 @@ export function AttendanceRow({ athlete, status, disabled, onChange }: Attendanc
               type="button"
               aria-pressed={isHere}
               disabled={disabled}
-              onClick={() => onChange(isHere ? 'ausente' : 'presente')}
+              onClick={() => tapPerson(() => onChange(isHere ? 'ausente' : 'presente'))}
               className={cn(PERSON_CLASS, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
             >
               {person}
@@ -56,7 +60,7 @@ export function AttendanceRow({ athlete, status, disabled, onChange }: Attendanc
               aria-pressed={isLate}
               aria-label={`${athlete.name}: atrasado`}
               disabled={disabled}
-              onClick={() => onChange(isLate ? 'presente' : 'atrasado')}
+              onClick={() => tapLate(() => onChange(isLate ? 'presente' : 'atrasado'))}
               className={cn(
                 'mr-2 flex h-12 w-[4.75rem] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border text-sm font-semibold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isLate ? 'border-olimpics-orange-primary bg-olimpics-orange-primary text-foreground' : 'bg-card',

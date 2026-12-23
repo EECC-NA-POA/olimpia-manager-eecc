@@ -20,6 +20,7 @@ export function useModalityRules(eventId: string) {
       modelId: null, modalityId: modality.id, fields: [], ...models.data.get(modality.id), name: getModalityLabel(modality), modality,
     })),
     isError: modalities.isError || models.isError,
+    fetchStatus: modalities.data ? models.fetchStatus : modalities.fetchStatus,
     refetch: () => { modalities.refetch(); models.refetch(); },
   };
 }

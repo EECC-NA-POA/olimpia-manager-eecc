@@ -22,6 +22,7 @@ export function EventBranchesSection({ eventId }: { eventId: string }) {
   const query = {
     data: branches.data && linkedIds.data && { branches: branches.data, linkedIds: linkedIds.data },
     isError: branches.isError || linkedIds.isError,
+    fetchStatus: branches.data ? linkedIds.fetchStatus : branches.fetchStatus,
     refetch: () => { branches.refetch(); linkedIds.refetch(); },
   };
 

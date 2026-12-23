@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type DefaultValues, type FieldValues, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { useSessionDraft } from './useSessionDraft';
 import { useUnsavedNotice } from './useUnsavedNotice';
@@ -35,6 +36,8 @@ export function useDraftForm<T extends FieldValues>({ name, schema, initialValue
   const dropDraft = () => {
     isDoneRef.current = true;
     setDraft(null);
+    // Quem saiu enquanto gravava já tinha lido que faltava salvar
+    toast.dismiss(notice);
   };
 
   return { form, values, isChanged, isRestored, dropDraft };

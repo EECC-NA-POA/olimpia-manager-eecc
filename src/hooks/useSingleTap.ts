@@ -5,23 +5,50 @@ export const DOUBLE_TAP_MS = 400;
 /** Os dois toques caem no mesmo lugar, mais ou menos */
 const TAP_SLOP = 30;
 
-let lastTap = { time: -Infinity, x: 0, y: 0 };
-let lastClose = -Infinity;
+const NO_PRESS = { time: -Infinity, x: 0, y: 0, target: null as EventTarget | null };
+let press = NO_PRESS;
+let previousPress = NO_PRESS;
+let lastChange = -Infinity;
 
-// O primeiro toque fechou a janela: o segundo acertaria o botão que estava atrás ou no lugar dela
-window.addEventListener('click', event => {
-  const { timeStamp: time, clientX: x, clientY: y } = event;
-  const isSecondTap = time - lastTap.time < DOUBLE_TAP_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP;
-  if (isSecondTap && lastClose > lastTap.time) {
-    event.preventDefault();
-    event.stopPropagation();
-  } else {
-    lastTap = { time, x, y };
-  }
+window.addEventListener('pointerdown', ({ timeStamp: time, clientX: x, clientY: y, target }) => {
+  previousPress = press;
+  press = { time, x, y, target };
 }, true);
 
-/** Fica dentro da janela, ou da pergunta que abre no lugar dos botões, e avisa quando ela sai da tela */
-export const useClosingTap = () => useEffect(() => () => { lastClose = performance.now(); }, []);
+const guardTap = (event: MouseEvent) => {
+  const { timeStamp: time, clientX: x, clientY: y, type } = event;
+  const target = event.target instanceof Element ? event.target : null;
+  // A tela mudou depois do primeiro toque, na hora ou ao terminar de gravar: o segundo acertaria um botão que a pessoa nem viu
+  const hasChanged = lastChange > previousPress.time && time - lastChange < DOUBLE_TAP_MS;
+  // Nos botões de página, tocar várias vezes passa várias páginas
+  const isRepeat = target?.closest('[data-repeatable]')?.contains(previousPress.target as Node | null);
+  if (hasChanged && !isRepeat && Math.hypot(x - previousPress.x, y - previousPress.y) < TAP_SLOP) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (type === 'click') press = previousPress;
+  } else if (type === 'click' && target?.closest('button[aria-expanded]')) {
+    // Abre ou fecha uma parte da tela: o segundo toque desfaria isso
+    ignoreSecondTap();
+  }
+};
+// A aba troca e o campo abre o teclado já ao apertar, antes do clique
+window.addEventListener('mousedown', guardTap, true);
+window.addEventListener('click', guardTap, true);
+
+/** A tela mudou debaixo do dedo: o segundo toque não é para o que apareceu ali */
+export const ignoreSecondTap = () => { lastChange = performance.now(); };
+
+/** Quem toca logo depois da mudança ainda está no segundo toque */
+export const hasJustChanged = () => performance.now() - lastChange < DOUBLE_TAP_MS;
+
+/** Fica dentro da janela, ou da pergunta que abre no lugar dos botões, e avisa quando ela abre e quando sai da tela */
+export const useClosingTap = () => useEffect(() => { ignoreSecondTap(); return ignoreSecondTap; }, []);
+
+/** O mesmo, para o que só existe enquanto está aberto, como a lista de uma caixa de escolha */
+export const ClosingTap = () => {
+  useClosingTap();
+  return null;
+};
 
 /**
  * Ignora o segundo toque de um toque duplo. Num botão que grava, ele gravaria de novo antes de o botão travar.
