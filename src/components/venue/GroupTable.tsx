@@ -33,7 +33,9 @@ interface MatchTableProps {
 /** A mesa, a quadra ou o tatame de cima, com um de cada lado da rede */
 const TableBand = ({ venue, sides }: Pick<MatchTableProps, 'venue' | 'sides'>) => (
   <div className={`games-band is-${venue}`}>
-    <CourtGround venue={venue} fit={SUITS[venue] || COURTS[venue].zoom ? 'slice' : 'stretch'} />
+    {COURTS[venue].band
+      ? <svg viewBox="-500 0 1000 92" preserveAspectRatio="xMidYMid slice" className="court-ground" aria-hidden>{COURTS[venue].band}</svg>
+      : <CourtGround venue={venue} isStretched={!SUITS[venue]} />}
     {sides.map((side, index) => <Seat key={side.id} {...side} className={index === 1 ? 'is-right' : ''} />)}
   </div>
 );

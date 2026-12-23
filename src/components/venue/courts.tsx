@@ -28,6 +28,8 @@ export interface CourtArt {
   scale: number;
   /** A mesa não enche o quadro: fica no alto, com as placas ou o placar embaixo. Sem eles, chega mais perto tantas vezes. */
   zoom?: number;
+  /** A mesa na faixa do grupo, com 92 de altura. O zero é o meio, entre as duas placas, e o tampo vai até as pontas. */
+  band?: ReactNode;
   /** Chão claro pede contorno escuro */
   isLight?: boolean;
   /** Raquete na mão */

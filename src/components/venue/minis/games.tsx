@@ -37,6 +37,15 @@ const Ball = ({ x, y, r, color }: { x: number; y: number; r: number; color: stri
 );
 const BOWLS: [number, number, string][] = [[20, 17, '#CF3430'], [23, 29, '#CF3430'], [45, 17, '#2446A0'], [42.5, 29, '#2446A0']];
 
+/** As duas mãos fechadas uma na outra. Cada braço começa no cotovelo, ou antes dele. */
+export const Grip = ({ left = 'M15 38', right = 'M49 38' }: { left?: string; right?: string }) => (
+  <g fill="none" stroke={M.ink} strokeWidth="1.300" strokeLinecap="round" strokeLinejoin="round">
+    <path d={`${left}L28 18${right}L36 18`} strokeWidth="12" /><path d={`${right}L36 18`} stroke="#8D5A3B" strokeWidth="9.500" /><path d={`${left}L28 18`} stroke="#E9B48A" strokeWidth="9.500" />
+    <rect x="20.500" y="8" width="16" height="15" rx="6.500" fill="#E9B48A" /><path d="M33 8h4a6.500 6.500 0 0 1 6.500 6.500v2a6.500 6.500 0 0 1-6.500 6.500h-4z" fill="#8D5A3B" />
+    <path d="M37 11.200H28.500M38 15.200H27.500M37 19.200H28.500" strokeWidth="4.800" /><path d="M39 11.200H28.500M39 15.200H27.500M39 19.200H28.500" stroke="#8D5A3B" strokeWidth="3" /><path d="M39.500 12.500V18" stroke="#8D5A3B" strokeWidth="6" />
+  </g>
+);
+
 /** Quadras, mesas e tabuleiros */
 export const gamesMinis: Record<GameVenue, Mini> = {
   volley: () => <><Floor color="#A9C9E8" /><rect x="5" y="6" width="54" height="36" fill="#1F5FA6" /><rect x="23" y="6" width="18" height="36" fill="#2D72BF" /><path d="M5 6H59V42H5ZM23 6V42M41 6V42" {...LINES} />{brightNet}</>,
@@ -161,12 +170,7 @@ export const gamesMinis: Record<GameVenue, Mini> = {
   arm: () => (
     <>
       <Floor color="#30465C" /><rect y="37" width="64" height="11" fill={M.plank} /><path d="M0 37.800H64" stroke="#ffffff38" strokeWidth="1.500" />
-      <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <path d="M-2 44L15 38L28 18M66 44L49 38L36 18" stroke={M.ink} strokeWidth="12" /><path d="M66 44L49 38L36 18" stroke="#8D5A3B" strokeWidth="9.500" /><path d="M-2 44L15 38L28 18" stroke="#E9B48A" strokeWidth="9.500" />
-        <path d="M-2 44L13 38.300" stroke="#CF3430" strokeWidth="10" /><path d="M66 44L51 38.300" stroke="#2446A0" strokeWidth="10" />
-      </g>
-      <rect x="20.500" y="8" width="16" height="15" rx="6.500" fill="#E9B48A" stroke={M.ink} strokeWidth="1.300" /><path d="M33 8h4a6.500 6.500 0 0 1 6.500 6.500v2a6.500 6.500 0 0 1-6.500 6.500h-4z" fill="#8D5A3B" stroke={M.ink} strokeWidth="1.300" strokeLinejoin="round" />
-      <path d="M37 11.200H28.500M38 15.200H27.500M37 19.200H28.500" stroke={M.ink} strokeWidth="4.800" strokeLinecap="round" /><path d="M39 11.200H28.500M39 15.200H27.500M39 19.200H28.500" stroke="#8D5A3B" strokeWidth="3" strokeLinecap="round" /><path d="M39.500 12.500V18" stroke="#8D5A3B" strokeWidth="6" strokeLinecap="round" />
+      <Grip left="M-2 44L15 38" right="M66 44L49 38" /><g strokeWidth="10" strokeLinecap="round"><path d="M-2 44L13 38.300" stroke="#CF3430" /><path d="M66 44L51 38.300" stroke="#2446A0" /></g>
     </>
   ),
   desk: () => (

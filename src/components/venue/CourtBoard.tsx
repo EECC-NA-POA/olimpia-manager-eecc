@@ -21,18 +21,18 @@ interface CourtGroundProps {
   venue: SportVenue;
   /** O quadro inteiro, com as placas ou o placar em cima */
   isWhole?: boolean;
-  /** Na faixa da mesa do grupo: `stretch` deforma para caber, e `slice` corta as pontas */
-  fit?: 'stretch' | 'slice';
+  /** Deforma para caber, como na mesa do grupo */
+  isStretched?: boolean;
   className?: string;
 }
 
 /** O lugar visto de cima, sem ninguém */
-export function CourtGround({ venue, isWhole, fit, className = '' }: CourtGroundProps) {
+export function CourtGround({ venue, isWhole, isStretched, className = '' }: CourtGroundProps) {
   const id = useId().replace(/:/g, '');
   const { floor, ground, half, middle } = COURTS[venue];
-  const { left, top, width, height, fit: ownFit } = getFrame(venue, isWhole);
+  const { left, top, width, height, fit } = getFrame(venue, isWhole);
   return (
-    <svg viewBox={`${left} ${top} ${2 * width} ${height}`} preserveAspectRatio={fit === 'stretch' ? 'none' : `xMidYMid ${fit ?? ownFit}`} className={`court-ground ${className}`} aria-hidden>
+    <svg viewBox={`${left} ${top} ${2 * width} ${height}`} preserveAspectRatio={isStretched ? 'none' : `xMidYMid ${fit}`} className={`court-ground ${className}`} aria-hidden>
       <rect x="-328" y="-184" width="984" height="552" fill={floor} />
       {ground?.(`${id}g`)}
       <g id={id}>{half}</g>

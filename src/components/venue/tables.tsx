@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { AIMING, GRIPPING, SEATED } from './CourtPlayer';
 import type { CourtArt } from './courts';
 import { MATERIALS as M } from './materials';
+import { Grip } from './minis/games';
 
 interface TopProps {
   /** Onde começa, em cima e à esquerda. O outro canto é igual, em volta do meio. */
@@ -26,6 +27,10 @@ const Top = ({ x, y, r = 8, color, side, children }: TopProps) => {
     </>
   );
 };
+/** O mesmo tampo na faixa do grupo, de ponta a ponta */
+const Band = ({ color, side, children }: Pick<TopProps, 'color' | 'side' | 'children'>) => (
+  <><path d="M-500 46H500" stroke={side} strokeWidth="92" /><path d="M-500 42.500H500" stroke={color} strokeWidth="85" />{children}<path d="M-500 1H500" stroke="#ffffff38" strokeWidth="2" /></>
+);
 /** Os veios da madeira */
 const GRAIN = <path d="M96 37H150M168 37H214M110 79H128M146 79H232M92 58H104M222 58H236" stroke="#8F5A28" strokeWidth="1.300" strokeLinecap="round" opacity=".6" />;
 
@@ -96,6 +101,14 @@ export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', Cou
         {BALLS.map(([x, y, color]) => <Ball key={`${x} ${y}`} x={x} y={y} color={color} />)}
       </>
     ),
+    band: (
+      <Band color="#8A4B22" side="#4F2A12">
+        <path d="M-480 4H480M-480 81H480" stroke="#F3E7C9" strokeWidth="2" strokeLinecap="round" strokeDasharray="0 24" />
+        <path d="M-500 42.500H500" stroke="#0F6A40" strokeWidth="69" /><path d="M-500 42.500H500" stroke="#17804F" strokeWidth="59" />
+        <circle cy="9" r="7.500" fill={M.ink} /><circle cy="76" r="7.500" fill={M.ink} />
+        <Ball x={-5} y={29} color="#CF3430" /><Ball x={4} y={43} color="#fff" /><Ball x={-4} y={57} color="#2446A0" />
+      </Band>
+    ),
     players: [[50, 58]], pair: [[50, 32], [50, 84]],
   },
   domino: {
@@ -106,6 +119,7 @@ export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', Cou
         <Tile at={[117, 52]} ends={[1, 4]} /><Tile at={[137, 52, 90]} ends={[4, 4]} /><Tile at={[157, 52]} ends={[4, 2]} /><Tile at={[184, 52]} ends={[2, 6]} /><Tile at={[204, 58.5, 90]} ends={[6, 3]} /><Tile at={[184, 72]} ends={[5, 3]} />
       </>
     ),
+    band: <Band color={M.plank} side={M.leg}><path d="M-480 12H480M-450 77H450" stroke="#8F5A28" strokeWidth="1.300" strokeDasharray="54 18 24 30" opacity=".6" /><Tile at={[0, 23.5, 90]} ends={[6, 5]} /><Tile at={[0, 43]} ends={[5, 5]} /><Tile at={[0, 62.5, 90]} ends={[5, 2]} /></Band>,
   },
   cards: {
     ...AROUND, floor: '#3B2430', rim: '#23131B', hole: '#23131B', pose: SEATED, gear: <Fan />,
@@ -116,6 +130,7 @@ export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', Cou
         <Card at={[133, 59, -10]} suit="spade" /><Card at={[153, 56, 7]} suit="heart" /><Card at={[175, 60, -6]} suit="club" /><Card at={[196, 57, 12]} suit="diamond" />
       </>
     ),
+    band: <Band color="#8A5A2C" side="#573514"><path d="M-500 42.500H500" stroke="#6B1730" strokeWidth="71" /><path d="M-500 43.500H500" stroke="#8A2342" strokeWidth="67" /><Card at={[-.5, 28, -8]} suit="spade" /><Card at={[.5, 58, 7]} suit="heart" /></Band>,
   },
   arm: {
     ...AROUND, floor: '#30465C', rim: '#1A2938', hole: '#1A2938', scale: 3.1, pose: GRIPPING,
@@ -127,10 +142,13 @@ export const TABLES: Record<'snooker' | 'domino' | 'cards' | 'arm' | 'desk', Cou
         ))}
       </>
     ),
+    // De frente, como na miniatura
+    band: <><path d="M-500 81H500" stroke={M.leg} strokeWidth="22" /><path d="M-500 78H500" stroke={M.plank} strokeWidth="14" /><path d="M-29 72.500H-10M10 72.500H29" stroke={M.ink} strokeWidth="9" strokeLinecap="round" /><path d="M-29 72.500H-10M10 72.500H29" stroke={M.red} strokeWidth="6.500" strokeLinecap="round" /><g transform="translate(-36.800 26) scale(1.150)"><Grip /></g></>,
     players: [[110, 58]], pair: undefined,
   },
   desk: {
     ...AROUND, floor: '#5B6470', rim: '#383F48', hole: '#383F48', pose: SEATED,
     middle: <Top x={86} y={28} r={14} color="#E8CE9E" side="#A9834A"><path d="M87 43.500H241M87 58H241M87 72.500H241" stroke="#CFAE74" strokeWidth="1.500" /></Top>,
+    band: <Band color="#E8CE9E" side="#A9834A"><path d="M-500 16H500M-500 43H500M-500 70H500" stroke="#CFAE74" strokeWidth="1.500" /></Band>,
   },
 };
