@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
+import type { ScoringModel } from './scores';
 
 export interface PlanSource {
   modalityId: number;
@@ -13,27 +14,32 @@ export interface PlanSource {
   enrollments: { athleteId: string; status: string }[];
 }
 
+/** As regras e a montagem de cada modalidade. Vale o modelo mais antigo, o mesmo que o juiz usa. */
+export async function fetchModels(modalityIds: number[]): Promise<Map<number, ScoringModel>> {
+  const rows = await fetchByIds<any>(modalityIds.map(String), (ids, from, to) =>
+    supabase.from('modelos_modalidade').select('id, modalidade_id, campos_modelo(*)').in('modalidade_id', ids).order('id').range(from, to)
+  );
+  // Do mais novo para o mais antigo: no mapa, fica o último
+  return new Map([...rows].sort((a, b) => b.id - a.id).map(({ id, modalidade_id: modalityId, campos_modelo: fields }) => [
+    modalityId,
+    { id, fields: [...fields].sort((a, b) => a.ordem_exibicao - b.ordem_exibicao) },
+  ]));
+}
+
 /** Regras, montagem e inscrições de cada modalidade do evento, para dizer o que falta montar */
 export async function fetchPlanSources(eventId: string, modalityIds: number[]): Promise<PlanSource[]> {
   const [models, enrollments] = await Promise.all([
-    fetchByIds<any>(modalityIds.map(String), (ids, from, to) =>
-      supabase.from('modelos_modalidade').select('id, modalidade_id, campos_modelo(*)').in('modalidade_id', ids).order('id').range(from, to)
-    ),
+    fetchModels(modalityIds),
     fetchAllPages<any>((from, to) =>
       supabase.from('inscricoes_modalidades').select('id, atleta_id, modalidade_id, status').eq('evento_id', eventId).order('id').range(from, to)
     ),
   ]);
-  // Vale o modelo mais antigo de cada modalidade, o mesmo que o juiz usa
-  const oldestFirst = [...models].sort((a, b) => a.id - b.id);
-  return modalityIds.map(modalityId => {
-    const model = oldestFirst.find(({ modalidade_id: id }) => id === modalityId);
-    return {
-      modalityId,
-      modelId: model?.id ?? null,
-      fields: model?.campos_modelo ?? [],
-      enrollments: enrollments.filter(row => row.modalidade_id === modalityId).map(({ atleta_id: athleteId, status }) => ({ athleteId, status })),
-    };
-  });
+  return modalityIds.map(modalityId => ({
+    modalityId,
+    modelId: models.get(modalityId)?.id ?? null,
+    fields: models.get(modalityId)?.fields ?? [],
+    enrollments: enrollments.filter(row => row.modalidade_id === modalityId).map(({ atleta_id: athleteId, status }) => ({ athleteId, status })),
+  }));
 }
 
 /** Outra pessoa gravou antes. Leva junto o que está no banco agora. */

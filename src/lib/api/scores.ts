@@ -75,17 +75,50 @@ export async function fetchScores(eventId: string, modalityId: number, judgeId?:
   return rows.flatMap(toScores);
 }
 
-/** Quantas pessoas ou equipes já têm nota em cada modalidade */
-export async function fetchScoreCounts(eventId: string): Promise<Map<number, number>> {
+/** A nota de uma pessoa, de qualquer modalidade do evento */
+export interface AthleteScore extends Score {
+  modalityId: number;
+  modelId: number | null;
+}
+
+/** As notas de algumas pessoas em todas as modalidades, da mais antiga para a mais nova. A observação do juiz não vem: não é para o atleta. */
+export async function fetchAthleteScores(eventId: string, athleteIds: string[]): Promise<AthleteScore[]> {
   const rows = await fetchAllPages<any>((from, to) =>
-    supabase.from('pontuacoes').select('id, modalidade_id, atleta_id, equipe_id').eq('evento_id', eventId).order('id').range(from, to)
+    supabase
+      .from('pontuacoes')
+      .select('id, atleta_id, equipe_id, juiz_id, modalidade_id, modelo_id, tentativas_pontuacao(*)')
+      .in('atleta_id', athleteIds)
+      .eq('evento_id', eventId)
+      .order('id')
+      .range(from, to)
   );
-  const scored = new Map<number, Set<string>>();
-  rows.forEach(({ modalidade_id, atleta_id, equipe_id }) => {
-    if (!scored.has(modalidade_id)) scored.set(modalidade_id, new Set());
-    scored.get(modalidade_id)!.add(equipe_id ? `equipe-${equipe_id}` : atleta_id);
+  return rows
+    .flatMap(row => toScores(row).map(score => ({ ...score, modalityId: row.modalidade_id, modelId: row.modelo_id })))
+    // Linha sem nenhum campo sobrou de um envio que caiu no meio
+    .filter(({ values }) => Object.keys(values).length > 0);
+}
+
+export interface ScoredModality {
+  /** Quem já tem nota: a pessoa ou, na prova de equipe, a equipe (`getTeamKey`) */
+  targets: Set<string>;
+  judgeIds: Set<string>;
+}
+
+export const getTeamKey = (teamId: number) => `equipe-${teamId}`;
+
+/** Quem já tem nota em cada modalidade, e de quais juízes */
+export async function fetchScoredModalities(eventId: string): Promise<Map<number, ScoredModality>> {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase.from('pontuacoes').select('id, modalidade_id, atleta_id, equipe_id, juiz_id').eq('evento_id', eventId).order('id').range(from, to)
+  );
+  const modalities = new Map<number, ScoredModality>();
+  rows.forEach(({ modalidade_id, atleta_id, equipe_id, juiz_id }) => {
+    if (!modalities.has(modalidade_id)) modalities.set(modalidade_id, { targets: new Set(), judgeIds: new Set() });
+    const { targets, judgeIds } = modalities.get(modalidade_id)!;
+    targets.add(equipe_id ? getTeamKey(equipe_id) : atleta_id);
+    judgeIds.add(juiz_id);
   });
-  return new Map([...scored].map(([modalityId, targets]) => [modalityId, targets.size]));
+  return modalities;
 }
 
 /** De quem é a nota: uma pessoa ou uma equipe, em uma bateria ou não */

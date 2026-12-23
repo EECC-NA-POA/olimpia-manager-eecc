@@ -63,12 +63,18 @@ export function createFieldKey(label: string, usedKeys: string[]): string {
 
 export type ScoringField = Pick<CampoModelo, 'chave_campo' | 'rotulo_campo' | 'tipo_input' | 'obrigatorio' | 'metadados'>;
 
-/** Colocação antiga pode ter ficado gravada na nota mesmo depois de sair do modelo */
-const PLACEMENT_KEY = /coloca|posic|classifica|rank/i;
+/** Colocação antiga pode ter ficado gravada na nota mesmo depois de sair do modelo. "Composição" não é posição. */
+const PLACEMENT_KEY = /coloca|(^|[^m])posi[cç]|classifica|rank/i;
 
-/** O atleta vê o próprio resultado, nunca a colocação nem o que é da configuração */
-export const isHiddenFromAthlete = (key: string, type?: string) =>
-  (!!type && NOT_TYPED.includes(type)) || SETTING_KEYS.includes(key.toLowerCase()) || isHeatKey(key) || key === LANE_KEY || PLACEMENT_KEY.test(key);
+/**
+ * O atleta vê o próprio resultado, nunca a colocação nem o que é da configuração.
+ * O que entra na conta da nota aparece sempre, também o critério "Posicionamento".
+ */
+export const isHiddenFromAthlete = (key: string, field?: Pick<CampoModelo, 'tipo_input' | 'metadados'>) =>
+  !field?.metadados?.parte && (
+    (field ? NOT_TYPED.includes(field.tipo_input) : key.includes('__'))
+    || SETTING_KEYS.includes(key.toLowerCase()) || isHeatKey(key) || key === LANE_KEY || PLACEMENT_KEY.test(key)
+  );
 
 /** Campos que o juiz preenche: sem os de configuração do modelo e sem a bateria, que a tela já sabe */
 export const getScoringFields = <T extends ScoringField>(fields: T[]): T[] =>
