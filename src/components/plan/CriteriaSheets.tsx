@@ -7,9 +7,10 @@ import { getCriteria, getPanelSize, isBlind } from '@/lib/votes';
 import type { SheetsProps } from './board';
 
 const CELL = 'border border-gray-500 px-2';
-const Table = ({ headers, rows }: { headers: ReactNode[]; rows: ReactNode[][] }) => (
+/** `markCount`: as últimas colunas são para escrever a nota, todas da mesma largura */
+const Table = ({ headers, rows, markCount = 0 }: { headers: ReactNode[]; rows: ReactNode[][]; markCount?: number }) => (
   <table className="w-full border-collapse text-left">
-    <thead><tr>{headers.map((header, index) => <th key={index} className={`${CELL} py-1 align-bottom text-sm leading-4`}>{header}</th>)}</tr></thead>
+    <thead><tr>{headers.map((header, index) => <th key={index} style={index >= headers.length - markCount ? { width: `${Math.min(15, 66 / markCount)}%` } : undefined} className={`${CELL} py-1 align-bottom text-sm leading-4`}>{header}</th>)}</tr></thead>
     <tbody>{rows.map((cells, index) => <tr key={index} className="break-inside-avoid">{cells.map((cell, column) => <td key={column} className={`${CELL} h-10`}>{cell}</td>)}</tr>)}</tbody>
   </table>
 );
@@ -45,6 +46,7 @@ export function CriteriaSheets({ title, printedAt, runners, entrants, fields }: 
         <strong>{panel > 1 ? `Jurado ${index + 1}: ` : 'Jurado: '}______________________________</strong>,
         `Notas de ${min} a ${max}, de meio em meio ponto. Não precisa somar.`,
         <Table
+          markCount={criteria.length}
           headers={[numberHeader, ...(hidesNames ? [] : [nameHeader]), ...criteriaHeaders]}
           rows={people.map(({ number, person }) => [<strong key="numero" className="text-lg">{number}</strong>, ...(hidesNames ? [] : [person?.name]), ...criteria.map(() => '')])}
         />,

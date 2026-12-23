@@ -26,7 +26,7 @@ export function SheetMarks({ values, modelFields, isWork }: SheetMarksProps) {
           <span className="block text-sm">{sheet === OWN_SHEET ? 'Sua nota' : `Jurado ${sheet}`}</span>
           <span className="flex flex-wrap items-center gap-1 font-display text-xl font-bold leading-7 tabular-nums">
             {parts.map(part => (
-              <span key={part.id} className="min-w-9 rounded border bg-white px-1 text-center">
+              <span key={part.id} className="min-w-8 rounded border bg-white px-1 text-center">
                 <span className="sr-only">{part.rotulo_campo}: </span>
                 {marks[part.chave_campo] ? formatSaved(part, marks[part.chave_campo].text) : '-'}
               </span>

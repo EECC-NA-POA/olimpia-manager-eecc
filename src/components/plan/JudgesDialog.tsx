@@ -22,11 +22,13 @@ interface JudgesDialogProps {
   fields: CampoModelo[];
   entrant: Entrant;
   panel: PanelScore;
+  /** A mesma da peça na montagem */
+  color: number;
   onClose: () => void;
 }
 
 /** A nota de cada jurado para uma pessoa ou equipe, com o nome deles. Só a organização abre. */
-export function JudgesDialog({ modality, fields, entrant, panel: score, onClose }: JudgesDialogProps) {
+export function JudgesDialog({ modality, fields, entrant, panel: score, color, onClose }: JudgesDialogProps) {
   const { user } = useAuth();
   const { votes, panel, average, situation } = score;
   const names = useJudgeNames([...new Set(votes.flatMap(({ judgeId }) => judgeId ?? []))]);
@@ -49,7 +51,7 @@ export function JudgesDialog({ modality, fields, entrant, panel: score, onClose 
           <DialogDescription>{getModalityLabel(modality)}</DialogDescription>
         </div>
         <div className="overflow-hidden rounded-2xl">
-          <StageScene place={place} cast={entrant.members ? PAIR : [{ color: 0, isWoman: entrant.isWoman }]} />
+          <StageScene place={place} cast={entrant.members ? PAIR.map(person => ({ ...person, color })) : [{ color, isWoman: entrant.isWoman }]} />
           <StageSign place={place} number={number} name={entrant.name} next={(situation && describeSituation(situation, isWorkVenue(place))) ?? describeVotes(score) ?? undefined} />
           {seats.length > 0 && <JudgesTable label="Nota de cada jurado" seats={seats} className="mt-1" />}
         </div>

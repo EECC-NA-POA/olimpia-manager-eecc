@@ -235,9 +235,9 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
 
       {criterion ? (
         <>
-          <p className="mt-auto flex items-baseline justify-between gap-2" aria-live="polite">
-            <strong className="truncate font-display text-[22px] leading-7">{criterion.rotulo_campo}</strong>
-            {(criterion.metadados?.peso ?? 1) > 1 && <span className="shrink-0 text-sm">vale o dobro</span>}
+          <p className="mark-title" aria-live="polite">
+            <strong>{criterion.rotulo_campo}</strong>
+            {(criterion.metadados?.peso ?? 1) > 1 && <span>vale o dobro</span>}
           </p>
           <MarkKeypad criterion={criterion} value={marks[criterion.chave_campo]?.value} onPick={pick} isInstant={missing.length === 0} />
         </>
