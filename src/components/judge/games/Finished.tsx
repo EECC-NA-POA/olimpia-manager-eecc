@@ -50,10 +50,12 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
     writeDraft(judgeId, modality.id, number, null);
     onConfirmed(number, after);
   };
-  // Luta, falta e desistência se lançam de novo. O placar volta preenchido, para trocar só o que está errado.
-  const fix = () => rules.sport.moves || reason
-    ? launch.open({ view: { name: 'again', number, ids } })
-    : launch.open({ mode: 'papel', game: number, view: { name: 'fix', shown } });
+  const fix = () => {
+    if (!rules.sport.moves && !reason) return launch.open({ mode: 'papel', game: number, view: { name: 'fix', shown } });
+    // Luta, falta e desistência se lançam do começo: sem os toques de antes, não voltam como jogo pela metade
+    writeDraft(judgeId, modality.id, number, null);
+    launch.open({ view: { name: 'again', number, ids } });
+  };
 
   return (
     <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={describeResult(rules, shown, names)} onBack={onBack} onClose={launch.close}>
