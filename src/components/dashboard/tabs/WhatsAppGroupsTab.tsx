@@ -26,7 +26,7 @@ export function WhatsAppGroupsTab({ eventId, branches }: WhatsAppGroupsTabProps)
   return (
     <div className="space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
-      <BranchScope branches={branches} getStatus={getStatus}>
+      <BranchScope branches={branches} getStatus={getStatus} getTitle={name => `Grupos em ${name}`}>
         {branch => <BranchGroups eventId={eventId} branch={branch} readOnly={isReadOnly} />}
       </BranchScope>
     </div>

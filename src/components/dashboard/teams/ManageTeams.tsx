@@ -26,6 +26,9 @@ const isFrom = (branchId: string | null, filialIds?: string[]) => !filialIds || 
 const isMine = (team: Team, filialIds?: string[]) =>
   isFrom(team.creatorBranchId, filialIds) || team.members.some(({ branchId }) => isFrom(branchId, filialIds));
 
+/** Modalidade aberta, na URL */
+export const MODALITY_PARAM = 'modalidade';
+
 /** Uma modalidade por vez */
 export function ManageTeams({ modalities, teams, ...props }: ManageTeamsProps) {
   const options = modalities.map(modality => {
@@ -40,10 +43,10 @@ export function ManageTeams({ modalities, teams, ...props }: ManageTeamsProps) {
 
   return (
     <ListDetail
-      param="coletiva"
+      param={MODALITY_PARAM}
       options={options}
       searchLabel="Buscar modalidade"
-      changeLabel={<>Trocar<span className="sr-only"> modalidade</span></>}
+      getTitle={name => `Equipes de ${name}`}
     >
       {modalityId => (
         <ModalityTeams

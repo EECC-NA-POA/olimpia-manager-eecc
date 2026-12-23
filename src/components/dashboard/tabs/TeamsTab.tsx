@@ -4,11 +4,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { isTeamModality, useEventModalities } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useTeams } from '@/hooks/useTeams';
+import { cn } from '@/lib/utils';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
 import { AllTeams } from '../teams/AllTeams';
-import { ManageTeams } from '../teams/ManageTeams';
+import { ManageTeams, MODALITY_PARAM } from '../teams/ManageTeams';
 
 interface TeamsTabProps {
   eventId: string;
@@ -24,6 +25,7 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
   const teams = useTeams(eventId);
   // Na URL, recarregar não troca a parte aberta
   const [params, setParams] = useSearchParams();
+  const part = params.get('equipes') === 'todas' ? 'todas' : 'montar';
 
   const query = {
     data: modalities.data && teams.data && {
@@ -44,10 +46,11 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
       <QuerySection query={query} errorMessage="Não foi possível carregar as equipes">
         {data => data.modalities.length === 0 ? <EmptyState title="Nenhuma modalidade coletiva neste evento" /> : (
           <Tabs
-            value={params.get('equipes') === 'todas' ? 'todas' : 'montar'}
+            value={part}
             onValueChange={equipes => setParams({ ...Object.fromEntries(params), equipes }, { replace: true })}
           >
-            <TabsList aria-label="Quais equipes">
+            {/* No celular, a modalidade aberta é uma tela só dela */}
+            <TabsList aria-label="Quais equipes" className={cn(part === 'montar' && data.modalities.length > 1 && params.has(MODALITY_PARAM) && 'max-lg:hidden')}>
               <TabsTrigger value="montar">{filialIds ? 'Minhas equipes' : 'Montar equipes'}</TabsTrigger>
               <TabsTrigger value="todas">Todas do evento</TabsTrigger>
             </TabsList>

@@ -27,11 +27,11 @@ export function BranchFilter({ branches, selectedBranchId, onBranchChange, isMas
         <SelectTrigger>
           <div className="flex items-center gap-2">
             <Building className="h-4 w-4 text-muted-foreground" />
-            <SelectValue placeholder="Filtrar por filial" />
+            <SelectValue placeholder="Filtrar por sede" />
           </div>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">Todas as filiais</SelectItem>
+          <SelectItem value="all">Todas as sedes</SelectItem>
           {branches.map((branch) => (
             <SelectItem key={branch.id} value={branch.id}>
               {branch.nome} {branch.sigla ? `(${branch.sigla})` : ''}

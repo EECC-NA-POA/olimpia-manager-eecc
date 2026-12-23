@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { ListRow } from './ListRow';
@@ -20,39 +19,24 @@ interface ListDetailProps {
   param: string;
   options: ListDetailOption[];
   searchLabel: string;
-  changeLabel: ReactNode;
+  /** Nome da tela com o item aberto, no celular */
+  getTitle: (name: string) => string;
   children: (id: string) => ReactNode;
 }
 
-/** O que ficou aberto por último: o menu troca de seção sem levar a escolha no endereço */
-const lastOpened = new Map<string, string>();
-
-/** Um item por vez. No celular, ou a lista ou o item aberto; no computador, os dois lado a lado. */
-export function ListDetail({ param, options, searchLabel, changeLabel, children }: ListDetailProps) {
+/** Um item por vez. No celular, a lista ou o item aberto; no computador, os dois lado a lado. */
+export function ListDetail({ param, options, searchLabel, getTitle, children }: ListDetailProps) {
   const isWide = useMediaQuery('(min-width: 1024px)');
   const { value, open, close } = useUrlPanel(param);
-  const [params, setParams] = useSearchParams();
   const chosen = options.find(({ id }) => id === value) ?? (isWide || options.length === 1 ? options[0] : undefined);
 
-  const isEntering = useRef(true);
-  useEffect(() => {
-    const last = lastOpened.get(param);
-    if (value) lastOpened.set(param, value);
-    else if (last && isEntering.current && options.some(({ id }) => id === last)) {
-      setParams({ ...Object.fromEntries(params), [param]: last }, { replace: true });
-    } else lastOpened.delete(param);
-    isEntering.current = false;
-    // Só quando a escolha muda
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  // Tocar em um item no celular troca a tela inteira: o leitor de tela precisa saber onde está
+  // No computador a lista continua na tela: o teclado vai direto para o que abriu
   const titleRef = useRef<HTMLHeadingElement>(null);
   const previousId = useRef(chosen?.id);
   useEffect(() => {
-    if (chosen && chosen.id !== previousId.current) titleRef.current?.focus({ preventScroll: isWide });
+    if (chosen && chosen.id !== previousId.current) titleRef.current?.focus();
     previousId.current = chosen?.id;
-  }, [chosen, isWide]);
+  }, [chosen]);
 
   const list = options.length > 1 && (
     <SearchableList items={options} getText={({ name }) => name} searchLabel={searchLabel}>
@@ -65,12 +49,9 @@ export function ListDetail({ param, options, searchLabel, changeLabel, children 
 
   const detail = (
     <div key={chosen.id} className="min-w-0 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 ref={titleRef} tabIndex={-1} className="min-w-0 scroll-mt-20 break-words text-lg font-semibold leading-snug outline-none">{chosen.name}</h2>
-        {!isWide && options.length > 1 && (
-          <Button variant="outline" className="shrink-0 px-3" onClick={close}>{changeLabel}</Button>
-        )}
-      </div>
+      {list && !isWide
+        ? <DetailHeader title={getTitle(chosen.name)} onBack={close} />
+        : <h2 ref={titleRef} tabIndex={-1} className="break-words text-lg font-semibold leading-snug outline-none">{chosen.name}</h2>}
       {children(chosen.id)}
     </div>
   );
@@ -78,7 +59,8 @@ export function ListDetail({ param, options, searchLabel, changeLabel, children 
 
   return (
     <div className="grid grid-cols-[17.5rem_minmax(0,1fr)] items-start gap-8">
-      {list}
+      {/* Fica à vista enquanto o outro lado rola. O respiro é do contorno de foco, que a rolagem cortaria. */}
+      <div className="sticky top-5 -m-1 max-h-[calc(100vh-2.5rem)] overflow-y-auto p-1">{list}</div>
       {detail}
     </div>
   );

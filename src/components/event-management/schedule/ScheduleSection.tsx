@@ -8,9 +8,12 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
 import { useActivities, useDeleteActivity } from '@/hooks/useSchedule';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { type Activity, WEEKDAYS } from '@/lib/api/schedule';
 import { formatDateOnly } from '@/lib/dates';
 import { ActivityDialog } from './ActivityDialog';
+
+const NEW = 'nova';
 
 interface ScheduleSectionProps {
   eventId: string;
@@ -57,7 +60,7 @@ interface ActivityListProps extends ScheduleSectionProps {
 }
 
 function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }: ActivityListProps) {
-  const [editing, setEditing] = useState<Activity | 'new' | null>(null);
+  const panel = useUrlPanel('atividade');
   const [removing, setRemoving] = useState<Activity | null>(null);
   const remove = useDeleteActivity();
 
@@ -65,12 +68,13 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   const canCreate = canEdit && (!ownModalityIds || ownModalityIds.length > 0);
   const canChange = ({ isForEveryone, modalityIds }: Activity) =>
     canEdit && (!ownModalityIds || (!isForEveryone && modalityIds.every(id => ownModalityIds.includes(id))));
+  const editing = activities.find(activity => activity.id.toString() === panel.value && canChange(activity));
 
   return (
     <div className="space-y-4">
       {canCreate && (
         <PageActions>
-          <Button size="lg" onClick={() => setEditing('new')}>
+          <Button size="lg" onClick={() => panel.open(NEW)}>
             <Plus />
             Nova atividade
           </Button>
@@ -97,7 +101,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
               stacked: true,
               cell: (activity: Activity) => canChange(activity) ? (
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" aria-label={`Editar ${activity.name}`} onClick={() => setEditing(activity)}>
+                  <Button variant="outline" size="sm" aria-label={`Editar ${activity.name}`} onClick={() => panel.open(activity.id.toString())}>
                     <Pencil className="mr-2 h-4 w-4" />
                     Editar
                   </Button>
@@ -112,13 +116,13 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
         />
       )}
 
-      {editing && (
+      {(editing || (panel.value === NEW && canCreate)) && (
         <ActivityDialog
           eventId={eventId}
-          activity={editing === 'new' ? null : editing}
+          activity={editing ?? null}
           options={ownModalityIds ? options.filter(({ id }) => ownModalityIds.includes(id)) : options}
           canBeForEveryone={!ownModalityIds}
-          onClose={() => setEditing(null)}
+          onClose={panel.close}
         />
       )}
       {removing && (

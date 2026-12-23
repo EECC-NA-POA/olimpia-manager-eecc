@@ -35,7 +35,7 @@ export function RepresentativesTab({ eventId, branches, canEdit }: Representativ
       {isReadOnly
         ? <ReadOnlyNotice />
         : !canEdit && <p className="rounded-lg bg-muted p-3 text-sm">Só a administração e a delegação mudam os representantes.</p>}
-      <BranchScope branches={branches} getStatus={getStatus}>
+      <BranchScope branches={branches} getStatus={getStatus} getTitle={name => `Representantes em ${name}`}>
         {branch => <BranchRepresentatives eventId={eventId} branch={branch} canEdit={canEdit && !isReadOnly} />}
       </BranchScope>
     </div>
