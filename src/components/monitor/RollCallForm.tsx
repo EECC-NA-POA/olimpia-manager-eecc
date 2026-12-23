@@ -330,7 +330,7 @@ export function RollCallForm({
 
       {canMark && (
         <ActionBar>
-          <Button size="lg" className="h-12 w-full text-base md:ml-auto md:flex md:w-80" disabled={save.isPending || isAllSaved} onClick={submit}>
+          <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal px-3 text-base md:ml-auto md:flex md:w-80" disabled={save.isPending || isAllSaved} onClick={submit}>
             {save.isPending && <Loader2 className="animate-spin" />}
             {isAllSaved ? 'Tudo salvo' : getSaveLabel(cameCount, missedCount)}
           </Button>

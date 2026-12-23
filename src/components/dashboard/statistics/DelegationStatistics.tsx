@@ -38,10 +38,12 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
   return (
     <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, enrollments]} emptyTitle={`Ninguém ${owner} se inscreveu ainda`}>
       {(people, event) => {
-        const isOver = getEnrollmentStatus(event) === 'event_closed';
+        const status = getEnrollmentStatus(event);
+        const isOver = status === 'event_closed';
         return (
           <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3">
-            {!isOver && (
+            {/* Com o evento suspenso a delegação só consulta: nada pode esperar por ela */}
+            {!isOver && status !== 'suspended' && (
               <div className="flex flex-col gap-4 md:gap-6 lg:col-span-full lg:flex-row lg:items-start">
                 <UndecidedRow people={people} showBranch={hasManyBranches} onOpenPerson={onOpenPerson} />
                 <ApprovalRow people={people} onOpen={onOpenEnrollments} className="lg:flex-1" />

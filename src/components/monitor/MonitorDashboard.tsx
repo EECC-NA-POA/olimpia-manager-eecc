@@ -91,7 +91,7 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                 view={listView}
                 onViewChange={setListView}
                 onOpen={rollCallPanel.open}
-                onCreate={newPanel.open}
+                newPanel={newPanel}
               />
             )}
             {section === 'modalidades' && <MonitorModalities eventId={eventId} mine={mine} />}
