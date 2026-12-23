@@ -36,6 +36,10 @@ export const toBrazilianPhoneDigits = (value: string) => {
   return digits.slice(0, 11);
 };
 
+/** O documento como vai para o banco. O CPF aparece com pontos na tela. */
+export const cleanDocument = (type: string, number: string) =>
+  type === 'CPF' ? onlyDigits(number) : number.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
 export const isValidCpf = (value: string) => {
   const digits = onlyDigits(value);
   if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;

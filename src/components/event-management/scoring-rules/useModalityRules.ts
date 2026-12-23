@@ -9,7 +9,7 @@ export interface ModalityRules extends ScoringModelConfig {
   modality: EventModality;
 }
 
-export const isReady = ({ fields }: ScoringModelConfig) => getScoringFields(fields).length > 0;
+export const isReady = ({ fields }: Pick<ScoringModelConfig, 'fields'>) => getScoringFields(fields).length > 0;
 
 /** As modalidades do evento, cada uma com as regras de nota dela */
 export function useModalityRules(eventId: string) {

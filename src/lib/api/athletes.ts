@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import type { AthleteManagement } from '../../types/api';
+import { isRefusal } from './actionErrors';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
 
 type PaymentStatus = AthleteManagement['status_pagamento'];
@@ -24,12 +25,13 @@ const fetchRegistrations = async (eventId: string) => {
     ),
     supabase.from('perfis').select('id, perfis_tipo!inner(codigo)').eq('evento_id', eventId).eq('perfis_tipo.codigo', 'PGR'),
   ]);
-  if (audience.error) throw audience.error;
+  // Só diz quem é Público Geral: recusada, o painel abre sem isso
+  if (audience.error && !isRefusal(audience.error)) throw audience.error;
 
-  const audienceIds = audience.data.map(({ id }) => id);
+  const audienceIds = audience.data?.map(({ id }) => id);
   return new Map<string, Pick<AthleteManagement, 'registeredAt' | 'isAudience'>>(
     registrations.map(({ usuario_id, data_inscricao, selected_role }) =>
-      [usuario_id, { registeredAt: data_inscricao, isAudience: audienceIds.includes(selected_role) }])
+      [usuario_id, { registeredAt: data_inscricao, isAudience: audienceIds?.includes(selected_role) }])
   );
 };
 

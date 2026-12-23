@@ -2,6 +2,8 @@ import { FINAL_PREFIX, isInternalField } from '@/lib/scoring';
 import type { StartLink } from '@/lib/raceStart';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { isRefusal } from './actionErrors';
+import { fetchModels } from './heatPlan';
 
 /** Regras de nota de uma modalidade, como a organização configura */
 export interface ScoringModelConfig {
@@ -13,9 +15,21 @@ export interface ScoringModelConfig {
 
 export type ModelFieldRow = Omit<CampoModelo, 'id' | 'modelo_id'> & { id?: number };
 
+async function readFromTables(eventId: string): Promise<Map<number, ScoringModelConfig>> {
+  const { data, error } = await supabase.from('modalidades').select('id').eq('evento_id', eventId);
+  if (error) throw error;
+  const models = await fetchModels(data.map(({ id }) => id));
+  return new Map([...models].map(([modalityId, { id, fields }]) => [modalityId, { modelId: id, modalityId, fields }]));
+}
+
 /** Um modelo por modalidade: vale o mais antigo, o mesmo que o juiz usa (`fetchScoringModel`) */
 export async function fetchScoringModels(eventId: string): Promise<Map<number, ScoringModelConfig>> {
   const { data, error } = await supabase.rpc('get_modelo_configurations', { p_event_id: eventId });
+  if (isRefusal(error)) {
+    // A função recusa quem não tem papel no evento, como o Master. Nenhuma regra nas tabelas também pode ser recusa: aí vale o erro.
+    const models = await readFromTables(eventId);
+    if ([...models.values()].some(({ fields }) => fields.length > 0)) return models;
+  }
   if (error) throw error;
   const models = new Map<number, ScoringModelConfig>();
   [...((data as any[]) ?? [])].sort((a, b) => a.id - b.id).forEach(({ id, modalidade_id: modalityId, campos_modelo: fields }) => {

@@ -483,12 +483,13 @@
         "passwordMin": "A senha ainda não tem tudo o que está na lista",
         "branchRequired": "Escolha a sua sede",
         "docRequired": "Digite o número do documento",
+        "docTooLong": "Cabem até 11 letras e números. Se o seu for maior, use outro documento",
         "genderRequired": "Escolha uma das opções",
         "birthDateRequired": "Digite a data completa: dia, mês e ano",
         "birthDateInvalid": "Esta data não existe. Confira o dia, o mês e o ano",
         "privacyRequired": "Para continuar, marque que você aceita a política",
         "countryCodeRequired": "Digite o código do país, como +351",
-        "passportInvalid": "Passaporte incorreto: use só letras e números",
+        "passportInvalid": "Passaporte incorreto: ele tem até 9 letras e números",
         "cpfInvalid": "CPF incorreto. Confira os números"
     }
 }

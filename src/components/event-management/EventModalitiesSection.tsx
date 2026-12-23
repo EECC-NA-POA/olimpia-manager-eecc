@@ -1,25 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { PageActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
+import { type EventModality, useEventModalities } from '@/hooks/useEventModalities';
+import { useScoringModels } from '@/hooks/useScoringModels';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { isRefusal } from '@/lib/api/actionErrors';
 import { isCancelledModality } from '@/lib/modalityEligibility';
 import { matchesSearch } from '@/lib/text';
 import { CreateModalityForm } from './modalities/CreateModalityForm';
 import { ModalityDialog } from './modalities/ModalityDialog';
 import { describeModality, describeVacancies } from './modalities/modalityQuestions';
-import { isReady, type ModalityRules, useModalityRules } from './scoring-rules/useModalityRules';
+import { isReady } from './scoring-rules/useModalityRules';
 
 export const NEW_MODALITY_PARAM = 'nova';
 
 const SEARCH_FROM = 7;
 
 export function EventModalitiesSection({ eventId }: { eventId: string }) {
-  const query = useModalityRules(eventId);
+  const query = useEventModalities(eventId);
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar as modalidades">
       {modalities => <ModalityList eventId={eventId} modalities={modalities} />}
@@ -27,20 +31,24 @@ export function EventModalitiesSection({ eventId }: { eventId: string }) {
   );
 }
 
-function ModalityList({ eventId, modalities }: { eventId: string; modalities: ModalityRules[] }) {
+function ModalityList({ eventId, modalities }: { eventId: string; modalities: EventModality[] }) {
+  // As regras só completam a linha: recusadas pelo banco, a lista abre do mesmo jeito
+  const { data: models, isPaused, error, refetch } = useScoringModels(eventId);
+  const isUnchecked = !models && (isPaused || (!!error && !isRefusal(error)));
+  const hasScoring = ({ id }: EventModality) => !models || (models.has(id) && isReady(models.get(id)!));
   const creation = useUrlPanel(NEW_MODALITY_PARAM);
   const details = useUrlPanel('ficha');
   const [search, setSearch] = useState('');
-  const openRules = modalities.find(({ modalityId }) => String(modalityId) === details.value);
-  const found = modalities.filter(({ modality }) => matchesSearch(`${modality.nome} ${describeModality(modality)}`, search));
+  const opened = modalities.find(({ id }) => String(id) === details.value);
+  const found = modalities.filter(modality => matchesSearch(`${modality.nome} ${describeModality(modality)}`, search));
   const create = () => creation.open('1');
 
   // Excluída: sai também do endereço
   useEffect(() => {
-    if (details.value && !openRules) details.close();
+    if (details.value && !opened) details.close();
     // `details` é novo a cada desenho
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [details.value, !openRules]);
+  }, [details.value, !opened]);
 
   if (modalities.length === 0) {
     return (
@@ -56,6 +64,7 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
     <div className="space-y-4">
       <PageActions><Button size="lg" onClick={create}><Plus />Nova modalidade</Button></PageActions>
       <p className="text-base"><strong>{modalities.length}</strong> {modalities.length === 1 ? 'modalidade' : 'modalidades'}</p>
+      {isUnchecked && <ErrorState compact message="Não foi possível conferir a pontuação" onRetry={() => refetch()} />}
       {modalities.length >= SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
       {found.length === 0 ? (
         <EmptyState title="Nenhuma modalidade com este nome" />
@@ -66,34 +75,34 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
           label="Modalidades"
           gridClassName="max-md:flex max-md:flex-wrap md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           rows={found}
-          rowKey={({ modalityId }) => String(modalityId)}
-          onPick={({ modalityId }) => details.open(String(modalityId))}
+          rowKey={({ id }) => String(id)}
+          onPick={({ id }) => details.open(String(id))}
           columns={[
             {
               header: 'Modalidade',
               className: 'w-full',
-              cell: ({ modality }) => (
+              cell: modality => (
                 <>
                   {modality.nome}
                   <span className="block text-sm font-normal text-muted-foreground">{describeModality(modality)}</span>
                 </>
               ),
             },
-            { header: 'Vagas', cell: ({ modality }) => describeVacancies(modality), className: 'md:text-base md:text-foreground' },
+            { header: 'Vagas', cell: describeVacancies, className: 'md:text-base md:text-foreground' },
             {
               header: 'Situação',
-              cell: rules => (
+              cell: modality => (
                 <span className="flex flex-wrap gap-x-3">
-                  {rules.modality.status !== 'Ativa' && <span className="font-medium text-foreground">{rules.modality.status}</span>}
-                  {!isReady(rules) && !isCancelledModality(rules.modality) && <span className="font-medium text-olimpics-orange-strong">Falta a pontuação</span>}
+                  {modality.status !== 'Ativa' && <span className="font-medium text-foreground">{modality.status}</span>}
+                  {!hasScoring(modality) && !isCancelledModality(modality) && <span className="font-medium text-olimpics-orange-strong">Falta a pontuação</span>}
                 </span>
               ),
             },
           ]}
         />
       )}
-      {openRules && (
-        <ModalityDialog eventId={eventId} modality={openRules.modality} hasScoring={isReady(openRules)} onClose={details.close} />
+      {opened && (
+        <ModalityDialog eventId={eventId} modality={opened} hasScoring={hasScoring(opened)} onClose={details.close} />
       )}
     </div>
   );

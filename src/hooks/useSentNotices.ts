@@ -1,7 +1,7 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { submitNotification } from '@/components/notifications/services/createNotificationService';
 import { ActionError } from '@/lib/api/actionErrors';
-import { fetchAllPages } from '@/lib/api/fetchAllPages';
+import { fetchAllPages, fetchByIds } from '@/lib/api/fetchAllPages';
 import { parseTimestamp } from '@/lib/dates';
 import { isFromStaff } from '@/lib/notices';
 import { supabase } from '@/lib/supabase';
@@ -79,16 +79,21 @@ export const useNoticeReaders = (noticeId: string) =>
       const rows = await fetchAllPages<any>((from, to) =>
         supabase
           .from('notificacao_leituras')
-          .select('id, lido_em, usuario:usuarios!usuario_id(nome_completo, filial:filiais!filial_id(nome))')
+          .select('id, usuario_id, lido_em')
           .eq('notificacao_id', noticeId)
           .order('lido_em', { ascending: false })
           .order('id')
           .range(from, to)
       );
-      return rows.map(({ id, lido_em, usuario: person }) => ({
+      // Os nomes vêm à parte: nada prova que o banco liga a leitura à pessoa, e sem a ligação ele recusa as duas juntas
+      const people = await fetchByIds<any>(rows.map(({ usuario_id }) => usuario_id), (ids, from, to) =>
+        supabase.from('usuarios').select('id, nome_completo, filiais(nome)').in('id', ids).order('id').range(from, to)
+      );
+      const peopleById = new Map(people.map(person => [person.id, person]));
+      return rows.map(({ id, usuario_id, lido_em }) => ({
         id,
-        name: person?.nome_completo || 'Nome não disponível',
-        branchName: person?.filial?.nome ?? '',
+        name: peopleById.get(usuario_id)?.nome_completo || 'Nome não disponível',
+        branchName: peopleById.get(usuario_id)?.filiais?.nome ?? '',
         readAt: lido_em,
       }));
     },

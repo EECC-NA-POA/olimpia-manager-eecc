@@ -5,7 +5,7 @@ import type { DependentRegisterFormData } from '@/components/auth/types/form-typ
 import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
-import { onlyDigits } from '@/lib/masks';
+import { cleanDocument } from '@/lib/masks';
 
 const EVENT_NOT_READY =
   'Este evento ainda não está pronto para inscrever crianças. Avise a organização.';
@@ -26,14 +26,16 @@ async function createDependent(values: DependentRegisterFormData, guardianId: st
     .single();
   if (guardianError) throw guardianError;
 
+  const number = cleanDocument(values.tipo_documento, values.numero_documento);
   const { data: dependent, error } = await supabase
     .from('usuarios')
     .insert({
       nome_completo: values.nome.trim().replace(/\s+/g, ' '),
       telefone: guardian.telefone,
       filial_id: guardian.filial_id,
-      tipo_documento: values.tipo_documento,
-      numero_documento: values.tipo_documento === 'CPF' ? onlyDigits(values.numero_documento) : values.numero_documento,
+      // Sem documento não vai como CPF: o banco recusa CPF vazio
+      tipo_documento: number ? values.tipo_documento : 'OUTRO',
+      numero_documento: number,
       genero: values.genero,
       data_nascimento: birthDate,
       usuario_registrador_id: guardianId,
@@ -65,7 +67,7 @@ async function enrollDependent(dependentId: string, eventId: string, birthDate: 
   if (modalitiesError) throw modalitiesError;
 }
 
-type Result = { status: 'registered' } | { status: 'document_taken' } | { status: 'failed'; message: string };
+type Result = { status: 'registered' } | { status: 'document_refused' } | { status: 'failed'; message: string };
 
 export const useDependentRegistration = (guardianId: string, eventId: string) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -91,8 +93,10 @@ export const useDependentRegistration = (guardianId: string, eventId: string) =>
       if (dependentId) {
         const { error: cleanupError } = await supabase.from('usuarios').delete().eq('id', dependentId);
         if (cleanupError) console.error('Não foi possível desfazer o cadastro incompleto:', cleanupError);
-      } else if ((error as { code?: string }).code === '23505') {
-        return { status: 'document_taken' };
+      } else {
+        const { code } = error as { code?: string };
+        // Repetido, ou o banco não aceitou a criança sem documento
+        if (code === '23505' || (code === '23514' && !values.numero_documento)) return { status: 'document_refused' };
       }
       return { status: 'failed', message: getErrorMessage(error) };
     } finally {

@@ -10,7 +10,7 @@ export function NotificationReadersDialog({ notice, onClose }: { notice: SentNot
   return (
     <QuestionDialog title="Quem leu" description={notice.title} closeLabel="Fechar" onClose={onClose}>
       <QuerySection query={readers} errorMessage="Não foi possível carregar quem leu">
-        {data => data.length === 0 ? <p className="py-2">Ninguém leu ainda.</p> : (
+        {data => data.length === 0 ? <p className="py-2">Nenhuma leitura apareceu ainda.</p> : (
           <div className="space-y-3">
             <p className="font-semibold">{data.length === 1 ? '1 pessoa leu' : `${data.length} pessoas leram`}</p>
             <SearchableList items={data} getText={({ name, branchName }) => `${name} ${branchName}`} searchLabel="Buscar por nome ou sede">

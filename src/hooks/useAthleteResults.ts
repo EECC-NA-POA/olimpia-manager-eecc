@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { fetchByIds, withoutRefused } from '@/lib/api/fetchAllPages';
 import { type AthleteScore, fetchAthleteScores } from '@/lib/api/scores';
 import { type GameField, readGameKeys } from '@/lib/gameKeys';
 import { isWoman } from '@/lib/gender';
@@ -87,23 +88,26 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
   if (scores.length === 0) return new Map();
   const modalityIds = [...new Set(scores.map(({ modalityId }) => modalityId))];
 
+  // O nome e as regras só completam: se o banco recusar, o resultado aparece mesmo assim
   const [modalities, fields] = await Promise.all([
-    supabase.from('modalidades').select('id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria').in('id', modalityIds),
-    supabase.from('campos_modelo').select('*').in('modelo_id', [...new Set(scores.map(({ modelId }) => modelId).filter(Boolean))]).order('ordem_exibicao'),
+    withoutRefused(fetchByIds<ModalityResults['modality']>(modalityIds.map(String), (ids, from, to) =>
+      supabase.from('modalidades').select('id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria').in('id', ids).order('id').range(from, to)
+    )),
+    withoutRefused(fetchByIds<CampoModelo>(scores.map(({ modelId }) => modelId && String(modelId)), (ids, from, to) =>
+      supabase.from('campos_modelo').select('*').in('modelo_id', ids).order('ordem_exibicao').order('id').range(from, to)
+    )),
   ]);
-  if (modalities.error) throw modalities.error;
-  if (fields.error) throw fields.error;
 
   return new Map(athleteIds.map(athleteId => [
     athleteId,
     modalityIds
       .map((id): ModalityResults => {
-        const getFields = (modelId?: number | null): CampoModelo[] => fields.data.filter(field => field.modelo_id === modelId);
+        const getFields = (modelId?: number | null): CampoModelo[] => fields.filter(field => field.modelo_id === modelId);
         const own = scores.filter(score => score.athleteId === athleteId && score.modalityId === id);
         const ownFields = getFields(own.at(-1)?.modelId);
         const valid = pickScores(own, ownFields);
         return {
-          modality: modalities.data.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_modalidade: null, tipo_pontuacao: null, faixa_etaria: null },
+          modality: modalities.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_modalidade: null, tipo_pontuacao: null, faixa_etaria: null },
           fields: ownFields,
           scores: valid,
           resultados: valid.flatMap(score => [toResult(score, getFields(score.modelId)), ...listGames(score)]).filter(({ valores }) => valores.length > 0),

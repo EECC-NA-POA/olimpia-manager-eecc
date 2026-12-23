@@ -20,10 +20,12 @@ interface BranchRepresentativesProps {
   eventId: string;
   branch: BranchOption;
   canEdit: boolean;
+  /** Se esta conta vê todos os representantes da sede: sem isso, não aparecer não quer dizer que falta */
+  canTell: boolean;
 }
 
 /** Representantes de uma sede, por modalidade */
-export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepresentativesProps) {
+export function BranchRepresentatives({ eventId, branch, canEdit, canTell }: BranchRepresentativesProps) {
   const modalities = useEventModalities(eventId);
   const representatives = useRepresentatives(branch.id, eventId);
   const [choosingFor, setChoosingFor] = useState<EventModality | null>(null);
@@ -50,7 +52,12 @@ export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepres
           <div className={cn('grid gap-5', covered.length > 0 && missing.length > 0 && 'xl:grid-cols-2 xl:items-start xl:gap-6')}>
             {missing.length > 0 && (
               <section className="min-w-0 space-y-2">
-                <h3 className="font-semibold text-amber-800">Faltam ({missing.length})</h3>
+                {!canTell && (
+                  <p className="mb-4 rounded-lg bg-muted p-3">
+                    Só aparece aqui quem o seu acesso consegue ver. Para saber se falta alguém, pergunte à administração.
+                  </p>
+                )}
+                <h3 className={cn('font-semibold', canTell && 'text-amber-800')}>{canTell ? 'Faltam' : 'Modalidades'} ({missing.length})</h3>
                 <RowBox>
                   {missing.map(modality => canEdit
                     ? <ListRow key={modality.id} title={getModalityLabel(modality)} action="Escolher" onClick={() => setChoosingFor(modality)} />
