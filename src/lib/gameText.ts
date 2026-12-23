@@ -62,7 +62,7 @@ export function describeResult({ sport }: GameRules, { winner, score, penalties,
 export const askHowMany = (name: string, many: string) => many === 'queimados' ? `${name} queimou quantos?` : `${name} fez quantos ${many}?`;
 
 /** "ponto de Ana L.", "3 pontos de Norte" ou "Norte queimou 1" */
-export const describePoint = ({ one, many }: Noun, name: string, value = 1) =>
+const describePoint = ({ one, many }: Noun, name: string, value = 1) =>
   one === 'queimado' ? `${name} queimou ${value}` : `${value > 1 ? `${value} ${many}` : one} de ${name}`;
 
 /** O que o desfazer tira */

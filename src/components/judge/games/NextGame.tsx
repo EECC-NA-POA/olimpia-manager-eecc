@@ -22,7 +22,7 @@ export function describeGame({ rules, tournament: { games, tables } }: Desk, { n
 
 /** Por que a vaga ainda não abriu */
 export function describeWait({ rules }: Desk, { sides }: TournamentGame) {
-  const numbers = [...new Set(sides.flatMap(({ id, waitsFor = [] }) => id ? [] : waitsFor))];
+  const numbers = [...new Set(sides.flatMap(({ id, waitsFor = [] }) => id ? [] : waitsFor))].sort((a, b) => a - b);
   const { one, many, isMasculine } = getGameNoun(rules);
   if (numbers.length === 0) return 'O grupo empatou: quem organiza escolhe quem passa.';
   if (numbers.length > 3) return `Faltam ${numbers.length} ${many} antes ${isMasculine ? 'deste' : 'desta'}.`;

@@ -24,7 +24,7 @@ import type { Desk } from './useGames';
 /** Dois toques no mesmo lado antes disto são o mesmo ponto */
 const SAME_POINT_MS = 1000;
 
-export interface OpenGameProps {
+interface OpenGameProps {
   desk: Desk;
   launch: GameLaunch;
   game: TournamentGame;

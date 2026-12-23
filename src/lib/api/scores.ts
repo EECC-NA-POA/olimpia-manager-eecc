@@ -124,7 +124,7 @@ export async function fetchScoredModalities(eventId: string): Promise<Map<number
 
 /** Os jogos já lançados em cada modalidade, pelo número */
 export async function fetchPlayedGames(eventId: string): Promise<Map<number, Set<number>>> {
-  const rows = await fetchAllPages<any>((from, to) =>
+  const rows = await fetchAllPages<{ modalidade_id: number; tentativas_pontuacao: { chave_campo: string }[] }>((from, to) =>
     supabase
       .from('pontuacoes')
       .select('id, modalidade_id, tentativas_pontuacao!inner(chave_campo)')
@@ -135,7 +135,7 @@ export async function fetchPlayedGames(eventId: string): Promise<Map<number, Set
   );
   const modalities = new Map<number, Set<number>>();
   rows.forEach(({ modalidade_id, tentativas_pontuacao }) => {
-    const games = readGameKeys(Object.fromEntries(tentativas_pontuacao.map((attempt: any) => [attempt.chave_campo, attempt])));
+    const games = readGameKeys(Object.fromEntries(tentativas_pontuacao.map(({ chave_campo }) => [chave_campo, { value: null, text: '' }])));
     const numbers = [...games].flatMap(([number, { resultado }]) => resultado ? [number] : []);
     modalities.set(modalidade_id, new Set([...(modalities.get(modalidade_id) ?? []), ...numbers]));
   });
