@@ -1,6 +1,6 @@
 import { isScoreOf, type Score } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
-import { getTeamSize } from '@/lib/relay';
+import { getSavedTeamSize } from '@/lib/relay';
 import { getPlacementRule, getPlacements, isConfirmed, summarizeScore } from '@/lib/scoring';
 import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
@@ -34,7 +34,7 @@ const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Rule
   });
   // No revezamento com gente a mais, a reserva fica mesmo sem nota
   const scored = signatures.filter(Boolean);
-  return new Set(scored.length === getTeamSize(modelFields) ? scored : signatures).size > 1;
+  return new Set(scored.length === getSavedTeamSize(modelFields) ? scored : signatures).size > 1;
 };
 
 const getWarning = (team: Team, mine: Score[], rules: Rules) => {
