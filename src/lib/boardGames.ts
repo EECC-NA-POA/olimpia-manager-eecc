@@ -1,4 +1,5 @@
 import type { Score, ScoreChanges } from './api/scores';
+import { getTouchTime, readGameKeys, toChecked, toGameKeys } from './gameKeys';
 import type { FillOptions, Place, Runner } from './heats';
 import type { FieldValue } from './scoring';
 
@@ -202,9 +203,6 @@ export function getFormat(people: number, { system, rounds }: Pick<ChessSettings
  * `j3__resultado`, `j3__situacao` e `j3__conferida`, este com a hora do toque no texto.
  */
 
-type GameField = 'lugar' | 'adversario' | 'resultado' | 'situacao' | 'conferida';
-export const getGameKey = (round: number, field: GameField) => `j${round}__${field}`;
-
 /** Como a mesa acabou: quem ganhou, empate, ou quem não veio */
 export type Outcome = 'white' | 'black' | 'draw' | 'white-missed' | 'black-missed' | 'both-missed';
 
@@ -247,16 +245,16 @@ interface Mark {
 
 /** Da mais antiga para a mais nova */
 const readMarks = (scores: GameScore[], round: number): Mark[] => scores.map(({ athleteId, judgeId, values }): Mark => {
-  const read = (field: GameField): FieldValue | undefined => values[getGameKey(round, field)];
+  const fields = readGameKeys(values).get(round);
   return {
     judgeId: judgeId ?? '',
     athleteId,
-    seat: read('lugar') ?? null,
-    points: read('resultado')?.value ?? null,
-    situation: read('situacao') ?? null,
-    opponent: read('adversario')?.text ?? null,
-    isConfirmed: read('conferida')?.value === 1,
-    time: read('conferida')?.text ?? '',
+    seat: fields?.lugar ?? null,
+    points: fields?.resultado?.value ?? null,
+    situation: fields?.situacao ?? null,
+    opponent: fields?.adversario?.text ?? null,
+    isConfirmed: fields?.conferida?.value === 1,
+    time: fields?.conferida?.text ?? '',
   };
 }).filter(({ seat, points }) => seat !== null || points !== null).sort((a, b) => compareText(a.time, b.time));
 
@@ -549,12 +547,8 @@ export interface AthleteChanges {
 }
 
 const formatPoints = (points: number) => String(points).replace('.', ',');
-
-/** Relógio atrasado não pode fazer a correção valer menos do que o erro: o toque é sempre depois do último */
-const getTouchTime = (last: string | undefined, now: string) => {
-  const time = Date.parse(last ?? '');
-  return time >= Date.parse(now) ? new Date(time + 1).toISOString() : now;
-};
+/** "3,5 pontos". Abaixo de dois é singular. */
+export const describePoints = (points: number) => points === 0 ? 'Nenhum ponto' : `${formatPoints(points)} ${points < 2 ? 'ponto' : 'pontos'}`;
 
 interface GameValues {
   /** Sem dizer, fica o que está gravado. Nulo apaga. */
@@ -565,12 +559,12 @@ interface GameValues {
   isConfirmed?: boolean;
 }
 
-const toGameChanges = (round: number, { seat, opponent, side, time, isConfirmed = false }: GameValues): ScoreChanges => ({
-  ...(seat !== undefined && { [getGameKey(round, 'lugar')]: seat }),
-  ...(opponent !== undefined && { [getGameKey(round, 'adversario')]: opponent }),
-  [getGameKey(round, 'resultado')]: side && { value: side.points, text: formatPoints(side.points) },
-  [getGameKey(round, 'situacao')]: side?.situation ?? null,
-  [getGameKey(round, 'conferida')]: { value: isConfirmed ? 1 : 0, text: time },
+const toGameChanges = (round: number, { seat, opponent, side, time, isConfirmed = false }: GameValues): ScoreChanges => toGameKeys(round, {
+  lugar: seat,
+  adversario: opponent,
+  resultado: side && { value: side.points, text: formatPoints(side.points) },
+  situacao: side?.situation ?? null,
+  conferida: toChecked(isConfirmed, time),
 });
 
 const NO_SEAT = { seat: null, opponent: null };
@@ -746,6 +740,8 @@ export interface OwnRound {
   round: number;
   /** "Mesa 3, brancas". Nulo na folga. */
   place: string | null;
+  /** Mesa contada direto de um turno para o outro, para o desenho */
+  board: number | null;
   color: Color | null;
   opponent: string | null;
   points: number | null;
@@ -755,7 +751,7 @@ export interface OwnRound {
 }
 
 export function readOwnRounds(scores: GameScore[]): OwnRound[] {
-  const numbers = scores.flatMap(({ values }) => Object.keys(values).map(key => Number(key.match(/^j(\d+)__/)?.[1] ?? 0)));
+  const numbers = scores.flatMap(({ values }) => [...readGameKeys(values).keys()]);
   return Array.from({ length: Math.max(0, ...numbers) }, (_, index) => index + 1).flatMap((round): OwnRound[] => {
     const marks = readMarks(scores, round);
     const results = marks.filter(({ points }) => points !== null);
@@ -765,6 +761,7 @@ export function readOwnRounds(scores: GameScore[]): OwnRound[] {
     return result || place ? [{
       round,
       place: place?.seat!.text ?? null,
+      board: place ? getBoard(place.seat!.value) : null,
       color: place ? getColor(place.seat!.value) : null,
       opponent: place?.opponent ?? null,
       points: result?.points ?? null,
@@ -773,3 +770,9 @@ export function readOwnRounds(scores: GameScore[]): OwnRound[] {
     }] : [];
   });
 }
+
+/** Para o atleta, acabou quando o total conferido é a soma das rodadas dele. Corrigiu depois: volta a esperar. */
+export const isFinished = (scores: GameScore[], resultKey: string) => {
+  const total = sum(readOwnRounds(scores).map(({ points }) => points ?? 0));
+  return scores.some(({ values }) => values[resultKey]?.value === total && values.conferida?.value === 1);
+};

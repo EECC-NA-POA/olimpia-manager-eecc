@@ -106,3 +106,12 @@
 /* As abas dos turnos e das mesas */
 .board-tabs.is-hall button { background: #C9D6DE; color: #1B2F3C; }
 .board-tabs.is-hall button[aria-pressed=true] { background: #35566A; color: #fff; }
+
+/* Atleta: uma casa do tabuleiro por rodada */
+.chess-trail { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 60px)); justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 6px; border-radius: 10px; background: #E2B97C; box-shadow: 0 5px 0 #A9793F; }
+.chess-trail > span { --hole: #0000; --hole-side: #0000; position: relative; display: grid; place-items: center; min-width: 36px; aspect-ratio: 3 / 4; padding-bottom: 28%; background: #6D4C2E; }
+.chess-trail > span:nth-child(even) { background: #F2E3C6; }
+.chess-trail .board-fig { width: 82%; height: auto; margin: 0; }
+.chess-trail .is-lost .board-fig { rotate: 90deg; opacity: .75; }
+.chess-trail strong { position: absolute; bottom: 3px; min-width: 24px; border-radius: 5px; background: #12402A; color: #fff; font: 700 18px/21px 'Barlow Condensed', sans-serif; text-align: center; }
+.chess-trail .is-lost strong { background: #FFFDF6; color: #1A1206; }
