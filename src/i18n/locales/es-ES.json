@@ -479,8 +479,8 @@
     "validation": {
         "nameMin": "Escriba el nombre y el apellido",
         "emailInvalid": "Correo electrónico inválido",
-        "required": "Campo obligatorio",
         "phoneMin": "Teléfono incompleto: escriba el código de área y el número",
+        "foreignPhoneMin": "Teléfono incompleto: escriba el número completo",
         "passwordMin": "La contraseña aún no cumple todo lo que está en la lista",
         "branchRequired": "Seleccione una sede",
         "docRequired": "Escriba el número del documento",
@@ -488,6 +488,7 @@
         "birthDateRequired": "Escriba la fecha completa: día, mes y año",
         "birthDateInvalid": "Esta fecha no existe. Revise el día, el mes y el año",
         "privacyRequired": "Debe aceptar la política de privacidad",
+        "countryCodeRequired": "Escriba el código del país, como +351",
         "passportInvalid": "Pasaporte inválido",
         "cpfInvalid": "CPF incorrecto. Revise los números"
     }

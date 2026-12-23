@@ -478,8 +478,8 @@
     "validation": {
         "nameMin": "Enter your first and last name",
         "emailInvalid": "Invalid email",
-        "required": "Required field",
         "phoneMin": "Incomplete phone: enter the area code and number",
+        "foreignPhoneMin": "Incomplete phone: enter the whole number",
         "passwordMin": "The password does not meet every item on the list",
         "branchRequired": "Select a branch",
         "docRequired": "Enter the document number",
@@ -487,6 +487,7 @@
         "birthDateRequired": "Enter the full date: day, month and year",
         "birthDateInvalid": "This date does not exist. Check the day, month and year",
         "privacyRequired": "You must accept the privacy policy",
+        "countryCodeRequired": "Enter the country code, such as +351",
         "passportInvalid": "Invalid passport",
         "cpfInvalid": "Incorrect CPF. Check the numbers"
     }

@@ -478,7 +478,6 @@
     "validation": {
         "nameMin": "Escreva o nome e o sobrenome",
         "emailInvalid": "Confira o e-mail: ele precisa ter @ e um ponto depois",
-        "required": "Campo obrigatório",
         "phoneMin": "Telefone incompleto: digite o DDD e o número",
         "foreignPhoneMin": "Telefone incompleto: digite o número inteiro",
         "passwordMin": "A senha ainda não tem tudo o que está na lista",
