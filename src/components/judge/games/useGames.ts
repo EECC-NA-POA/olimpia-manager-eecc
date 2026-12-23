@@ -73,8 +73,10 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
         if (!id) return null;
         const owner = owners[side];
         return {
-          // Nome e sobrenome compridos já enchem uma linha cada, sem a letra do meio
-          name: owner && !owner.members ? shortenName(owner.name).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') : getName(id),
+          // Nome e sobrenome compridos já enchem uma linha cada, sem a letra do meio. Na placa cabe mais nome de equipe do que nas frases.
+          name: !owner ? getName(id)
+            : owner.members ? keepTeamLetter(trimMiddle(getPlayerName(rules, owner), 34))
+            : shortenName(owner.name).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 '),
           color: colors[side],
           isPair: rules.sport.family !== 'court' && (owner?.members?.length ?? 0) > 1,
           // Equipe mista tem mulheres e homens em quadra
