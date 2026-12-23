@@ -8,6 +8,7 @@ import {
   fetchRollCalls,
   type RollCall,
   saveRollCall,
+  type SaveRollCallParams,
 } from '@/lib/api/attendance';
 import { fetchAthleteNumbers } from '@/lib/api/modalityEnrollments';
 import { dropOtherBranchAbsences } from '@/lib/attendanceReport';
@@ -59,9 +60,10 @@ const refresh = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: [key] })
   ));
 
-export const useSaveRollCall = () =>
+/** `onSaved`: assim que o servidor confirma, antes de a lista, que mostra o que não foi salvo, ser relida */
+export const useSaveRollCall = (onSaved: () => void) =>
   useSaveMutation({
-    save: saveRollCall,
+    save: (params: SaveRollCallParams) => saveRollCall(params).then(onSaved),
     getSuccessText: () => 'Chamada salva',
     errorText: 'A chamada não foi salva',
     refresh,

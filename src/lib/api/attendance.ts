@@ -20,6 +20,7 @@ export interface RollCall {
   representation: Representation;
   start: string;
   end: string | null;
+  /** Vazia quando a pessoa não escreveu nenhuma */
   description: string;
   notes: string;
   createdBy: string;
@@ -54,6 +55,9 @@ export async function fetchRepresentations(eventId: string): Promise<Representat
     .sort((a, b) => a.modalityName.localeCompare(b.modalityName, 'pt-BR'));
 }
 
+/** O que fica gravado quando a pessoa não escreve a descrição. Não diz nada a quem lê, então não aparece nas telas. */
+const DEFAULT_DESCRIPTION = 'Chamada de presença';
+
 /** Chamadas das representações dadas, da mais nova para a mais antiga */
 export async function fetchRollCalls(representations: Representation[]): Promise<RollCall[]> {
   const rows = await fetchByIds<any>(representations.map(({ id }) => id), (ids, from, to) =>
@@ -72,7 +76,7 @@ export async function fetchRollCalls(representations: Representation[]): Promise
       representation: byId.get(row.modalidade_rep_id)!,
       start: row.data_hora_inicio,
       end: row.data_hora_fim,
-      description: row.descricao ?? '',
+      description: !row.descricao || row.descricao === DEFAULT_DESCRIPTION ? '' : row.descricao,
       notes: row.observacoes ?? '',
       createdBy: row.criado_por,
       creatorName: names.get(row.criado_por),
@@ -141,7 +145,7 @@ export async function saveRollCall(params: SaveRollCallParams) {
     const columns = {
       data_hora_inicio: details.start,
       data_hora_fim: details.end,
-      descricao: details.description,
+      descricao: details.description || DEFAULT_DESCRIPTION,
       observacoes: details.notes || null,
     };
     if (isNew) {

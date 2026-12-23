@@ -29,6 +29,9 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
     isError: athletes.isError || marks.isError,
     refetch: () => { athletes.refetch(); if (rollCall) marks.refetch(); },
   };
+  // Presença: o monitor daquela sede e a organização. Data e observação: só quem fez a chamada, nem a organização.
+  const canMark = canEdit && (!rollCall || isOrganizer || representation.userId === userId);
+  const canEditDetails = canMark && (!rollCall || rollCall.createdBy === userId);
   const title = `${rollCall ? 'Chamada' : 'Nova chamada'}: ${getRepresentationLabel(representation)}`;
   const withHeader = (content: ReactNode) => <><DetailHeader title={title} />{content}</>;
 
@@ -39,20 +42,21 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
       {data => data.athletes.length === 0 && data.marks.length === 0 ? withHeader(
         <EmptyState title="Ninguém confirmado nesta modalidade" description="O atleta aparece aqui depois que a inscrição dele é confirmada." />
       ) : (
-        <>
-          <RollCallForm
-            title={title}
-            userId={userId}
-            representation={representation}
-            rollCall={rollCall}
-            athletes={data.athletes}
-            savedMarks={data.marks}
-            canEdit={canEdit}
-            canDelete={!!rollCall && canEdit && (isOrganizer || rollCall.createdBy === userId)}
-            onClose={onClose}
-          />
+        <RollCallForm
+          title={title}
+          userId={userId}
+          representation={representation}
+          rollCall={rollCall}
+          athletes={data.athletes}
+          savedMarks={data.marks}
+          canEdit={canEdit}
+          canMark={canMark}
+          canEditDetails={canEditDetails}
+          canDelete={!!rollCall && canEdit && (isOrganizer || rollCall.createdBy === userId)}
+          onClose={onClose}
+        >
           {rollCall && isOrganizer && <RollCallHistory rollCallId={rollCall.id} athletes={data.athletes} />}
-        </>
+        </RollCallForm>
       )}
     </QuerySection>
   );

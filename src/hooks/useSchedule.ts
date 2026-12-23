@@ -7,9 +7,10 @@ export const useActivities = (eventId: string) =>
 
 const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ['schedule-activities'] });
 
-export const useSaveActivity = () =>
+/** `onSaved`: assim que o servidor confirma, antes de a lista, que mostra o que não foi salvo, ser relida */
+export const useSaveActivity = (onSaved: () => void) =>
   useSaveMutation({
-    save: saveActivity,
+    save: (params: Parameters<typeof saveActivity>[0]) => saveActivity(params).then(onSaved),
     getSuccessText: () => 'Atividade salva',
     errorText: 'A atividade não foi salva',
     refresh,

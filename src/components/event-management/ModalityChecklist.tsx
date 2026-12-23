@@ -1,5 +1,9 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Checkbox } from '@/components/ui/checkbox';
+import { matchesSearch } from '@/lib/text';
+
+const SEARCH_FROM = 8;
 
 export interface ModalityOption {
   id: number;
@@ -15,20 +19,30 @@ interface ModalityChecklistProps {
 
 export function ModalityChecklist({ legend, options, selectedIds, onChange }: ModalityChecklistProps) {
   const id = useId();
+  const [search, setSearch] = useState('');
+  const found = options.filter(({ label }) => matchesSearch(label, search));
   const optionIds = options.map(option => option.id);
   const isAllSelected = optionIds.every(optionId => selectedIds.includes(optionId));
 
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{legend}</legend>
+      {options.length > SEARCH_FROM && (
+        // Enter na busca não pode enviar o formulário
+        <div className="space-y-2" onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}>
+          <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />
+          <p aria-live="polite" className="text-sm">{selectedIds.length === 1 ? '1 marcada' : `${selectedIds.length} marcadas`}</p>
+        </div>
+      )}
       <div className="divide-y rounded-xl border bg-card">
-        {options.length > 1 && (
+        {found.length === 0 && <p className="px-4 py-3">Nenhuma modalidade com este nome.</p>}
+        {options.length > 1 && !search.trim() && (
           <label htmlFor={`${id}-all`} className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 bg-muted/40 px-4 py-2 font-medium">
             <Checkbox id={`${id}-all`} checked={isAllSelected} onCheckedChange={() => onChange(isAllSelected ? [] : optionIds)} />
             Marcar todas ({options.length})
           </label>
         )}
-        {options.map(option => (
+        {found.map(option => (
           <label key={option.id} htmlFor={`${id}-${option.id}`} className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 px-4 py-2">
             <Checkbox
               id={`${id}-${option.id}`}
