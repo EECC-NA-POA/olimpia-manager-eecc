@@ -142,9 +142,10 @@ export function listTabs(games: GamesPlan, isWide: boolean, onOpenGroup: (group:
     // No celular, duas quadras por vez: as de uma leva grande se dividem, e os jogos sozinhos se juntam. No computador, cada linha é o que acontece ao mesmo tempo.
     const columns = plan!.size / 2 % 2 === 0 ? 2 : 3;
     const pages = pack(isWide ? waves : waves.flatMap(wave => chunk(wave, 2)), wave => wave.length, isWide ? columns * 2 : 2).map(page => page.flat());
-    const toCourts = (own: TournamentGame[]) => (
-      <div className="games-list is-courts" style={toColumns(Math.min(columns, own.length))}>{own.map(game => <CourtGame key={game.number} games={games} game={game} />)}</div>
-    );
+    const toCourts = (own: TournamentGame[]) => {
+      const count = Math.min(columns, own.length);
+      return <div className={`games-list is-courts ${count === 3 ? 'is-three' : ''}`} style={toColumns(count)}>{own.map(game => <CourtGame key={game.number} games={games} game={game} />)}</div>;
+    };
     const list: GameTab = { id: 'games', label: toSentence(noun.many), pages: pages.map(own => toPage(describeRange(noun, own.map(({ number }) => number), tournament.games.length), own, () => toCourts(own))) };
     if (groups.length === 0) return [list];
     const toTables = (own: number[]) => <div className="games-list is-tables" style={toColumns(Math.min(2, own.length))}>{own.map(group => <Standings key={group} games={games} group={group} title={groups.length === 1 ? 'Todos contra todos' : toSentence(games.describeGroup(group))} />)}</div>;

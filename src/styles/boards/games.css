@@ -119,10 +119,10 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
 @media (max-width: 340px) {
   .games-list { padding: 0 9px; }
   .games-band, .games-chairs { gap: 16px 20px; padding-inline: 12px; }
-  .games-seat .board-name, .is-courts .board-name { font-size: 15px; }
+  .games-seat .board-name { font-size: 15px; }
+  .is-courts .court-side .board-piece .board-name { font-size: 13px; line-height: 14px; -webkit-line-clamp: 3; }
   .games-seat:is(.is-done, .is-ranked) .board-piece .board-name { font-size: 14px; }
   .is-courts .court-side.is-done .board-piece .board-plate { gap: 4px; padding: 0 6px 0 12px; }
-  .is-courts .court-side.is-done .board-piece .board-name { font-size: 14px; }
   .games-title { font-size: 20px; }
   .games-standings-head, .games-standing { grid-template-columns: minmax(0, 1fr) 39px 30px var(--last, 40px); column-gap: 5px; padding-inline: 12px 6px; }
   .has-position .games-standing { grid-template-columns: 18px minmax(0, 1fr) 39px 30px var(--last, 40px); }
@@ -145,6 +145,8 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-list:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 27rem)); justify-content: center; }
   .games-list.is-courts, .games-list.is-tables { grid-template-columns: repeat(var(--columns), minmax(0, 34rem)); justify-content: center; }
   .games-list.is-courts > *, .games-list.is-tables > * { max-width: none; }
+  /* Três por linha: a placa fica mais estreita do que no celular */
+  .is-courts.is-three .court-side .board-piece .board-name { font-size: 13px; line-height: 14px; -webkit-line-clamp: 3; }
   .games-standings { --last: 60px; }
   .games-hall .board-bench, .games-hall .board-bench.is-empty { margin: 6px 14px 16px; }
   .games-hall .board-bench-people { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
