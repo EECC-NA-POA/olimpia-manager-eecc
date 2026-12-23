@@ -22,8 +22,8 @@ interface FinishedProps {
   desk: Desk;
   launch: GameLaunch;
   game: TournamentGame;
-  /** Acabou de lançar: vê a versão dele, mesmo que valha a de outro juiz */
-  isMine?: boolean;
+  /** O que este juiz marcou neste aparelho: vê a versão dele, mesmo que valha a de outro juiz */
+  own?: PlayedGame;
   left?: Side;
   /** Ao vivo: tira o toque que acabou o jogo */
   undo?: { label: string; onClick: () => void };
@@ -32,12 +32,14 @@ interface FinishedProps {
 }
 
 /** O resultado, para mostrar aos dois e conferir */
-export function Finished({ desk, launch, game, isMine = false, left = 0, undo, onBack, onConfirmed }: FinishedProps) {
+export function Finished({ desk, launch, game, own, left = 0, undo, onBack, onConfirmed }: FinishedProps) {
   const [isErasing, setIsErasing] = useState(false);
   const status = useSendStatus();
   const { rules, judgeId, modality } = desk;
   const { number } = game;
-  const { shown, others } = getVersions(game, judgeId, isMine);
+  const { shown: saved, others } = getVersions(game, judgeId, !!own);
+  // Apagado em outro celular, o resultado continua neste até o juiz dizer o que fazer
+  const shown = saved ?? own;
   if (!shown) return null;
 
   const { ids, winner, score, sets, isConfirmed, time, reason } = shown;
@@ -61,7 +63,8 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, undo, o
   const isSent = status === 'Enviado';
   const hint = isConfirmed
     ? `Conferido às ${formatTouchTime(time)}. ${isSent ? 'Já é o resultado oficial.' : 'Fica oficial quando for enviado.'}`
-    : `Mostre para os dois. Os atletas ${isSent ? 'já veem' : 'veem quando for enviado'}, com o aviso de que falta conferir.`;
+    : saved ? `Mostre para os dois. Os atletas ${isSent ? 'já veem' : 'veem quando for enviado'}, com o aviso de que falta conferir.`
+    : 'Só está guardado neste celular. Os atletas veem depois que você tocar em Está certo.';
   const isMissed = reason === 'missed';
   return (
     <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={question} onBack={onBack}>
@@ -73,7 +76,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, undo, o
       </CourtBoard>
       <div className="min-h-0 space-y-1.5 overflow-y-auto text-base">
         {sets && <p className="font-semibold">{describeSets(sets, left)}</p>}
-        <p>{hint} <strong className="whitespace-nowrap">{status}</strong></p>
+        <p>{hint} {saved && <strong className="whitespace-nowrap">{status}</strong>}</p>
         {others.map(other => (
           <p key={other.judgeId} className="rounded-lg bg-amber-100 p-2 text-amber-950">
             {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {endSentence(describeResult(rules, other, desk.getNames(other.ids)))}
