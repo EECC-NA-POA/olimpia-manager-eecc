@@ -6,6 +6,7 @@ import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
 import { useScoreCounts } from '@/hooks/useScoring';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { ignoreSecondTap } from '@/lib/doubleTap';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesOverview } from './RulesOverview';
 import { ScoringRulesDialog } from './ScoringRulesDialog';
@@ -67,10 +68,10 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
                   rules={rules}
                   others={others}
                   isSaved={isSaved}
-                  onAnswer={() => questions.open('1')}
+                  onAnswer={() => { ignoreSecondTap(); questions.open('1'); }}
                   onCopy={() => dialog.open('copiar')}
                   onAdjust={() => dialog.open('ajustar')}
-                  onNext={next => navigate({ search: getSetupSearch(next) }, { replace: true, state: linkState })}
+                  onNext={next => { ignoreSecondTap(); navigate({ search: getSetupSearch(next) }, { replace: true, state: linkState }); }}
                   onLeave={leave}
                 />
               )}

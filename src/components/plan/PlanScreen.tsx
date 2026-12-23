@@ -56,36 +56,35 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
   }
 
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar quem compete nesta prova">
-      {data => {
-        if (data.entrants.length === 0) {
-          const waiting = enrollments.filter(({ status }) => isPendingEnrollment(status)).length;
+    <>
+      {/* Com alguém para pôr no lugar, o cabeçalho é o da tela de montar */}
+      {!query.data?.entrants.length && header}
+      <QuerySection query={query} errorMessage="Não foi possível carregar quem compete nesta prova">
+        {data => {
+          if (data.entrants.length === 0) {
+            const waiting = enrollments.filter(({ status }) => isPendingEnrollment(status)).length;
+            return isTeamModality(modality) ? (
+              <EmptyState
+                title="Nenhuma equipe montada"
+                description="As equipes desta prova aparecem aqui assim que forem montadas."
+                action={<OrganizerLink section="teams" params={{ [MODALITY_PARAM]: String(modality.id) }} size="lg" className="text-base">Montar as equipes</OrganizerLink>}
+              />
+            ) : (
+              <EmptyState
+                title="Ninguém confirmado ainda"
+                description={waiting > 0 ? `Há ${countNoun(waiting, { one: 'inscrição', many: 'inscrições' })} esperando aprovação.` : 'As pessoas aparecem aqui quando a inscrição delas for confirmada.'}
+                action={waiting > 0 && <OrganizerLink section="enrollments" size="lg" className="text-base">Aprovar inscrições</OrganizerLink>}
+              />
+            );
+          }
           return (
-            <>
-              {header}
-              {isTeamModality(modality) ? (
-                <EmptyState
-                  title="Nenhuma equipe montada"
-                  description="As equipes desta prova aparecem aqui assim que forem montadas."
-                  action={<OrganizerLink section="teams" params={{ [MODALITY_PARAM]: String(modality.id) }} size="lg" className="text-base">Montar as equipes</OrganizerLink>}
-                />
-              ) : (
-                <EmptyState
-                  title="Ninguém confirmado ainda"
-                  description={waiting > 0 ? `Há ${countNoun(waiting, { one: 'inscrição', many: 'inscrições' })} esperando aprovação.` : 'As pessoas aparecem aqui quando a inscrição delas for confirmada.'}
-                  action={waiting > 0 && <OrganizerLink section="enrollments" size="lg" className="text-base">Aprovar inscrições</OrganizerLink>}
-                />
-              )}
-            </>
+            <div className="space-y-4">
+              {!data.canEdit && <ReadOnlyNotice />}
+              <Planner eventId={eventId} modality={modality} modelId={modelId} fields={fields} onBack={onBack} {...data} />
+            </div>
           );
-        }
-        return (
-          <div className="space-y-4">
-            {!data.canEdit && <ReadOnlyNotice />}
-            <Planner eventId={eventId} modality={modality} modelId={modelId} fields={fields} onBack={onBack} {...data} />
-          </div>
-        );
-      }}
-    </QuerySection>
+        }}
+      </QuerySection>
+    </>
   );
 }

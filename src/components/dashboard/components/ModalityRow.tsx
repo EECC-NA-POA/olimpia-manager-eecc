@@ -4,6 +4,7 @@ import { Link, type To } from 'react-router-dom';
 import { RowBox } from '@/components/ui/row-box';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import type { EventModality } from '@/hooks/useEventModalities';
+import { ignoreSecondTap } from '@/lib/doubleTap';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -40,7 +41,7 @@ export function ModalityRow({ modality: { nome, categoria }, modality, fields, t
   );
   return (
     <li>
-      {to ? <Link to={to} state={state} className={className}>{content}</Link> : <button type="button" onClick={onClick} className={className}>{content}</button>}
+      {to ? <Link to={to} state={state} onClick={ignoreSecondTap} className={className}>{content}</Link> : <button type="button" onClick={onClick} className={className}>{content}</button>}
     </li>
   );
 }
