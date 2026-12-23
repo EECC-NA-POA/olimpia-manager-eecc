@@ -37,11 +37,11 @@ const FIELDS: GameField[] = ['resultado', 'placar', 'set1', 'set2', 'set3', 'set
 const NOTHING = Object.fromEntries(FIELDS.map(field => [field, null]));
 
 /**
- * Tudo o que sobe com um toque do juiz, um pedido por pessoa. Lançar, corrigir, conferir e apagar são isto, e quem
- * não vem mais perde de uma vez os jogos que faltam. Vai a nota dos dois lados, cada um do lado dele, e o lugar no
- * mata-mata de quem ganhou ou perdeu a vaga.
+ * Tudo o que sobe com um toque do juiz, um pedido por pessoa. Lançar, corrigir, conferir e apagar são isto.
+ * Vai a nota dos dois lados, cada um do lado dele, e o lugar no mata-mata de quem ganhou ou perdeu a vaga.
+ * Quem não vem mais perde todos os jogos que faltam em uma chamada só: um por vez, o grupo nunca pareceria completo.
  */
-export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteContext, notes: GameNote[]): AthleteChanges[] {
+export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteContext, ...notes: GameNote[]): AthleteChanges[] {
   const saved = scores.map(({ values }) => readGameKeys(values));
   /** O toque é sempre depois de tudo o que a tela mostrava deste jogo */
   const getTime = (game: number) => saved.reduce((time, games) => getTouchTime(games.get(game)?.conferida?.text, time), now);

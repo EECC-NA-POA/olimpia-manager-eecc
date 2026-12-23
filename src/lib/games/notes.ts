@@ -1,6 +1,6 @@
 import type { Score } from '../api/scores';
 import { type GameField, type GameFields, readGameKeys } from '../gameKeys';
-import { getShortName, joinNames } from '../names';
+import { abbreviateName, joinNames } from '../names';
 import { DISQUALIFIED, type FieldValue, MISSED } from '../scoring';
 import { type GameRules, getWalkover, type Pair, type Side, toPair } from '../sports';
 
@@ -121,5 +121,5 @@ export const byWeight = (a: PlayedGame, b: PlayedGame) => Number(b.isConfirmed) 
 
 /** "Ana L.", "Ana L. e Bia R." na dupla de raquete, ou o nome da equipe */
 export const getPlayerName = ({ sport }: GameRules, { name, members }: Player) =>
-  !members ? getShortName(name)
-    : sport.family !== 'court' && [1, 2].includes(members.length) ? joinNames(members.map(member => getShortName(member.name))) : name;
+  !members ? abbreviateName(name)
+    : sport.family !== 'court' && [1, 2].includes(members.length) ? joinNames(members.map(member => abbreviateName(member.name))) : name;
