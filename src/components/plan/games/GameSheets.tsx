@@ -1,4 +1,4 @@
-import { getGroupLetter, getPlayerName, type PlayedGame, type TournamentGame } from '@/lib/games';
+import { getGroupLetter, type PlayedGame, type TournamentGame } from '@/lib/games';
 import { countNoun, getSuitNames, toSentence } from '@/lib/planText';
 import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
@@ -42,7 +42,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
     const entrant = byId.get(id);
     return (
       <span className={cn(result?.winner === index && 'font-bold')}>
-        {entrant?.number && `Nº ${entrant.number} `}{entrant?.members ? getPlayerName(rules, entrant) : getName(id)}
+        {entrant?.number && `Nº ${entrant.number} `}{isCourt || !entrant?.members ? getName(id) : getLabel(id)}
         {!entrant?.members && <span className="block text-xs">{entrant?.branchName}</span>}
       </span>
     );
