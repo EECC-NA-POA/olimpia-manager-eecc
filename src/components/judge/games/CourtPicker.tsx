@@ -65,7 +65,7 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
                 <strong className="font-display text-xl font-bold leading-6">{getPlaceLabel(rules, court)}</strong>
                 {next && isOn ? (
                   <>
-                    <span className="line-clamp-2 text-sm font-semibold leading-tight">{desk.getNames(ids!).join(' x ')}</span>
+                    <span className={cn('text-sm font-semibold leading-tight', courts > 6 && 'line-clamp-2')}>{desk.getNames(ids!).join(' x ')}</span>
                     <span className="text-xs">{open.includes(next.number) ? 'Em jogo agora' : `${getGameLabel(rules, next.number)}, ${list.indexOf(next) + 1}${noun.isMasculine ? 'º' : 'ª'} de ${list.length}`}</span>
                   </>
                 ) : <span className="text-sm leading-tight">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}
