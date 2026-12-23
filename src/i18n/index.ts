@@ -2,10 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
-// Import translation files
 import ptBR from './locales/pt-BR.json';
-import esES from './locales/es-ES.json';
-import enUS from './locales/en-US.json';
 
 // Supported languages
 export const SUPPORTED_LANGUAGES = ['pt-BR', 'es-ES', 'en-US'] as const;
@@ -17,11 +14,9 @@ export const DEFAULT_LANGUAGE: SupportedLanguage = 'pt-BR';
 // Storage key for language preference
 const LANGUAGE_STORAGE_KEY = 'olimpia-language';
 
-// Translation resources
+// O sistema só abre em português. Os textos de es-ES e en-US estão em ./locales e entram aqui quando ele for traduzido.
 const resources = {
-    'pt-BR': { translation: ptBR },
-    'es-ES': { translation: esES },
-    'en-US': { translation: enUS }
+    'pt-BR': { translation: ptBR }
 };
 
 // Initialize i18next
