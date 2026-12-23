@@ -11,7 +11,7 @@ export const switchListClass =
   "grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-olimpics-green-deep/10 p-1 text-base sm:inline-grid sm:auto-cols-auto"
 
 export const switchItemClass =
-  "flex min-h-14 min-w-0 flex-col items-center justify-center rounded-lg px-1.5 py-1.5 text-center font-semibold leading-tight text-olimpics-green-deep transition-colors hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-[current=page]:bg-olimpics-green-deep aria-[current=page]:text-white data-[state=active]:bg-olimpics-green-deep data-[state=active]:text-white motion-reduce:transition-none sm:min-h-12 sm:flex-row sm:gap-2.5 sm:px-6"
+  "flex min-h-14 min-w-0 flex-col items-center justify-center hyphens-auto break-words rounded-lg px-1.5 py-1.5 text-center font-semibold leading-tight text-olimpics-green-deep transition-colors hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-[current=page]:bg-olimpics-green-deep aria-[current=page]:text-white data-[state=active]:bg-olimpics-green-deep data-[state=active]:text-white motion-reduce:transition-none sm:min-h-12 sm:flex-row sm:gap-2.5 sm:px-6"
 
 const Tabs = TabsPrimitive.Root
 

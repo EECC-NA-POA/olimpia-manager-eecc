@@ -30,7 +30,7 @@ export default function DelegationDashboard() {
   );
 }
 
-// Resolve as filiais da delegação ANTES de montar o painel: sem isso as
+// Resolve as sedes da delegação ANTES de montar o painel: sem isso as
 // consultas sairiam sem filtro e trariam os atletas do evento inteiro.
 function DelegationScope() {
   const { user, currentEventId } = useAuth();
@@ -69,6 +69,8 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
     setAthleteFilters({ ...NO_ATHLETE_FILTERS, ...filters });
     openSection("athletes");
   };
+  // Fechar a ficha volta para a Visão geral, de onde a pessoa saiu
+  const openPerson = (id: string) => navigate({ search: `?${SECTION_PARAM}=athletes&atleta=${id}` }, { state: { fromList: true } });
 
   switch (section) {
     case "statistics":
@@ -80,6 +82,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
           enrollments={enrollments}
           hasManyBranches={filialIds.length > 1}
           onOpenAthletes={openAthletes}
+          onOpenPerson={openPerson}
           onOpenEnrollments={() => openSection("enrollments")}
         />
       );

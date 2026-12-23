@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ const SEARCH_FROM = 8;
 const DEFAULT_DESCRIPTION = 'Chamada de presença';
 
 interface RollCallFormProps {
+  title: string;
   userId: string;
   representation: Representation;
   rollCall: RollCall | null;
@@ -42,7 +44,7 @@ const getInitial = (rollCall: RollCall | null): RollCallDraft => ({
   marks: {},
 });
 
-export function RollCallForm({ userId, representation, rollCall, athletes, savedMarks, canEdit, canDelete, onClose }: RollCallFormProps) {
+export function RollCallForm({ title, userId, representation, rollCall, athletes, savedMarks, canEdit, canDelete, onClose }: RollCallFormProps) {
   const draftTarget = rollCall?.id ?? getNewDraftTarget(representation.id);
   const save = useSaveRollCall();
   const remove = useDeleteRollCall();
@@ -117,18 +119,12 @@ export function RollCallForm({ userId, representation, rollCall, athletes, saved
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2">
-        <Button variant="outline" disabled={save.isPending} onClick={() => isDirty && canEdit ? setQuestion('leave') : close()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Voltar
-        </Button>
-        <h1 className="break-words text-xl font-bold">{isNew ? 'Nova chamada' : 'Chamada'}: {getRepresentationLabel(representation)}</h1>
-        {draft.start && (
-          <p className="text-muted-foreground first-letter:uppercase">
-            {format(new Date(draft.start), "EEEE, dd 'de' MMMM, HH:mm", { locale: ptBR })}
-          </p>
-        )}
-      </div>
+      <DetailHeader title={title} isBackDisabled={save.isPending} onBack={() => isDirty && canEdit ? setQuestion('leave') : close()} />
+      {draft.start && (
+        <p className="text-muted-foreground first-letter:uppercase">
+          {format(new Date(draft.start), "EEEE, dd 'de' MMMM, HH:mm", { locale: ptBR })}
+        </p>
+      )}
 
       {!canEdit && <ReadOnlyNotice />}
       {recovered && (

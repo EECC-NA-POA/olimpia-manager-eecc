@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { groupBy } from '@/lib/attendanceReport';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
@@ -28,10 +28,11 @@ interface DelegationStatisticsProps {
   enrollments: UseQueryResult<EnrolledUser[]>;
   hasManyBranches: boolean;
   onOpenAthletes: (filters: Partial<AthleteFilterValues>) => void;
+  onOpenPerson: (id: string) => void;
   onOpenEnrollments: () => void;
 }
 
-export function DelegationStatistics({ eventId, athletes, analytics, enrollments, hasManyBranches, onOpenAthletes, onOpenEnrollments }: DelegationStatisticsProps) {
+export function DelegationStatistics({ eventId, athletes, analytics, enrollments, hasManyBranches, onOpenAthletes, onOpenPerson, onOpenEnrollments }: DelegationStatisticsProps) {
   const owner = hasManyBranches ? 'das suas sedes' : 'da sua sede';
 
   return (
@@ -42,7 +43,7 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
           <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3">
             {!isOver && (
               <div className="flex flex-col gap-4 md:gap-6 lg:col-span-full lg:flex-row lg:items-start">
-                <UndecidedRow people={people} showBranch={hasManyBranches} onOpenPerson={name => onOpenAthletes({ name })} />
+                <UndecidedRow people={people} showBranch={hasManyBranches} onOpenPerson={onOpenPerson} />
                 <ApprovalRow people={people} onOpen={onOpenEnrollments} className="lg:flex-1" />
               </div>
             )}
@@ -65,13 +66,19 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
 interface UndecidedRowProps {
   people: AthleteManagement[];
   showBranch: boolean;
-  onOpenPerson: (name: string) => void;
+  onOpenPerson: (id: string) => void;
 }
 
 /** Quem entrou no evento e não está em nenhuma modalidade. O Público Geral só assiste, e quem cancelou não vem. */
 function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(LIST_SIZE);
+  // Quantos nomes estão abertos fica no endereço: ao fechar a ficha de alguém, a lista está como estava
+  const [params, setParams] = useSearchParams();
+  const visibleCount = Number(params.get('nomes')) || 0;
+  const isOpen = visibleCount > 0;
+  const showNames = (count: number) => {
+    const { nomes: _nomes, ...rest } = Object.fromEntries(params);
+    setParams(count > 0 ? { ...rest, nomes: `${count}` } : rest, { replace: true });
+  };
   const undecided = people
     .filter(({ isAudience, status_pagamento, modalidades }) =>
       !isAudience && status_pagamento !== 'cancelado' && !modalidades.some(({ status }) => isActiveEnrollment(status)))
@@ -83,7 +90,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
     <ActionRow
       count={undecided.length}
       label={undecided.length === 1 ? 'pessoa ainda não escolheu modalidade' : 'pessoas ainda não escolheram modalidade'}
-      onClick={() => setIsOpen(!isOpen)}
+      onClick={() => showNames(isOpen ? 0 : LIST_SIZE)}
       isOpen={isOpen}
       className="lg:flex-1"
     >
@@ -94,7 +101,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
               <li key={id}>
                 <button
                   type="button"
-                  onClick={() => onOpenPerson(nome_atleta)}
+                  onClick={() => onOpenPerson(id)}
                   className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-1.5 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="min-w-0 flex-1">
@@ -108,7 +115,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
               </li>
             ))}
           </ul>
-          {hiddenCount > 0 && <Button variant="outline" className="mt-2 w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>}
+          {hiddenCount > 0 && <Button variant="outline" className="mt-2 w-full" onClick={() => showNames(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>}
         </div>
       )}
     </ActionRow>

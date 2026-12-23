@@ -1,10 +1,11 @@
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AlertTriangle, CheckCheck, Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { SaveScoreParams, Score } from '@/lib/api/scores';
 import { getShownValues } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ScoreDialog } from './ScoreDialog';
+import { useScorePanel } from './useScorePanel';
 
 interface ScoreCardProps {
   name: string;
@@ -40,7 +41,7 @@ const ScoreValues = ({ fields, score }: { fields: CampoModelo[]; score: Score })
 );
 
 export function ScoreCard({ name, detail, context, fields, mine, isChecked, others, placement, warning, canEdit, target, children }: ScoreCardProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const panel = useScorePanel();
   const hasScore = !!mine || others.length > 0;
 
   return (
@@ -83,14 +84,14 @@ export function ScoreCard({ name, detail, context, fields, mine, isChecked, othe
           variant={mine ? 'outline' : 'default'}
           className="mt-auto w-full"
           aria-label={`${mine ? 'Editar a nota' : 'Dar nota'} de ${name}`}
-          onClick={() => setIsEditing(true)}
+          onClick={() => panel.open(target.target)}
         >
           {mine ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
           {mine ? 'Editar nota' : 'Dar nota'}
         </Button>
       )}
-      {isEditing && (
-        <ScoreDialog name={name} detail={context} fields={fields} score={mine} target={target} onClose={() => setIsEditing(false)} />
+      {canEdit && panel.isOpen(target.target) && (
+        <ScoreDialog name={name} detail={context} fields={fields} score={mine} target={target} onClose={panel.close} />
       )}
     </li>
   );
