@@ -30,7 +30,7 @@ function Work({ place, isHole }: { place: CriteriaVenue; isHole?: boolean }) {
   );
 }
 
-export interface StageSeat extends PieceData { number: number }
+interface StageSeat extends PieceData { number: number }
 
 interface StageBoardProps {
   /** Nulo: um palco qualquer */
@@ -50,7 +50,7 @@ export function StageBoard({ place, seats, label, isTeam, note, children }: Stag
   const isWork = isWorkVenue(place);
   const people = seats.filter(({ name }) => name);
   const next = people.filter(({ result, tone }) => !result && tone !== 'muted');
-  const [current, ...queue] = next.length > 0 ? next : people;
+  const [current, ...queue] = next;
   const draw = (isWoman?: boolean, isHole?: boolean) => isWork ? <Work place={place!} isHole={isHole} /> : <Figure pose="stand" isWoman={isWoman} isHole={isHole} />;
   return (
     <div className={`board board-stage is-${place ?? 'stage'}`} style={{ '--lane': '50px' } as CSSProperties}>

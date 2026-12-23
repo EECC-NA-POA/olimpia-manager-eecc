@@ -47,24 +47,36 @@
 .judges.is-big .judge:active .judge-plate, .judges.is-big .judge:hover .judge-plate { background: #FFE9A8; }
 
 /* A tela do jurado: quem está na vez, uma placa por critério e as teclas. Nada muda de lugar. */
-.stage-now { display: block; width: 100%; margin-bottom: 4px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 4px 0 #3F240D; }
+.stage-now { flex: none; display: block; width: 100%; margin-bottom: 4px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 4px 0 #3F240D; }
 .stage-now .stage-sign { box-shadow: none; }
-.marks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 3px; }
+.marks { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 3px; }
 .marks button { display: grid; grid-template-rows: 25px 27px; align-content: center; height: 58px; padding: 0 2px; border-radius: 9px; text-align: center; background: #FFFDF6; color: #15241C; border: 2px solid #CDBE9F; box-shadow: 0 3px 0 #CDBE9F; }
 .marks button.is-empty { background: #fff; border: 2px dashed #6B7A71; box-shadow: none; }
 .marks button.is-current { background: #EE7E01; color: #1A1206; border-color: #EE7E01; box-shadow: 0 3px 0 #A85800; }
 .marks strong { font: 700 25px/25px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .marks span { display: -webkit-box; align-self: center; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 600 14px/13px 'Barlow Condensed', sans-serif; hyphens: auto; }
+/* As teclas e o "Enviar nota" ocupam o mesmo tamanho: no computador a janela não pula */
+.mark-area { --key: 46px; --title: 28px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 4px; margin-top: auto; min-height: calc(var(--title) + var(--rows) * (var(--key) + 6px)); }
+.mark-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; white-space: nowrap; }
+.mark-title strong { overflow: hidden; text-overflow: ellipsis; font: 700 22px/var(--title) 'Barlow Condensed', sans-serif; }
 .mark-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; touch-action: manipulation; }
-.mark-keys button { height: 46px; margin-bottom: 2px; border-radius: 8px; background: #fff; color: #12402A; border: 1px solid #8FA598; box-shadow: 0 2px 0 #8FA598; font: 700 26px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.mark-keys button { height: var(--key); margin-bottom: 2px; border-radius: 8px; background: #fff; color: #12402A; border: 1px solid #8FA598; box-shadow: 0 2px 0 #8FA598; font: 700 26px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .mark-keys button.is-half { background: #E3EDE6; }
 .mark-keys button:active { transform: translateY(2px); box-shadow: none; background: #BFE0CB; }
 .mark-keys button[aria-pressed=true] { background: #12402A; color: #fff; border-color: #12402A; box-shadow: 0 2px 0 #082516; }
 /* Poucas notas, como de 5 a 10: teclas mais altas */
-.mark-keys.is-short button { height: 70px; font-size: 30px; }
+.mark-area.is-short { --key: 70px; } .is-short .mark-keys button { font-size: 30px; }
 /* Celular alto: teclas maiores. Celular baixo, com a barra do navegador: a cena encolhe e nada rola. */
-@media (min-height: 740px) { .mark-keys:not(.is-short) button { height: 54px; } .stage-now .stage-scene { aspect-ratio: 328/96; } }
-@media (max-height: 639px) { .stage-now .stage-scene { aspect-ratio: auto; height: 46px; } }
+@media (min-height: 740px) { .mark-area { --key: 54px; } .stage-now .stage-scene { aspect-ratio: 328/96; } }
+@media (min-height: 800px) {
+  .marks button { grid-template-rows: 34px 28px; height: 70px; } .marks strong { font-size: 32px; line-height: 34px; }
+  .mark-area { --key: 62px; } .mark-keys button { font-size: 30px; } .mark-area.is-short { --key: 84px; } .is-short .mark-keys button { font-size: 34px; }
+}
+@media (max-height: 639px) {
+  .stage-now { margin-bottom: 0; } .stage-now .stage-scene { aspect-ratio: auto; height: 46px; }
+  .marks { margin-bottom: 0; } .marks button { grid-template-rows: 22px 26px; height: 52px; }
+  .mark-area { --key: 44px; --title: 22px; }
+}
 
 /* Os trabalhos pelo número */
 .work-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }

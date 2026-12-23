@@ -6,7 +6,7 @@ import '@/styles/boards/stage.css';
 import { JudgesTable } from './JudgesTable';
 import { Figure, paint } from './Piece';
 
-export interface Performer {
+interface Performer {
   color?: number;
   isWoman?: boolean;
 }

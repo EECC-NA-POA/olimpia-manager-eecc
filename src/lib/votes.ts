@@ -6,7 +6,7 @@ import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getFiel
 export const OWN_SHEET = 1;
 const LAST_SHEET = 6;
 export const SHEETS = Array.from({ length: LAST_SHEET }, (_, index) => index + OWN_SHEET);
-export const getSheetPrefix = (sheet: number) => sheet === OWN_SHEET ? '' : `jurado${sheet}__`;
+const getSheetPrefix = (sheet: number) => sheet === OWN_SHEET ? '' : `jurado${sheet}__`;
 
 type Values = Record<string, FieldValue>;
 interface JudgeScore {
@@ -43,8 +43,9 @@ export function getVotes(scores: JudgeScore[], fields: CampoModelo[]): Vote[] {
   const calculation = getCriteria(fields);
   if (!calculation) return [];
   const { parts, result } = calculation;
-  // Na equipe, cada pessoa guarda a mesma nota: basta uma por jurado
-  const byJudge = [...new Map(scores.map(score => [score.judgeId, score])).values()].sort((a, b) => (a.judgeId ?? '').localeCompare(b.judgeId ?? ''));
+  // Na equipe, cada pessoa guarda a mesma nota: vale a mais completa, porque quem entrou depois pode ter só uma parte
+  const fullestLast = [...scores].sort((a, b) => Object.keys(a.values).length - Object.keys(b.values).length);
+  const byJudge = [...new Map(fullestLast.map(score => [score.judgeId, score])).values()].sort((a, b) => (a.judgeId ?? '').localeCompare(b.judgeId ?? ''));
   return byJudge.flatMap(({ judgeId, values }) => SHEETS.flatMap(sheet => {
     if (sheet === OWN_SHEET && values[SITUATION_KEY]) return [];
     const marks = getMarks(values, sheet, parts);
@@ -118,6 +119,9 @@ export const getWaitingIds = (people: { id: string; isDone: boolean }[], postpon
 /** Critério → chave de uma folha */
 export const toSheetChanges = <T>(marks: Record<string, T>, sheet: number): Record<string, T> =>
   Object.fromEntries(Object.entries(marks).map(([key, mark]) => [getSheetPrefix(sheet) + key, mark]));
+
+/** Teclas por fileira */
+export const KEY_COLUMNS = 6;
 
 /** As notas que cabem em teclas, de meio em meio ponto quando a regra deixa. Nulo quando não cabem: nota até 100, ou texto. */
 export function getKeypadMarks(criterion: CampoModelo): number[] | null {

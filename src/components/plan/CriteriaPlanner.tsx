@@ -1,6 +1,7 @@
 import { type ComponentType, useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getTeamColors } from '@/components/venue/Piece';
 import { StageBoard } from '@/components/venue/StageBoard';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import type { Score } from '@/lib/api/scores';
@@ -109,7 +110,7 @@ export function CriteriaPlanner(props: PlannerProps) {
   return (
     <>
       <BoardPlanner {...props} scores={panelScores} board={board} />
-      {open && <JudgesDialog modality={modality} fields={fields} entrant={open} panel={panels.get(open.id)!} onClose={() => setOpenId(null)} />}
+      {open && <JudgesDialog modality={modality} fields={fields} entrant={open} panel={panels.get(open.id)!} color={getTeamColors(entrants.map(({ branchName }) => branchName))(open.branchName)} onClose={() => setOpenId(null)} />}
       {showsRanking && <CriteriaRanking entrants={entrants} panels={panels} isWork={isWork} onClose={() => setShowsRanking(false)} />}
     </>
   );

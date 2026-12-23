@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import '@/styles/boards/stage.css';
 
-export interface JudgeSeat {
+interface JudgeSeat {
   /** "8,88". Sem ela, a placa fica vazia. */
   mark?: string;
   /** Embaixo da placa, no lugar de "Jurado 1". Vazio, não aparece. */
