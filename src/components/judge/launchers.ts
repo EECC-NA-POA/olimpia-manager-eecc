@@ -4,6 +4,7 @@ import type { EventModality } from '@/hooks/useEventModalities';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import { RaceLauncher } from './RaceLauncher';
 import { FieldScores } from './FieldScores';
+import { CriteriaScores } from './CriteriaScores';
 import type { ScoringContext } from './ScoringData';
 import { TargetScores } from './targets/TargetScores';
 
@@ -27,4 +28,5 @@ export const LAUNCHERS: Partial<Record<TemplateKind, ComponentType<LauncherProps
   attempts: FieldScores,
   height: FieldScores,
   rounds: TargetScores,
+  criteria: CriteriaScores,
 };

@@ -5,12 +5,14 @@ import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities
 
 interface PlanHeaderProps {
   modality: EventModality;
+  /** O que se monta aqui, quando não são as raias: "Ordem de apresentação" */
+  title?: string;
   onBack: () => void;
   /** Botão no canto, como o de achar uma pessoa */
   children?: ReactNode;
 }
 
-export const PlanHeader = ({ modality, onBack, children }: PlanHeaderProps) => (
+export const PlanHeader = ({ modality, title, onBack, children }: PlanHeaderProps) => (
   <header>
     <div className="flex items-center justify-between gap-2">
       <Button variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={onBack}>
@@ -20,5 +22,6 @@ export const PlanHeader = ({ modality, onBack, children }: PlanHeaderProps) => (
       {children}
     </div>
     <h1 className="break-words font-display text-[28px] font-bold leading-[30px] text-olimpics-green-deep">{getModalityLabel(modality)}</h1>
+    {title && <p className="font-medium text-gray-700">{title}</p>}
   </header>
 );

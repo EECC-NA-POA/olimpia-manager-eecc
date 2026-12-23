@@ -3,6 +3,7 @@ import { FINAL_HEAT } from './scoring';
 import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
 import { getTargetText, readTargetRules } from './targets';
 import type { RoundVenue } from './venues';
+import { isWorkVenue } from './venues/criteria';
 
 interface Noun {
   one: string;
@@ -30,6 +31,10 @@ const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
 
 /** Saltos e lançamentos: uma fila de cada vez */
 export const GROUP_TEXT: PlanText = { turn: { one: 'grupo', many: 'grupos', isMasculine: true }, getLane: lane => `vez ${lane}` };
+/** Diante dos jurados: a ordem de quem se apresenta, ou o número escrito em cada trabalho */
+const TURN_TEXT: PlanText = { turn: { one: 'ordem', many: 'ordens' }, getLane: number => `vez ${number}` };
+const WORK_TEXT: PlanText = { ...TURN_TEXT, getLane: number => `trabalho ${number}`, isLaneMasculine: true };
+export const getOrderText = (venue: string | null | undefined) => isWorkVenue(venue) ? WORK_TEXT : TURN_TEXT;
 
 /** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
 const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {
@@ -37,6 +42,7 @@ const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanTe
   attempts: () => GROUP_TEXT,
   height: () => GROUP_TEXT,
   rounds: fields => getTargetText(readTargetRules(fields, (getSavedVenue(fields) as RoundVenue | undefined) ?? null)),
+  criteria: fields => getOrderText(getSavedVenue(fields)),
 };
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {

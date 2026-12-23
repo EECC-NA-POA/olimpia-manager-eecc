@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import type { PlannerProps } from './board';
 import { FieldPlanner } from './FieldPlanner';
+import { CriteriaPlanner } from './CriteriaPlanner';
 import { RacePlanner } from './RacePlanner';
 import { TargetPlanner } from './TargetPlanner';
 
@@ -11,4 +12,5 @@ export const PLANNERS: Partial<Record<TemplateKind, ComponentType<PlannerProps>>
   attempts: FieldPlanner,
   height: FieldPlanner,
   rounds: TargetPlanner,
+  criteria: CriteriaPlanner,
 };

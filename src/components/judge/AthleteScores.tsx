@@ -8,6 +8,7 @@ import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { isScoreOf, type Score } from '@/lib/api/scores';
 import { getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
@@ -58,7 +59,9 @@ function AthleteScoreList({
   const queue = useScoreQueue();
   const waitingIds = queue.waiting.filter(score => score.modalityId === modalityId).map(({ athleteId }) => athleteId);
 
-  const athleteScores = scores.filter(({ teamId }) => teamId === null);
+  // Na banca, um jurado não vê a nota do outro nem a colocação
+  const isPanel = getRulesKind(modelFields) === 'criteria';
+  const athleteScores = scores.filter(({ teamId, judgeId: owner }) => teamId === null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({
     modelFields,
     scores: athleteScores,
@@ -74,7 +77,7 @@ function AthleteScoreList({
   const rule = getPlacementRule(modelFields);
   const hasTwoJudges = entries.some(({ all }) => all.length > 1);
   const placements = rank?.(entries.map(({ athlete, all }) => ({ id: athlete.id, scores: all })))
-    ?? (rule && !hasTwoJudges ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule) : null);
+    ?? (rule && !hasTwoJudges && !isPanel ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule) : null);
   const scoredCount = entries.filter(({ all }) => all.length > 0).length;
   const found = entries.filter(({ athlete, all }) =>
     (!onlyMissing || all.length === 0) && (matchesSearch(athlete.name, search) || athlete.number === search.trim())

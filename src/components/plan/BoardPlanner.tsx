@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
-import { AlertTriangle, Check, Plus, Printer, Search, Shuffle, X } from 'lucide-react';
+import { AlertTriangle, ArrowDownToLine, Check, Plus, Printer, Search, Shuffle, X } from 'lucide-react';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
@@ -70,7 +70,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const isTeam = entrants.some(({ members }) => members);
   const ids = entrants.map(({ id }) => id);
   const ownScores = getRaceScores(scores, entrants);
-  const found = getRunners(plan, board.borrowsTurn ? lendHeat(plan, ownScores) : ownScores, ids);
+  // Quem já tem nota e ainda não foi montado espera um lugar como os outros
+  const found = getRunners(plan, board.borrowsTurn ? lendHeat(plan, ownScores).filter(({ heat }) => heat !== null) : ownScores, ids);
   /** O lugar deixou de existir nas regras: quem estava nele volta a esperar */
   const isGone = (runner: Runner) => !board.size.question && !queue && !!lanes && runner.lane !== null && canMove(runner) && !lanes.includes(runner.lane);
   const runners = queue === 'closed' ? closeGaps(found) : found.filter(runner => !isGone(runner));
@@ -89,6 +90,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     return entrants.some(other => other.id !== id && getFirstName(other.name) === first) ? shortenName(name, 0) : first;
   };
 
+  const unplaced = getUnplaced(entrants, runners);
   const getSeats = (heat: number): Seat[] => {
     const current = getHeatRunners(runners, heat);
     if (!lanes) {
@@ -97,7 +99,9 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     }
     const placed = current.filter(({ lane }) => lane !== null).map(({ id, lane }): Seat => ({ id, heat, lane }));
     const inUse = placed.map(({ lane }) => lane!);
-    const all = queue ? listLanes(Math.max(0, ...inUse) + 1) : [...new Set([...lanes, ...inUse])].sort((a, b) => a - b);
+    const last = Math.max(0, ...inUse);
+    // Com todos numerados, o lugar do fim só abriria uma página vazia: para lá leva a barra de baixo
+    const all = queue ? listLanes(queue === 'numbered' && last > 0 && unplaced.length === 0 ? last : last + 1) : [...new Set([...lanes, ...inUse])].sort((a, b) => a - b);
     return all.map(lane => placed.find(seat => seat.lane === lane) ?? { heat, lane });
   };
   const allowsFinal = !!FinalPicker && (runners.some(isFinal) || (getHeatSettings(fields).allowsFinal && numbers.length > 1));
@@ -111,14 +115,18 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     });
   });
   const getRunner = ({ id, heat }: Seat) => runners.find(runner => runner.id === id && runner.heat === heat);
-  const isPending = ({ seats }: Panel) => seats.some(seat => seat.id !== undefined && !getRunner(seat)?.score);
+  /** Nota de parte dos jurados, ou de parte das tentativas, ainda não é resultado */
+  const hasResult = (seat: Seat) => {
+    const values = getRunner(seat)?.score?.values;
+    return !!values && (!!values[SITUATION_KEY] || getResultText(fields, values) !== null);
+  };
+  const isPending = ({ seats }: Panel) => seats.some(seat => seat.id !== undefined && !hasResult(seat));
   const isFull = (panel: Panel) => panel.seats.some(({ id }) => id !== undefined) && !isPending(panel);
   const shown = panels.find(({ key }) => key === chosenPanel) ?? panels.find(isPending) ?? panels[0];
   const isInFinal = !isWide && !!shown && isFinal(shown);
 
   // Quem espera um lugar. Na final só entra quem foi escolhido para ela.
   const displaced = lanes ? runners.filter(runner => runner.heat !== null && runner.lane === null && isFinal(runner) === isInFinal && canMove(runner)) : [];
-  const unplaced = getUnplaced(entrants, runners);
   const waiting: Seat[] = [
     ...(isInFinal ? [] : unplaced.map(({ id }) => ({ id, heat: null, lane: null }))),
     ...displaced.map(({ id, heat }) => ({ id, heat, lane: null })),
@@ -235,7 +243,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         tone: situation ? 'muted' : undefined,
       }),
     };
-    if (isLocked(seat)) return piece;
+    if (isLocked(seat)) return { ...piece, onPick: id !== undefined && !hand && board.onOpen ? () => board.onOpen!(id) : undefined };
     const live: SeatPiece = { ...piece, onPick: () => pick(seat), drag: seat };
     if (!hand) return live;
     if (isSameSeat(hand, seat)) return { ...live, tone: 'selected', action: id === undefined ? 'Esperando a pessoa' : 'Na sua mão' };
@@ -258,7 +266,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   };
 
   const header = (
-    <PlanHeader modality={modality} onBack={onBack}>
+    <PlanHeader modality={modality} title={board.title} onBack={onBack}>
       {!isWide && turns.length > 0 && entrants.length >= SEARCH_FROM && (
         <Button variant="outline" onClick={() => setSearch(search === null ? '' : null)}>
           {search === null ? <Search className="mr-2 h-4 w-4" /> : <X className="mr-2 h-4 w-4" />}
@@ -365,6 +373,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       onChange={(next, message) => { editor.change(next, message); setPicked(null); }}
     />
   );
+  /** Quem se atrasou vai para depois do último número */
+  const last = queue === 'numbered' && hand?.id !== undefined ? Math.max(0, ...runners.map(({ lane }) => lane ?? 0)) : 0;
   /** Se todos cabem na mesma fila, a tela nem fala em outra */
   const isOneQueue = queue === 'closed' && turns.length === 1 && entrants.length <= size;
   const canOpenTurn = canEdit && !board.isSingleTurn && !isOneQueue && (newTurn === null || numbers.includes(newTurn));
@@ -461,7 +471,16 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         </div>
       )}
 
-      {canEdit && plan?.isDraft && plan.places.length > 0 && (
+      {hand && last > 0 && hand.lane !== last ? (
+        <div className="mx-auto mt-4 max-w-xl lg:max-w-none">
+          <ActionBar>
+            <Button size="lg" className="w-full text-base" onClick={() => swap(hand, { heat: numbers[0], lane: last + 1 })}>
+              <ArrowDownToLine className="mr-2 h-4 w-4" />
+              Vai para o fim
+            </Button>
+          </ActionBar>
+        </div>
+      ) : canEdit && plan?.isDraft && plan.places.length > 0 && (
         <div className="mx-auto mt-4 max-w-xl lg:max-w-none">
           <ActionBar>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -486,7 +505,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       </DragOverlay>
 
       {printedAt && (
-        <Sheets key={printedAt.getTime()} title={getModalityLabel(modality)} printedAt={printedAt} runners={runners} entrants={entrants} size={size} plan={plan} />
+        <Sheets key={printedAt.getTime()} title={getModalityLabel(modality)} fields={fields} printedAt={printedAt} runners={runners} entrants={entrants} size={size} plan={plan} />
       )}
       {question === 'size' && (
         <SizeDialog

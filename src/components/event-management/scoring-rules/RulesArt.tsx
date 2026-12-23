@@ -4,6 +4,7 @@ import { LanePreview } from '@/components/venue/LaneBoard';
 import { AttemptsPreview, type MarkPlace } from '@/components/venue/MarksVenue';
 import { RelayPreview } from '@/components/venue/RelayTrack';
 import { SeriesSheet } from '@/components/venue/SeriesSheet';
+import { StagePanel } from '@/components/venue/StageScene';
 import { StartPreview } from '@/components/venue/StartBoard';
 import { VenueMini } from '@/components/venue/VenueMini';
 import { isTeamModality } from '@/hooks/useEventModalities';
@@ -11,7 +12,7 @@ import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
 import { getTogether, nameRaces } from '@/lib/raceStart';
 import { getRaceStart } from '@/lib/templates/race';
 import { toTargetRules } from '@/lib/templates/rounds';
-import type { HeightVenue, RaceVenue, RoundVenue } from '@/lib/venues';
+import type { CriteriaVenue, HeightVenue, RaceVenue, RoundVenue } from '@/lib/venues';
 import type { ModalityRules } from './useModalityRules';
 
 interface RulesArtProps {
@@ -40,7 +41,7 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
   attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} />,
   height: ({ venue, barStart }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} />,
   rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
-  criteria: drawPlace,
+  criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
   games: drawPlace,
 };
 

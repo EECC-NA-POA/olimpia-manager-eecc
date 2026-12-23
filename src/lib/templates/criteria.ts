@@ -1,3 +1,5 @@
+import { guessVenue } from '../venues';
+import { isWorkVenue } from '../venues/criteria';
 import { type Template, toText } from './template';
 
 export interface Criterion {
@@ -10,35 +12,55 @@ export interface CriteriaAnswers {
   criteria: Criterion[];
   /** "0-10" */
   scale: string;
+  /** Quantos jurados dão nota */
+  panel: number;
+  /** Trabalho escrito ou exposto: o jurado vê o número, e não o nome */
+  isBlind: boolean;
 }
+
+export const MAX_PANEL = 6;
+export const MAX_CRITERIA = 6;
+const START_WITH = 4;
 
 const OPTIONS = {
   spoken: ['Interpretação', 'Dicção e voz', 'Expressão e postura', 'Memorização', 'Emoção'],
-  written: ['Criatividade', 'Linguagem', 'Ritmo', 'Mensagem', 'Correção da língua'],
+  music: ['Afinação', 'Ritmo', 'Interpretação', 'Presença de palco', 'Dicção'],
   dance: ['Técnica', 'Criatividade', 'Ritmo e musicalidade', 'Expressão', 'Sincronia', 'Figurino'],
+  kata: ['Técnica', 'Força e velocidade', 'Equilíbrio', 'Ritmo', 'Expressão'],
+  written: ['Criatividade', 'Linguagem', 'Ritmo', 'Mensagem', 'Correção da língua'],
+  art: ['Criatividade', 'Técnica', 'Composição', 'Mensagem', 'Originalidade'],
   other: ['Técnica', 'Criatividade', 'Apresentação', 'Expressão', 'Originalidade'],
 };
-const START_WITH = 4;
 
 /** `text`: o nome da modalidade, sem acento e em minúsculas */
-export function getCriteriaOptions(text: string): string[] {
-  if (/declama|oratoria|falad/.test(text)) return OPTIONS.spoken;
-  if (/poesia|poema|redacao|conto|literari/.test(text)) return OPTIONS.written;
-  return /danca|ginastica/.test(text) ? OPTIONS.dance : OPTIONS.other;
+export function getCriteriaOptions(text: string, venue: string | null): string[] {
+  if (venue === 'mat') return /kata\b/.test(text) ? OPTIONS.kata : OPTIONS.dance;
+  if (venue === 'poem') return OPTIONS.written;
+  if (venue === 'wall') return OPTIONS.art;
+  if (/\bcant|coral|music/.test(text)) return OPTIONS.music;
+  return venue ? OPTIONS.spoken : OPTIONS.other;
 }
+
+export const suggestCriteria = (text: string, venue: string | null): Criterion[] =>
+  getCriteriaOptions(text, venue).slice(0, START_WITH).map(label => ({ label, weight: 1 }));
 
 /** Ganha quem recebe a melhor nota de um júri */
 export const criteria: Template<CriteriaAnswers> = {
-  suggest: ({ text }) => ({ criteria: getCriteriaOptions(text).slice(0, START_WITH).map(label => ({ label, weight: 1 })), scale: '0-10' }),
-  read: ({ parts }) => parts.length === 0 ? null : {
+  suggest: ({ text }) => ({ criteria: suggestCriteria(text, guessVenue(text, 'criteria')), scale: '0-10', panel: 3, isBlind: true }),
+  read: ({ result: { metadados: saved }, parts }, { panel }) => parts.length === 0 ? null : {
     criteria: parts.map(({ rotulo_campo: label, metadados }) => ({ label, weight: metadados?.peso ?? 1 })),
     scale: `${toText(parts[0].metadados?.min, '0')}-${toText(parts[0].metadados?.max, '10')}`,
+    panel: saved?.jurados ?? panel,
+    isBlind: saved?.sem_nome ?? !isWorkVenue(saved?.local),
   },
-  getSheet: ({ criteria: chosen, scale }) => {
+  getSheet: ({ criteria: chosen, scale, panel, isBlind, venue }: CriteriaAnswers & { venue?: string | null }) => {
     const [min, max] = scale.split('-');
     return {
       resultType: 'pontos',
-      main: { label: 'Nota final', extras: { modelo: 'criteria', calculo: 'media' } },
+      main: {
+        label: 'Nota final',
+        extras: { modelo: 'criteria', calculo: 'media', jurados: panel, ...(isWorkVenue(venue) && { sem_nome: isBlind }) },
+      },
       parts: chosen.map(({ label, weight }) => ({ label, type: 'number', required: true, min, max, extras: { parte: true, peso: weight } })),
     };
   },

@@ -225,6 +225,12 @@ export function fillHeats({ runners, people, size, lanes }: FillOptions): Place[
   return [...placed, ...created];
 }
 
+/** Fila numerada, com uma vez só: quem falta entra no fim, sorteado. Número vago no meio continua vago, porque pode já ter passado. */
+export function fillOrder({ runners, people }: Pick<FillOptions, 'runners' | 'people'>): Place[] {
+  const last = Math.max(0, ...runners.map(({ lane }) => lane ?? 0));
+  return shuffle(people).map(({ id }, index) => ({ id, heat: 1, lane: last + index + 1 }));
+}
+
 /** Um lugar e quem está nele. Vazio, `id` não existe. Na espera, bateria e raia são nulas. */
 export interface Seat {
   id?: string;

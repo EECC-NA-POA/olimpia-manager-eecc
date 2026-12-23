@@ -1,0 +1,95 @@
+/* O palco, o tablado, a mesa do escritor e a parede da exposição, vistos da mesa dos jurados.
+   Cor chapada, contorno creme e sombra dura, como nas raias. */
+.stage-scene { --face: #FFFDF6; --side: #CDBE9F; position: relative; aspect-ratio: 328/84; overflow: hidden; }
+.stage-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* As figuras, em relação à cena: centro, pés e altura */
+.stage-actor { position: absolute; aspect-ratio: 46/44; transform: translateX(-50%); animation: stage-enter .28s ease-out; }
+.stage-actor .board-fig { top: 0; width: 100%; height: 100%; margin: 0; }
+.stage-actor.is-solo { left: 50%; bottom: 7%; height: 70%; }
+.stage-actor.is-pair-1 { left: 41%; bottom: 7%; height: 67%; }
+.stage-actor.is-pair-2 { left: 59%; bottom: 7%; height: 67%; }
+.stage-actor.is-next-1 { left: 85%; bottom: 0; height: 48%; }
+.stage-actor.is-next-2 { left: 93.5%; bottom: 0; height: 48%; }
+.is-mat .stage-actor.is-next-1 { left: 87%; bottom: 36%; height: 44%; }
+.is-mat .stage-actor.is-next-2 { left: 94.5%; bottom: 36%; height: 44%; }
+@keyframes stage-enter { from { transform: translate(-50%, -9%); opacity: .4; } }
+
+/* A tábua embaixo da cena */
+.stage-sign { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px 1px; color: #fff; background: #5A3516; box-shadow: 0 4px 0 #3F240D; }
+.stage-sign.is-mat { background: #0B3558; box-shadow: 0 4px 0 #07243D; }
+.stage-sign.is-wall { background: #4A3B2A; box-shadow: 0 4px 0 #2F2519; }
+/* O atleta: a tábua dele é a que está em jogo */
+.stage-you .stage-sign { background: #EE7E01; color: #1A1206; box-shadow: none; } .stage-you .stage-number { color: #1A1206; }
+.stage-number { flex: none; font: 700 32px/1 'Barlow Condensed', sans-serif; color: #FFE08A; }
+.stage-name, .stage-next { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Barlow Condensed', sans-serif; }
+.stage-name { font-size: 23px; line-height: 23px; font-weight: 700; }
+.stage-next { font-size: 16px; line-height: 17px; font-weight: 600; }
+
+/* A mesa dos jurados: eles de costas, o tampo e a placa de cada um */
+.judges { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 6px 6px 8px; background: #0C2C1D; color: #fff; }
+.judge { position: relative; display: grid; width: 100%; justify-items: center; }
+.judge::before { content: ""; position: absolute; inset: 34px 0 -8px; background: #1B5A3B; border-top: 3px solid #9CC5AC; }
+.judges li:first-child .judge::before { left: -6px; } .judges li:last-child .judge::before { right: -6px; }
+.judge svg { position: absolute; top: 0; height: 40px; }
+.judge-body { fill: #9CC5AC; } .judge-hair { fill: #4F7F66; } .judge-line { fill: none; stroke: #3B6650; stroke-width: 1.6; stroke-linecap: round; }
+.judge-plate { position: relative; display: grid; place-items: center; width: min(60px, 100% - 8px); height: 30px; margin-top: 40px; border-radius: 7px; background: #FFFDF6; color: #15241C; box-shadow: 0 3px 0 #CDBE9F; font: 700 22px/1 'Barlow Condensed', sans-serif; animation: stage-plate .2s ease-out; }
+.judge-plate.is-empty { background: #0C2C1D66; box-shadow: none; border: 2px dashed #9CC5AC; }
+.judge-name { position: relative; max-width: 100%; margin-top: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; line-height: 18px; font-weight: 600; }
+@keyframes stage-plate { from { transform: translateY(-6px); } }
+
+/* "De quem é esta folha?": cada jurado é um botão, em até três por fileira */
+.judges.is-big { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px 10px 18px; gap: 22px 0; background: #12402A; }
+.judges.is-big[data-seats="1"] { grid-template-columns: minmax(0, 1fr); } .judges.is-big[data-seats="2"], .judges.is-big[data-seats="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.judges.is-big .judge { min-height: 104px; border-radius: 10px; } .judges.is-big li .judge::before { inset: 46px 4px 0; border-radius: 0 0 10px 10px; }
+.judges.is-big .judge svg { height: 52px; } .judges.is-big .judge-plate { width: min(88px, 100% - 14px); height: 36px; margin-top: 52px; font-size: 23px; }
+.judges.is-big .judge-name { margin-top: 6px; padding-bottom: 6px; font-size: 16px; line-height: 20px; }
+.judges.is-big .judge:active .judge-plate, .judges.is-big .judge:hover .judge-plate { background: #FFE9A8; }
+
+/* A tela do jurado: quem está na vez, uma placa por critério e as teclas. Nada muda de lugar. */
+.stage-now { display: block; width: 100%; margin-bottom: 4px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 4px 0 #3F240D; }
+.stage-now .stage-sign { box-shadow: none; }
+.marks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 3px; }
+.marks button { display: grid; grid-template-rows: 25px 27px; align-content: center; height: 58px; padding: 0 2px; border-radius: 9px; text-align: center; background: #FFFDF6; color: #15241C; border: 2px solid #CDBE9F; box-shadow: 0 3px 0 #CDBE9F; }
+.marks button.is-empty { background: #fff; border: 2px dashed #6B7A71; box-shadow: none; }
+.marks button.is-current { background: #EE7E01; color: #1A1206; border-color: #EE7E01; box-shadow: 0 3px 0 #A85800; }
+.marks strong { font: 700 25px/25px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.marks span { display: -webkit-box; align-self: center; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 600 14px/13px 'Barlow Condensed', sans-serif; hyphens: auto; }
+.mark-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; touch-action: manipulation; }
+.mark-keys button { height: 46px; margin-bottom: 2px; border-radius: 8px; background: #fff; color: #12402A; border: 1px solid #8FA598; box-shadow: 0 2px 0 #8FA598; font: 700 26px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.mark-keys button.is-half { background: #E3EDE6; }
+.mark-keys button:active { transform: translateY(2px); box-shadow: none; background: #BFE0CB; }
+.mark-keys button[aria-pressed=true] { background: #12402A; color: #fff; border-color: #12402A; box-shadow: 0 2px 0 #082516; }
+/* Poucas notas, como de 5 a 10: teclas mais altas */
+.mark-keys.is-short button { height: 70px; font-size: 30px; }
+/* Celular alto: teclas maiores. Celular baixo, com a barra do navegador: a cena encolhe e nada rola. */
+@media (min-height: 740px) { .mark-keys:not(.is-short) button { height: 54px; } .stage-now .stage-scene { aspect-ratio: 328/96; } }
+@media (max-height: 639px) { .stage-now .stage-scene { aspect-ratio: auto; height: 46px; } }
+
+/* Os trabalhos pelo número */
+.work-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+.work-keys button { display: grid; place-content: center; justify-items: center; width: 100%; height: 58px; border-radius: 9px; background: #fff; border: 2px solid #8FA598; color: #12402A; }
+.work-keys button.is-done { background: #DCEBE1; border-color: #0B7A37; }
+.work-keys strong { font: 700 26px/26px 'Barlow Condensed', sans-serif; } .work-keys span { font-size: 12px; line-height: 15px; font-weight: 600; }
+
+/* A montagem: o lugar em cima, a fila embaixo */
+.board-stage { --rope: 2px; --hole: #5A3516; --hole-side: #3F240D; --shade: #3f240d80; --floor: #8A5A2B; --seam: #6E451D; background: repeating-linear-gradient(90deg, #9B1C2E 0 20px, #7F1424 20px 26px); box-shadow: 0 6px 0 #5E0F1B, 0 16px 18px -10px #1b2a2266; }
+.board-stage.is-mat { --hole: #0A4A78; --hole-side: #07365A; --shade: #07365a80; --floor: #0E69AA; --seam: #ffffff73; background: #12402A; box-shadow: 0 6px 0 #082516, 0 16px 18px -10px #1b2a2266; }
+.board-stage.is-poem { background: #6E451D; box-shadow: 0 6px 0 #4A2C10, 0 16px 18px -10px #1b2a2266; }
+.board-stage.is-wall { --hole: #6B5C45; --hole-side: #524632; --shade: #8a7a6273; --floor: #F8F3E8; --seam: #C9B79C; background: #D9CBB2; box-shadow: 0 6px 0 #A8946F, 0 16px 18px -10px #1b2a2266; }
+.board-stage .board-lane::after { background: var(--floor); }
+.board-stage .board-lane + .board-lane::before { background: var(--seam); }
+.board-stage .board-lane:last-child::after { border-radius: 0 0 8px 8px; }
+.board-stage .stage-scene { border-radius: 8px 8px 0 0; }
+.board-stage:not(.is-wall) .board-bench-floor { color: #fff; }
+.board-stage.is-wall .board-number { color: #4A3B2A; }
+/* Quem já tem nota abre com um toque, mas não sai do lugar */
+.board-stage .is-fixed .board-plate::after { display: none; }
+.stage-note { position: relative; text-wrap: balance; padding: 5px 12px 6px; text-align: center; font-size: 14px; line-height: 18px; font-weight: 600; background: #FFE9A8; color: #3F2A05; }
+
+.board-tabs.is-stage button { background: #F0D9DC; color: #5E0F1B; } .board-tabs.is-stage button[aria-pressed=true] { background: #9B1C2E; color: #fff; }
+.board-tabs.is-mat button { background: #CFE0D3; color: #12402A; } .board-tabs.is-mat button[aria-pressed=true] { background: #12402A; color: #fff; }
+.board-tabs.is-poem button { background: #EADBC8; color: #4A2C10; } .board-tabs.is-poem button[aria-pressed=true] { background: #6E451D; color: #fff; }
+.board-tabs.is-wall button { background: #F1EADD; color: #4A3B2A; } .board-tabs.is-wall button[aria-pressed=true] { background: #D9CBB2; color: #2F2519; }
+
+@media (prefers-reduced-motion: reduce) { .stage-actor, .judge-plate { animation: none; } }

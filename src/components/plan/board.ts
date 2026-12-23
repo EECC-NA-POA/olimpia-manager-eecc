@@ -39,6 +39,7 @@ export interface BoardProps {
 
 export interface SheetsProps {
   title: string;
+  fields: CampoModelo[];
   printedAt: Date;
   runners: Runner[];
   entrants: Entrant[];
@@ -70,6 +71,8 @@ export interface FinalPickerProps {
 
 /** Uma modalidade na tela de montar: o desenho, as palavras e como as pessoas se distribuem */
 export interface PlanBoard {
+  /** O que se monta aqui, quando não são as raias: "Ordem de apresentação" */
+  title?: string;
   text: PlanText;
   words: {
     /** "Toque em uma pessoa e depois na raia." */
@@ -109,6 +112,8 @@ export interface PlanBoard {
   Below?: ComponentType<BelowProps>;
   /** Embaixo do nome, no lugar do número e da sede */
   getDetail?: (entrant: Entrant, plan: HeatPlan | null) => ReactNode;
+  /** Tocar em quem já tem nota, e por isso não muda de lugar, abre o que ela tem */
+  onOpen?: (id: string) => void;
   /**
    * Fila, em que sempre cabe mais um no fim. `numbered`: cada um fica com o seu número, e quem sai
    * deixa o dele livre. `closed`: a fila anda para fechar o buraco, e depois da primeira nota só

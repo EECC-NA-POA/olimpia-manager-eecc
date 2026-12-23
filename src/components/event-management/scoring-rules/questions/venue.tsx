@@ -1,9 +1,11 @@
 import { ChoiceGrid } from '@/components/ui/choice-list';
 import { VenueMini } from '@/components/venue/VenueMini';
-import type { TemplateKind } from '@/lib/scoringTemplates';
+import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
 import { getMaxDistance } from '@/lib/templates/attempts';
+import { suggestCriteria } from '@/lib/templates/criteria';
 import { BARS } from '@/lib/templates/height';
 import { suggestRounds } from '@/lib/templates/rounds';
+import { normalizeText } from '@/lib/text';
 import { guessVenue, type HeightVenue, type RoundVenue, type Venue, VENUES } from '@/lib/venues';
 import type { Question, SetupContext } from './question';
 
@@ -12,7 +14,7 @@ const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
   attempts: { title: 'O que a pessoa faz?', label: 'O que a pessoa faz' },
   height: { title: 'O que a pessoa faz?', label: 'O que a pessoa faz' },
   rounds: { title: 'Qual é a prova?', label: 'Prova' },
-  criteria: { title: 'Como é a apresentação?', label: 'Apresentação' },
+  criteria: { title: 'O que os jurados vão ver?', label: 'Os jurados veem' },
   games: { title: 'Que jogo é?', label: 'Jogo' },
 };
 const OTHER = 'other';
@@ -32,6 +34,8 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
       set('barStep', barStep);
     }
     if (kind === 'rounds') Object.entries(suggestRounds(next as RoundVenue | null)).forEach(([name, value]) => set(name as 'rounds', value as number));
+    // Dança e poesia são avaliadas por coisas diferentes. Em regra já gravada, vale o que a organização marcou.
+    if (kind === 'criteria' && getRulesKind(rules.fields) !== kind) set('criteria', suggestCriteria(normalizeText(rules.modality.nome), next));
   };
   return {
     id: 'venue',
