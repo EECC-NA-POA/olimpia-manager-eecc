@@ -11,7 +11,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useDeleteRollCall, useSaveRollCall } from '@/hooks/useAttendance';
-import { useSingleTap } from '@/hooks/useSingleTap';
+import { ignoreSecondTap, useSingleTap } from '@/hooks/useSingleTap';
 import type { AttendanceStatus, Representation, RollCall, RollCallMark } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { fromDateTimeInput, toDateTimeInput } from '@/lib/dates';
@@ -151,6 +151,8 @@ export function RollCallForm({
   };
 
   const startOver = () => {
+    // O aviso some e a lista sobe: o segundo toque marcaria a pessoa que chegou ali
+    ignoreSecondTap();
     const fresh = getInitial(rollCall);
     setInitial(fresh);
     setDraft(fresh);

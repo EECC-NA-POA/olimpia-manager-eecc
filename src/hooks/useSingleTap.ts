@@ -5,21 +5,20 @@ export const DOUBLE_TAP_MS = 400;
 /** Os dois toques caem no mesmo lugar, mais ou menos */
 const TAP_SLOP = 30;
 
-let lastTap: { time: number; x: number; y: number; fold: Element | null } = { time: -Infinity, x: 0, y: 0, fold: null };
+let lastTap = { time: -Infinity, x: 0, y: 0, isFold: false };
 let lastChange = -Infinity;
 
 window.addEventListener('click', event => {
   const { timeStamp: time, clientX: x, clientY: y, target } = event;
   // A tela mudou depois do primeiro toque, na hora ou ao terminar de gravar: o segundo acertaria um botão que a pessoa nem viu
   const hasJustChanged = lastChange > lastTap.time && time - lastChange < DOUBLE_TAP_MS;
-  // Num botão que abre e fecha ali mesmo, o segundo toque desfaria o primeiro
-  const fold = target instanceof Element ? target.closest('button[aria-expanded]') : null;
-  const isUndoing = !!fold && fold === lastTap.fold && time - lastTap.time < DOUBLE_TAP_MS;
-  if ((hasJustChanged || isUndoing) && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
+  // O primeiro abriu ou fechou uma parte da tela: o segundo desfaria isso
+  const hasJustFolded = lastTap.isFold && time - lastTap.time < DOUBLE_TAP_MS;
+  if ((hasJustChanged || hasJustFolded) && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP) {
     event.preventDefault();
     event.stopPropagation();
   } else {
-    lastTap = { time, x, y, fold };
+    lastTap = { time, x, y, isFold: target instanceof Element && !!target.closest('button[aria-expanded]') };
   }
 }, true);
 
