@@ -126,7 +126,7 @@ export function ActivitySteps({
 
   return (
     // O botão fica à vista enquanto a pessoa rola uma lista comprida de modalidades
-    <div className="space-y-2 [&_[type=submit]]:sticky [&_[type=submit]]:bottom-4 [&_[type=submit]]:shadow-[0_0_0_1rem_hsl(var(--background))]">
+    <div className="space-y-2 [&_[type=submit]]:sticky [&_[type=submit]]:bottom-0 [&_[type=submit]]:shadow-[0_0_0_1rem_hsl(var(--background))]">
       <StepForm
         form={form}
         steps={steps}
