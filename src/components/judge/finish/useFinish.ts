@@ -4,9 +4,10 @@ import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { Entrant } from '@/hooks/useEntrants';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
-import { applyQueued } from '@/lib/api/scores';
+import { applyQueued, type Score } from '@/lib/api/scores';
 import {
-  type FinishDraft, type FinishResult, type FinishRules, getMissing, getRacerKey, getRacers, getResults, newFinish, type Racer, readClock, sortByNumber, toFinishChanges,
+  findArrival, type FinishDraft, type FinishResult, type FinishRules, getMissing, getRacerKey, getRacers, getResults, newFinish, type Racer, readClock, showTime,
+  sortByNumber, toFinishChanges,
 } from '@/lib/finish';
 import { type FinishMode, getFinishKey, isOpenFinish, readFinish, writeFinish } from '@/lib/finishDraft';
 import { getRaceScores, getRunnerId, getRunners, isFinal as isFinalHeat, readHeatPlan } from '@/lib/heats';
@@ -15,9 +16,10 @@ import type { Instant } from '@/lib/race';
 import { getStartGroup, nameRaces } from '@/lib/raceStart';
 import { getRunning, getTeamSize } from '@/lib/relay';
 import type { QueuedScore } from '@/lib/scoreQueue';
-import { getHeatSettings, getResultText, getTimeField, MISSED, SITUATION_KEY, STOPPED } from '@/lib/scoring';
+import { formatTime, getHeatSettings, getResultText, getTimeField, MISSED, SITUATION_KEY, STOPPED } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { RaceVenue } from '@/lib/venues';
+import type { CampoModelo } from '@/types/dynamicScoring';
 import type { LauncherProps } from '../launchers';
 import { type FinishRace, useFinishRaces, useOpenRaces } from './useFinishRaces';
 
@@ -30,8 +32,11 @@ const DECIMALS: Partial<Record<RaceVenue, number>> = { track: 1, pool: 2 };
 
 const readInstant = (): Instant => ({ mono: performance.now(), wall: Date.now() });
 
-/** `isKept`: a nota é de outro juiz ou de antes. A desta chegada ainda pode mudar de dono. */
-function toRacers({ modality, fields, entrants, scores }: FinishRace, isFinal: boolean, isKept: (key: string, judgeId: string | null) => boolean): Racer[] {
+/** O que a nota diz: o tempo, ou por que não tem um */
+const getAnswer = (fields: CampoModelo[], values: Score['values']) => values[SITUATION_KEY]?.text ?? getResultText(fields, values);
+
+/** Vale a nota de outro juiz, a de antes e a que este escreveu na ficha. A que esta chegada mandou ainda pode mudar de dono. */
+function toRacers({ modality, fields, entrants, scores }: FinishRace, isFinal: boolean, judgeId: string, { starts, before, sent }: FinishDraft): Racer[] {
   const own = getRaceScores(scores, entrants).filter(score => isFinalHeat(score) === isFinal);
   const runners = getRunners(readHeatPlan(fields), own, entrants.map(({ id }) => id)).filter(runner => isFinalHeat(runner) === isFinal);
   const waves = new Map(runners.map(({ id, heat }) => [id, heat]));
@@ -40,11 +45,17 @@ function toRacers({ modality, fields, entrants, scores }: FinishRace, isFinal: b
     const key = getRacerKey(modality.id, id);
     // Em ondas, mas ninguém montou: saem todos na primeira
     const wave = !hasWaves ? null : waves.size === 0 ? 1 : waves.get(id) ?? null;
-    const kept = own.filter(score => getRunnerId(score) === id && isKept(key, score.judgeId));
+    const isOld = starts.length === 0 || before.includes(key);
+    const sentAnswer = sent?.[key];
+    const isFromSheet = (answer: string | null) => !!sent && answer !== null && answer !== sentAnswer;
+    const notes = own.filter(score => getRunnerId(score) === id);
+    const kept = notes.filter(score => score.judgeId !== judgeId || isOld || isFromSheet(getAnswer(fields, score.values)));
+    const answers = notes.filter(score => score.judgeId === judgeId).flatMap(({ values }) => getAnswer(fields, values) ?? []);
     return {
       key, raceId: modality.id, id, name, number, wave, isUnplaced: hasWaves && wave === null,
       saved: kept.flatMap(({ values }) => getResultText(fields, values) ?? []).at(-1),
       isOut: kept.some(({ values }) => values[SITUATION_KEY]),
+      isCorrected: sentAnswer ? answers.length === 0 || answers.some(isFromSheet) : !isOld && answers.some(isFromSheet),
     };
   });
 }
@@ -61,6 +72,7 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
   const key = saved?.key ?? getFinishKey(judgeId, mode, modality.id);
   const [stored, setStored] = useState<FinishDraft | null>(saved?.draft ?? null);
   const [isStored, setIsStored] = useState(true);
+  const [openedAt] = useState(Date.now);
 
   const { others: open, hasFailed } = useOpenRaces(props);
   const others = open ?? [];
@@ -85,9 +97,7 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
     return start ? readClock({ start, hasLeft }, at) : 0;
   }, []);
 
-  const allRacers = races.flatMap(race => toRacers(race, isFinal, (racerKey, scoreJudgeId) =>
-    scoreJudgeId !== judgeId || draft.starts.length === 0 || draft.before.includes(racerKey)));
-  const racers = getRacers(draft, allRacers);
+  const racers = getRacers(draft, races.flatMap(race => toRacers(race, isFinal, judgeId, draft)));
   const venue = getModalityVenue(modality, context.modelFields) as RaceVenue | null;
   /** Na pista e na piscina, uma turma só sai depois que a outra chegou: cada uma tem o seu relógio */
   const isOneByOne = venue === 'track' || venue === 'pool';
@@ -116,6 +126,22 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
     return (getRan(racer) ?? members!.map(({ athleteId }) => athleteId))
       .map(athleteId => ({ modelId, fields: [], modalityId: racer.raceId, athleteId, teamId: members ? Number(racer.id) : null, changes }));
   };
+  /** A ficha só abre fora daqui: a chegada que já tinha dono antes de o juiz voltar é mais velha que a correção */
+  const isOverruled = ({ key: racerKey, isCorrected }: Racer) => {
+    const arrival = findArrival(draft, racerKey);
+    return !!isCorrected && !!arrival && arrival.ownedAt! < openedAt;
+  };
+  /** Manda, menos o que o juiz mudou na ficha, e lembra o que mandou */
+  const send = (answers: [Racer, FinishResult | string][], update: (draft: FinishDraft) => FinishDraft) => {
+    const valid = answers.filter(([racer]) => !isOverruled(racer));
+    queue.add(valid.flatMap(([racer, result]) => toQueued(racer, result)));
+    const sent = Object.fromEntries(valid.map(([{ key: racerKey, raceId }, result]) => {
+      if (typeof result === 'string') return [racerKey, result];
+      const { fields } = getRace(raceId);
+      return [racerKey, getAnswer(fields, { [getTimeField(fields)!.chave_campo]: { value: result.ms, text: formatTime(result.ms, rules.decimals) } })];
+    }));
+    change(current => update({ ...current, sent: current.sent && { ...current.sent, ...sent } }));
+  };
 
   /** Manda quem tem dono há pelo menos `age` milissegundos */
   const flush = (age: number) => {
@@ -125,8 +151,9 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
       return arrival && result && getRan(racer) ? [{ racer, result, id: arrival.id }] : [];
     });
     if (due.length === 0) return;
-    queue.add(due.flatMap(({ racer, result }) => toQueued(racer, result)));
-    change(current => ({ ...current, arrivals: current.arrivals.map(arrival => due.some(({ id }) => id === arrival.id) ? { ...arrival, isSent: true } : arrival) }));
+    send(due.map(({ racer, result }) => [racer, result]), current => ({
+      ...current, arrivals: current.arrivals.map(arrival => due.some(({ id }) => id === arrival.id) ? { ...arrival, isSent: true } : arrival),
+    }));
   };
   const flushRef = useRef(flush);
   flushRef.current = flush;
@@ -164,13 +191,12 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
   }, [change]);
 
   /** Todos com tempo ou motivo. Manda de novo quem já tinha ido: só a diferença é gravada. */
-  const finish = () => {
-    queue.add([
-      ...racers.flatMap(racer => { const result = results.get(racer.key); return result ? toQueued(racer, result) : []; }),
-      ...missing.flatMap(racer => toQueued(racer, draft.stopped.includes(racer.key) ? STOPPED : MISSED)),
-    ]);
-    change(current => ({ ...current, isFinished: true, arrivals: current.arrivals.map(arrival => arrival.owner ? { ...arrival, isSent: true } : arrival) }));
-  };
+  const finish = () => send([
+    ...racers.flatMap((racer): [Racer, FinishResult][] => { const result = results.get(racer.key); return result ? [[racer, result]] : []; }),
+    ...missing.map((racer): [Racer, string] => [racer, draft.stopped.includes(racer.key) ? STOPPED : MISSED]),
+  ], current => ({
+    ...current, isFinished: true, arrivals: current.arrivals.map(arrival => arrival.owner ? { ...arrival, isSent: true } : arrival),
+  }));
 
   /** Sem a lista das provas, só segue quem larga sozinho: terminar sem a outra prova perderia os tempos dela */
   const isReady = loaded.isComplete && (!!open || (hasFailed && draft.races.length === 1));
@@ -179,7 +205,12 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
 
   return {
     ...rules, modality, mode, isPaper, isFinal, isTeam: isTeamModality(modality), venue, text: getPlanText(context.modelFields),
-    draft, change, isStored, readNow, readTurnClock, getTurnStart, isOneByOne, racers, results, missing, finish, getRan, getEntrant, getColor,
+    draft, change, isStored, readNow, readTurnClock, getTurnStart, isOneByOne, racers, results, missing, finish, getRan, getEntrant, getColor, isOverruled,
+    /** O tempo de quem chegou por aqui, ou o que o juiz pôs depois na ficha */
+    showResult: (racer: Racer): string | undefined => {
+      const result = results.get(racer.key);
+      return isOverruled(racer) && racer.saved ? racer.saved : result && showTime(result.ms, rules.decimals);
+    },
     races, raceNames, others, isReady, refreshPeople: loaded.refreshPeople,
     /** Sem teclado: toca no nome. `isInstant`: todos cabem na tela, e o toque no nome é a hora da chegada. */
     usesNames: racers.length <= NAMES_LIMIT || racers.every(({ number }) => !number),

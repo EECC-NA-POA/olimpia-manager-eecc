@@ -75,7 +75,7 @@ export function ClosingStep({ finish }: { finish: Finish }) {
     );
   }
 
-  const crowded = racers.find(racer => results.has(racer.key) && !finish.getRan(racer));
+  const crowded = racers.find(racer => results.has(racer.key) && !finish.getRan(racer) && !finish.isOverruled(racer));
   if (crowded) {
     const { members = [] } = finish.getEntrant(crowded);
     return (
@@ -155,7 +155,8 @@ interface FinishSummaryProps {
 /** Terminou: quantos, o que ainda não foi enviado e o próximo passo */
 export function FinishSummary({ finish, onConfirm, onReopen }: FinishSummaryProps) {
   const { draft, change, racers, races, missing, isPaper } = finish;
-  const timed = racers.filter(racer => hasArrived(draft, racer)).length;
+  // Desclassificado, ou com a nota apagada, na ficha: chegou, mas ficou sem tempo
+  const timed = racers.filter(racer => hasArrived(draft, racer) && (racer.saved || !racer.isCorrected)).length;
   const stoppedCount = missing.filter(({ key }) => draft.stopped.includes(key)).length;
   const missedCount = missing.length - stoppedCount;
   const parts = [
