@@ -3,8 +3,9 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useSendingScores } from '@/hooks/useScoring';
 import type { Score, ScoreTarget } from '@/lib/api/scores';
+import { getPlanText } from '@/lib/planText';
 import { joinNames } from '@/lib/text';
-import { isConfirmed } from '@/lib/scoring';
+import { FINAL_HEAT, isConfirmed } from '@/lib/scoring';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
 import { describeScore, hasTwoAnswers, joinScores, listConflict, readScore } from './readScore';
 import { ScoreDetails, ScoreValues } from './ScoreDetails';
@@ -119,7 +120,7 @@ export function ScoreSheets({
         modalityId={modalityId}
         judgeId={judgeId}
         context={context}
-        place={heatLabel ? `na ${heatLabel}` : undefined}
+        place={heatLabel ? `${heat !== FINAL_HEAT && getPlanText(modelFields).turn.isMasculine ? 'no' : 'na'} ${heatLabel}` : undefined}
         fields={fields}
         modelFields={modelFields}
         entries={listed}

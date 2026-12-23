@@ -86,6 +86,10 @@ export const getScoringFields = <T extends ScoringField>(fields: T[]): T[] =>
     !NOT_TYPED.includes(type) && !SETTING_KEYS.includes(key.toLowerCase()) && !isHeatKey(key)
   );
 
+/** A organização pediu mais do que o resultado e as partes dele, como "Faltas". A raia não conta: a tela da bateria já a sabe. */
+export const hasExtraFields = (fields: ScoringField[], resultKey: string) =>
+  getScoringFields(fields).some(({ chave_campo: key, metadados }) => key !== resultKey && key !== LANE_KEY && !metadados?.parte);
+
 export function getHeatSettings(fields: ScoringField[]) {
   const setting = fields.find(({ chave_campo: key }) => key.toLowerCase() === 'baterias');
   return {

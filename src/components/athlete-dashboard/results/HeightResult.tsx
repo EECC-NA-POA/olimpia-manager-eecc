@@ -2,7 +2,7 @@ import { BarVenue } from '@/components/venue/BarVenue';
 import type { Score } from '@/lib/api/scores';
 import { describeJump, formatBar, getBestBar, getHeightMarks, hasHeightConflict, isOut, mergeHeights, MISSED } from '@/lib/heights';
 import { isConfirmed, SITUATION_KEY } from '@/lib/scoring';
-import { getModalityVenue } from '@/lib/scoringTemplates';
+import { getMainField, getModalityVenue } from '@/lib/scoringTemplates';
 import type { HeightVenue } from '@/lib/venues';
 import { MarkResult } from './MarkResult';
 import type { ResultArtProps } from './resultArt';
@@ -10,14 +10,17 @@ import type { ResultArtProps } from './resultArt';
 /** Salto em altura e com vara: a barra na maior altura que a pessoa passou */
 export function HeightResult({ modality, fields, scores, isWoman, isFinished }: ResultArtProps) {
   const place = (getModalityVenue(modality, fields) as HeightVenue | null) ?? 'bar';
+  const { chave_campo: resultKey } = getMainField(fields)!;
 
   const renderMarks = (judges: Score[]) => {
     const values = mergeHeights(judges.map(score => score.values));
     const situation = values[SITUATION_KEY]?.text;
-    const best = getBestBar(values);
+    const marks = getHeightMarks(values);
+    // Nota de antes das perguntas pode ter só o resultado, sem os saltos
+    const total = situation || marks.length > 0 ? undefined : values[resultKey];
+    const best = total ? Math.round(total.value * 100) : getBestBar(values);
     const isChecked = judges.every(({ values: saved }) => isConfirmed(saved));
     const isOver = isFinished || isChecked || isOut(values);
-    const marks = getHeightMarks(values);
     return (
       <MarkResult
         key={judges[0].id}
