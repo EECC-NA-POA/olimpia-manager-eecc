@@ -1,7 +1,7 @@
 import { isWoman } from '@/lib/gender';
 import { supabase } from '@/lib/supabase';
 import { ActionError } from './actionErrors';
-import { fetchAllPages, fetchByIds } from './fetchAllPages';
+import { fetchAllPages, fetchByIds, fetchWithGender } from './fetchAllPages';
 
 export interface TeamMember {
   /** Linha que liga a pessoa à equipe */
@@ -31,14 +31,14 @@ const compareNames = (a: { name: string }, b: { name: string }) => a.name.locale
 
 /** Todas as equipes do evento, com quem está em cada uma */
 export async function fetchTeams(eventId: string): Promise<Team[]> {
-  const rows = await fetchAllPages<any>((from, to) =>
+  const rows = await fetchWithGender(gender => fetchAllPages<any>((from, to) =>
     supabase
       .from('equipes')
-      .select('id, nome, modalidade_id, created_by, atletas_equipes(id, atleta_id, usuarios(nome_completo, genero, filial_id, filiais(nome)))')
+      .select(`id, nome, modalidade_id, created_by, atletas_equipes(id, atleta_id, usuarios(nome_completo, ${gender}filial_id, filiais(nome)))`)
       .eq('evento_id', eventId)
       .order('id')
       .range(from, to)
-  );
+  ));
 
   const [creators, payments] = await Promise.all([
     fetchByIds<any>(rows.map(({ created_by }) => created_by), (ids, from, to) =>

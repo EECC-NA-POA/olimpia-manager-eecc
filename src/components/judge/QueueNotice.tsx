@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { CloudOff, Loader2, TriangleAlert } from 'lucide-react';
 import { DetailActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
@@ -23,7 +25,8 @@ const countGames = (waiting: QueuedScore[]) => new Set(waiting.flatMap(({ modali
 
 /** O que ainda não chegou ao sistema. Não aparece quando está tudo enviado. */
 export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticeProps) {
-  const { waiting, refused, isOffline, isStored, retry } = useScoreQueue();
+  const { waiting, refused, isOffline, isStored, retry, discard, getRefusal } = useScoreQueue();
+  const [isGivingUp, setIsGivingUp] = useState(false);
   const { currentEventId } = useAuth();
   const [first] = waiting;
   // Só o que a tela já leu: o aviso não faz consulta
@@ -49,6 +52,21 @@ export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticePro
           : ' Este celular não deixa guardar: não feche a página.'}
       </p>
       <Button type="button" variant="outline" size="sm" className="bg-background" onClick={retry}>Enviar agora</Button>
+      {/* Só com a tela de lançar fechada: nela, o que foi descartado continuaria aparecendo como a última marca */}
+      {isInBar && refused && <Button type="button" variant="ghost" size="sm" className="underline" onClick={() => setIsGivingUp(true)}>Descartar</Button>}
+      {isGivingUp && (
+        <ConfirmDialog
+          title="Descartar o que o sistema não aceitou?"
+          description="Some deste celular, e não dá para recuperar. O que já foi enviado continua no sistema."
+          confirmLabel="Descartar"
+          destructive
+          onConfirm={() => {
+            waiting.filter(({ modalityId, athleteId }) => getRefusal(modalityId, athleteId)).forEach(({ modalityId, athleteId }) => discard(modalityId, athleteId));
+            setIsGivingUp(false);
+          }}
+          onClose={() => setIsGivingUp(false)}
+        />
+      )}
     </div>
   );
 }
