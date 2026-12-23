@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { getTeamColors } from '@/components/venue/Piece';
 import { SmallCrowd, StartScene } from '@/components/venue/StartBoard';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { sortByNumber } from '@/lib/finish';
 import { FINISH_MODES, type FinishMode, isOpenFinish, readFinish, writeFinish } from '@/lib/finishDraft';
 import { getRaceScores, getRunners, isFinal, readHeatPlan } from '@/lib/heats';
 import { countEntrants } from '@/lib/planText';
@@ -24,17 +26,24 @@ const isPaper = (mode: FinishMode) => mode === 'papel' || mode === 'final-papel'
 export function FinishScores(props: LauncherProps) {
   const { eventId, judgeId, modality, canEdit, context, entrants } = props;
   const { value, open, close } = useUrlPanel('lancar');
-  const [params, setParams] = useSearchParams();
+  const [, setParams] = useSearchParams();
   const [discarded, setDiscarded] = useState<FinishMode | null>(null);
   const mode = FINISH_MODES.find(other => other === value);
 
   if (mode && canEdit) {
+    /** A lista desta prova, ou a da que largou junto, no lugar dela no histórico */
+    const showRace = (raceId: number) => {
+      if (raceId === modality.id) return close();
+      const show = () => setParams({ modalidade: String(raceId) }, { replace: true, state: window.history.state?.usr });
+      if (window.history.state?.usr?.fromList) goBackScreens(1, show);
+      else show();
+    };
     return (
       <FinishLauncher
         key={mode}
         {...props}
         mode={mode}
-        onConfirm={raceId => raceId === modality.id ? close() : setParams({ ...Object.fromEntries(params), modalidade: String(raceId), lancar: '' }, { replace: true })}
+        onConfirm={showRace}
         onClose={close}
       />
     );
@@ -89,7 +98,7 @@ export function FinishScores(props: LauncherProps) {
         </div>
         <div className="mt-4 space-y-3 lg:mt-0">
           <StartScene venue={getModalityVenue(modality, fields) as RaceVenue | null}>
-            <SmallCrowd limit={CROWD_LIMIT} people={entrants.map(({ name, number, branchName, isWoman }) => ({ name, number, isWoman, color: getColor(branchName) }))} />
+            <SmallCrowd limit={CROWD_LIMIT} people={sortByNumber(entrants).map(({ name, number, branchName, isWoman }) => ({ name, number, isWoman, color: getColor(branchName) }))} />
           </StartScene>
           <StartGroupNote eventId={eventId} modalityId={modality.id} />
         </div>

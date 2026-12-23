@@ -21,26 +21,41 @@ export const wavesMini: Mini = grass => <>{grass}<path d="M40 4V44" stroke="#fff
 /** Todo mundo atrás da mesma linha */
 export const crowdMini: Mini = grass => <>{grass}<path d="M46 4V44" stroke="#fff" strokeWidth="3" />{[[39, 9], [39, 19], [39, 29], [39, 39], [28, 14], [28, 24], [28, 34], [17, 9], [17, 19], [17, 29], [17, 39]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3.600" fill={M.focus} stroke={M.ink} />)}</>;
 
-/** O bastão passando de uma mão para a outra */
-export const relayMini: Mini = () => (
+/** Uma figura de traço com contorno, para se ler em cima da pista e da água */
+const Person = ({ color, limbs, body, hair }: { color: string; limbs: string; body: string; hair?: string }) => (
+  <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    {[{ stroke: M.ink, edge: 4 }, { stroke: color, edge: 0 }].map(({ stroke, edge }) => (
+      <g key={stroke} stroke={stroke}>
+        {hair && <path d={hair} strokeWidth={4 + edge} />}
+        <path d={limbs} strokeWidth={5.5 + edge} />
+        <path d={body} strokeWidth={10 + edge} />
+      </g>
+    ))}
+  </g>
+);
+const PAPER = '#FFFDF6';
+const RUNNER = { color: PAPER, limbs: 'M29 16l8 6.500L43 17M21 28l-7 6L4 33M21 28l11 2-2 9.500h4M28 16 18 20l-6-5.500', body: 'M28 17l-6 10M33 7h.01' };
+
+/** Na pista, ela passa o bastão para ele */
+export const relayMini: Mini = grass => (
   <>
-    <Floor color={M.track} />
-    <path d="M0 8H64M0 40H64" stroke="#fff" strokeWidth="2" />
-    <g fill="none" strokeLinecap="round">
-      <path d="M-2 39L22 28M66 9L42 20" stroke="#FFFDF6" strokeWidth="11.500" />
-      <path d="M-2 39L22 28" stroke="#2446A0" strokeWidth="7.500" /><path d="M66 9L42 20" stroke="#0B7A37" strokeWidth="7.500" />
-      <path d="M17 31.500L47 16.500" stroke={M.ink} strokeWidth="8" /><path d="M17 31.500L47 16.500" stroke={M.focus} strokeWidth="5" />
+    {raceMinis.track(grass)}
+    <g transform="translate(1 9) scale(.7)">
+      <Person {...RUNNER} hair="M29 4.500Q23 1 19.500 7" />
+      <g transform="translate(41.500 0)"><Person {...RUNNER} /></g>
+      <g fill="none" strokeLinecap="round"><path d="M42 20L56.500 12.500" stroke={M.ink} strokeWidth="9.500" /><path d="M42 20L56.500 12.500" stroke={M.focus} strokeWidth="6" /></g>
     </g>
   </>
 );
 
-/** A fila atrás do bloco, e um na água */
-export const relayPoolMini: Mini = () => (
+/** Na piscina, um toca na borda e o outro já salta por cima */
+export const relayPoolMini: Mini = grass => (
   <>
-    <Floor color={M.water} />
-    <path d="M30 12H64M30 36H64" stroke="#fff" strokeWidth="2.200" strokeDasharray="4 3" />
-    <rect width="30" height="48" fill={M.tile} /><rect x="26" y="13" width="5" height="22" fill={M.deep} />
-    {[4.5, 12, 19.5].map(x => <circle key={x} cx={x} cy="24" r="3.400" fill={M.deep} />)}
-    <path d="M46 24H60" stroke="#fff" strokeWidth="2.600" /><circle cx="38" cy="24" r="4.800" fill={M.focus} stroke={M.ink} strokeWidth="1.200" />
+    {raceMinis.pool(grass)}
+    <g transform="translate(9 3) scale(.7)">
+      <Person color={PAPER} limbs="M6 47H20" body="M26 47h.01" />
+      <Person color={M.focus} limbs="M6 9.500L21 12M38 18L54 30" body="M23 13L36 18M46 16h.01" />
+    </g>
+    <path d="M36 34q4 -3 8 0t8 0M36 40.500q4 -3 8 0t8 0" fill="none" stroke="#fff" strokeWidth="2.200" strokeLinecap="round" />
   </>
 );

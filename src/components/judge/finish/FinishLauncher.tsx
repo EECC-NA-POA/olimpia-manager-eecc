@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FinishTruss } from '@/components/venue/FinishBoard';
+import { useBackButton } from '@/hooks/useBackButton';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { hasArrived } from '@/lib/finish';
 import type { FinishMode } from '@/lib/finishDraft';
@@ -33,6 +34,8 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
   const [startQuestion, setStartQuestion] = useState<StartQuestion>(null);
   const [question, setQuestion] = useState<ArrivalQuestion | null>(null);
   const [isClosing, setIsClosing] = useState(false);
+  // O voltar do celular fecha só a pergunta aberta
+  useBackButton(!draft.isFinished && (startQuestion || question || isClosing) ? 1 : 0, () => { setStartQuestion(null); setQuestion(null); setIsClosing(false); });
 
   const isOneName = finish.races.length > 1 && finish.races.every(race => race.modality.nome === modality.nome);
   const title = `${isOneName ? modality.nome : getModalityLabel(modality)}${finish.isFinal ? ', final' : ''}`;
@@ -56,6 +59,7 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
         title={title}
         description={isClosing ? 'Fim da folha' : 'Passar do papel'}
         screen={isClosing ? 'terminar' : 'papel'}
+        size={!isClosing && draft.starts.length > 0 ? 'xl' : 'md'}
         header={isClosing ? <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-12 w-12" aria-label="Voltar para a folha" onClick={() => setIsClosing(false)}><ArrowLeft className="h-6 w-6" /></Button><p className="font-semibold">Fim da folha</p></div> : undefined}
         onClose={onClose}
       >

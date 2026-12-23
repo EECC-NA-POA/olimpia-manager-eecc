@@ -43,10 +43,11 @@ export function writeFinish(key: string, draft: FinishDraft | null): boolean {
 export const isOpenFinish = ({ start, starts, arrivals, isFinished }: FinishDraft) => !isFinished && (arrivals.length > 0 || (starts.length > 0 && !!start?.wall));
 const isRunning = ({ start, isFinished }: FinishDraft) => !!start && !isFinished;
 
-/** Onde este juiz deixou um relógio correndo */
-export const findRunningFinish = (judgeId: string): { mode: FinishMode; modalityId: number } | undefined =>
+/** Em qual destas modalidades este juiz deixou um relógio correndo */
+export const findRunningFinish = (judgeId: string, modalityIds: number[]): { mode: FinishMode; modalityId: number } | undefined =>
   (['ao-vivo', 'final'] as const).flatMap(mode =>
-    list(getPrefix(judgeId, mode)).filter(({ draft }) => isRunning(draft)).map(({ key }) => ({ mode, modalityId: Number(key.split(':').at(-1)) })))[0];
+    list(getPrefix(judgeId, mode)).filter(({ draft }) => isRunning(draft)).map(({ key }) => ({ mode, modalityId: Number(key.split(':').at(-1)) })))
+    .find(({ modalityId }) => modalityIds.includes(modalityId));
 
 const LONGEST_RACE_MS = 12 * 60 * 60_000;
 /** Relógio correndo é uso, mesmo sem ninguém tocar na tela. Um esquecido há muito tempo já não conta. */

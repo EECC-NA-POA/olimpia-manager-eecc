@@ -3,8 +3,9 @@ import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList, ToggleList } from '@/components/ui/choice-list';
 import { Bib } from '@/components/venue/Bib';
+import { useBackButton } from '@/hooks/useBackButton';
 import { getModalityLabel } from '@/hooks/useEventModalities';
-import { dropArrival, getOwnerless, giveOwner, hasArrived, ignore, showTime, suggestExtra } from '@/lib/finish';
+import { dropArrival, getOwnerless, giveOwner, hasArrived, ignore, removeLine, showTime, suggestExtra } from '@/lib/finish';
 import { countEntrants } from '@/lib/planText';
 import { getTeamSize } from '@/lib/relay';
 import { STOPPED } from '@/lib/scoring';
@@ -19,6 +20,7 @@ const TITLE = 'break-words font-display text-[26px] font-bold leading-tight';
 export function ClosingStep({ finish }: { finish: Finish }) {
   const { draft, change, racers, results, missing, venue, decimals, isPaper, isTeam } = finish;
   const [view, setView] = useState<'find' | 'extra' | null>(null);
+  useBackButton(view ? 1 : 0, () => setView(null));
   const [picked, setPicked] = useState<Record<string, string[]>>({});
 
   const [ownerless] = getOwnerless(draft);
@@ -31,8 +33,7 @@ export function ClosingStep({ finish }: { finish: Finish }) {
       { value: 'extra', label: isPaper ? 'Apagar esta linha' : 'Foi toque a mais' },
       { value: 'ignore', label: 'Deixar sem dono', hint: 'O tempo não vai para ninguém' },
     ];
-    // Na folha não há toque: cada linha é uma pessoa
-    const isAlone = isPaper || draft.arrivals.filter(arrival => arrival.batch === batch).length === 1;
+    const isAlone = draft.arrivals.filter(arrival => arrival.batch === batch).length === 1;
     return (
       <>
         <p className={TITLE}>{view === 'extra' ? 'Qual foi o toque a mais?' : `${time} é de quem?`}</p>
@@ -58,7 +59,12 @@ export function ClosingStep({ finish }: { finish: Finish }) {
               label="De quem é"
               choices={choices}
               value={null}
-              onPick={choice => choice === 'ignore' ? act(ignore) : choice === 'extra' && isAlone ? act(dropArrival) : setView(choice)}
+              onPick={choice => {
+                if (choice === 'ignore') act(ignore);
+                else if (choice === 'extra' && isPaper) act(removeLine);
+                else if (choice === 'extra' && isAlone) act(dropArrival);
+                else setView(choice);
+              }}
             />
           )}
         </div>

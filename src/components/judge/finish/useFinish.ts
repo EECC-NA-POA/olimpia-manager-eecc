@@ -6,7 +6,7 @@ import { isTeamModality } from '@/hooks/useEventModalities';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { applyQueued } from '@/lib/api/scores';
 import {
-  type FinishDraft, type FinishResult, type FinishRules, getMissing, getRacerKey, getRacers, getResults, newFinish, type Racer, readClock, toFinishChanges,
+  type FinishDraft, type FinishResult, type FinishRules, getMissing, getRacerKey, getRacers, getResults, newFinish, type Racer, readClock, sortByNumber, toFinishChanges,
 } from '@/lib/finish';
 import { type FinishMode, getFinishKey, isOpenFinish, readFinish, writeFinish } from '@/lib/finishDraft';
 import { getRaceScores, getRunnerId, getRunners, isFinal as isFinalHeat, readHeatPlan } from '@/lib/heats';
@@ -36,7 +36,7 @@ function toRacers({ modality, fields, entrants, scores }: FinishRace, isFinal: b
   const runners = getRunners(readHeatPlan(fields), own, entrants.map(({ id }) => id)).filter(runner => isFinalHeat(runner) === isFinal);
   const waves = new Map(runners.map(({ id, heat }) => [id, heat]));
   const hasWaves = !isFinal && getHeatSettings(fields).enabled;
-  return entrants.filter(({ id }) => !isFinal || waves.has(id)).map(({ id, name, number }) => {
+  return sortByNumber(entrants.filter(({ id }) => !isFinal || waves.has(id))).map(({ id, name, number }) => {
     const key = getRacerKey(modality.id, id);
     // Em ondas, mas ninguém montou: saem todos na primeira
     const wave = !hasWaves ? null : waves.size === 0 ? 1 : waves.get(id) ?? null;
@@ -138,10 +138,22 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
     const timer = setInterval(() => flushRef.current(SEND_AFTER_MS), 1000);
     return () => clearInterval(timer);
   }, [hasUnsent]);
-  // Ao sair da tela, vai tudo o que já tem dono, e só fica no aparelho a chegada que ainda está aberta
+  // Ao sair da tela, vai tudo o que já tem dono, e só fica no aparelho a chegada aberta, ou quem não veio e o juiz já marcou
   useEffect(() => () => {
     flushRef.current(0);
-    if (!isOpenFinish(draftRef.current)) writeFinish(key, null);
+    const { isFinished, absent } = draftRef.current;
+    if (!isOpenFinish(draftRef.current) && (isFinished || absent.length === 0)) writeFinish(key, null);
+  }, [key]);
+  // O mesmo juiz em duas abas: esta segue o que a outra guardou
+  useEffect(() => {
+    const follow = ({ key: changed, newValue }: StorageEvent) => {
+      if (changed !== key || !newValue) return;
+      // Cada aba conta o relógio contínuo desde que abriu
+      draftRef.current = { ...JSON.parse(newValue), hasLeft: true };
+      setStored(draftRef.current);
+    };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
   }, [key]);
   useEffect(() => {
     const leave = () => {
