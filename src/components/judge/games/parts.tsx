@@ -16,8 +16,16 @@ interface ScreenProps {
   children: ReactNode;
 }
 
-/** Nome comprido não cabe em uma linha com a letra grande: passa para duas menores, sem mudar a altura do alto */
-const fitQuestion = (text: HTMLParagraphElement | null) => { text?.classList.toggle('is-long', text.scrollHeight > text.clientHeight); };
+/** Nome comprido não cabe em uma linha com a letra grande: passa para duas menores, sem mudar a altura do alto. Mede de novo quando o celular gira. */
+const fitQuestion = (text: HTMLParagraphElement | null) => {
+  if (!text) return;
+  const fit = () => {
+    text.classList.remove('is-long');
+    text.classList.toggle('is-long', text.scrollHeight > text.clientHeight);
+  };
+  fit();
+  new ResizeObserver(fit).observe(text);
+};
 
 /** "2 x 0" não se parte entre as linhas */
 const keepScore = (text: string) => text.replace(/(\d) x (\d)/g, '$1\u00A0x\u00A0$2');

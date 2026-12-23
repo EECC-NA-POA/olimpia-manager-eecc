@@ -23,7 +23,7 @@ export function PickMove({ desk, launch, game, ids, winner }: PickMoveProps) {
   const title = describeGame(desk, game);
   const finish = (ending: { move: string } | { reason: Reason }) => {
     desk.begin(game, ids, [{ type: 'finish', winner, ...ending }]);
-    launch.change({ game: game.number, ids });
+    launch.change({ game: { number: game.number, ids } });
   };
   return (
     <Screen id={`golpe:${game.number}:${winner}`} title={title} question={`Como ${names[winner]} ganhou?`} onBack={launch.back}>

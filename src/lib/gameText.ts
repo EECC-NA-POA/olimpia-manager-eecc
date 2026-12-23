@@ -13,8 +13,8 @@ export const endSentence = (text: string) => text.endsWith('.') ? text : `${text
 
 /** "jogo", "luta" no tatame ou "disputa" no cabo */
 export const getGameNoun = ({ sport }: GameRules): Noun => sport.match ?? { one: 'jogo', many: 'jogos', isMasculine: true };
-/** "joga", "luta" ou "disputa" */
-export const getGameVerb = (rules: GameRules) => getGameNoun(rules).one.replace(/o$/, 'a');
+/** "joga", "luta" ou "puxa" */
+export const getGameVerb = (rules: GameRules) => rules.sport.part?.one === 'puxada' ? 'puxa' : getGameNoun(rules).one.replace(/o$/, 'a');
 /** "Jogo 3", ou "Jogo extra 1" quando não estava marcado */
 export const getGameLabel = (rules: GameRules, number: number) =>
   `${capitalize(getGameNoun(rules).one)} ${number < FIRST_EXTRA ? number : `extra ${number - FIRST_EXTRA + 1}`}`;
@@ -77,7 +77,7 @@ export function describeTouch(rules: GameRules, touch: Touch, names: Names, unit
     case 'point': return describePoint(unit, names[touch.side], touch.value);
     case 'serve': return 'quem saca primeiro';
     case 'close': return `fim ${getPart(rules).isMasculine ? 'do' : 'da'} ${part}`;
-    case 'resume': return touch.hasSwitched ? 'virada de lado' : 'continuar sem virar';
+    case 'resume': return touch.hasSwitched ? 'troca de lados' : 'continuar sem trocar';
     case 'swapSides': return 'troca de lados';
     case 'swapServer': return 'troca de quem saca';
     default: return 'resultado';

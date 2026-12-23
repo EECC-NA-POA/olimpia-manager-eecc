@@ -24,7 +24,7 @@ function Scoreboard({ rules, game: { winner, score, move, reason }, isWoman, riv
       <CourtGround venue={venue} />
       {came[0] && <span className="own-game-side"><CourtPlayers venue={venue} isPair={isPair} isWoman={isWoman} color={OWN} /></span>}
       {came[1] && <span className="own-game-side is-right"><CourtPlayers venue={venue} isRight isPair={isPair} isWoman={rivalIsWoman} color={RIVAL} /></span>}
-      {text ? <FlipWord>{text}</FlipWord> : <ScoreFlips score={score} />}
+      {text ? <FlipWord side={reason === 'missed' && winner !== null ? winner === 0 ? 1 : 0 : undefined}>{text}</FlipWord> : <ScoreFlips score={score} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FIRST_EXTRA, getNextOnCourt, isReady, type Tournament } from '@/lib/games';
+import { useBackButton } from '@/hooks/useBackButton';
+import { getNextOnCourt, isReady, type Tournament } from '@/lib/games';
 import { CourtPicker, NoGames } from './CourtPicker';
 import { Finished } from './Finished';
 import { ALL_COURTS, type GameRef, readCourt, writeCourt } from './gameDraft';
@@ -22,20 +23,28 @@ export function GameLauncher({ desk, launch }: { desk: Desk; launch: GameLaunch 
   /** O último que este juiz fechou, para rever */
   const [last, setLast] = useState<GameRef | null>(null);
   const shared = { desk, launch };
+  const isPaper = mode === 'papel';
+  const court = courts === 1 ? 1 : isPaper ? sheet : own !== null && own <= courts ? own : null;
+  const setCourt = isPaper ? setSheet : setOwn;
+  /** De volta a "Qual é a sua quadra?" */
+  const onBack = courts > 1 ? () => setCourt(null) : undefined;
+  useBackButton(onBack && court !== null && number === null && !view ? 1 : 0, () => setCourt(null));
 
   const onConfirmed = (done: GameRef, after: Tournament) => {
     setLast(done);
     // Digitando, abre o seguinte da mesma quadra. Corrigir, jogo fora da ordem e quem marca todas voltam para a tela de onde vieram.
-    const isInOrder = mode === 'papel' && depth === 1 && (courts === 1 || sheet !== null || own !== ALL_COURTS);
+    const isInOrder = isPaper && depth === 1 && (courts === 1 || sheet !== null || own !== ALL_COURTS);
     const next = isInOrder && !rules.sport.moves ? getNextOnCourt(after, desk.findGame(done.number).court) : undefined;
-    if (!next || !isReady(next)) return launch.finish();
-    desk.begin(next, next.sides.map(({ id }) => id) as Ids, []);
-    launch.finish({ game: next.number });
+    // O que ficou pela metade não abre por cima: a tela do próximo jogo pergunta
+    if (!next || !isReady(next) || desk.getDraft(next)) return launch.finish();
+    const ids = next.sides.map(({ id }) => id) as Ids;
+    desk.begin(next, ids, []);
+    launch.finish({ game: { number: next.number, ids } });
   };
 
   if (number !== null) {
-    const game = desk.findGame(number, view?.name === 'fix' ? view.shown.ids : number < FIRST_EXTRA ? undefined : launch.ids);
-    if (mode === 'papel' || desk.findDraft(game)) return <OpenGame key={number} {...shared} game={game} onConfirmed={onConfirmed} />;
+    const game = desk.findGame(number, launch.ids);
+    if (view?.name === 'fix' || desk.findDraft(game)) return <OpenGame key={number} {...shared} game={game} onConfirmed={onConfirmed} />;
     // Aberto pelo endereço, sem nada marcado neste aparelho
     return game.result ? <Finished {...shared} game={game} onBack={launch.back} onConfirmed={onConfirmed} /> : <NextGame {...shared} game={game} last={last} onBack={launch.back} />;
   }
@@ -55,10 +64,6 @@ export function GameLauncher({ desk, launch }: { desk: Desk; launch: GameLaunch 
   }
 
   if (courts === 0) return <PickPair {...shared} last={last} />;
-  const isPaper = mode === 'papel';
-  const court = courts === 1 ? 1 : isPaper ? sheet : own !== null && own <= courts ? own : null;
-  const setCourt = isPaper ? setSheet : setOwn;
-  const onBack = courts > 1 ? () => setCourt(null) : undefined;
   if (court === null || court === ALL_COURTS) {
     const pick = (picked: number) => { if (!isPaper) writeCourt(judgeId, modality.id, picked); setCourt(picked); };
     return court === null

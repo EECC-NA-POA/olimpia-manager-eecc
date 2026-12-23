@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { ScoreFlips } from '@/components/venue/ScoreFlips';
+import { useBackButton } from '@/hooks/useBackButton';
 import { useKeys } from '@/hooks/useKeys';
 import { askHowMany, formatPair, getPartLabel } from '@/lib/gameText';
 import { addTouch, getLiveGame, type Touch, toTouches } from '@/lib/liveGame';
@@ -25,10 +26,16 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
   const live = getLiveGame(rules, list, isKnockout);
   const [picked, setPicked] = useState<number | null>(fixed && format.melhor_de === 1 ? 0 : null);
   const [hasPoints, setHasPoints] = useState(true);
+  /** Um dos sets, escolhido entre os que já foram. Com um só, não há escolha. */
+  const isPicked = picked !== null && format.melhor_de! > 1;
+  const unpick = () => setPicked(null);
+  useBackButton(isPicked ? 1 : 0, unpick);
 
   const names = desk.getNames(ids);
   const pieces = desk.getPieces(ids);
   const title = describeGame(desk, game);
+  const opened = { number: game.number, ids };
+  const screen = `digitar:${game.number}:${ids}`;
 
   const commit = (position: number, touch: Touch) => {
     // O que não cabe mais sai: com 2 x 0 não há 3º set
@@ -36,19 +43,19 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
     setPicked(null);
     if (correction && getLiveGame(rules, next, isKnockout).step !== 'over') return setCorrection(next);
     setTouches(next);
-    if (correction) launch.change({ game: game.number });
+    if (correction) launch.change({ game: opened });
   };
   const extra = list.length === 0
     ? { label: desk.isTeam ? 'Faltou uma equipe' : 'Alguém não veio', onClick: () => launch.open({ view: { name: 'missing', number: game.number, ids } }) }
-    : { label: 'Mais opções', onClick: () => launch.open({ game: game.number, view: { name: 'options' } }) };
+    : { label: 'Mais opções', onClick: () => launch.open({ game: opened, view: { name: 'options' } }) };
   const common = { title, venue, pieces, names, extra: correction ? undefined : extra };
 
   if (format.tempos) {
     if (live.step === 'tied') {
-      return <AskPair {...common} key="penaltis" id={`digitar:${game.number}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={`Empate, ${formatPair(live.points)}. `} known={fixed?.penalties} isDraw={() => 'Alguém tem de ganhar.'} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
+      return <AskPair {...common} key="penaltis" id={`${screen}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={`Empate, ${formatPair(live.points)}. `} known={fixed?.penalties} isDraw={() => 'Alguém tem de ganhar.'} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
     }
     const isDraw = () => sport.tie === 'penalties' ? undefined : 'Este jogo não acaba empatado: conte o desempate.';
-    return <AskPair {...common} key="total" id={`digitar:${game.number}:total`} noun={sport.unit.many} known={fixed?.score} isDraw={isDraw} onBack={launch.back} onDone={score => commit(0, { type: 'total', score })} />;
+    return <AskPair {...common} key="total" id={`${screen}:total`} noun={sport.unit.many} known={fixed?.score} isDraw={isDraw} onBack={launch.back} onDone={score => commit(0, { type: 'total', score })} />;
   }
 
   const index = picked ?? live.sets.length;
@@ -66,8 +73,8 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
   }
 
   const goal = getGoal(rules, index);
-  const id = `digitar:${game.number}:${index}`;
-  const onBack = picked === null || format.melhor_de === 1 ? launch.back : () => setPicked(null);
+  const id = `${screen}:${index}`;
+  const onBack = isPicked ? unpick : launch.back;
   if (!goal.to) {
     return (
       <AskPair
@@ -109,6 +116,8 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   const [winner, setWinner] = useState<Side | null>(null);
   const [scale, setScale] = useState<Scale>('grid');
   const [digits, setDigits] = useState('');
+  const back = () => { if (scale === 'grid') setWinner(null); else { setScale('grid'); setDigits(''); } };
+  useBackButton(Number(winner !== null) + Number(scale !== 'grid'), back);
   const { venue } = rules;
   const goal = getGoal(rules, index);
   const setLabel = `${getPart(rules).isMasculine ? 'o' : 'a'} ${getPartLabel(rules, index)}`;
@@ -141,7 +150,6 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   const finish = (lost: number) => onDone(winner, toSetScore(goal, winner, lost));
   const numbers = Array.from({ length: goal.to! - 1 }, (_, lost) => lost);
   const typed = digits === '' || Number(digits) >= (goal.limit ?? Infinity) ? null : toSetScore(goal, winner, Number(digits));
-  const back = () => { if (scale === 'grid') setWinner(null); else { setScale('grid'); setDigits(''); } };
   return (
     <Screen id={`${id}:${winner}:${scale}`} title={title} question={scale === 'long' ? `Como acabou ${setLabel}?` : askHowMany(names[loser], unit.many)} onBack={back}>
       {boxes}

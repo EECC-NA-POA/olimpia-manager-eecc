@@ -50,7 +50,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
     onConfirmed({ number, ids }, after);
   };
   const fix = () => {
-    if (!rules.sport.moves && !reason) return launch.open({ mode: 'papel', game: number, ids, view: { name: 'fix', shown } });
+    if (!rules.sport.moves && !reason) return launch.open({ mode: 'papel', game: { number, ids }, view: { name: 'fix', shown } });
     // Luta, falta e desistência se lançam do começo: sem os toques de antes, não voltam como jogo pela metade
     writeDraft(judgeId, modality.id, { number, ids }, null);
     launch.open({ view: { name: 'again', number, ids } });

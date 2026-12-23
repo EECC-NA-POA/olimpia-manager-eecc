@@ -56,8 +56,10 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
   const asksServer = isReady && !draft && !!sport.serve && !isPaper;
 
   const begin = (mode: Mode, touches: Touch[]) => {
-    desk.begin(game, ids as Ids, touches);
-    launch.open({ mode, game: number, ids: ids as Ids });
+    // Outra aba pode ter começado antes
+    const started = desk.getDraft(game);
+    if (!started) desk.begin(game, ids as Ids, touches);
+    launch.open({ mode: started ? getDraftMode(started) : mode, game: { number, ids: ids as Ids } });
   };
   const start = (server?: Side) => begin('ao-vivo', [
     ...(left === 1 ? [{ type: 'swapSides' as const }] : []),
@@ -93,7 +95,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
 
   return (
     <Screen id={`proximo:${number}`} title={describeGame(desk, game)} question={question} onBack={onBack}>
-      <Notice desk={desk} launch={launch} current={number} last={last} hint={hint} />
+      <Notice desk={desk} launch={launch} current={game} last={last} hint={hint} />
       <CourtBoard venue={rules.venue} sides={[board[0], board[1]]} label={names.join(' contra ')} className="game-board">
         {isReady && !draft && !sport.moves && !isPaper && (
           <button type="button" className="game-swap" onClick={() => setLeft(left === 0 ? 1 : 0)} aria-label="Trocar os lados"><ArrowLeftRight /></button>
@@ -101,7 +103,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
       </CourtBoard>
       {position >= 0 && following && <p className="line-clamp-2 shrink-0 text-sm">Depois: {desk.getNames([following.sides[0].id, following.sides[1].id]).join(' e ')}</p>}
       <Footer>
-        {draft && <Main onClick={() => launch.open({ mode: getDraftMode(draft), game: number, ids: draft.ids })}><Play />Continuar</Main>}
+        {draft && <Main onClick={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}><Play />Continuar</Main>}
         {isReady && !draft && !sport.moves && (isPaper ? (
           <>
             <Main onClick={() => begin('papel', [])}>Digitar o placar</Main>
