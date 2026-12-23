@@ -42,6 +42,13 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
     refetch: () => { event.refetch(); if (event.data) rollCalls.refetch(); },
   };
 
+  // A chamada foi excluída, por esta pessoa ou por outra
+  const isGone = !!rollCallPanel.value && !!rollCalls.data && !rollCalls.data.rollCalls.some(({ id }) => id === rollCallPanel.value);
+  useEffect(() => {
+    if (isGone) rollCallPanel.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGone]);
+
   const isRollCallOpen = !!(rollCallPanel.value || newPanel.value);
   // Só ao abrir: ao voltar, o navegador devolve a pessoa ao ponto da lista em que ela estava
   useEffect(() => { if (isRollCallOpen) window.scrollTo(0, 0); }, [isRollCallOpen]);

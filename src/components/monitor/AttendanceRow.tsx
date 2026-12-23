@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 export const hasCome = (status: AttendanceStatus | undefined) => status === 'presente' || status === 'atrasado';
 
 const STATUS_TEXT: Record<AttendanceStatus, string> = { presente: 'Veio', atrasado: 'Atrasado', ausente: 'Faltou' };
-const PERSON_CLASS = 'grid min-h-[3.75rem] min-w-0 flex-1 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 self-stretch py-2 pl-3 text-left';
+const PERSON_CLASS = 'grid min-h-[3.75rem] min-w-0 flex-1 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 self-stretch py-2 pl-3 pr-2 text-left';
 
 interface AttendanceRowProps {
   athlete: NumberedAthlete;
@@ -58,7 +58,7 @@ export function AttendanceRow({ athlete, status, disabled, onChange }: Attendanc
               disabled={disabled}
               onClick={() => onChange(isLate ? 'presente' : 'atrasado')}
               className={cn(
-                'mx-2 flex min-h-[var(--tap-min)] shrink-0 items-center gap-1 rounded-lg border px-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'mr-2 flex h-12 w-[4.75rem] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border text-sm font-semibold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isLate ? 'border-olimpics-orange-primary bg-olimpics-orange-primary text-foreground' : 'bg-card',
                 !isHere && 'invisible'
               )}
@@ -70,7 +70,7 @@ export function AttendanceRow({ athlete, status, disabled, onChange }: Attendanc
         ) : (
           <>
             <div className={PERSON_CLASS}>{person}</div>
-            <span className="shrink-0 px-3 text-sm font-semibold">{status ? STATUS_TEXT[status] : 'Sem marcar'}</span>
+            <span className="shrink-0 pr-3 text-sm font-semibold">{status ? STATUS_TEXT[status] : 'Sem marcar'}</span>
           </>
         )}
       </div>

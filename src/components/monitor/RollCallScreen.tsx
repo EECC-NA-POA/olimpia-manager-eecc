@@ -49,21 +49,20 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
       {data => data.athletes.length === 0 && data.marks.length === 0 ? withBackButton(
         <EmptyState title="Ninguém confirmado nesta modalidade" description="O atleta aparece aqui depois que a inscrição dele é confirmada." />
       ) : (
-        <>
-          <RollCallForm
-            userId={userId}
-            representation={representation}
-            rollCall={rollCall}
-            athletes={data.athletes}
-            savedMarks={data.marks}
-            canEdit={canEdit}
-            canMark={canMark}
-            canEditDetails={canEditDetails}
-            canDelete={!!rollCall && canEdit && (isOrganizer || rollCall.createdBy === userId)}
-            onClose={onClose}
-          />
+        <RollCallForm
+          userId={userId}
+          representation={representation}
+          rollCall={rollCall}
+          athletes={data.athletes}
+          savedMarks={data.marks}
+          canEdit={canEdit}
+          canMark={canMark}
+          canEditDetails={canEditDetails}
+          canDelete={!!rollCall && canEdit && (isOrganizer || rollCall.createdBy === userId)}
+          onClose={onClose}
+        >
           {rollCall && isOrganizer && <RollCallHistory rollCallId={rollCall.id} athletes={data.athletes} />}
-        </>
+        </RollCallForm>
       )}
     </QuerySection>
   );

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
@@ -75,15 +76,22 @@ const getGroups = (activities: Activity[], isWeeklyFirst: boolean) => {
 function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }: ActivityListProps) {
   const { user } = useAuth();
   const isMobile = useIsMobile();
+  const isWholeEvent = !ownModalityIds;
   const panel = useUrlPanel('atividade');
 
   const labels = new Map(options.map(({ id, label }) => [id, label]));
   const canCreate = canEdit && ownModalityIds?.length !== 0;
-  const canChange = ({ modalityIds }: Activity) => canEdit && (!ownModalityIds || modalityIds.every(id => ownModalityIds.includes(id)));
+  const canChange = ({ modalityIds }: Activity) => canEdit && (isWholeEvent || modalityIds.every(id => ownModalityIds.includes(id)));
   const getDraftTarget = (activityId: string) => `${user?.id}:${eventId}:${activityId}`;
 
   const editing = activities.find(activity => activity.id.toString() === panel.value && canChange(activity));
   const isFormOpen = !!editing || (panel.value === NEW && canCreate);
+  // A atividade foi excluída, por esta pessoa ou por outra
+  const isGone = !!panel.value && !isFormOpen;
+  useEffect(() => {
+    if (isGone) panel.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGone]);
 
   const newButton = canCreate && (
     <Button size="lg" className="h-12 w-full text-base md:w-auto" onClick={() => panel.open(NEW)}>
@@ -92,10 +100,10 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
     </Button>
   );
   // Na lista do evento, que é comprida, o botão fica ao alcance do polegar
-  const isButtonAtBottom = isMobile && !ownModalityIds;
+  const isButtonAtBottom = isMobile && isWholeEvent;
 
   return (
-    <div className="space-y-6 md:max-w-3xl">
+    <div className={cn('space-y-6 md:max-w-3xl', isWholeEvent && 'xl:max-w-none')}>
       {!isButtonAtBottom && newButton}
 
       {canCreate && !isFormOpen && readActivityDraft(getDraftTarget(NEW)) && (
@@ -105,31 +113,35 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
         </div>
       )}
 
-      {activities.length === 0 && (
-        ownModalityIds
-          ? <EmptyState title="Nenhum treino ainda" description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'} />
-          : <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." />
+      {activities.length === 0 ? (
+        isWholeEvent
+          ? <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." />
+          : <EmptyState title="Nenhum treino ainda" description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'} />
+      ) : (
+        // No computador, os dias do evento correm em duas colunas, como num jornal
+        <div className={cn('-mb-6', isWholeEvent && 'xl:columns-2 xl:gap-8')}>
+          {getGroups(activities, !isWholeEvent).map(group => (
+            <section key={group.title} className="mb-6 break-inside-avoid space-y-2">
+              <h2 className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{group.title}</h2>
+              <RowList>
+                {group.activities.map(activity => (
+                  <li key={activity.id}>
+                    <ActivityRow
+                      activity={activity}
+                      // Com uma modalidade só, é sempre a mesma
+                      audience={ownModalityIds?.length === 1 ? '' : getAudienceText(activity, labels)}
+                      hasDraft={canChange(activity) && !!readActivityDraft(getDraftTarget(activity.id.toString()))}
+                      onOpen={canChange(activity) ? () => panel.open(activity.id.toString()) : undefined}
+                    />
+                  </li>
+                ))}
+              </RowList>
+            </section>
+          ))}
+        </div>
       )}
-      {getGroups(activities, !!ownModalityIds).map(group => (
-        <section key={group.title} className="space-y-2">
-          <h2 className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{group.title}</h2>
-          <RowList>
-            {group.activities.map(activity => (
-              <li key={activity.id}>
-                <ActivityRow
-                  activity={activity}
-                  // Com uma modalidade só, é sempre a mesma
-                  audience={ownModalityIds?.length === 1 ? '' : getAudienceText(activity, labels)}
-                  hasDraft={canChange(activity) && !!readActivityDraft(getDraftTarget(activity.id.toString()))}
-                  onOpen={canChange(activity) ? () => panel.open(activity.id.toString()) : undefined}
-                />
-              </li>
-            ))}
-          </RowList>
-        </section>
-      ))}
 
-      {ownModalityIds && (
+      {!isWholeEvent && (
         <Link
           to="/cronograma"
           className="flex min-h-[var(--tap-field)] items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2 font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -146,8 +158,8 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
           eventId={eventId}
           draftTarget={getDraftTarget(panel.value!)}
           activity={editing ?? null}
-          options={ownModalityIds ? options.filter(({ id }) => ownModalityIds.includes(id)) : options}
-          canBeForEveryone={!ownModalityIds}
+          options={isWholeEvent ? options : options.filter(({ id }) => ownModalityIds.includes(id))}
+          canBeForEveryone={isWholeEvent}
           onClose={panel.close}
         />
       )}
@@ -165,7 +177,7 @@ interface ActivityRowProps {
 
 function ActivityRow({ activity, audience, hasDraft, onOpen }: ActivityRowProps) {
   const { isWeekly, date, name, start, end } = activity;
-  const placeAndEnd = [getPlaceText(activity), getUntilText(activity)].filter(Boolean).join(', ');
+  const details = [[getPlaceText(activity), getUntilText(activity)].filter(Boolean).join(', '), audience].filter(Boolean).join(' · ');
   const content = (
     <>
       {!isWeekly && (
@@ -177,14 +189,13 @@ function ActivityRow({ activity, audience, hasDraft, onOpen }: ActivityRowProps)
       <span className="min-w-0 flex-1">
         <span className="block break-words font-semibold leading-snug">{name}</span>
         {isWeekly && getWhenLines(activity).map(line => <span key={line} className="block break-words leading-snug">{line}</span>)}
-        {placeAndEnd && <span className="block break-words text-sm text-muted-foreground">{placeAndEnd}</span>}
-        {audience && <span className="block break-words text-sm text-muted-foreground">{audience}</span>}
+        {details && <span className="block break-words text-sm text-muted-foreground">{details}</span>}
         {!isWeekly && !date && <span className="block text-sm font-semibold text-olimpics-orange-strong">Falta escolher o dia</span>}
         {hasDraft && <span className="block text-sm font-semibold text-amber-800">Você tem mudanças não salvas</span>}
       </span>
     </>
   );
-  const rowClass = 'flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left';
+  const rowClass = 'flex min-h-16 w-full items-center gap-3 px-3 py-2.5 text-left';
 
   if (!onOpen) return <div className={rowClass}>{content}</div>;
   return (

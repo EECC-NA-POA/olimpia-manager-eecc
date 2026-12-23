@@ -32,7 +32,14 @@ function TextField({ form, name, label, type = 'text', placeholder }: TextFieldP
   return (
     <div className="space-y-2">
       <Label htmlFor={id} className="text-base">{label}</Label>
-      <Input id={id} type={type} placeholder={placeholder} className="text-base" {...form.register(name)} />
+      <Input
+        id={id}
+        type={type}
+        placeholder={placeholder}
+        className="text-base"
+        // Começou a corrigir: o aviso sai. O de "fim antes do início" fica embaixo do fim.
+        {...form.register(name, { onChange: () => form.clearErrors(name === 'start' ? ['start', 'end'] : name) })}
+      />
       <FieldError>{form.formState.errors[name]?.message}</FieldError>
       {type === 'date' && value && value < format(new Date(), 'yyyy-MM-dd') && <p role="status" className="text-sm text-amber-800">Este dia já passou.</p>}
     </div>
@@ -63,7 +70,10 @@ function SlotField({ form, index, name, label, type = 'text' }: SlotFieldProps) 
         type={type}
         className="text-base"
         value={slots[index][name]}
-        onChange={event => form.setValue('slots', slots.map((slot, position) => position === index ? { ...slot, [name]: event.target.value } : slot))}
+        onChange={event => {
+          form.setValue('slots', slots.map((slot, position) => position === index ? { ...slot, [name]: event.target.value } : slot));
+          form.clearErrors(`slots.${index}`);
+        }}
       />
       <FieldError>{form.formState.errors.slots?.[index]?.[name]?.message}</FieldError>
     </div>

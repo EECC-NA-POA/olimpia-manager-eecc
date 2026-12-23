@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
@@ -37,6 +37,8 @@ interface RollCallFormProps {
   canEditDetails: boolean;
   canDelete: boolean;
   onClose: () => void;
+  /** Fica depois da lista, antes de excluir */
+  children?: ReactNode;
 }
 
 const getInitial = (rollCall: RollCall | null): RollCallDraft => ({
@@ -56,11 +58,9 @@ const getSaveLabel = (cameCount: number, missedCount: number) => {
 };
 
 export function RollCallForm({
-  userId, representation, rollCall, athletes, savedMarks, canEdit, canMark, canEditDetails, canDelete, onClose,
+  userId, representation, rollCall, athletes, savedMarks, canEdit, canMark, canEditDetails, canDelete, onClose, children,
 }: RollCallFormProps) {
   const draftTarget = rollCall?.id ?? getNewDraftTarget(representation.id);
-  const save = useSaveRollCall();
-  const remove = useDeleteRollCall();
   const [initial, setInitial] = useState(() => getInitial(rollCall));
   const [recovered, setRecovered] = useState(() => canMark ? readDraft(userId, draftTarget) : null);
   const [draft, setDraft] = useState(recovered ?? initial);
@@ -68,6 +68,12 @@ export function RollCallForm({
   const [openDialog, setOpenDialog] = useState<'details' | 'leave' | 'delete' | 'nobody' | null>(null);
   /** Salvou ou descartou: nada mais deve ser guardado no aparelho */
   const isDone = useRef(false);
+  const discardDraft = () => {
+    isDone.current = true;
+    writeDraft(userId, draftTarget, null);
+  };
+  const save = useSaveRollCall(discardDraft);
+  const remove = useDeleteRollCall();
   const isSending = useRef(false);
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
@@ -130,8 +136,7 @@ export function RollCallForm({
   };
 
   const close = () => {
-    isDone.current = true;
-    writeDraft(userId, draftTarget, null);
+    discardDraft();
     onClose();
   };
 
@@ -168,8 +173,8 @@ export function RollCallForm({
     });
   };
 
-  /** Apagada, a chamada some da lista e esta tela sai antes do retorno do `mutate` */
-  const submitDelete = () => remove.mutateAsync(draft.id).then(close, () => setOpenDialog(null));
+  /** Apagada, a chamada some da lista e `MonitorDashboard` fecha esta tela */
+  const submitDelete = () => remove.mutateAsync(draft.id).then(discardDraft, () => setOpenDialog(null));
 
   const renderRow = (athlete: NumberedAthlete) => (
     <AttendanceRow
@@ -193,7 +198,7 @@ export function RollCallForm({
 
       <div className="flex items-center justify-between gap-3 md:justify-start">
         <div className="min-w-0">
-          <p className="text-lg font-semibold leading-snug first-letter:uppercase">{formatWhen(draft.start, draft.end)}</p>
+          <p className="font-semibold leading-snug first-letter:uppercase md:text-lg">{formatWhen(draft.start, draft.end)}</p>
           {draft.description && <p className="break-words text-muted-foreground">{draft.description}</p>}
         </div>
         {canEditDetails && (
@@ -288,7 +293,7 @@ export function RollCallForm({
 
         {canEditDetails ? (
           <FoldedSection
-            title="Veio alguém que não está na lista?"
+            title="Veio alguém fora da lista?"
             isOpen={isNotesOpen}
             onToggle={() => isNotesOpen ? setIsNotesOpen(false) : openNotes()}
           >
@@ -313,6 +318,7 @@ export function RollCallForm({
         )}
       </section>
 
+      {children}
       {canDelete && (
         <Button
           variant="ghost"
@@ -327,7 +333,7 @@ export function RollCallForm({
 
       {canMark && (
         <ActionBar>
-          <Button size="lg" className="h-12 w-full text-base" disabled={save.isPending || (!!rollCall && !isDirty)} onClick={submit}>
+          <Button size="lg" className="h-12 w-full text-base md:ml-auto md:flex md:w-80" disabled={save.isPending || (!!rollCall && !isDirty)} onClick={submit}>
             {save.isPending && <Loader2 className="animate-spin" />}
             {rollCall && !isDirty ? 'Tudo salvo' : getSaveLabel(cameCount, missedCount)}
           </Button>

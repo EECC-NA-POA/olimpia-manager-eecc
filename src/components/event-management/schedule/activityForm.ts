@@ -3,7 +3,7 @@ import type { Activity, ActivityInput, WeeklySlot } from '@/lib/api/schedule';
 import type { ModalityOption } from '../ModalityChecklist';
 
 export interface ActivityForm extends ActivityInput {
-  /** Algum dia da semana tem outro horário ou outro lugar. Sem isto, `start`, `end` e `place` valem para todos. */
+  /** Algum dia da semana tem outro horário ou outro lugar. Sem isto, `start`, `end` e `place` valem para todos os dias. */
   isPerDay: boolean;
   /** Horários que terminam no dia seguinte, já confirmados pela pessoa */
   confirmedNights: string;
@@ -39,12 +39,11 @@ export function toForm(activity: Activity | null, options: ModalityOption[]): Ac
 
   const { id: _id, ...input } = activity;
   const [first] = input.slots;
-  const isPerDay = input.slots.some(({ start, end, place }) => start !== first.start || end !== first.end || place !== first.place);
   const form: ActivityForm = {
     ...EMPTY,
     ...input,
-    ...(input.isWeekly && first && !isPerDay && { start: first.start, end: first.end, place: first.place }),
-    isPerDay,
+    ...(input.isWeekly && first && { start: first.start, end: first.end, place: first.place }),
+    isPerDay: input.slots.some(({ start, end, place }) => start !== first.start || end !== first.end || place !== first.place),
   };
   return { ...form, confirmedNights: getNights(form) };
 }
@@ -65,8 +64,8 @@ export const activitySchema = z.custom<ActivityForm>().superRefine((form, contex
     if (!isValid) context.addIssue({ code: 'custom', path, message });
   };
   const checkTimes = ({ start, end }: Pick<WeeklySlot, 'start' | 'end'>, path: (string | number)[] = []) => {
-    check(start, [...path, 'start'], 'Preencha a hora do início.');
-    check(end, [...path, 'end'], 'Preencha a hora do fim.');
+    check(start, [...path, 'start'], 'Preencha a hora.');
+    check(end, [...path, 'end'], 'Preencha a hora.');
     check(!end || end !== start, [...path, 'end'], 'O fim precisa ser depois do início.');
   };
 

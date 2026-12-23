@@ -28,18 +28,17 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const save = useSaveActivity();
-  const remove = useDeleteActivity();
   const [initial] = useState(() => toForm(activity, options));
   const [recovered, setRecovered] = useState(() => readActivityDraft(draftTarget));
   const [question, setQuestion] = useState<'leave' | 'delete' | null>(null);
   /** Salvou ou descartou: nada mais deve ser guardado */
   const isDone = useRef(false);
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => { isOpen.current = false; };
-  }, []);
+  const discardDraft = () => {
+    isDone.current = true;
+    writeActivityDraft(draftTarget, null);
+  };
+  const save = useSaveActivity(discardDraft);
+  const remove = useDeleteActivity();
   const isSending = useRef(false);
   const form = useForm<ActivityForm>({ resolver: zodResolver(activitySchema) as any, shouldFocusError: false, defaultValues: recovered ?? initial });
 
@@ -49,16 +48,18 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
     if (!isDone.current) writeActivityDraft(draftTarget, isDirty ? JSON.parse(answers) : null);
   }, [draftTarget, answers, isDirty]);
 
-  const discardDraft = () => {
-    isDone.current = true;
-    writeActivityDraft(draftTarget, null);
-  };
   /** Sai de uma vez, com as perguntas que ficaram no histórico: dois "voltar" seguidos o navegador não garante */
   const close = () => {
     discardDraft();
     if (state?.fromList && state.formDepth) navigate(-state.formDepth - 1);
     else onClose();
   };
+  // No efeito, e não no retorno do `mutate`: enquanto salvava, a pessoa pode ter voltado uma pergunta
+  useEffect(() => {
+    if (save.isSuccess) close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [save.isSuccess]);
+
   const isBusy = save.isPending || remove.isPending;
   const handleLeave = () => {
     if (isBusy) return;
@@ -69,16 +70,10 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
   const submit = async (values: ActivityForm) => {
     if (isSending.current) return;
     isSending.current = true;
-    try {
-      await save.mutateAsync({ eventId, id: activity?.id, activity: toActivityInput(values) });
-      // Com internet lenta, a pessoa pode ter voltado para a lista antes da resposta
-      if (isOpen.current) close();
-      else discardDraft();
-    } catch {
-      // O aviso já apareceu, e o que foi preenchido continua aqui
-    } finally {
-      isSending.current = false;
-    }
+    save.mutate(
+      { eventId, id: activity?.id, activity: toActivityInput(values) },
+      { onSettled: () => { isSending.current = false; } }
+    );
   };
 
   const viewProps = {
@@ -129,7 +124,8 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
           confirmLabel="Excluir atividade"
           destructive
           isSaving={remove.isPending}
-          onConfirm={() => remove.mutateAsync(activity.id).then(close, () => setQuestion(null))}
+          // Apagada, a atividade some da lista e `ScheduleSection` fecha esta janela
+          onConfirm={() => remove.mutateAsync(activity.id).then(discardDraft, () => setQuestion(null))}
           onClose={() => setQuestion(null)}
         />
       )}

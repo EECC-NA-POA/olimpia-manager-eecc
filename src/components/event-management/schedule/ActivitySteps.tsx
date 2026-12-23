@@ -41,7 +41,7 @@ export function ActivitySteps({
   const reviewStep = hasAudience ? 5 : 4;
   const lastStep = isEditing ? reviewStep : reviewStep - 1;
   const navigation = useFormSteps(isEditing || isRecovered ? lastStep : 0);
-  const { step, correctingFrom, correct, continueCorrection } = navigation;
+  const { step, furthestStep, correctingFrom, correct, continueCorrection } = navigation;
 
   // Antes de a tela aparecer, para não piscar a primeira pergunta
   useLayoutEffect(() => {
@@ -66,7 +66,8 @@ export function ActivitySteps({
         <ChoiceList
           label="Quando acontece"
           choices={[{ value: 'once', label: 'Um dia só' }, { value: 'weekly', label: 'Toda semana', hint: 'Treino de terça e quinta, por exemplo' }]}
-          value={isWeekly ? 'weekly' : 'once'}
+          // Nada marcado antes de a pessoa responder
+          value={furthestStep > REPEATS_STEP ? (isWeekly ? 'weekly' : 'once') : null}
           onPick={value => answer(() => form.setValue('isWeekly', value === 'weekly'))}
         />
       ),
