@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Edit, Trash, ToggleLeft, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +31,7 @@ export function RegulationsList({ eventId, onEdit }: RegulationsListProps) {
   const queryClient = useQueryClient();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [regulationToDelete, setRegulationToDelete] = useState<string | null>(null);
+  const [deactivating, setDeactivating] = useState<EventRegulation | null>(null);
 
   const { data: regulations, isLoading, refetch } = useQuery({
     queryKey: ['regulations', eventId],
@@ -119,7 +121,7 @@ export function RegulationsList({ eventId, onEdit }: RegulationsListProps) {
                 </div>
               </div>
 
-              <div className="mt-4 flex space-x-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -142,7 +144,7 @@ export function RegulationsList({ eventId, onEdit }: RegulationsListProps) {
                 <Button
                   variant={regulation.is_ativo ? "outline" : "default"}
                   size="sm"
-                  onClick={() => handleToggleStatus(regulation)}
+                  onClick={() => regulation.is_ativo ? setDeactivating(regulation) : handleToggleStatus(regulation)}
                 >
                   <ToggleLeft className="h-4 w-4 mr-2" />
                   {regulation.is_ativo ? 'Desativar' : 'Ativar'}
@@ -153,6 +155,15 @@ export function RegulationsList({ eventId, onEdit }: RegulationsListProps) {
         </Card>
       ))}
 
+      {deactivating && (
+        <ConfirmDialog
+          title="Desativar este regulamento?"
+          description={<><strong>{deactivating.titulo}</strong> deixa de aparecer para as pessoas em Regulamento. Você pode ativar de novo quando quiser.</>}
+          confirmLabel="Desativar"
+          onConfirm={() => { handleToggleStatus(deactivating); setDeactivating(null); }}
+          onClose={() => setDeactivating(null)}
+        />
+      )}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

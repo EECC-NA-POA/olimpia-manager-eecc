@@ -5,6 +5,8 @@ interface Props {
   children: ReactNode;
   /** Quando muda (ex.: a pessoa foi para outra tela), tenta mostrar o conteúdo de novo */
   resetKey?: string;
+  /** Com o menu em volta: tenta só esta tela, sem recarregar o sistema */
+  onRetry?: () => void;
 }
 
 interface State {
@@ -28,22 +30,28 @@ class ErrorBoundary extends Component<Props, State> {
     }
   }
 
+  private retry = () => {
+    this.props.onRetry?.();
+    this.setState({ error: null });
+  };
+
   public render() {
     if (!this.state.error) return this.props.children;
+    const { onRetry } = this.props;
 
     return (
       <div role="alert" className="flex flex-col items-center justify-center min-h-[70vh] gap-4 px-4 text-center">
         <AlertTriangle className="h-12 w-12 text-amber-500" />
-        <h1 className="text-xl font-semibold">Esta tela parou de funcionar</h1>
+        <h2 className="text-xl font-semibold">Esta tela parou de funcionar</h2>
         <p className="text-base text-muted-foreground max-w-md">
-          O que você já tinha salvo está guardado. Toque no botão para carregar de novo.
+          O que você já tinha salvo está guardado. {onRetry ? 'Tente de novo ou escolha outra tela no menu.' : 'Toque no botão para carregar de novo.'}
         </p>
         <button
           type="button"
           className="min-h-[44px] px-6 rounded-md bg-primary text-primary-foreground font-medium"
-          onClick={() => window.location.reload()}
+          onClick={onRetry ? this.retry : () => window.location.reload()}
         >
-          Carregar de novo
+          {onRetry ? 'Tentar de novo' : 'Carregar de novo'}
         </button>
         {import.meta.env.DEV && (
           <pre className="max-w-full overflow-auto text-left text-xs">{this.state.error.stack}</pre>

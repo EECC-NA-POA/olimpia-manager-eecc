@@ -32,10 +32,10 @@ Checklist do organizador antes de todos começarem:
   - **Situação** = **Em teste** (o evento está "Encerrado" hoje).
   - **Datas de inscrição** abertas (início no passado, fim no futuro).
   - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar).
-  - Em **Recursos**, **Pontuação** e **Chamada** **ligadas** — sem eles, **Dar notas** e **Chamadas** não aparecem no menu.
+  - Em **Recursos**, **Pontuação** e **Chamada** **ligadas** — sem eles, **Provas** e **Chamadas** não aparecem no menu.
 - [ ] **Conferir Perfis e Taxas.** *Configurar o evento → Perfis e taxas*: existem perfis com taxa (ex.: **Atleta**, **Público Geral**) e o perfil **Juiz** cadastrado.
 - [ ] **Conferir as regras de pontuação.** *Configurar o evento → Regras de pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Toque em **Configurar** e responda às perguntas (de 1 a 5, quase todas de um toque). Sem regras, o juiz não consegue dar nota.
-- [ ] **Atribuir papéis aos voluntários.** *Usuários → Perfis dos usuários*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
+- [ ] **Atribuir papéis aos voluntários.** *Usuários → Papéis no evento*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
 - [ ] **(Se for testar Delegação/Monitor)**:
   - *Pessoas e inscrições → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.
   - *Pessoas e inscrições → Representantes*: cadastre o **Filósofo Monitor** como **representante de uma modalidade** (o atleta precisa estar **confirmado** naquela modalidade).
@@ -64,7 +64,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 |---|---|---|---|---|
 | 1.1 | Confirmar pagamento dos atletas de teste | Dashboard → **Atletas** → abrir atleta → **Confirmado** | Status vira Confirmado; entra no "Total Pago" | Só 1 pagamento por atleta; valor = taxa do perfil |
 | 1.2 | Confirmar inscrições em modalidades | Dashboard → **Inscrições** | Inscrições ficam **confirmadas** | **Crítico:** o juiz só vê atletas com inscrição **confirmado** |
-| 1.3 | Atribuir papéis que faltarem | *Administração → Perfis de usuários* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
+| 1.3 | Atribuir papéis que faltarem | *Usuários → Papéis no evento* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
 | 1.4 | (Opcional) Isentar um atleta | Card do atleta → **Marcar como isento** | Pede **justificativa**; registra quem concedeu | Só ADM/ORG/RDD; isento não zera o valor da taxa |
 
 ### Rodada 2 — Atleta completa o cadastro
@@ -79,7 +79,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 3.1 | Entrar como juiz | **Menu → Dar notas** (não é pela seleção de perfil) | Abre "Dar notas" com a lista de modalidades | Se **Dar notas** não aparece: papel não atribuído **ou** Pontuação desligada no evento |
+| 3.1 | Entrar como juiz | **Menu → Provas** (não é pela seleção de perfil) | Abre **Provas**, com a lista de modalidades | Se **Provas** não aparece: papel não atribuído **ou** Pontuação desligada no evento |
 | 3.2 | Tocar em uma modalidade **com modelo** | Lista de modalidades | Mostra os atletas, ou as equipes se for coletiva | Se disser que ainda não pode receber nota, falta configurar o modelo |
 | 3.3 | Ver a lista de atletas | Cartões da modalidade | Lista atletas **confirmados** | Vazio? Quase sempre é inscrição **não confirmada** (Rodada 1.2) |
 | 3.4 | (Se usar baterias) Escolher ou criar a bateria | "Escolha a bateria" | Bateria selecionada | A bateria só passa a existir com a 1ª nota salva nela |
@@ -102,12 +102,12 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 4.1 | Entrar como Rep. de Delegação | Entrar no sistema já abre **Visão geral** | Números só das sedes da delegação | Se abrir a tela do atleta: papel RDD não atribuído |
 | 4.2 | Inscrição em lote | **Menu → Inscrição em lote** → escolher modalidade → marcar atletas → Inscrever | Atletas inscritos na modalidade | O seletor lista **todas** as modalidades; a lista de atletas é só do escopo |
 | 4.3 | Tornar atleta representante de modalidade | **Menu → Representantes** | Cria representante (habilita o monitor) | Atleta precisa estar **confirmado** na modalidade |
-| 4.4 | Entrar como Filósofo Monitor | **Menu → Chamadas** | No menu também aparecem Minhas modalidades, Frequência e Enviar avisos | "Nenhuma chamada por aqui" sem o botão de nova chamada? Falta ser representante (4.3) |
+| 4.4 | Entrar como Filósofo Monitor | **Menu → Chamadas** | No menu também aparecem Minhas modalidades, Frequência e Avisos aos atletas | "Nenhuma chamada por aqui" sem o botão de nova chamada? Falta ser representante (4.3) |
 | 4.5 | Fazer uma chamada | **Fazer nova chamada** → tocar em Presente, Atrasado ou Ausente → **Salvar chamada** | Aparece no alto da lista | Quem ficar sem marcar é salvo como ausente |
 | 4.6 | Sair sem salvar | No meio da chamada, usar o voltar do celular | A lista mostra "Você começou uma chamada" com **Continuar** | O que foi marcado tem que voltar |
 | 4.7 | Editar uma chamada | Tocar na chamada → mudar → **Salvar chamada** | Números da Frequência mudam | Conferir se a hora continua a mesma |
 | 4.8 | Ver o histórico | Entrar como organizador → abrir a chamada → **Histórico de alterações** | Quem mudou, o quê e quando | Só a organização vê |
-| 4.9 | Enviar aviso | **Menu → Enviar avisos** → escolher modalidades → **Enviar aviso** | Chega nas notificações dos atletas | Só para as modalidades marcadas |
+| 4.9 | Enviar aviso | **Menu → Avisos aos atletas** → escolher modalidades → **Enviar aviso** | Chega nas notificações dos atletas | Só para as modalidades marcadas |
 
 ### Rodada 5 — Fechamento (todos conferem)
 
@@ -121,7 +121,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 ## 4. Pontos de atenção (onde costuma quebrar)
 
-- **Tela do papel some do menu sem aviso:** Dar notas depende do toggle **Pontuação**; Chamadas depende de **Chamada**. Se o módulo estiver desligado no evento, a tela não aparece mesmo com o papel certo.
+- **Tela do papel some do menu sem aviso:** Provas depende do toggle **Pontuação**; Chamadas depende de **Chamada**. Se o módulo estiver desligado no evento, a tela não aparece mesmo com o papel certo.
 - **Atleta não confirmado não aparece pro juiz nem vira representante.** O filtro `confirmado` é silencioso — a tela só mostra "nenhum atleta".
 - **A nota é por juiz.** Com duas notas para a mesma pessoa, a colocação não aparece. No salto e no dardo, dois juízes podem dividir as tentativas: só some se lançarem valores diferentes para a mesma.
 - **Acesso direto por URL** (`/delegacao`, `/monitor`) abre a tela mesmo sem escopo (dados vêm vazios) — vale testar.

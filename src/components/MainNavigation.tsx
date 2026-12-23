@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useAuth } from '@/contexts/AuthContext';
@@ -7,7 +8,7 @@ import { useNavigation } from '@/hooks/useNavigation';
 import ErrorBoundary from './ErrorBoundary';
 import { Footer } from './Footer';
 import { BottomBar } from './navigation/BottomBar';
-import { PageActionsProvider, PageHeader } from './navigation/PageHeader';
+import { type Detail, type Heading, PageHeader, PageProvider } from './navigation/PageHeader';
 import { Sidebar } from './navigation/Sidebar';
 import { TopBar } from './navigation/TopBar';
 import { useTaskMenu } from './navigation/useTaskMenu';
@@ -19,14 +20,25 @@ const CONTENT_ID = 'conteudo';
 export function MainNavigation() {
   useNavigation();
   const { isProfileLoading, profileError, reloadProfile } = useAuth();
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const menu = useTaskMenu();
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const page = useMemo(() => ({ actionsSlot, setDetail }), [actionsSlot]);
+
+  const backToList = () => state?.fromList ? navigate(-1) : navigate(menu.listUrl!, { replace: true });
+  const heading: Heading = {
+    title: detail?.title ?? menu.title,
+    back: detail || menu.isInnerPath ? { label: menu.title, onClick: detail?.onBack ?? backToList, disabled: detail?.isBackDisabled } : undefined,
+  };
+  const { title } = heading;
 
   useEffect(() => {
-    document.title = `${menu.title} | ${SITE_TITLE}`;
+    document.title = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
     return () => { document.title = SITE_TITLE; };
-  }, [menu.title]);
+  }, [title]);
 
   return (
     <div className="flex min-h-screen bg-white">
@@ -36,17 +48,17 @@ export function MainNavigation() {
       >
         Pular para o conteúdo
       </a>
-      <p role="status" className="sr-only">{menu.title}</p>
+      <p role="status" className="sr-only">{title}</p>
       <Sidebar menu={menu} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar menu={menu} />
+        <TopBar menu={menu} {...heading} title={title ?? SITE_TITLE} />
         <div id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[90rem] flex-1 px-4 pb-28 pt-4 outline-none sm:px-6 lg:px-8 lg:pb-12 lg:pt-9 xl:px-10">
-          {!menu.isDetail && <PageHeader menu={menu} actionsRef={setActionsSlot} />}
+          {title && <PageHeader menu={menu} {...heading} actionsRef={setActionsSlot} />}
           {!isProfileLoading ? (
-            <PageActionsProvider value={actionsSlot}>
-              {/* Se uma seção quebrar, o menu continua para a pessoa ir a outra */}
-              <ErrorBoundary resetKey={pathname + search}><Outlet /></ErrorBoundary>
-            </PageActionsProvider>
+            <PageProvider value={page}>
+              {/* Se uma tela quebrar, o menu continua. O que ela tinha buscado pode ser a causa: tentar de novo busca outra vez. */}
+              <ErrorBoundary resetKey={pathname + search} onRetry={() => queryClient.removeQueries({ type: 'inactive' })}><Outlet /></ErrorBoundary>
+            </PageProvider>
           ) : profileError ? (
             <ErrorState onRetry={reloadProfile} message="Não foi possível carregar os seus dados" />
           ) : (

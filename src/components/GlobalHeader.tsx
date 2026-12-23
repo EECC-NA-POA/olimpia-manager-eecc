@@ -44,7 +44,7 @@ export function GlobalHeader() {
     }
   }, [lastScrollY]);
 
-  if (!isPublicRoute) return null;
+  if (!isPublicRoute && !showsAccess) return null;
 
   return (
     <header className={`fixed top-0 left-0 right-0 z-50 w-full h-14 border-b bg-white/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 shadow-sm transition-transform duration-300 ${

@@ -24,11 +24,11 @@ export function BranchSelector({
   const { expandedStates, handleToggleState } = useStateBranchSelection();
 
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Carregando filiais...</div>;
+    return <div className="text-sm text-gray-500">Carregando sedes...</div>;
   }
 
   if (!branches) {
-    return <div className="text-sm text-red-600">Erro ao carregar filiais</div>;
+    return <div className="text-sm text-red-600">Erro ao carregar sedes</div>;
   }
 
   // Se é representante de delegação, mostrar todas as filiais da delegação
@@ -40,10 +40,10 @@ export function BranchSelector({
         <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-md">
           <p className="text-sm text-blue-700">
             {userBranches.length === 1 ? (
-              <>Esta notificação será enviada para sua filial: <strong>{userBranches[0]?.nome}</strong></>
+              <>Esta notificação será enviada para sua sede: <strong>{userBranches[0]?.nome}</strong></>
             ) : (
               <>
-                Esta notificação será enviada para as filiais da delegação:
+                Esta notificação será enviada para as sedes da delegação:
                 <strong className="block mt-1">
                   {userBranches.map(b => b.nome).join(', ')}
                 </strong>
