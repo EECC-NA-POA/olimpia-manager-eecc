@@ -27,10 +27,10 @@ const DENSE_GRID = 'grid-cols-[repeat(2,minmax(min-content,1fr))] tracking-tight
 /** O desenho sai daqui. Só pergunta quando o nome da modalidade não diz, e na revisão dá para trocar. */
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
-  // Xadrez e dama têm o próprio jeito de ganhar: nos jogos, só aparecem em regra antiga
-  const options = kind ? VENUES[kind].filter(option => kind !== 'games' || option.venue !== 'chess' || venue === 'chess') : [];
   // Os dos jurados são oito: três por linha cabem sem rolar, com o desenho inteiro
   const isDense = kind === 'criteria';
+  // Xadrez e dama têm o próprio jeito de ganhar: nos jogos, só aparecem em regra antiga
+  const options = kind ? VENUES[kind].filter(option => kind !== 'games' || option.venue !== 'chess' || venue === 'chess') : [];
   const pick = (next: Venue | null) => {
     if (next === venue) return;
     set('venue', next);
