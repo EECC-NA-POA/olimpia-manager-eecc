@@ -40,7 +40,8 @@ export function DetailHeader({ title, onBack, isBackDisabled }: Detail) {
   useLayoutEffect(() => { latestBack.current = onBack; });
   const hasBack = !!onBack;
 
-  useLayoutEffect(() => window.scrollTo(0, 0), []);
+  // Chaves de propósito: no Chrome novo o scrollTo devolve uma promessa, e o React a trataria como limpeza
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
 
   useLayoutEffect(() => {
     setDetail?.({ title, onBack: hasBack ? () => latestBack.current?.() : undefined, isBackDisabled });
