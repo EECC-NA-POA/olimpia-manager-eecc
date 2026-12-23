@@ -18,7 +18,7 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='150'%3E%3Cg fill='%23F7B500'%3E%3Cpath d='M12 20l8 3-3 5-8-3zM86 96l7-4 3 5-7 4zM140 34l3 8-5 2-3-8z'/%3E%3C/g%3E%3Cg fill='%23DE5A92'%3E%3Cpath d='M50 12l3 7-5 2-3-7zM118 78l8 1-1 5-8-1zM22 104l7 3-2 5-7-3z'/%3E%3C/g%3E%3Cg fill='%234DB8E8'%3E%3Cpath d='M104 16l7-3 2 5-7 3zM34 62l2 8-5 1-2-8zM150 116l7 2-2 5-7-2z'/%3E%3C/g%3E%3Cg fill='%23FFFDF6'%3E%3Cpath d='M74 44l7 2-1 5-7-2zM8 78l7-3 2 4-7 3zM60 128l3 7-4 2-3-7z'/%3E%3C/g%3E%3C/svg%3E") center top/160px 150px;
 }
 /* O primeiro lugar no meio, mais alto. As três linhas, a de cima, a dos nomes e a do resultado, são as mesmas para todos. */
-.podium-steps { display: grid; justify-content: center; align-items: end; column-gap: 5px; margin-inline: auto; }
+.podium-steps { display: grid; justify-content: center; align-items: end; column-gap: 5px; }
 .podium-steps > * { min-width: 0; text-align: center; animation: podium-rise .45s ease-out backwards; }
 .podium-top { --fig: 74px; --step: 6px; grid-row: 1; }
 .podium-top.is-1 { --fig: 90px; --step: 46px; }
@@ -47,10 +47,11 @@
 .podium-names > span { display: block; }
 .podium-names b { display: block; margin-top: 2px; font-weight: 700; }
 .podium-names > span + span { margin-top: 7px; padding-top: 6px; border-top: 2px solid var(--edge); }
-.podium-names strong { display: block; margin-bottom: 3px; overflow-wrap: anywhere; font: 700 20px/1.02 'Barlow Condensed', sans-serif; }
+.podium-names strong, .podium-names b, .podium-result { text-wrap: balance; }
+.podium-names strong { display: block; margin-bottom: 3px; overflow-wrap: anywhere; font: 700 calc(18px * var(--fit))/1.02 'Barlow Condensed', sans-serif; }
 /* A placa verde do resultado, como a de quem já chegou */
 .podium-result { grid-row: 3; align-self: stretch; min-height: 54px; padding: 12px 4px 13px; background: #12402A; color: #fff; font: 500 12px/14px Inter, sans-serif; }
-.podium-result strong { display: block; font: 700 25px/1.1 'Barlow Condensed', sans-serif; }
+.podium-result strong { display: block; font: 700 calc(24px * var(--fit))/1.1 'Barlow Condensed', sans-serif; }
 .podium-result span { display: block; margin-top: 3px; color: #FFD27A; font-weight: 600; }
 @supports (width: 1cqi) {
   .podium-top { --fig: min(22cqi, 150px); --step: min(2cqi, 14px); }
@@ -59,9 +60,8 @@
   .podium-number { font-size: min(14cqi, 92px); }
   .is-1 .podium-number { font-size: min(18cqi, 124px); }
   .podium-names, .podium-result { font-size: clamp(12px, 2.8cqi, 16px); line-height: 1.2; }
-  .podium-names strong { font-size: clamp(18px, 5.8cqi, 32px); }
-  .podium-result strong { font-size: clamp(23px, 7.6cqi, 42px); }
-  .podium-result .is-long { font-size: clamp(20px, 6.4cqi, 36px); }
+  .podium-names strong { font-size: max(12px, min(5.8cqi, 32px) * var(--fit)); }
+  .podium-result strong { font-size: max(14px, min(7.6cqi, 42px) * var(--fit)); }
 }
 /* Falta alguma coisa: pode mudar */
 .podium-partial {

@@ -37,7 +37,7 @@ export const rankHeight: Ranker = input => {
     ];
     const isChecked = detailed.length === 0 ? isConfirmed : getHeightMarks(values).every(({ bar, text }) =>
       detailed.some(note => note.isConfirmed && getHeightMarks(note.values).some(mark => mark.bar === bar && mark.text === text)));
-    if (doubts.length > 0) findings.doubts.push({ id, text: doubts.join('. ') });
+    if (doubts.length > 0) findings.doubts.push({ id, text: doubts.join('\n') });
     else if (best) entries.push({ id, values, isConfirmed: isChecked });
     else if (isOut(values) || isChecked) findings.out.push({ id, text: NO_MARK, isConfirmed: isChecked });
     else findings.missing.push({ id, text: 'Ainda não passou nenhuma altura' });

@@ -9,6 +9,7 @@ import type { PlanItem } from '@/hooks/usePlans';
 import { useScores } from '@/hooks/useScoring';
 import type { Score } from '@/lib/api/scores';
 import { getRanking } from '@/lib/ranking';
+import { cn } from '@/lib/utils';
 import { listNamed, Podium } from './Podium';
 import { RankingHeader } from './RankingHeader';
 import { PeopleSection, RankedList } from './RankingRows';
@@ -31,7 +32,7 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
     refetch: () => [entrants, scores].forEach(({ isError, refetch }) => { if (isError) refetch(); }),
   };
   return (
-    <div className="mx-auto max-w-xl space-y-4 lg:max-w-6xl">
+    <div className="mx-auto max-w-xl space-y-4 lg:max-w-none">
       <div>
         <RankingHeader title={getModalityLabel(item.modality)} onBack={onBack} />
         <p className="font-medium text-gray-700">Classificação</p>
@@ -54,15 +55,16 @@ function RankingContent({ item: { modality, fields }, entrants, scores }: Pick<R
   const { ranked, groups, doubts, missing, out, situations } = ranking;
   const people = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const named = listNamed(ranked);
+  const hasPodium = ranked.some(({ place }) => place <= 3);
   return (
-    <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
+    <div className={cn('space-y-5', hasPodium && 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0')}>
       <div className="space-y-4 lg:sticky lg:top-[calc(var(--shell-top)+16px)]">
         <SituationNote situations={situations} />
-        {ranked.some(({ place }) => place <= 3) && <Podium ranked={ranked} people={people} situation={situations[0].kind} />}
-        <RankedList label="Pódio" ranked={named} people={people} isHidden />
+        {hasPodium && <Podium ranked={ranked} people={people} situation={situations[0].kind} />}
+        <RankedList label="Pódio" ranked={named} people={people} total={ranked.length} isHidden />
       </div>
       <div className="space-y-6">
-        <RankedList label="Colocação" ranked={ranked.filter(person => !named.includes(person))} people={people} />
+        <RankedList label="Colocação" ranked={ranked.filter(person => !named.includes(person))} people={people} total={ranked.length} />
         {groups.map(group => <PeopleSection key={group.title} title={group.title} list={group.people} people={people} />)}
         <PeopleSection title="Conferir com os juízes" list={doubts} people={people} />
         <PeopleSection title="Falta resultado" list={missing} people={people} />

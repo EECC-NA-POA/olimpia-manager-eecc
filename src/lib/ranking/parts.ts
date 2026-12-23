@@ -36,7 +36,7 @@ function readParts(scores: Score[], { parts, result, type }: Calculation) {
   ];
   return {
     values, total, situation,
-    doubt: doubts.join('. '),
+    doubt: doubts.join('\n'),
     hasNothing: results.length === 0,
     // Cada juiz confere o que lançou: conta quando tudo está em alguma nota conferida
     isConfirmed: detailed.length === 0 ? isConfirmed : listFilled(values).every(({ chave_campo: key }) =>

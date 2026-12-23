@@ -44,7 +44,7 @@ export function RankingList({ eventId, items }: { eventId: string; items: PlanIt
     refetch: () => { if (teams.isError) teams.refetch(); if (scored.isError) scored.refetch(); },
   };
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="font-display text-[32px] font-bold leading-9 text-olimpics-green-deep">Classificação</h1>
         <p>Escolha a prova para ver quem ganhou. Só a organização vê.</p>
