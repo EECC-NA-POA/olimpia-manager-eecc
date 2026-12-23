@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { getCalculation } from '@/lib/scoring';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
+import { describeFormat, type GameRules, readGameRules } from '@/lib/sports';
 
 const CALCULATIONS = { maior: 'vale a melhor', soma: 'o sistema soma', media: 'o sistema faz a média' };
 
@@ -19,7 +20,22 @@ function joinLabels(labels: string[]) {
   return `${numbered[0]![1]} a ${numbered.at(-1)![1]} ${numbered[0]![2]}`;
 }
 
+function GameSummary({ rules }: { rules: GameRules }) {
+  const { family, points: [win, draw] } = rules.sport;
+  return (
+    <span className="block space-y-1">
+      <span className="block font-medium">Ganha quem vence mais {family === 'fight' ? 'lutas' : 'jogos'}</span>
+      <span className="block text-sm text-muted-foreground">{describeFormat(rules)}</span>
+      <span className="block text-sm text-muted-foreground">
+        {draw > 0 && `Vitória vale ${win} pontos e empate vale ${draw}. `}Com grupos, passam os 2 primeiros de cada um.
+      </span>
+    </span>
+  );
+}
+
 export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
+  const game = readGameRules(fields);
+  if (game) return <GameSummary rules={game} />;
   const form = toForm(fields);
   const heats = getHeatsText(form);
   const calculation = getCalculation(fields);

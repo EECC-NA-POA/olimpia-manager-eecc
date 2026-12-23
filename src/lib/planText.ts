@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { FINAL_HEAT } from './scoring';
 import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
+import { readGameRules } from './sports';
 
 interface Noun {
   one: string;
@@ -26,9 +27,18 @@ export const HEAT_TEXT: PlanText = {
 const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: 'onda', many: 'ondas' } };
 const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
 
+/** Nos jogos a vez é o jogo, e cada lugar é um lado: 1 e 2 são os dois da quadra 1 */
+function getGameText(fields: CampoModelo[]): PlanText {
+  const rules = readGameRules(fields);
+  if (!rules) return HEAT_TEXT;
+  const { one, isMasculine } = rules.sport.place;
+  return { turn: { one: 'jogo', many: 'jogos', isMasculine: true }, getLane: lane => `${one} ${Math.ceil(lane / 2)}`, isLaneMasculine: isMasculine };
+}
+
 /** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
 const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {
   race: fields => WAVE_VENUES.includes(getSavedVenue(fields) ?? '') ? WAVE_TEXT : HEAT_TEXT,
+  games: getGameText,
 };
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {

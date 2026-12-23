@@ -4,11 +4,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { getPlanPath } from '@/components/plan/planLinks';
-import { PLANNERS } from '@/components/plan/planners';
+import { getPlanner } from '@/components/plan/planners';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useScoreCounts } from '@/hooks/useScoring';
-import { getRulesKind, readAnswers } from '@/lib/scoringTemplates';
+import { readAnswers } from '@/lib/scoringTemplates';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesArt } from './RulesArt';
 import { RulesSummary } from './RulesSummary';
@@ -99,7 +99,6 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
   useEffect(() => titleRef.current?.focus(), []);
 
   const answers = readAnswers(rules.modality, rules.fields);
-  const kind = getRulesKind(rules.fields);
   const missing = others.filter(item => !isReady(item));
   const [next] = missing;
 
@@ -121,7 +120,7 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
             Configurar {next.name}
           </Button>
         )}
-        {kind && PLANNERS[kind] && (
+        {getPlanner(rules.fields) && (
           <Button asChild size="lg" variant="outline" className="text-base">
             <Link to={getPlanPath(rules.modalityId)}>
               <Users className="mr-2 h-4 w-4 shrink-0" />

@@ -2,6 +2,7 @@ import { ChoiceGrid } from '@/components/ui/choice-list';
 import { VenueMini } from '@/components/venue/VenueMini';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import { guessVenue, type Venue, VENUES } from '@/lib/venues';
+import { GameGrid } from './GameGrid';
 import type { Question, SetupContext } from './question';
 
 const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
@@ -17,6 +18,12 @@ const OTHER = 'other';
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
   const options = kind ? VENUES[kind] : [];
+  const pick = (next: Venue | null) => {
+    if (next === venue) return;
+    set('venue', next);
+    // Cada jogo começa pelo formato mais comum dele
+    if (kind === 'games') set('gameFormat', {});
+  };
   return {
     id: 'venue',
     follows: ['kind'],
@@ -24,7 +31,7 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
     title,
     fields: [],
     isChoice: true,
-    content: answer => (
+    content: answer => kind === 'games' ? <GameGrid options={options} venue={venue} onPick={value => answer(() => pick(value))} /> : (
       <ChoiceGrid<Venue | typeof OTHER>
         label={label}
         value={venue}
@@ -32,7 +39,7 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
           ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="h-14 w-full rounded-none" /> })),
           { value: OTHER, label: 'Outro' },
         ]}
-        onPick={value => answer(() => set('venue', value === OTHER ? null : value))}
+        onPick={value => answer(() => pick(value === OTHER ? null : value))}
       />
     ),
     answer: kind ? { label, value: options.find(option => option.venue === venue)?.label ?? 'Outro' } : undefined,
