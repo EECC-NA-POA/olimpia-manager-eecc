@@ -1,4 +1,5 @@
-export const SECTION_PARAM = 'secao';
+import { SECTION_PARAM } from '@/components/navigation/tasks';
+
 export const MODALITY_PARAM = 'modalidade';
 export const SCORING_SECTION = 'regras-de-pontuacao';
 

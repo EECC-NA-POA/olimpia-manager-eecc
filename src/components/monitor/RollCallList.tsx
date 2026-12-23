@@ -3,6 +3,7 @@ import { ChevronRight, Plus } from 'lucide-react';
 import { format, isThisYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -51,10 +52,12 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
   return (
     <div className="space-y-4 md:max-w-3xl">
       {canEdit && mine.length > 0 && (
-        <Button size="lg" className="h-12 w-full text-base md:w-auto" onClick={() => mine.length === 1 ? onCreate(mine[0].id) : setIsChoosing(true)}>
-          <Plus />
-          Fazer nova chamada
-        </Button>
+        <PageActions>
+          <Button size="lg" className="h-14 text-base sm:h-11" onClick={() => mine.length === 1 ? onCreate(mine[0].id) : setIsChoosing(true)}>
+            <Plus />
+            Fazer nova chamada
+          </Button>
+        </PageActions>
       )}
 
       {unsaved.map(representation => (

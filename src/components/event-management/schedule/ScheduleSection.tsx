@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { format } from 'date-fns';
-import { Link } from 'react-router-dom';
-import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { RowBox } from '@/components/ui/row-box';
 import { useAuth } from '@/contexts/AuthContext';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
 import { useActivities } from '@/hooks/useSchedule';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
@@ -94,7 +92,6 @@ const getGroups = (activities: Activity[], isWeeklyFirst: boolean): Group[] => {
 
 function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }: ActivityListProps) {
   const { user } = useAuth();
-  const isMobile = useIsMobile();
   const isWholeEvent = !ownModalityIds;
   const panel = useUrlPanel('atividade');
   const [search, setSearch] = useState('');
@@ -121,7 +118,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   }, [isGone]);
 
   const newButton = canCreate && (
-    <Button size="lg" className="h-12 w-full text-base md:w-auto" onClick={() => panel.open(NEW)}>
+    <Button size="lg" onClick={() => panel.open(NEW)}>
       <Plus />
       Nova atividade
     </Button>
@@ -129,13 +126,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
 
   return (
     <div className={cn('space-y-6 md:max-w-3xl', isWholeEvent && 'xl:max-w-none')}>
-      {!isWholeEvent && newButton}
-      {isWholeEvent && !isMobile && activities.length > 0 && (
-        <div className="flex min-h-12 items-center justify-between gap-3">
-          <p>{getCountText(activities.length)}</p>
-          {newButton}
-        </div>
-      )}
+      {activities.length > 0 && <PageActions>{newButton}</PageActions>}
 
       {canCreate && !isFormOpen && readActivityDraft(getDraftTarget(NEW)) && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
@@ -147,9 +138,11 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
       {isLong && <div className="md:max-w-md"><SearchInput label="Buscar atividade" value={search} onChange={setSearch} /></div>}
 
       {activities.length === 0 ? (
-        isWholeEvent
-          ? <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." action={newButton} />
-          : <EmptyState title="Nenhum treino ainda" description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'} />
+        <EmptyState
+          title={isWholeEvent ? 'Nenhuma atividade ainda' : 'Nenhum treino ainda'}
+          description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'}
+          action={newButton}
+        />
       ) : found.length === 0 ? (
         <p className="py-6 text-center">Nenhuma atividade com este nome.</p>
       ) : (
@@ -195,18 +188,6 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
           })}
         </div>
       )}
-
-      {!isWholeEvent && (
-        <Link
-          to="/cronograma"
-          className="flex min-h-[var(--tap-field)] items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2 font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Ver o cronograma do evento todo
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </Link>
-      )}
-      {/* A lista do evento é comprida: no celular o botão fica ao alcance do polegar */}
-      {isWholeEvent && isMobile && activities.length > 0 && newButton && <ActionBar>{newButton}</ActionBar>}
 
       {isFormOpen && (
         <ActivityDialog
