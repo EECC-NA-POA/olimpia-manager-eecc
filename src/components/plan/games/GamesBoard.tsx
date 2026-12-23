@@ -55,14 +55,13 @@ function getOpenPage({ id, pages }: GameTab) {
 
 /** Os jogos em cima do desenho: tocar em quem joga e no lugar, ou arrastar. Cada mudança se salva sozinha. */
 export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedraw }: GamesBoardProps) {
-  const { rules, noun, editor, tournament, hand, isTeam, hasStarted, unplaced, ties } = games;
+  const { rules, noun, editor, tournament, hand, isTeam, hasStarted, isOver, unplaced, ties } = games;
   const plan = games.plan!;
   const { family, place } = rules.sport;
   const isWide = useMediaQuery('(min-width: 1024px)');
   const [openGroup, setOpenGroup] = useState<number | null>(null);
   const tabs = listTabs(games, isWide, setOpenGroup);
   const isTabDone = ({ pages }: GameTab) => pages.every(({ isDone }) => isDone);
-  const isOver = tabs.every(isTabDone);
   /** Só muda com o toque: um resultado que chega não troca a página de quem está montando */
   const [view, setView] = useState<{ tab: TabId; pages: Partial<Record<TabId, number>> }>(() => {
     const first = tabs.find(tab => !isTabDone(tab)) ?? tabs.at(-1)!;
@@ -161,7 +160,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
     ? unplaced.length > 0 ? 'Toque em quem chegou e depois em quem saiu da prova. Um entra no lugar do outro, e nada mais muda.'
       : hasStarted ? `Quem saiu da prova perde por W.O. o que falta. O juiz marca na hora ${noun.isMasculine ? 'do' : 'da'} ${noun.one}.`
       : 'Quem saiu da prova ainda está na chave. Sorteie tudo de novo ou deixe assim: o adversário passa por W.O.'
-    : unplaced.length > 0 && !games.fillMissing && (hasStarted
+    : unplaced.length > 0 && !games.fillMissing && !isOver && (hasStarted
       ? `${toSentence(noun.many)} já com resultado: quem chegou agora só entra no lugar de quem não vem mais. Toque em quem chegou e depois em quem vai sair.`
       : `Para dar ${noun.one} a quem falta, sorteie tudo de novo.`);
   /** Só a organização resolve: aqui ela fica sabendo em qual jogo, e embaixo dele lê as duas versões */
