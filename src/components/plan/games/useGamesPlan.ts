@@ -3,7 +3,7 @@ import { getPairColors, SUITS } from '@/components/venue/courts';
 import { getTeamColors, type PieceData } from '@/components/venue/Piece';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
 import {
-  changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, listGames, listOpenGroups,
+  changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, isPending, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
 import { isWoman } from '@/lib/gender';
@@ -43,6 +43,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const getBranchColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
 
   const hasStarted = !!plan && plan.places.some(({ heat }) => played.has(heat));
+  const isOver = hasStarted && !tournament.games.some(isPending);
   /** Desfazer não mexe em quem jogou o que, de lá para cá, ganhou resultado */
   const canUndo = () => {
     const before = listGames(editor.previous?.places ?? []);
@@ -77,7 +78,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const getColor = (id: string) => getBranchColor(byId.get(id)?.branchName ?? '');
 
   /** Em um jogo, quem já jogou em outro ainda troca de lado */
-  const isLocked = ({ id, heat }: Seat) => !canEdit || (id !== undefined && !isOut(id) && (heat === null ? hasPlayed(plan!, id, played) : played.has(heat)));
+  const isLocked = ({ id, heat }: Seat) => !canEdit || isOver || (id !== undefined && !isOut(id) && (heat === null ? hasPlayed(plan!, id, played) : played.has(heat)));
   /** A escolha some se, enquanto isso, alguém mudou o sorteio ou lançou o jogo */
   const isStillThere = ({ id, heat }: Seat) => id === undefined ? openGroups.includes(heat!)
     : heat === null ? byId.has(id) || placed.has(id) : plan!.places.some(other => other.id === id && other.heat === heat);
@@ -216,7 +217,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   );
 
   return {
-    rules, noun, editor, plan, tournament, hand, isTeam, isHandHeld, hasStarted, unplaced, byId,
+    rules, noun, editor, plan, tournament, hand, isTeam, isHandHeld, hasStarted, isOver, unplaced, byId,
     getName, getLabel, getCall, getColor, describeGroup,
     pick, hold: setPicked, drop: () => setPicked(null),
     undo: editor.lastText && canUndo() ? editor.undo : undefined,

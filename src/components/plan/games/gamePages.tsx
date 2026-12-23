@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { CourtBoard } from '@/components/venue/CourtBoard';
 import { type GameSeat, GroupTable, MatchTable } from '@/components/venue/GroupTable';
 import type { PieceData } from '@/components/venue/Piece';
-import { type Game, getGroupLetter, listPhases, listWaves, type TournamentGame } from '@/lib/games';
+import { type Game, getGroupLetter, isPending, listPhases, listWaves, type TournamentGame } from '@/lib/games';
 import { joinNames } from '@/lib/names';
 import { countNoun, toSentence } from '@/lib/planText';
 import type { Noun } from '@/lib/sports';
@@ -132,7 +132,7 @@ export function listTabs(games: GamesPlan, isWide: boolean, onOpenGroup: (group:
   const byNumber = new Map(tournament.games.map(game => [game.number, game]));
   const open = (list: Game[]) => list.map(({ number }) => byNumber.get(number)!);
   const toPage = (label: string, own: TournamentGame[], draw: () => ReactNode, ids = own.flatMap(({ sides, slots }) => [...slots, ...sides.map(({ id }) => id ?? '')])): GamePage =>
-    ({ label, ids, isDone: own.every(({ result, sides }) => result || sides.some(({ isEmpty }) => isEmpty)), draw });
+    ({ label, ids, isDone: !own.some(isPending), draw });
   const toGroupPage = (list: number[], draw: () => ReactNode) => toPage(
     describeRange(GROUP, list.map(getGroupLetter), groups.length), tournament.games.filter(({ group }) => list.includes(group)), draw, list.flatMap(group => groups[group]));
   const all = groups.map((_, group) => group);
