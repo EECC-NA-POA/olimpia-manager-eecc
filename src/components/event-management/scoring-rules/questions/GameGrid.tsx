@@ -4,35 +4,43 @@ import { VenueMini } from '@/components/venue/VenueMini';
 import { isSport, SPORTS } from '@/lib/sports';
 import type { Venue } from '@/lib/venues';
 
-const isRacketOrFight = (venue: Venue | 'other' | null) => isSport(venue) && SPORTS[venue].family !== 'court';
+type View = 'court' | 'table' | 'other';
+/** Em que tela do quadro fica cada jogo */
+const getView = (venue: Venue | 'other' | null): View =>
+  venue === 'other' || venue === 'field' || venue === 'desk' ? 'other' : isSport(venue) && SPORTS[venue].family !== 'court' ? 'table' : 'court';
+
+/** Um pedaço de cada um */
+const Pieces = ({ venues }: { venues: Venue[] }) =>
+  <span className="flex">{venues.map(venue => <VenueMini key={venue} venue={venue} isWide className="h-14 min-w-0 flex-1 shrink rounded-none" />)}</span>;
 
 interface GameGridProps {
   options: { venue: Venue; label: string }[];
+  /** `other`: a regra de antes, de um jogo que não estava na lista */
   venue: Venue | 'other' | null;
-  /** Nulo é um jogo que não está na lista */
-  onPick: (venue: Venue | null) => void;
+  onPick: (venue: Venue) => void;
 }
 
-/** São muitos: os de quadra aparecem primeiro, e raquete e luta abrem os seus */
+/** São muitos: os de quadra aparecem primeiro, e os outros abrem os seus. "Outro" também tem desenho: na quadra ou na mesa. */
 export function GameGrid({ options, venue, onPick }: GameGridProps) {
-  const [showsRackets, setShowsRackets] = useState(isRacketOrFight(venue));
+  const [view, setView] = useState(() => getView(venue));
+  const isOther = view === 'other';
   return (
     <ChoiceGrid<Venue | 'switch' | 'other'>
       isDense
       label="Jogo"
-      value={venue}
+      value={isOther && venue === 'other' ? null : venue}
       choices={[
         ...options
-          .filter(option => isRacketOrFight(option.venue) === showsRackets)
+          .filter(option => getView(option.venue) === view)
           .map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="h-14 w-full rounded-none" /> })),
-        showsRackets ? { value: 'switch', label: 'Ver os de quadra' } : {
-          value: 'switch',
-          label: 'Raquete ou luta',
-          art: <span className="flex">{(['table', 'judo'] as const).map(half => <VenueMini key={half} venue={half} isWide className="h-14 w-1/2 rounded-none" />)}</span>,
-        },
-        { value: 'other', label: 'Outro' },
+        ...(isOther ? [] : [view === 'table' ? { value: 'switch' as const, label: 'Ver os de quadra' } : { value: 'switch' as const, label: 'Raquete, mesa ou luta', art: <Pieces venues={['table', 'cards', 'judo']} /> }]),
+        isOther ? { value: 'other', label: 'Ver a lista de jogos' } : { value: 'other', label: 'Outro', art: <Pieces venues={['field', 'desk']} /> },
       ]}
-      onPick={value => value === 'switch' ? setShowsRackets(!showsRackets) : onPick(value === 'other' ? null : value)}
+      onPick={value => {
+        if (value === 'switch') setView(view === 'table' ? 'court' : 'table');
+        else if (value === 'other') setView(isOther ? 'court' : 'other');
+        else onPick(value);
+      }}
     />
   );
 }

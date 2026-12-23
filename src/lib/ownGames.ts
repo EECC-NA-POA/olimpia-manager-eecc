@@ -1,6 +1,6 @@
 import type { AthleteScore } from './api/scores';
 import { readGameKeys } from './gameKeys';
-import { getGameLabel } from './gameText';
+import { getGameLabel, toFinalScore } from './gameText';
 import { byWeight, type PlayedGame, readGames } from './games/notes';
 import { FIRST_EXTRA } from './games/plan';
 import { type GameRules, readGameRules } from './sports';
@@ -24,7 +24,7 @@ export function readOwnGames(fields: CampoModelo[], scores: Pick<AthleteScore, '
     const names = readGameKeys(score.values);
     return readGames(rules, [score], []).map((game): OwnGame => {
       const { equipe, adversario } = names.get(game.number)!;
-      return { ...game, team: equipe?.text, rival: adversario?.text ?? '' };
+      return { ...toFinalScore(rules, game), team: equipe?.text, rival: adversario?.text ?? '' };
     });
   }).sort(byWeight);
   return [...new Map([...versions].reverse().map(game => [getOwnKey(game), game])).values()].sort((a, b) => b.number - a.number);

@@ -45,8 +45,9 @@ const keepNumbers = (text: string) => text.replace(/ (?=\d)/g, '\u00a0');
 /** Onde a pessoa joga, sem nada que conte a colocação: nunca "1º do grupo A" */
 export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGamesText {
   const { plan, entrantId, team, teamNames, childName } = source;
-  const { family, place } = rules.sport;
-  const isFight = family === 'fight';
+  const { family, place, moves } = rules.sport;
+  /** Na queda de braço ninguém troca de roupa */
+  const isFight = !!moves;
   const noun = getGameNoun(rules);
   const { isMasculine } = noun;
   const own = listMyGames(source);

@@ -15,7 +15,7 @@ import { getPanelSize } from './votes';
 /** "Ganha o menor tempo" */
 export function getWinnerText(fields: CampoModelo[]) {
   const game = readGameRules(fields);
-  if (game) return `Ganha quem vence mais${game.sport.family === 'fight' ? ' lutas' : ''}`;
+  if (game) return `Ganha quem vence mais${game.sport.moves ? ' lutas' : ''}`;
   if (getHeightField(fields)) return 'Ganha a maior altura';
   const { resultType, lowerWins } = toForm(fields);
   if (getRulesKind(fields) === 'criteria' && !lowerWins) return 'Ganha a melhor nota';
@@ -61,7 +61,7 @@ function getPanelText(fields: CampoModelo[]) {
 
 function getGameText(fields: CampoModelo[]) {
   const game = readGameRules(fields);
-  return game && game.sport.family !== 'fight' && describeFormat(game).replace('minutos', 'min');
+  return game && !game.sport.moves && describeFormat(game).replace('minutos', 'min');
 }
 
 /** O que é próprio de cada prova, além de como se ganha. Vazio quando as regras não dizem. */

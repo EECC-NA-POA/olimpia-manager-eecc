@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { paint } from '@/components/venue/Piece';
 import type { Entrant } from '@/hooks/useEntrants';
-import { type DrawChoice, getMaxCourts, listDraws } from '@/lib/games';
+import { type DrawChoice, getMaxCourts, getRestfulCourts, listDraws } from '@/lib/games';
 import { countEntrants, countNoun, getGameNoun } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 import { askCourts, CourtsPicker } from './CourtsPicker';
@@ -29,7 +29,8 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
   const count = entrants.length;
   const isTeam = entrants.some(({ members }) => members);
   const max = getMaxCourts(rules, count);
-  const [courts, setCourts] = useState(Math.min(current?.courts ?? usual, max));
+  // A sugestão não abre já com o aviso de que falta descanso
+  const [courts, setCourts] = useState(current ? Math.min(current.courts, max) : Math.min(usual, getRestfulCourts(rules, count)));
   const [groupCount, setGroupCount] = useState(current?.groupCount);
   const [step, setStep] = useState<'courts' | 'draw'>(max > 1 ? 'courts' : 'draw');
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -49,7 +50,7 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
       <section className="mx-auto max-w-xl space-y-4 lg:max-w-none" aria-labelledby="games-question">
         {cancel && <div className="-mx-3 -mb-2 flex justify-end">{cancel}</div>}
         {title(askCourts(rules))}
-        <CourtsPicker rules={rules} count={count} courts={courts} isWoman={isWoman} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
+        <CourtsPicker rules={rules} count={count} isTeam={isTeam} courts={courts} isWoman={isWoman} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
           <p className="text-center text-lg leading-6" aria-live="polite">
             <strong className="block font-display text-2xl">{countEntrants(count, isTeam)}</strong>
             {countNoun(draw.games, noun)}{courts > 1 && `, até ${draw.mostPerCourt} por ${place.one}`}
@@ -82,7 +83,7 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
         <ChoiceList
           label="Como vai ser a disputa"
           isSelection
-          choices={draws.map(option => ({ value: String(option.groupCount), ...describeDraw(rules, option, courts) }))}
+          choices={draws.map(option => ({ value: String(option.groupCount), ...describeDraw(rules, option, courts, isTeam) }))}
           value={String(draw.groupCount)}
           onPick={value => setGroupCount(Number(value))}
         />
