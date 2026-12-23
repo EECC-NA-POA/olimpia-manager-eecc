@@ -4,6 +4,7 @@ import { NewButton } from '@/components/dashboard/components/NewButton';
 import { Pager } from '@/components/dashboard/components/Pager';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useEventBranches } from '@/hooks/useEventBranches';
 import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
@@ -60,8 +61,6 @@ export function NotificationManager({ eventId, userId, filialIds }: Notification
     listRef.current?.scrollIntoView({ block: 'start' });
   };
 
-  const newButton = !isReadOnly && <NewButton label="Novo aviso" onClick={() => setIsWriting(true)} />;
-
   return (
     <div className="max-w-3xl space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
@@ -70,29 +69,30 @@ export function NotificationManager({ eventId, userId, filialIds }: Notification
           const visible = filialIds
             ? data.filter(({ authorId, authorType }) => authorId === userId && authorType === 'representante_delegacao')
             : data;
-          if (visible.length === 0) {
-            return <EmptyState title="Nenhum aviso ainda" description="Os avisos que você mandar ficam aqui." action={newButton} />;
-          }
           const totalPages = Math.ceil(visible.length / PAGE_SIZE);
           const currentPage = Math.min(page, totalPages);
           return (
             <>
-              {newButton}
-              <ul ref={listRef} className="scroll-mt-20 space-y-3">
-                {visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(notice => (
-                  <NoticeCard
-                    key={notice.id}
-                    notice={notice}
-                    recipients={getRecipients(notice)}
-                    isMine={notice.authorId === userId}
-                    readOnly={isReadOnly}
-                    isSaving={setVisibility.isPending}
-                    onShowReaders={() => setShowingReadersOf(notice)}
-                    onHide={() => setHiding(notice)}
-                    onShowAgain={() => setVisibility.mutate({ id: notice.id, isVisible: true })}
-                  />
-                ))}
-              </ul>
+              {!isReadOnly && <PageActions><NewButton label="Novo aviso" onClick={() => setIsWriting(true)} /></PageActions>}
+              {visible.length === 0 ? (
+                <EmptyState title="Nenhum aviso ainda" description="Os avisos que você mandar ficam aqui." />
+              ) : (
+                <ul ref={listRef} className="scroll-mt-20 space-y-3">
+                  {visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(notice => (
+                    <NoticeCard
+                      key={notice.id}
+                      notice={notice}
+                      recipients={getRecipients(notice)}
+                      isMine={notice.authorId === userId}
+                      readOnly={isReadOnly}
+                      isSaving={setVisibility.isPending}
+                      onShowReaders={() => setShowingReadersOf(notice)}
+                      onHide={() => setHiding(notice)}
+                      onShowAgain={() => setVisibility.mutate({ id: notice.id, isVisible: true })}
+                    />
+                  ))}
+                </ul>
+              )}
               <Pager page={currentPage} totalPages={totalPages} onChange={goToPage} />
             </>
           );

@@ -40,7 +40,7 @@ export function ManageTeams({ modalities, teams, ...props }: ManageTeamsProps) {
 
   return (
     <ListDetail
-      param="modalidade"
+      param="coletiva"
       options={options}
       searchLabel="Buscar modalidade"
       changeLabel={<>Trocar<span className="sr-only"> modalidade</span></>}

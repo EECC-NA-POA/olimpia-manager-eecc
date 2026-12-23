@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { NewButton } from '@/components/dashboard/components/NewButton';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDelegations, useDeleteDelegation } from '@/hooks/useDelegations';
@@ -22,32 +23,32 @@ export function DelegationsManager({ eventId }: { eventId: string }) {
   const [editing, setEditing] = useState<{ delegation: Delegation | null; question: DelegationQuestion } | null>(null);
   const [removing, setRemoving] = useState<Delegation | null>(null);
 
-  const newButton = !isReadOnly && <NewButton label="Nova delegação" onClick={() => setEditing({ delegation: null, question: 'name' })} />;
-
   return (
     <div className="space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
       <QuerySection query={delegations} errorMessage="Não foi possível carregar as delegações">
-        {data => data.length === 0 ? (
-          <EmptyState
-            title="Nenhuma delegação"
-            description="Sem delegação, cada representante cuida só da própria sede."
-            action={newButton}
-          />
-        ) : (
+        {data => (
           <>
-            {newButton}
-            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
-              {data.map(delegation => (
-                <DelegationCard
-                  key={delegation.id}
-                  delegation={delegation}
-                  readOnly={isReadOnly}
-                  onChange={question => setEditing({ delegation, question })}
-                  onRemove={() => setRemoving(delegation)}
-                />
-              ))}
-            </ul>
+            {!isReadOnly && (
+              <PageActions>
+                <NewButton label="Nova delegação" onClick={() => setEditing({ delegation: null, question: 'name' })} />
+              </PageActions>
+            )}
+            {data.length === 0 ? (
+              <EmptyState title="Nenhuma delegação" description="Sem delegação, cada representante cuida só da própria sede." />
+            ) : (
+              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
+                {data.map(delegation => (
+                  <DelegationCard
+                    key={delegation.id}
+                    delegation={delegation}
+                    readOnly={isReadOnly}
+                    onChange={question => setEditing({ delegation, question })}
+                    onRemove={() => setRemoving(delegation)}
+                  />
+                ))}
+              </ul>
+            )}
           </>
         )}
       </QuerySection>

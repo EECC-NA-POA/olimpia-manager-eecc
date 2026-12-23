@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
@@ -23,11 +24,27 @@ interface ListDetailProps {
   children: (id: string) => ReactNode;
 }
 
+/** O que ficou aberto por último: o menu troca de seção sem levar a escolha no endereço */
+const lastOpened = new Map<string, string>();
+
 /** Um item por vez. No celular, ou a lista ou o item aberto; no computador, os dois lado a lado. */
 export function ListDetail({ param, options, searchLabel, changeLabel, children }: ListDetailProps) {
   const isWide = useMediaQuery('(min-width: 1024px)');
   const { value, open, close } = useUrlPanel(param);
+  const [params, setParams] = useSearchParams();
   const chosen = options.find(({ id }) => id === value) ?? (isWide || options.length === 1 ? options[0] : undefined);
+
+  const isEntering = useRef(true);
+  useEffect(() => {
+    const last = lastOpened.get(param);
+    if (value) lastOpened.set(param, value);
+    else if (last && isEntering.current && options.some(({ id }) => id === last)) {
+      setParams({ ...Object.fromEntries(params), [param]: last }, { replace: true });
+    } else lastOpened.delete(param);
+    isEntering.current = false;
+    // Só quando a escolha muda
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
 
   // Tocar em um item no celular troca a tela inteira: o leitor de tela precisa saber onde está
   const titleRef = useRef<HTMLHeadingElement>(null);

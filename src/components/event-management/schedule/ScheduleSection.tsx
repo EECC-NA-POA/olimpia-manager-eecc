@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
@@ -68,10 +69,12 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   return (
     <div className="space-y-4">
       {canCreate && (
-        <Button size="lg" className="w-full sm:w-auto" onClick={() => setEditing('new')}>
-          <Plus className="mr-2 h-5 w-5" />
-          Nova atividade
-        </Button>
+        <PageActions>
+          <Button size="lg" onClick={() => setEditing('new')}>
+            <Plus />
+            Nova atividade
+          </Button>
+        </PageActions>
       )}
 
       {activities.length === 0 ? (

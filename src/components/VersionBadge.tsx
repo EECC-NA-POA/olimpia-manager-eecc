@@ -17,7 +17,7 @@ export const VersionBadge = () => {
       <Tooltip open={showDetails} onOpenChange={setShowDetails}>
         <TooltipTrigger asChild>
           <button 
-            className="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors"
+            className="flex min-h-[var(--tap)] items-center gap-1 text-xs text-gray-500 hover:text-gray-700 transition-colors"
             onClick={() => setShowDetails(!showDetails)}
           >
             <Info className="w-3 h-3" />
