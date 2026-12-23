@@ -78,19 +78,19 @@ function VacanciesCard({ modalities }: { modalities: EventModality[] }) {
 
   if (rows.length === 0) return <StatCard title="Nenhuma modalidade aberta ainda" />;
   if (emptyNames.length === rows.length) {
-    return <StatCard title="Nenhuma modalidade tem inscritos ainda"><p className="mt-2">Todas as vagas estão livres.</p></StatCard>;
+    return <StatCard title="Ninguém foi confirmado em modalidade ainda"><p className="mt-2">Todas as vagas estão livres.</p></StatCard>;
   }
 
   const fullText = countText(fullCount, 'modalidade lotada', 'modalidades lotadas');
   const title = fullCount === rows.length ? 'Todas as modalidades estão lotadas'
-    : fullCount > 0 && emptyNames.length > 0 ? `${fullText}, ${emptyNames.length} sem ninguém`
+    : fullCount > 0 && emptyNames.length > 0 ? `${fullText}, ${emptyNames.length} sem ninguém confirmado`
     : fullCount > 0 ? fullText
-    : emptyNames.length > 0 ? `${countText(emptyNames.length, 'modalidade', 'modalidades')} sem ninguém`
+    : emptyNames.length > 0 ? `${countText(emptyNames.length, 'modalidade', 'modalidades')} sem ninguém confirmado`
     : 'Todas as modalidades têm vaga';
 
   return (
     <StatCard title={title}>
-      {emptyNames.length > 0 && <NameList label={fullCount > 0 && 'Sem ninguém:'} names={emptyNames} max={5} />}
+      {emptyNames.length > 0 && <NameList label={fullCount > 0 && 'Sem ninguém confirmado:'} names={emptyNames} max={5} />}
       <StatLabel>Vagas ocupadas</StatLabel>
       <RankedBars
         max={1}

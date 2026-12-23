@@ -38,6 +38,7 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
   const query = {
     data: event.data && rollCalls.data && { ...rollCalls.data, isReadOnly: event.data.isReadOnly },
     isError: event.isError || rollCalls.isError,
+    fetchStatus: event.data ? rollCalls.fetchStatus : event.fetchStatus,
     refetch: () => { event.refetch(); if (event.data) rollCalls.refetch(); },
   };
 

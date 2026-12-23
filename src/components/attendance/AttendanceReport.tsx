@@ -134,7 +134,7 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
       label={`vieram, em ${countText(markedCount, 'chamada', 'chamadas')}`}
       note="Quem chegou atrasado conta como quem veio."
       action={calls.length > 1 && (
-        <Button variant="outline" className="w-full px-2 md:w-auto md:px-4" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
+        <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal px-2 md:w-auto md:px-4" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
           Ver todas as chamadas
           <ChevronDown className={cn('ml-2 h-5 w-5 transition-transform', isListOpen && 'rotate-180')} />
         </Button>
@@ -170,6 +170,7 @@ function ModalityRates({ modalities, onSelect }: ModalityRatesProps) {
   const rows = [...modalities].sort((a, b) => (a.rate ?? 101) - (b.rate ?? 101));
   const lowest = rows.filter(({ rate }) => rate === rows[0].rate).map(({ label }) => label);
   const title = rows[0].rate === 100 ? 'Ninguém faltou em nenhuma modalidade'
+    : lowest.length === rows.length ? 'A presença é a mesma em todas as modalidades'
     : lowest.length === 1 ? `${lowest[0]} tem a menor presença`
     : lowest.length === 2 ? `${joinNames(lowest)} têm a menor presença`
     : `${lowest.length} modalidades têm a menor presença`;
