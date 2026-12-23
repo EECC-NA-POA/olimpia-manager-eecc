@@ -1,6 +1,6 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { isWorkVenue } from './venues/criteria';
-import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getScoringFields, isConfirmed, SITUATION_KEY } from './scoring';
+import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getFieldFormat, getScoringFields, isConfirmed, SITUATION_KEY } from './scoring';
 
 /** A nota do próprio jurado é a folha 1. As outras ele digita do papel, e moram na mesma nota com um começo só delas. */
 export const OWN_SHEET = 1;
@@ -77,7 +77,7 @@ export function getPanelScore(scores: JudgeScore[], fields: CampoModelo[]): Pane
   return {
     votes,
     panel,
-    average: isComplete ? { value, text: String(value).replace('.', ',') } : null,
+    average: isComplete ? { value, text: formatMark(value) } : null,
     situation,
     isConfirmed: scores.length > 0 && scores.every(({ values }) => isConfirmed(values)),
   };
@@ -92,3 +92,43 @@ export function describeVotes({ votes: { length }, panel }: PanelScore): string 
   if (length > panel) return `${length} notas para ${countJudges(panel)}`;
   return `${length} de ${panel} jurados ${length === 1 ? 'deu' : 'deram'} nota`;
 }
+
+interface OrderedPerson {
+  id: string;
+  name: string;
+  number?: string;
+}
+
+/** Na ordem que a organização montou. Quem ficou sem lugar, ou sem ordem montada: pelo número da pessoa e depois pelo nome. */
+export const sortByOrder = <T extends OrderedPerson>(people: T[], getPlace: (id: string) => number | null): T[] =>
+  [...people].sort((a, b) =>
+    (getPlace(a.id) ?? Infinity) - (getPlace(b.id) ?? Infinity) || Number(a.number || Infinity) - Number(b.number || Infinity)
+    || a.name.localeCompare(b.name, 'pt-BR'));
+
+/** Quem falta avaliar, na ordem. Quem o jurado deixou para depois vai para o fim. */
+export const getWaitingIds = (people: { id: string; isDone: boolean }[], postponed: string[]): string[] => {
+  const open = people.filter(({ isDone }) => !isDone).map(({ id }) => id);
+  return [...open.filter(id => !postponed.includes(id)), ...postponed.filter(id => open.includes(id))];
+};
+
+/** Critério → chave de uma folha */
+export const toSheetChanges = <T>(marks: Record<string, T>, sheet: number): Record<string, T> =>
+  Object.fromEntries(Object.entries(marks).map(([key, mark]) => [getSheetPrefix(sheet) + key, mark]));
+
+/** Os campos com as folhas que este jurado passou do papel: "Jurado 2, Dicção e voz" */
+export const getSheetFields = (fields: CampoModelo[], criteria: CampoModelo[]): CampoModelo[] => [
+  ...fields,
+  ...Array.from({ length: LAST_SHEET - OWN_SHEET }, (_, index) => index + OWN_SHEET + 1).flatMap(sheet =>
+    criteria.map(field => ({ ...field, chave_campo: getSheetPrefix(sheet) + field.chave_campo, rotulo_campo: `Jurado ${sheet}, ${field.rotulo_campo}` }))),
+];
+
+/** As notas que cabem em teclas, de meio em meio ponto quando a regra deixa. Nulo quando não cabem: nota até 100, ou texto. */
+export function getKeypadMarks(criterion: CampoModelo): number[] | null {
+  const { min = 0, max } = criterion.metadados ?? {};
+  const format = getFieldFormat(criterion);
+  if (max === undefined || max > 10 || min < 0 || min >= max || !['pontos', 'number', 'integer'].includes(format)) return null;
+  const step = format === 'integer' ? 1 : 0.5;
+  return Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, index) => min + index * step);
+}
+
+export const formatMark = (value: number) => String(value).replace('.', ',');
