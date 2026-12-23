@@ -10,7 +10,7 @@
 .own-game.is-table :is(.court-ground, .court-players) { top: 0; translate: none; }
 .own-game.is-table .score-flips { top: auto; bottom: 8px; translate: -50% 0; }
 /* A pequena, entre os dois números */
-.own-game.is-close { aspect-ratio: 328 / 124; }
+.own-game.is-close { max-width: 465px; aspect-ratio: 328 / 124; }
 .own-game.is-close .score-flips { top: 50%; bottom: auto; translate: -50% -50%; }
 .own-game.is-close .score-flips.is-short { left: 4px; right: 4px; justify-content: space-between; translate: 0 -50%; }
 /* No celular estreito o número encolhe, para não cobrir quem está na ponta da mesa */

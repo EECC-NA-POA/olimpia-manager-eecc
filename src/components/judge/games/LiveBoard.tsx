@@ -29,16 +29,19 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
   const isPull = sport.unit === sport.part;
   const score = isPull ? live.wins : live.points;
   const order: Side[] = live.left === 0 ? [0, 1] : [1, 0];
+  const table = getTableClass(venue);
+  // Sem as placas embaixo, a mesa pequena chega mais perto
+  const isWhole = !table.includes('is-close');
   return (
-    <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''} ${getTableClass(venue)}`} role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
-      <span className="live-floor"><CourtGround venue={venue} isWhole /></span>
+    <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''} ${table}`} role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
+      <span className="live-floor"><CourtGround venue={venue} isWhole={isWhole} /></span>
       {order.map((side, index) => {
         const { name, color, isPair, isWoman } = pieces[side]!;
         const body = (
           <>
             <span className={`live-name ${isLongName(name) ? 'is-long' : ''}`}><span className="line-clamp-3">{name}</span></span>
             <span className="live-half">
-              <CourtPlayers venue={venue} isWhole isRight={index === 1} isPair={isPair} isWoman={isWoman} color={color} />
+              <CourtPlayers venue={venue} isWhole={isWhole} isRight={index === 1} isPair={isPair} isWoman={isWoman} color={color} />
               {live.server === side && <ServeBall venue={venue} />}
               <Flip value={score[side]} />
             </span>

@@ -44,6 +44,9 @@
 .is-right .live-half .court-players { inset: 0 0 auto -4px; }
 .live-half .score-flip { position: absolute; right: 6px; bottom: 9px; }
 .is-right .live-half .score-flip { right: auto; left: 6px; }
+/* Um número de cada lado da mesa pequena, como no resultado: no meio cobriria quem está embaixo */
+.live.is-close .live-half .score-flip { right: auto; left: 6px; bottom: 4px; }
+.live.is-close .is-right .live-half .score-flip { right: 6px; left: auto; }
 .serve-ball { position: absolute; z-index: 1; bottom: 28px; left: 10px; width: 34px; height: 34px; filter: drop-shadow(0 2px 1px #0006); animation: board-land .18s ease-out; }
 .is-right .serve-ball { right: 10px; left: auto; }
 /* A borda de baixo tem a cor de quem ganha o ponto, como a placa do nome */
@@ -55,13 +58,10 @@
 /* Quatro valores, em duas linhas */
 .has-rows { --foot: 132px; }
 .has-rows .live-plus { height: 58px; }
-@media (max-height: 600px) {
-  .live .score-flip, .game-board .score-flip { --w: 30px; padding: 4px 6px 4px 4px; }
-  /* Embaixo da mesa pequena não sobra lugar: os números vão para as quinas, fora de quem está sentado */
-  .live.is-close .live-half .score-flip { left: 6px; right: auto; }
-  .live.is-close .is-right .live-half .score-flip { left: auto; right: 6px; }
-}
+@media (max-height: 600px) { .live .score-flip, .game-board .score-flip { --w: 30px; padding: 4px 6px 4px 4px; } }
 @media (min-height: 720px) { .live .score-flip:not(.is-long) { --w: 54px; } }
+/* Em tela baixa, dois algarismos encolhem para não cobrir quem está na mesa pequena */
+@media (max-height: 719px) { .live.is-close .board-digit:not(:only-child) { --w: 22px; } }
 @media (max-width: 340px) { .live-plus:not(.is-pull) { font-size: 25px; } .live .score-flip.is-long { --w: 26px; } }
 
 /* A grade dos pontos de quem perdeu */

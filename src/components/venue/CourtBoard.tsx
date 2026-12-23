@@ -35,11 +35,11 @@ interface CourtGroundProps {
 /** O lugar visto de cima, sem ninguém */
 export function CourtGround({ venue, isWhole, isStretched, className = '' }: CourtGroundProps) {
   const id = useId().replace(/:/g, '');
-  const { floor, ground, half, middle } = COURTS[venue];
+  const { floor, ground, half, middle, zoom } = COURTS[venue];
   const { left, top, width, height, fit } = getFrame(venue, isWhole);
   return (
-    <svg viewBox={`${left} ${top} ${2 * width} ${height}`} preserveAspectRatio={isStretched ? 'none' : `xMidYMid ${fit}`} className={`court-ground ${className}`} aria-hidden>
-      <rect x="-328" y="-184" width="984" height="552" fill={floor} />
+    <svg viewBox={`${left} ${top} ${2 * width} ${height}`} preserveAspectRatio={isStretched ? 'none' : `xMidYMid ${fit}`} className={`court-ground ${className}`} style={zoom ? { background: floor } : undefined} aria-hidden>
+      <rect width="328" height="184" fill={floor} />
       {ground?.(`${id}g`)}
       <g id={id}>{half}</g>
       <use href={`#${id}`} transform="translate(328 0) scale(-1 1)" />
