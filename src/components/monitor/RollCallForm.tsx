@@ -80,12 +80,16 @@ export function RollCallForm({
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
   const { marks } = draft;
+  // Cada monitor responde pela sede dele: quem é de outra só entra se for marcado
+  const isFromHere = ({ branchId }: NumberedAthlete) => !representation.branchId || branchId === representation.branchId;
   const saved = new Map(savedMarks.map(({ athleteId, status }) => [athleteId, status]));
+  // As chamadas antigas gravaram falta também para as outras sedes. Não vale, como na Frequência.
+  athletes.forEach(athlete => {
+    if (!isFromHere(athlete) && !hasCome(saved.get(athlete.id))) saved.delete(athlete.id);
+  });
   const getStatus = (athleteId: string): AttendanceStatus | undefined => marks[athleteId] ?? saved.get(athleteId);
   const isHere = ({ id }: NumberedAthlete) => hasCome(getStatus(id));
 
-  // Cada monitor responde pela sede dele: quem é de outra só entra se for marcado
-  const isFromHere = ({ branchId }: NumberedAthlete) => !representation.branchId || branchId === representation.branchId;
   /** Chamada nova, ou que foi criada mas ficou sem nenhuma presença gravada */
   const isFirstMarking = savedMarks.length === 0;
   const isListed = (athlete: NumberedAthlete) =>
