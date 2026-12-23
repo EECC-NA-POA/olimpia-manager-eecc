@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ToggleList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCopyScoringModel } from '@/hooks/useScoringModels';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import { toCopiedRows } from '@/lib/scoringModelForm';
 import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
 import { normalizeText } from '@/lib/text';
@@ -33,6 +34,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
     targets.filter(target => isSameName(source, target) && !isReady(target)).map(({ modalityId }) => String(modalityId))
   );
   const copy = useCopyScoringModel();
+  const tapOnce = useSingleTap();
   const chosen = targets.filter(({ modalityId }) => selected.includes(String(modalityId)));
   const replaced = chosen.filter(isReady);
 
@@ -63,11 +65,11 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
             <Button variant="outline" onClick={onClose} disabled={copy.isPending}>Voltar</Button>
             <Button
               disabled={chosen.length === 0 || copy.isPending}
-              onClick={() => copy.mutate({
+              onClick={() => tapOnce(() => copy.mutate({
                 targets: chosen.map(target => ({
                   modelId: target.modelId, modalityId: target.modalityId, name: target.name, rows: toCopiedRows(source.fields, getTargetVenue(source, target)),
                 })),
-              }, { onSuccess: onClose })}
+              }, { onSuccess: onClose }))}
             >
               {copy.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Copiar{chosen.length > 0 && ` para ${chosen.length}`}

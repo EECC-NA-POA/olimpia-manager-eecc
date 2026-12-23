@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RowBox } from '@/components/ui/row-box';
 import { AnswerRow } from '@/components/ui/row-list';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import { formatDateOnly } from '@/lib/dates';
 import { formatPhone } from '@/lib/masks';
 import { getPixCodeAmount } from '@/lib/pix';
@@ -30,6 +31,7 @@ function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
   const isAthlete = profile.perfis_tipo.codigo === 'ATL';
   const purpose = isAthlete ? 'para competir' : 'para assistir';
   const removeOldCode = useSaveFee<void>(eventId, profile, () => ({ qr_code_codigo: null, qr_code_image: null }), 'Código antigo tirado');
+  const tapOnce = useSingleTap();
   const codeAmount = getPixCodeAmount(fee?.qr_code_codigo ?? '');
 
   return (
@@ -58,7 +60,7 @@ function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
               O código PIX é de {formatToCurrency(codeAmount)} e a taxa é {formatToCurrency(fee.valor)}.{' '}
               {fee.pix_key ? 'A pessoa está vendo só a chave.' : 'A pessoa está sem ter como pagar.'}
             </p>
-            <Button variant="outline" className="w-full bg-background" disabled={removeOldCode.isPending} onClick={() => removeOldCode.mutate()}>
+            <Button variant="outline" className="w-full bg-background" disabled={removeOldCode.isPending} onClick={() => tapOnce(() => removeOldCode.mutate())}>
               {removeOldCode.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Tirar o código antigo
             </Button>
