@@ -22,7 +22,7 @@ import { QueueNotice } from './QueueNotice';
 
 /** O segundo toque de um toque duplo cairia na pessoa seguinte */
 const DOUBLE_TAP_MS = 500;
-const FULL_SCREEN = 'max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0';
+const FULL_SCREEN = 'max-sm:left-0 max-sm:top-0 max-sm:h-full max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0';
 
 /** Celular baixo, com a barra do navegador: a medida aparece só no botão de salvar */
 const SHORT_SCREEN = {
@@ -302,7 +302,7 @@ interface ShellProps {
 /** Tela inteira no celular, janela no computador */
 const Shell = ({ title, description, onClose, children }: ShellProps) => (
   <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className={cn('flex max-h-dvh max-w-md flex-col gap-2 p-4 sm:p-6', FULL_SCREEN)} onInteractOutside={event => event.preventDefault()}>
+    <DialogContent className={cn('flex max-h-full max-w-md flex-col gap-2 p-4 sm:p-6', FULL_SCREEN)} onInteractOutside={event => event.preventDefault()}>
       <div className="pr-10">
         <DialogTitle className="truncate text-base font-semibold [@media(max-height:600px)]:sr-only">{title}</DialogTitle>
         <DialogDescription className="text-sm text-gray-700">{description}</DialogDescription>
