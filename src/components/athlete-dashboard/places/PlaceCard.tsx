@@ -34,7 +34,7 @@ export function PlaceFrame({ item, activity, phrase, children }: PlaceFrameProps
         </div>
       </div>
       <p className="font-display text-[32px] font-bold leading-9 text-olimpics-green-deep">{phrase}</p>
-      {children}
+      {children && <div className="pb-1.5">{children}</div>}
       <div className="space-y-1">
         {when && <p className="flex gap-2"><CalendarDays aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{when}</p>}
         {activity?.local && <p className="flex gap-2"><MapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{activity.local}</p>}
