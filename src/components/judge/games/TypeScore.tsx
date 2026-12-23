@@ -108,16 +108,19 @@ interface TypeSetProps extends Pick<GameScreenProps['desk'], 'rules'> {
   extra?: { label: string; onClick: () => void };
 }
 
-/** Pontos de quem perdeu: um toque na grade, a lista dos sets compridos ou o teclado */
-type Scale = 'grid' | 'long' | 'keypad';
+/** Quem não acha os pontos na grade passa para a lista dos sets compridos e, dela, para o teclado */
+type Scale = 'long' | 'keypad';
 
 /** Um set: quem ganhou e quantos pontos o outro fez */
 function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, onNoPoints, onBack, onDone, extra }: TypeSetProps) {
   const [winner, setWinner] = useState<Side | null>(null);
-  const [scale, setScale] = useState<Scale>('grid');
+  /** Cada uma é um passo para voltar */
+  const [scales, setScales] = useState<Scale[]>([]);
   const [digits, setDigits] = useState('');
-  const back = () => { if (scale === 'grid') setWinner(null); else { setScale('grid'); setDigits(''); } };
-  useBackButton(Number(winner !== null) + Number(scale !== 'grid'), back);
+  const scale = scales.at(-1) ?? 'grid';
+  const open = (next: Scale) => setScales([...scales, next]);
+  const back = () => { setDigits(''); if (scales.length > 0) setScales(scales.slice(0, -1)); else setWinner(null); };
+  useBackButton(Number(winner !== null) + scales.length, back);
   const { venue } = rules;
   const goal = getGoal(rules, index);
   const setLabel = `${getPart(rules).isMasculine ? 'o' : 'a'} ${getPartLabel(rules, index)}`;
@@ -126,7 +129,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   // No computador, com a folha do lado: a seta diz quem ganhou, e depois vêm os pontos e o Enter
   useKeys(key => {
     if (winner === null && (key === 'ArrowLeft' || key === 'ArrowRight')) pick(key === 'ArrowLeft' ? 0 : 1);
-    else if (winner !== null && scale !== 'keypad' && /^\d$/.test(key)) { setScale('keypad'); setDigits(key); }
+    else if (winner !== null && scale !== 'keypad' && /^\d$/.test(key)) { open('keypad'); setDigits(key); }
     else return false;
     return true;
   });
@@ -161,13 +164,13 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
         {scale === 'grid' && (
           <div className={`score-grid ${numbers.length > 10 ? 'is-long' : ''}`} role="group" aria-label={askHowMany(names[loser], unit.many)}>
             {numbers.map(lost => <button key={lost} type="button" className="score-key" onClick={() => finish(lost)}>{lost}</button>)}
-            <button type="button" className="score-key" style={{ gridColumn: `span ${5 - (numbers.length % 5)}`, fontSize: 22 }} onClick={() => setScale('long')}>{goal.to! - 1} ou mais</button>
+            <button type="button" className="score-key" style={{ gridColumn: `span ${5 - (numbers.length % 5)}`, fontSize: 22 }} onClick={() => open('long')}>{goal.to! - 1} ou mais</button>
           </div>
         )}
         {scale === 'long' && (
           <div className="grid grid-cols-2 gap-2">
             {listLongSets(goal, winner).map(score => <button key={String(score)} type="button" className="score-key" onClick={() => finish(score[loser])}>{formatPair(score, winner)}</button>)}
-            {!goal.limit && <button type="button" className="score-key" style={{ fontSize: 22 }} onClick={() => setScale('keypad')}>Outro</button>}
+            {!goal.limit && <button type="button" className="score-key" style={{ fontSize: 22 }} onClick={() => open('keypad')}>Outro</button>}
           </div>
         )}
         {scale === 'keypad' && (
