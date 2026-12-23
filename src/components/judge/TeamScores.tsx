@@ -64,7 +64,8 @@ function TeamScoreList({
     // A mais nova de cada atleta: em registro antigo pode haver mais de uma
     const own = [...new Map(current.filter(score => score.judgeId === judgeId).map(score => [score.athleteId, score])).values()];
     const count = team.members.length;
-    const isRepeated = names.filter(name => name === normalizeText(team.name)).length > 1;
+    const name = normalizeText(team.name);
+    const isRepeated = names.filter(other => other === name).length > 1;
     return {
       id: String(team.id),
       // Duas delegações podem ter escolhido o mesmo nome: o primeiro atleta diz qual é qual
