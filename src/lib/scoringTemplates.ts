@@ -10,7 +10,7 @@ import { race, type RaceAnswers } from './templates/race';
 import { type RoundAnswers, rounds } from './templates/rounds';
 import type { Template } from './templates/template';
 import { normalizeText } from './text';
-import { guessVenue, type Venue } from './venues';
+import { guessVenue, readVenue, type Venue } from './venues';
 
 /** Os jeitos de ganhar uma modalidade. Cada um já sabe o que o juiz preenche. */
 export type TemplateKind = NonNullable<TemplateMetadata['modelo']>;
@@ -69,7 +69,7 @@ export function getRulesKind(fields: CampoModelo[]): TemplateKind | null {
 }
 
 /** O lugar da prova nas regras gravadas. Regra antiga não diz. */
-export const getSavedVenue = (fields: CampoModelo[]) => getMainField(fields)?.metadados?.local as Venue | undefined;
+export const getSavedVenue = (fields: CampoModelo[]) => readVenue(getMainField(fields)?.metadados ?? {});
 
 /** As respostas que geraram as regras desta modalidade, ou nulo quando elas foram montadas à mão */
 export function readAnswers(modality: ModalityHints, fields: CampoModelo[]): TemplateAnswers | null {
