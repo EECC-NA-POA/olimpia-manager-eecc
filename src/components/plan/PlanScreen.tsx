@@ -35,6 +35,7 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
   const query = {
     data: entrants.data && scores.data && readOnly.data && { entrants: entrants.data, scores: scores.data, canEdit: !readOnly.data.isReadOnly },
     isError: entrants.isError || scores.isError || readOnly.isError,
+    fetchStatus: [entrants, scores, readOnly].find(({ data }) => !data)?.fetchStatus,
     refetch: () => [entrants, scores, readOnly].forEach(({ isError, refetch }) => { if (isError) refetch(); }),
   };
 

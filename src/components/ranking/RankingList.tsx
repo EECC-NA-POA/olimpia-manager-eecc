@@ -43,6 +43,7 @@ export function RankingList({ eventId, items }: { eventId: string; items: PlanIt
   const query = {
     data: teams.data && scored.data && { teams: teams.data, modalities: scored.data },
     isError: teams.isError || scored.isError,
+    fetchStatus: teams.data ? scored.fetchStatus : teams.fetchStatus,
     refetch: () => { if (teams.isError) teams.refetch(); if (scored.isError) scored.refetch(); },
   };
   return (
