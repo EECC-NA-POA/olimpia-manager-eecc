@@ -14,7 +14,8 @@ interface FlipTimeProps {
 export function FlipTime({ text, isRunning, isBig }: FlipTimeProps) {
   const signs = [...text.replace(' ', '')];
   return (
-    <span role="img" aria-label={text} className={cn('board-flip', isBig && 'is-big')}>
+    <span className={cn('board-flip relative', isBig && 'is-big')}>
+      <span className="sr-only">{text}</span>
       {signs.map((sign, index) => (
         // Contado do fim: de 9,9 para 10,0 os números de trás continuam no lugar
         <span

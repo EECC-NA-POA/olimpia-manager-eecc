@@ -360,18 +360,18 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     setSent(results.filter(({ id }) => !race.canSave(id)).map(({ id }) => id));
   };
   const isUnsure = draft.hasLeft && !!draft.start && Math.abs(getDrift(draft.start, { mono: performance.now(), wall: Date.now() })) > MAX_DRIFT;
-  const replaced = people.find(({ id }) => getMark(draft, id) && race.describeReplaced(id, heat));
+  const repeated = people.find(({ id }) => getMark(draft, id) && race.describeOtherHeat(id, heat));
   const getReview = (): Screen => ({
     key: 'conferir', title: 'Está certo?',
     hint: isUnsure ? 'A tela apagou ou a página recarregou durante a prova. Confira os tempos.'
-      : replaced ? `${race.getName(replaced.id)} já tem resultado em outra bateria. O novo fica no lugar dele.`
+      : repeated ? `${race.getName(repeated.id)} já tem resultado em outra bateria. Confira o nome.`
       : 'Para mudar, toque na pessoa.',
     body: (
       <>
         {drawBoard(({ id }) => {
           const mark = getMark(draft, id);
-          const replaces = mark && race.describeReplaced(id, heat);
-          return { onPick: () => setQuestion({ kind: 'person', id }), ...(mark ? showMark(id, mark) : { detail: 'Fica para depois' }), ...(replaces && { detail: replaces }) };
+          const other = mark && race.describeOtherHeat(id, heat);
+          return { onPick: () => setQuestion({ kind: 'person', id }), ...(mark ? showMark(id, mark) : { detail: 'Fica para depois' }), ...(other && { detail: other }) };
         })}
         <div className="grid shrink-0 grid-cols-3 gap-2">
           {backButton(goBack)}

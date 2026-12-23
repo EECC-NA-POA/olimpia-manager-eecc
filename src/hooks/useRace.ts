@@ -75,8 +75,8 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     /** "0,2 s", entre os dois tempos como aparecem na tela */
     describeGap: (from: number, to: number) => describeTime(roundTime(to, decimals) - roundTime(from, decimals), decimals),
     readMark: ({ values }: Score) => readMark(values, timeKey),
-    /** A nota é uma só: o tempo novo fica no lugar do que a pessoa já tem em outra bateria */
-    describeReplaced: (id: string, heat: number | null) => {
+    /** Cada pessoa fica com um tempo só, fora a final: um novo troca o que ela já tem em outra bateria */
+    describeOtherHeat: (id: string, heat: number | null) => {
       const other = heat !== FINAL_HEAT && runners.find(runner => runner.id === id && !isFinal(runner) && runner.heat !== heat && runner.score);
       return other ? `Já tem ${describeScore(other.score)}, ${describeHeat(other.heat)}` : undefined;
     },
