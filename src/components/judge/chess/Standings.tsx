@@ -1,16 +1,9 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { type Criterion, describePoints, rankPlayers } from '@/lib/boardGames';
+import { describePoints, rankPlayers } from '@/lib/boardGames';
+import { CRITERION_TEXT } from '@/lib/chessText';
 import { QueueNotice } from '../QueueNotice';
 import { type Desk, Extra, Footer, Main, Side, Top } from './parts';
-
-const REASONS: Record<Criterion, string> = {
-  direct: 'Perdeu no confronto direto',
-  cut: 'Enfrentou gente com menos pontos',
-  strength: 'Enfrentou gente com menos pontos',
-  beaten: 'Ganhou de gente com menos pontos',
-  wins: 'Teve menos vitórias',
-};
 
 interface StandingsProps {
   desk: Desk;
@@ -38,7 +31,7 @@ export function Standings({ desk: { tournament, getName }, isRoundRobin, hasClos
             <strong className="w-9 shrink-0 font-display text-[28px] leading-8">{place}º</strong>
             <span className="min-w-0 flex-1">
               <span className="block break-words font-semibold leading-5">{getName(id)}</span>
-              {decidedBy && <span className="block text-sm">{REASONS[decidedBy]}</span>}
+              {decidedBy && <span className="block text-sm">{CRITERION_TEXT[decidedBy]}</span>}
             </span>
             <span className="shrink-0 font-semibold">{describePoints(points)}</span>
           </li>

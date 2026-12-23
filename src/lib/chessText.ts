@@ -1,4 +1,4 @@
-import { type Color, getBoard, getColor, type OwnRound } from './boardGames';
+import { type Color, type Criterion, getBoard, getColor, type OwnRound } from './boardGames';
 import { getHeatNumbers, type HeatPlan, type Place } from './heats';
 
 /** "ganhou de Ana F.", "perdeu para Ana F., por W.O." */
@@ -37,3 +37,12 @@ export function readPlannedSeat({ places }: HeatPlan, { heat, lane }: Place): Ow
 /** A organização deixou a pessoa sozinha na mesa: ela folga, se não chegar ninguém */
 export const isAlone = ({ places }: HeatPlan, own: Place) =>
   own.lane !== null && !places.some(({ id, heat, lane }) => id !== own.id && heat === own.heat && lane !== null && getBoard(lane) === getBoard(own.lane!));
+
+/** Para o juiz e a organização: por que a pessoa ficou atrás de quem tem os mesmos pontos */
+export const CRITERION_TEXT: Record<Criterion, string> = {
+  direct: 'Perdeu no confronto direto',
+  cut: 'Enfrentou gente com menos pontos',
+  strength: 'Enfrentou gente com menos pontos',
+  beaten: 'Ganhou de gente com menos pontos',
+  wins: 'Teve menos vitórias',
+};
