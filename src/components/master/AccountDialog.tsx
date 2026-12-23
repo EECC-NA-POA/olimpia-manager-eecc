@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { EmailText } from '@/components/ui/email-text';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
@@ -55,7 +56,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
             <div key={label} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
                 <dt className="text-sm text-muted-foreground">{label}</dt>
-                <dd className="text-base [overflow-wrap:anywhere]">{value}</dd>
+                <dd className="text-base"><EmailText text={value} /></dd>
               </div>
               <CopyButton text={value} variant="ghost" className="shrink-0 px-2 text-primary">Copiar</CopyButton>
             </div>
