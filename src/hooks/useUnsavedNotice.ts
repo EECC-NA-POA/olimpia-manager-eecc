@@ -15,6 +15,7 @@ export function useUnsavedNotice(isUnsaved: () => boolean, title: string) {
       // Quem saiu da conta não tem para onde voltar, e o rascunho é apagado
       if (!isUnsavedRef.current() || !localStorage.getItem(AUTH_STORAGE_KEY)) return;
       toast.warning(title, {
+        id: title,
         description: 'O que você fez continua guardado neste aparelho.',
         action: { label: 'Voltar e terminar', onClick: () => navigate({ pathname, search }) },
       });
