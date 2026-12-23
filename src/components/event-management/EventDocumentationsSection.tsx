@@ -14,7 +14,7 @@ import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
 
 const LIST_SEARCH = `?${SECTION_PARAM}=documentations`;
-/** Na URL: no celular o documento é uma tela própria, e o "voltar" volta para a lista */
+/** Na URL: sem largura para os dois lado a lado, o documento é uma tela própria, e o "voltar" volta para a lista */
 const DOCUMENT_PARAM = 'documento';
 const SEARCH_FROM = 7;
 
@@ -24,15 +24,15 @@ export function EventDocumentationsSection() {
   const [params] = useSearchParams();
   const [search, setSearch] = useState('');
   const openSlug = params.get(DOCUMENT_PARAM);
-  // No computador sempre há um documento aberto ao lado da lista
+  // Lado a lado sempre há um documento aberto
   const shown = sortedDocs.find(({ slug }) => slug === openSlug) ?? sortedDocs[0];
   const found = sortedDocs.filter(({ title, description }) => matchesSearch(`${title} ${description}`, search));
 
   useEffect(() => { window.scrollTo(0, 0); }, [openSlug]);
 
   return (
-    <div className="items-start gap-6 md:grid md:grid-cols-[280px_minmax(0,720px)]">
-      <nav aria-label="Documentos" className={cn('space-y-3 md:sticky md:top-[calc(var(--shell-top,3.5rem)+1rem)]', openSlug && 'hidden md:block')}>
+    <div className="items-start gap-6 xl:grid xl:grid-cols-[280px_minmax(0,720px)]">
+      <nav aria-label="Documentos" className={cn('space-y-3 xl:sticky xl:top-4', openSlug && 'hidden xl:block')}>
         {sortedDocs.length >= SEARCH_FROM && <SearchInput label="Buscar documento" value={search} onChange={setSearch} />}
         {found.length === 0 && <EmptyState title="Nenhum documento com esse nome" />}
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
@@ -43,7 +43,7 @@ export function EventDocumentationsSection() {
                 aria-current={openSlug === slug ? 'page' : undefined}
                 className={cn(
                   'flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                  shown.slug === slug && 'md:bg-primary/10'
+                  shown.slug === slug && 'xl:bg-primary/10'
                 )}
               >
                 <span className="min-w-0 flex-1">
@@ -58,8 +58,8 @@ export function EventDocumentationsSection() {
         </ul>
       </nav>
 
-      <article className={cn('min-w-0 rounded-xl border bg-card p-4 md:p-8', !openSlug && 'hidden md:block')}>
-        <Button asChild variant="ghost" className="-ml-3 mb-2 px-3 text-gray-700 md:hidden">
+      <article className={cn('min-w-0 rounded-xl border bg-card p-4 md:p-8', !openSlug && 'hidden xl:block')}>
+        <Button asChild variant="ghost" className="-ml-3 mb-2 px-3 text-gray-700 xl:hidden">
           <Link to={{ search: LIST_SEARCH }}><ArrowLeft />Voltar para a lista</Link>
         </Button>
         <p className="mb-2 text-sm text-muted-foreground">{shown.category}, atualizado em {formatDateOnly(shown.updatedAt)}</p>

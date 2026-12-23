@@ -50,21 +50,25 @@ function AccountList({ accounts }: { accounts: Account[] }) {
           Criar conta
         </Button>
       </PageActions>
-      <p className="text-base"><strong>{accounts.length}</strong> {accounts.length === 1 ? 'conta' : 'contas'}</p>
-      <SearchInput value={search} onChange={setSearch} label="Nome, e-mail, CPF ou sede" />
-      {withProblem.length > 0 && (
-        <Button
-          variant="outline"
-          aria-pressed={onlyProblems}
-          className="w-full justify-between text-base md:w-auto"
-          onClick={() => setOnlyProblems(!onlyProblems)}
-        >
-          {onlyProblems
-            ? 'Ver todas as contas'
-            : `${withProblem.length} ${withProblem.length === 1 ? 'conta' : 'contas'} com problema`}
-          <ChevronRight className="text-primary" />
-        </Button>
-      )}
+      <div className="grid gap-3 md:flex md:items-center md:gap-4">
+        <p className="text-base"><strong>{accounts.length}</strong> {accounts.length === 1 ? 'conta' : 'contas'}</p>
+        <div className="md:order-last md:ml-auto md:w-80 xl:w-96">
+          <SearchInput value={search} onChange={setSearch} label="Nome, e-mail, CPF ou sede" />
+        </div>
+        {withProblem.length > 0 && (
+          <Button
+            variant="outline"
+            aria-pressed={onlyProblems}
+            className="justify-between text-base"
+            onClick={() => setOnlyProblems(!onlyProblems)}
+          >
+            {onlyProblems
+              ? 'Ver todas as contas'
+              : `${withProblem.length} ${withProblem.length === 1 ? 'conta' : 'contas'} com problema`}
+            <ChevronRight className="text-primary" />
+          </Button>
+        )}
+      </div>
 
       {found.length === 0 ? (
         <EmptyState title="Ninguém com esse nome, documento ou sede" />

@@ -54,7 +54,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
       {missing.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">Falta preencher ({missing.length})</h2>
-          <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             {missing.map(({ label, onOpen }) => (
               <button
                 key={label}
