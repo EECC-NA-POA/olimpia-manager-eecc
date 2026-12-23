@@ -145,7 +145,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
       <Dialog open onOpenChange={open => { if (!open) leave(); }}>
         {/* No celular fica no alto: com o teclado aberto, o Salvar continua à vista */}
         <DialogContent
-          className="flex max-w-lg flex-col gap-0 overflow-hidden p-0 max-sm:top-[max(0.5rem,env(safe-area-inset-top))] max-sm:max-h-[calc(100dvh-1rem)] max-sm:w-[calc(100%-1rem)] max-sm:translate-y-0 max-sm:data-[state=open]:slide-in-from-top-4"
+          className="flex max-w-lg flex-col gap-0 overflow-hidden p-0 max-sm:top-[max(0.5rem,env(safe-area-inset-top))] max-sm:max-h-[calc(100%-1rem)] max-sm:w-[calc(100%-1rem)] max-sm:translate-y-0 max-sm:data-[state=open]:slide-in-from-top-4"
           onOpenAutoFocus={event => {
             const first = formRef.current?.querySelector<HTMLElement>('[data-start]');
             if (!first) return;
