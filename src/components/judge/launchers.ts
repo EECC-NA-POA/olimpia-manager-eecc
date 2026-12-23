@@ -3,6 +3,7 @@ import type { Entrant } from '@/hooks/useEntrants';
 import type { EventModality } from '@/hooks/useEventModalities';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import type { ScoringContext } from './ScoringData';
+import { TargetScores } from './targets/TargetScores';
 
 export interface LauncherProps {
   eventId: string;
@@ -19,4 +20,6 @@ export interface LauncherProps {
  * A página da modalidade para o juiz, por jeito de ganhar: a lista, os botões e as telas de lançar.
  * Sem uma própria fica `DefaultScores`, que ela também devolve no caso que ainda não atende.
  */
-export const LAUNCHERS: Partial<Record<TemplateKind, ComponentType<LauncherProps>>> = {};
+export const LAUNCHERS: Partial<Record<TemplateKind, ComponentType<LauncherProps>>> = {
+  rounds: TargetScores,
+};

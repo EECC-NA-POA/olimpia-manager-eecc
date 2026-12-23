@@ -1,0 +1,398 @@
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { type Choice, ChoiceList } from '@/components/ui/choice-list';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ShotStrip } from '@/components/venue/ShotStrip';
+import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import type { ScoreChanges } from '@/lib/api/scores';
+import { listLanes } from '@/lib/heats';
+import { toSentence } from '@/lib/planText';
+import { DISQUALIFIED, isConfirmed, MISSED, PASS, SITUATION_KEY } from '@/lib/scoring';
+import { getDraftKey, getMissingRounds, getOpenRound, getSeriesChanges, isPending, type Shooter, type StationState } from '@/lib/targetLaunch';
+import { describeTargetLane, getPositionLabel, getShotKeys, getTargetWords, readLane, type Station } from '@/lib/targets';
+import { LauncherShell } from '../LauncherShell';
+import { QueueNotice } from '../QueueNotice';
+import { LaunchHeader } from './LaunchHeader';
+import { LetterRow } from './LetterRow';
+import { PersonPaper } from './PersonPaper';
+import { readEntry, undoEntry, writeShots, writeSum } from './roundEntry';
+import { ShotPad } from './ShotPad';
+import { SumPad } from './SumPad';
+import { Sums, TargetStage } from './TargetStage';
+import type { Seat, TargetLaunch } from './useTargetLaunch';
+import { WhoPicker } from './WhoPicker';
+
+/** O que se faz depois de conferir a série */
+const CHECK_BEFORE = {
+  target: 'Confira antes de tirar as flechas',
+  range: 'Confira antes de trocar os cartões',
+  bowling: 'Confira antes da próxima rodada',
+  pegs: 'Confira antes de tirar as argolas',
+};
+
+type Question = 'more' | 'rounds' | 'who' | 'disqualify' | null;
+type Option = 'rounds' | 'who' | 'disqualify' | 'return' | 'leave';
+
+interface StationLauncherProps {
+  launch: TargetLaunch;
+  turn: number;
+  station: Station;
+  /** Voltar para escolher outro alvo. Sem isto só existe este. */
+  onLeave?: () => void;
+  /** O alvo terminou */
+  onDone: () => void;
+  doneLabel: string;
+  onClose: () => void;
+}
+
+/** Um alvo, uma série por vez: o juiz toca o que cada pessoa fez, confere e só então abre a próxima série */
+export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLabel, onClose }: StationLauncherProps) {
+  const { rules, rounds, parts, device, updateDevice, save, hasPlan, clearSituation } = launch;
+  const words = getTargetWords(rules.venue, rules.shots);
+  const keys = getShotKeys(rules);
+  const stationKey = `${turn}:${station.key}`;
+  const seats = launch.getSeats(turn, station);
+  const shooters = seats.flatMap(({ shooter }) => shooter ?? []);
+
+  const saved = device.stations[stationKey];
+  const state: StationState = saved ?? { round: getOpenRound(shooters, rounds, { absent: [], late: {} }) ?? rounds, absent: [], late: {}, later: [], steps: [] };
+  const { round, steps, ...line } = state;
+  const update = (next: Partial<StationState>) => updateDevice(current => ({ ...current, stations: { ...current.stations, [stationKey]: { ...state, ...next } } }));
+  // A série do título não pode mudar sozinha quando chega a nota de outro juiz
+  useEffect(() => { if (!saved) update({}); });
+
+  /** De quem é a vez, em roda, depois de `after`. Sem montagem, a letra que ninguém disse de quem é também chama. */
+  const findNext = (next: StationState, after: number | null = null, doneId?: string): number | null => {
+    const start = seats.findIndex(({ lane }) => lane === after) + 1;
+    return [...seats.slice(start), ...seats.slice(0, start)].find(({ shooter, isNobody }) => shooter
+      ? shooter.id !== doneId && isPending(shooter, next, next.round)
+      : !hasPlan && !isNobody && shooters.length < launch.shooters.length)?.lane ?? null;
+  };
+  const [lane, setLane] = useState(() =>
+    seats.find(({ shooter }) => shooter && device.drafts[getDraftKey(shooter.id, round)])?.lane ?? findNext(state) ?? (shooters.length === 0 ? seats[0].lane : null));
+  const [isOver, setIsOver] = useState(() => lane === null && getOpenRound(shooters, rounds, line) === null);
+  const [question, setQuestion] = useState<Question>(null);
+  const [hint, setHint] = useState<string[]>([]);
+  /** Lançando de uma vez as séries que faltaram a alguém */
+  const [fixing, setFixing] = useState<string | null>(null);
+
+  const seat = seats.find(current => current.lane === lane);
+  const shooter = seat?.shooter;
+  const entry = shooter && readEntry(launch, shooter, round);
+  usePauseRefresh(question !== null || (!!entry && !entry.isDone && entry.shots.length > 0));
+
+  const title = `${toSentence(station.label)}, ${words.round.one} ${round} de ${rounds}`;
+  const turnText = launch.turnCount > 1 ? `Turno ${turn}` : '';
+  const goTo = (next: number | null) => { setLane(next); setHint([]); setQuestion(null); };
+  const addStep = (id: string, shots: string[], changed: ScoreChanges) => [...steps, { id, lane: lane!, before: { round, ...line }, shots, saved: changed }];
+
+  const type = (shots: string[]) => {
+    if (!shooter || !entry || !seat) return;
+    const { isOver: isComplete, saved: changed } = writeShots(launch, shooter, { turn, lane: seat.lane }, round, shots);
+    update({ steps: addStep(shooter.id, entry.shots, changed) });
+    setHint([]);
+    if (isComplete && !entry.saved) goTo(findNext(state, seat.lane, shooter.id));
+  };
+  const typeSum = (sum: number) => {
+    if (!shooter || !entry || !seat) return;
+    update({ steps: addStep(shooter.id, entry.shots, writeSum(launch, shooter, { turn, lane: seat.lane }, round, sum)) });
+    goTo(findNext(state, seat.lane, shooter.id));
+  };
+  const undo = () => {
+    const step = steps.at(-1);
+    const person = step && shooters.find(({ id }) => id === step.id);
+    if (!step || !person) return;
+    undoEntry(launch, person, { turn, lane: step.lane }, step.before.round, step);
+    update({ ...step.before, steps: steps.slice(0, -1) });
+    setIsOver(false);
+    goTo(step.lane);
+  };
+
+  const pickSeat = ({ lane: next, shooter: person }: Seat) => {
+    // Quem não estava chegou: entra na série que está valendo
+    if (person && line.absent.includes(person.id)) {
+      update({ absent: line.absent.filter(id => id !== person.id), late: { ...line.late, [person.id]: round }, steps: [...steps, { id: person.id, lane: next, before: { round, ...line }, shots: [], saved: {} }] });
+    }
+    goTo(next);
+  };
+  const markAbsent = () => {
+    if (!shooter || !seat) return;
+    const absent = [...line.absent, shooter.id];
+    const others = shooters.filter(({ id }) => !absent.includes(id));
+    const hasStarted = others.some(other => other.series[round - 1] || device.drafts[getDraftKey(other.id, round)]);
+    // Sem ninguém ter atirado, a série certa é a de quem está na linha: é o que acerta quem trocou de aparelho
+    const next = { ...state, absent, round: hasStarted ? round : getOpenRound(others, rounds, line) ?? round };
+    update({ ...next, steps: addStep(shooter.id, entry?.shots ?? [], {}) });
+    goTo(findNext(next, seat.lane, shooter.id));
+  };
+  const goToRound = (next: number) => {
+    const state2 = { ...state, round: next, steps: [] };
+    update(state2);
+    setIsOver(false);
+    goTo(findNext(state2) ?? shooters.map(({ id }) => seats.find(({ shooter: person }) => person?.id === id)!.lane).at(0) ?? null);
+  };
+  /** A série está certa: abre a próxima, ou mostra os totais */
+  const openNext = () => {
+    const next = getOpenRound(shooters, rounds, line);
+    if (next === null) return setIsOver(true);
+    goToRound(next);
+  };
+  const setSituation = (text: string) => {
+    if (!shooter || !seat) return;
+    const changed = save(shooter, { turn, lane: seat.lane }, { [SITUATION_KEY]: { value: 0, text } });
+    update({ steps: addStep(shooter.id, entry?.shots ?? [], changed) });
+    goTo(findNext(state, seat.lane, shooter.id));
+  };
+  const pickPerson = (id: string) => {
+    if (!seat) return;
+    launch.seat(turn, seat.lane, id);
+    goTo(id ? seat.lane : findNext(state, seat.lane));
+  };
+
+  const fixingSeat = seats.find(({ shooter: person }) => person?.id === fixing);
+  if (fixingSeat?.shooter) {
+    return (
+      <PersonPaper
+        launch={launch} shooter={fixingSeat.shooter} spot={{ turn, lane: fixingSeat.lane }}
+        title={toSentence(describeTargetLane(rules, fixingSeat.lane))} detail={turnText}
+        onDone={() => setFixing(null)} onClose={() => setFixing(null)}
+      />
+    );
+  }
+
+  if (isOver && lane === null) {
+    return (
+      <LauncherShell title={`${toSentence(station.label)} terminou`} description={turnText || 'Os totais'} screen={`fim:${stationKey}`} header={<LaunchHeader title={`${toSentence(station.label)} terminou`} detail={turnText} />} onClose={onClose}>
+        <QueueNotice onlyProblems />
+        <ul className="space-y-2">
+          {seats.map(({ lane: own, shooter: person }) => person && (
+            <li key={own} className="flex min-h-12 items-center gap-3 rounded-lg border bg-white px-3">
+              <Letter rules={rules} lane={own} />
+              <span className="line-clamp-2 min-w-0 flex-1 break-words leading-tight">{person.name}</span>
+              <strong className="shrink-0 font-display text-3xl tabular-nums">{person.situation ? <span className="font-sans text-sm font-medium">{person.situation}</span> : person.total}</strong>
+            </li>
+          ))}
+        </ul>
+        {seats.map(({ lane: own, shooter: person }) => person && !line.later.includes(person.id) && getMissingRounds(person).length > 0 && (
+          <Missing
+            key={own}
+            shooter={person}
+            words={words}
+            verb={rules.venue === 'bowling' || rules.venue === 'pegs' ? ['jogou', 'Joga depois'] : ['atirou', 'Atira depois']}
+            onMissed={() => save(person, { turn, lane: own }, { [SITUATION_KEY]: { value: 0, text: MISSED } })}
+            onLater={() => update({ later: [...line.later, person.id] })}
+            onSkip={() => save(person, { turn, lane: own }, getMissingRounds(person).reduce<ScoreChanges>((changes, missing) => ({ ...changes, ...getSeriesChanges(rules, parts, person.values, missing, PASS) }), {}))}
+            onFix={() => setFixing(person.id)}
+          />
+        ))}
+        <div className="mt-auto grid gap-2 pt-2">
+          <Button size="lg" className="h-14 text-lg" onClick={onDone}>{doneLabel}</Button>
+          <Button variant="ghost" onClick={() => setQuestion('rounds')}>Corrigir uma {words.round.one}</Button>
+        </div>
+        {question === 'rounds' && <RoundPicker rounds={rounds} label={words.round.one} shooters={shooters} onPick={goToRound} onClose={() => setQuestion(null)} />}
+      </LauncherShell>
+    );
+  }
+
+  if (lane === null || !seat) {
+    return (
+      <LauncherShell title={title} description="Confira a série" screen={`conferir:${stationKey}:${round}`} header={<LaunchHeader title={title} detail={turnText} />} onClose={onClose}>
+        <p className="text-lg font-bold">{rules.venue ? CHECK_BEFORE[rules.venue] : 'Confira antes de continuar'}</p>
+        <QueueNotice onlyProblems />
+        <ul className="space-y-2">
+          {seats.map(current => {
+            const { lane: own, shooter: person } = current;
+            const series = person?.series[round - 1];
+            return person && (
+              <li key={own}>
+                <button type="button" className="range-check" onClick={() => pickSeat(current)} aria-label={`${person.name}, ${series ? series.sum : 'sem nota'}. Corrigir`}>
+                  <Letter rules={rules} lane={own} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{person.name}</span>
+                    {series ? <ShotStrip venue={rules.venue} series={series} /> : <span className="block text-sm text-gray-700">{person.situation ?? 'Não está aqui'}</span>}
+                  </span>
+                  <strong className="shrink-0 font-display text-4xl tabular-nums">{series && !series.isSkipped ? series.sum : ''}</strong>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-auto grid gap-2 pt-2">
+          <Button size="lg" className="h-14 text-lg" onClick={openNext}>Está certo</Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="h-12" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+            {onLeave
+              ? <Button variant="outline" className="h-12" onClick={() => { openNext(); onLeave(); }}>Certo, outr{words.place.isMasculine ? 'o' : 'a'} {words.place.one}</Button>
+              : <Button variant="outline" className="h-12" onClick={() => setQuestion('rounds')}>Outra {words.round.one}</Button>}
+          </div>
+        </div>
+        {question === 'rounds' && <RoundPicker rounds={rounds} label={words.round.one} shooters={shooters} onPick={goToRound} onClose={() => setQuestion(null)} />}
+      </LauncherShell>
+    );
+  }
+
+  const letters = (
+    <LetterRow
+      rules={rules}
+      seats={seats}
+      current={lane}
+      onPick={pickSeat}
+      getText={({ shooter: person, isNobody }) => {
+        if (!person) return isNobody || hasPlan ? 'vaga' : '';
+        if (line.absent.includes(person.id) || person.situation) return 'fora';
+        const { isDone, sum } = readEntry(launch, person, round);
+        return isDone ? String(sum) : '';
+      }}
+    />
+  );
+  const letterName = toSentence(describeTargetLane(rules, lane));
+
+  if (!shooter || !entry) {
+    return (
+      <LauncherShell title={title} description={`Quem está em ${letterName}?`} screen={`quem:${stationKey}:${lane}`} header={<LaunchHeader title={title} detail={turnText} />} onClose={onClose}>
+        {letters}
+        <p className="text-lg font-bold">{getWhoQuestion(rules, lane)}</p>
+        <WhoPicker launch={launch} turn={turn} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />
+      </LauncherShell>
+    );
+  }
+
+  const isAbsent = line.absent.includes(shooter.id);
+  const note = shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.`
+    : launch.getOwn(shooter.id).some(({ values }) => isConfirmed(values)) ? 'Já foi conferido. Se mudar, precisa conferir de novo.'
+    : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ') || letterName;
+  const options: Choice<Option>[] = [
+    { value: 'rounds', label: `Ir para outra ${words.round.one}`, hint: 'Para corrigir, ou se o número lá em cima não é o certo' },
+    { value: 'who', label: 'Trocar quem está aqui', hint: 'O que já foi lançado continua com quem fez' },
+    ...(onLeave ? [{ value: 'leave' as const, label: `Trocar de ${words.place.one}`, hint: 'O que já foi digitado fica guardado' }] : []),
+    shooter.situation
+      ? { value: 'return', label: 'Voltar a valer', hint: `Está como: ${shooter.situation}` }
+      : { value: 'disqualify', label: 'Desclassificar', hint: 'Fica sem resultado' },
+  ];
+  const pickOption = (option: Option) => {
+    if (option === 'leave') onLeave!();
+    else if (option === 'return') { save(shooter, { turn, lane }, clearSituation); setQuestion(null); }
+    else setQuestion(option);
+  };
+
+  return (
+    <LauncherShell title={title} description={`${shooter.name}, ${letterName}`} screen={`${stationKey}:${round}:${lane}`} header={<LaunchHeader title={title} detail={turnText} />} onClose={onClose}>
+      {letters}
+      <QueueNotice onlyProblems />
+      <div key={shooter.id} className="range-name" aria-live="polite">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xl font-bold leading-6">{shooter.name}</p>
+          <p className="truncate text-sm text-gray-700">{note}</p>
+        </div>
+        <Sums sum={entry.sum} total={entry.total} className="is-small" />
+      </div>
+      <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />
+      {keys
+        ? <ShotPad key={`${shooter.id}:${round}`} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={question !== null} onShot={type} />
+        : <SumPad key={`${shooter.id}:${round}`} max={rules.max} saved={entry.saved?.sum ?? null} isPaused={question !== null} onSave={typeSum} />}
+      <div className="grid grid-cols-3 gap-2">
+        <Button type="button" variant="outline" className="h-12 px-1" data-instant disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+        {entry.isDone || isAbsent || shooter.situation
+          ? <Button type="button" className="h-12 px-1" onClick={() => goTo(findNext(state, lane, shooter.id))}>Pronto</Button>
+          : <Button type="button" variant="outline" className="h-12 px-1" onClick={markAbsent}>Não está aqui</Button>}
+        <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setQuestion('more')}>Mais</Button>
+      </div>
+
+      {(question === 'more' || question === 'who') && (
+        <Dialog open onOpenChange={open => { if (!open) setQuestion(null); }}>
+          <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="break-words">{question === 'who' ? getWhoQuestion(rules, lane) : shooter.name}</DialogTitle>
+              <DialogDescription>{letterName}</DialogDescription>
+            </DialogHeader>
+            {question === 'more'
+              ? <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
+              : <WhoPicker launch={launch} turn={turn} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />}
+          </DialogContent>
+        </Dialog>
+      )}
+      {question === 'rounds' && <RoundPicker rounds={rounds} label={words.round.one} shooters={shooters} onPick={goToRound} onClose={() => setQuestion(null)} />}
+      {question === 'disqualify' && (
+        <ConfirmDialog
+          title="Desclassificar?"
+          description={<><strong>{shooter.name}</strong> fica sem resultado. Dá para desfazer.</>}
+          confirmLabel="Desclassificar"
+          destructive
+          onConfirm={() => setSituation(DISQUALIFIED)}
+          onClose={() => setQuestion(null)}
+        />
+      )}
+    </LauncherShell>
+  );
+}
+
+const getWhoQuestion = (rules: TargetLaunch['rules'], lane: number) => {
+  const { target, position } = readLane(lane);
+  const { place } = getTargetWords(rules.venue, rules.shots);
+  const label = getPositionLabel(rules.venue, position);
+  if (rules.perTarget === 1) return `Quem está n${place.isMasculine ? 'o' : 'a'} ${place.one} ${target}?`;
+  return label.endsWith('º') ? `Quem é o ${label} a jogar?` : `Quem está na letra ${label}?`;
+};
+
+export const Letter = ({ rules, lane }: { rules: TargetLaunch['rules']; lane: number }) => {
+  const { target, position } = readLane(lane);
+  return <span className="range-badge">{rules.perTarget === 1 ? target : getPositionLabel(rules.venue, position)}</span>;
+};
+
+interface RoundPickerProps {
+  rounds: number;
+  label: string;
+  shooters: Shooter[];
+  onPick: (round: number) => void;
+  onClose: () => void;
+}
+
+/** Ir para outra série, para corrigir ou para acertar o número */
+function RoundPicker({ rounds, label, shooters, onPick, onClose }: RoundPickerProps) {
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Qual {label}?</DialogTitle>
+          <DialogDescription>Toque para abrir.</DialogDescription>
+        </DialogHeader>
+        <ChoiceList
+          label={toSentence(label)}
+          choices={listLanes(rounds).map(round => {
+            const done = shooters.filter(({ series }) => series[round - 1]).length;
+            return { value: String(round), label: `${round}ª ${label}`, hint: done === 0 ? 'Ninguém fez ainda' : `${done} de ${shooters.length} já ${done === 1 ? 'fez' : 'fizeram'}` };
+          })}
+          value={null}
+          onPick={round => onPick(Number(round))}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface MissingProps {
+  shooter: Shooter;
+  words: ReturnType<typeof getTargetWords>;
+  verb: [did: string, later: string];
+  onMissed: () => void;
+  onLater: () => void;
+  onSkip: () => void;
+  onFix: () => void;
+}
+
+/** Quem ficou sem série: não veio, atira depois, falta lançar ou não atirou */
+function Missing({ shooter, words, verb: [did, later], onMissed, onLater, onSkip, onFix }: MissingProps) {
+  const missing = getMissingRounds(shooter);
+  const hasSeries = missing.length < shooter.series.length;
+  const numbers = missing.length === 1 ? `a ${words.round.one} ${missing[0]}` : `as ${words.round.many} ${missing.slice(0, -1).join(', ')} e ${missing.at(-1)}`;
+  return (
+    <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950">
+      <p>{hasSeries ? <>Falta{missing.length > 1 ? 'm' : ''} {numbers} de <strong>{shooter.name}</strong>.</> : <><strong>{shooter.name}</strong> não {did}.</>}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onFix : onMissed}>{hasSeries ? 'Lançar' : MISSED}</Button>
+        <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onSkip : onLater}>{hasSeries ? `Não ${did}` : later}</Button>
+      </div>
+    </div>
+  );
+}

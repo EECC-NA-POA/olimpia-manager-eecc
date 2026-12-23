@@ -113,3 +113,93 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-sheet-page { display: flex; flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: min(8px, calc(60px / var(--rounds))); padding: 8px 10px; }
 .range-sheet-page div { display: flex; justify-content: center; gap: min(5px, calc(24px / var(--shots))); flex: 0 1 26px; min-height: 0; animation: board-land .18s ease-out; }
 .range-sheet-page span { flex: 0 1 26px; border-radius: 5px; background: #fff; box-shadow: inset 0 0 0 1.5px #12402A8C; animation: board-land .18s ease-out; }
+
+/* ---- O juiz lançando ---- */
+
+/* Quem está na linha: a letra e a soma da série */
+.range-letters { display: flex; gap: 5px; }
+.range-letters button {
+  display: flex; flex: 1 1 0; min-width: 0; height: 48px; flex-direction: column; align-items: center; justify-content: center; border-radius: 9px; border: 2px solid #12402A66;
+  background: #fff; color: #12402A; touch-action: manipulation;
+}
+.range-letters b { font: 700 22px/22px 'Barlow Condensed', sans-serif; }
+.range-letters span { min-height: 16px; font-size: 14px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums; color: #15241C; }
+.range-letters .is-empty { border-style: dashed; background: #F3F5F3; }
+.range-letters button[aria-pressed=true] { border-color: #12402A; background: #12402A; color: #fff; }
+.range-letters button[aria-pressed=true] span { color: #fff; }
+.range-letters button:focus-visible, .range-squares button:focus-visible, .range-keys button:focus-visible, .range-rounds button:focus-visible, .range-check:focus-visible { outline: 3px solid #12402A; outline-offset: 2px; }
+
+.range-name { display: flex; align-items: center; gap: 10px; min-height: 44px; animation: range-call .3s ease-out; }
+@keyframes range-call { from { transform: translateX(14px); opacity: 0; } }
+
+/* O alvo cresce no espaço que sobrar entre o nome e as teclas */
+.range-stage { display: flex; flex: 1 1 0; min-height: 104px; max-height: 230px; align-items: center; gap: 12px; padding: 8px 12px; overflow: hidden; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
+.range-stage.on-range { background: linear-gradient(90deg, #0000 97%, #0002 0) 0 0/52px 100%, #4A565D; }
+.range-stage.on-bowling { background: repeating-linear-gradient(#3F2D1C 0 11px, #37271700 11px 12px), #3B2A1A; }
+.range-stage-art { display: grid; flex: 1 1 0; min-width: 0; height: 100%; place-items: center; }
+.range-stage .range-face { width: auto; height: 100%; max-width: 100%; }
+.range-stage .range-peg { font-size: 15px; }
+.range-sums { display: grid; flex: none; gap: 6px; }
+.range-sums div { min-width: 84px; padding: 4px 10px 6px; border-radius: 9px; background: #FFFDF6; text-align: center; box-shadow: 0 3px 0 #0004; }
+.range-sums dt { font-size: 14px; line-height: 16px; color: #3B4A41; }
+.range-sums dd { font: 700 34px/32px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; color: #12402A; }
+.range-name .range-sums { display: flex; gap: 12px; }
+.range-name .range-sums div { min-width: 0; padding: 0; background: none; box-shadow: none; }
+.range-name .range-sums dd { font-size: 28px; line-height: 26px; }
+.range-name .range-sums.is-small { display: none; }
+
+/* As flechas da série */
+.range-squares { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 104px)); gap: 5px; justify-content: center; }
+.range-squares > * { display: grid; height: 48px; place-items: center; border-radius: 9px; background: #F3F5F3; box-shadow: inset 0 0 0 1.5px #12402A59; font: 700 26px/1 'Barlow Condensed', sans-serif; }
+.range-squares button { touch-action: manipulation; animation: range-hit .14s ease-out; }
+.range-squares > .is-next { box-shadow: inset 0 0 0 3px #12402A; }
+.range-squares.has-two > * { height: 44px; }
+
+/* O alvo desenrolado: a mesma cor do anel, do centro para fora */
+.range-keys { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 7px 6px; }
+.range-keys button {
+  display: flex; height: clamp(56px, calc(182px / var(--rows)), 84px); flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; border-bottom: 4px solid #0003; touch-action: manipulation;
+  font: 700 29px/26px 'Barlow Condensed', sans-serif;
+}
+.range-keys small { font: 600 13px/13px Inter, system-ui, sans-serif; }
+.range-keys button:active { translate: 0 2px; filter: brightness(.9); }
+.range-keys button:disabled { opacity: .3; }
+.range-keys .is-hint { animation: range-blink .35s 3; }
+@keyframes range-blink { 50% { transform: scale(1.09); box-shadow: 0 0 0 4px #12402A; } }
+
+/* As séries de uma pessoa, na folha */
+.range-rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 5px; }
+.range-rounds button { display: flex; height: 48px; flex-direction: column; align-items: center; justify-content: center; border-radius: 9px; border: 2px solid #12402A59; background: #fff; touch-action: manipulation; }
+.range-rounds span { font-size: 13px; line-height: 15px; color: #3B4A41; }
+.range-rounds b { min-height: 22px; font: 700 22px/22px 'Barlow Condensed', sans-serif; color: #12402A; }
+.range-rounds button[aria-pressed=true] { border-color: #12402A; background: #12402A; }
+.range-rounds button[aria-pressed=true] * { color: #fff; }
+
+/* Conferir: uma linha por pessoa */
+.range-check { display: flex; width: 100%; min-height: 64px; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 11px; border: 2px solid #12402A40; background: #fff; text-align: left; font-weight: 600; }
+.range-badge { display: grid; flex: none; min-width: 32px; height: 32px; padding: 0 6px; place-items: center; border-radius: 16px; background: #12402A; color: #fff; font: 700 21px/1 'Barlow Condensed', sans-serif; }
+.range-strip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; font-size: 14px; font-weight: 400; }
+.range-strip > span { display: grid; min-width: 26px; height: 26px; padding: 0 3px; place-items: center; border-radius: 6px; font: 700 18px/1 'Barlow Condensed', sans-serif; }
+
+/* As séries de uma pessoa, na lista do juiz e nas Pontuações do atleta */
+.range-table > p { display: flex; min-height: 34px; align-items: center; gap: 8px; border-bottom: 1px solid #12402A1F; padding: 3px 0; }
+.range-table > p > span:first-child { min-width: 26px; color: #3B4A41; }
+.range-table .range-strip { flex: 1; margin: 0; }
+.range-table b { font: 700 22px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.range-table .is-total { justify-content: space-between; border: 0; padding-top: 6px; font-weight: 600; }
+.range-table strong { font: 700 32px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Celular baixo: sai o alvo, e a soma vai para o lado do nome. As teclas não mudam de tamanho. */
+@media (max-height: 640px) {
+  .range-stage { display: none; }
+  .range-name .range-sums.is-small { display: flex; }
+}
+@media (max-height: 500px) {
+  .range-letters button { height: 44px; }
+  .range-name { min-height: 28px; }
+  .range-name p + p { display: none; }
+  .range-squares > * { height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .range-name, .range-squares button, .range-keys .is-hint { animation: none; }
+}
