@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,6 @@ import { createId, readDraft, type RollCallDraft, writeDraft } from '@/lib/rollC
 import { searchPeople } from '@/lib/text';
 import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
 import { AttendanceRow, hasCome } from './AttendanceRow';
-import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { groupByBranch } from './groupByBranch';
 import { PagedRows } from './PagedRows';
 import { RollCallDetailsDialog } from './RollCallDetailsDialog';
@@ -268,7 +268,7 @@ export function RollCallForm({
             {canMark && <p>Só quem você marcar entra na chamada.</p>}
             {groupByBranch(foundFromOthers).map(({ id, name, athletes: people }) => (
               <div key={id} className="space-y-2">
-                <h2 className="break-words text-sm font-semibold">{name} ({people.length})</h2>
+                <h3 className="break-words text-sm font-semibold">{name} ({people.length})</h3>
                 <PagedRows items={people} step={STEP} twoColumns>{renderRow}</PagedRows>
               </div>
             ))}

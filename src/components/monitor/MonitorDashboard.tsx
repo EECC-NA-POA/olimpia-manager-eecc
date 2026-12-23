@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, CalendarDays, ClipboardList, LayoutGrid, TrendingUp } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AttendanceReport } from '@/components/attendance/AttendanceReport';
@@ -16,7 +16,7 @@ import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { MonitorModalities } from './MonitorModalities';
 import { MonitorNotifications } from './MonitorNotifications';
-import { RollCallList } from './RollCallList';
+import { RollCallList, type RollCallView } from './RollCallList';
 import { RollCallScreen } from './RollCallScreen';
 
 export default function MonitorDashboard() {
@@ -33,6 +33,7 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
   const [params, setParams] = useSearchParams();
   const rollCallPanel = useUrlPanel('chamada');
   const newPanel = useUrlPanel('nova');
+  const [listView, setListView] = useState<RollCallView>({ modalityId: 'all', pages: 1 });
   const event = useReadOnlyEvent(userId, eventId);
   const isOrganizer = event.data?.hasPrivilegedRole;
   const rollCalls = useRollCalls(eventId, userId, isOrganizer);
@@ -95,6 +96,8 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                   mine={mine}
                   rollCalls={calls}
                   canEdit={!isReadOnly}
+                  view={listView}
+                  onViewChange={setListView}
                   onOpen={rollCallPanel.open}
                   onCreate={newPanel.open}
                 />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { RowBox } from '@/components/ui/row-box';
@@ -8,7 +9,6 @@ import type { Representation } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { searchPeople } from '@/lib/text';
 import { getRepresentationLabel } from '@/components/attendance/representation';
-import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { groupByBranch } from './groupByBranch';
 import { MoreButton } from './PagedRows';
 

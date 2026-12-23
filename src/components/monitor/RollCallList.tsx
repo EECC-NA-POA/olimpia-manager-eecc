@@ -7,32 +7,45 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { RowBox } from '@/components/ui/row-box';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
 import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
-import { PagedRows } from './PagedRows';
+import { MoreButton } from './PagedRows';
 import { formatTimes, getAuthorship } from './rollCallText';
 
 const STEP = 20;
 const FILTER_FROM = 8;
+
+/** Fica em `MonitorDashboard`: quem abre uma chamada e volta acha a lista como deixou */
+export interface RollCallView {
+  /** 'all' ou o id */
+  modalityId: string;
+  pages: number;
+}
 
 interface RollCallListProps {
   userId: string;
   mine: Representation[];
   rollCalls: RollCall[];
   canEdit: boolean;
+  view: RollCallView;
+  onViewChange: (view: RollCallView) => void;
   onOpen: (rollCallId: string) => void;
   onCreate: (representationId: string) => void;
 }
 
-export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreate }: RollCallListProps) {
-  const [modalityId, setModalityId] = useState('all');
+export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewChange, onOpen, onCreate }: RollCallListProps) {
   const [isChoosing, setIsChoosing] = useState(false);
 
   const modalities = [...new Map(rollCalls.map(({ representation }) => [representation.modalityId.toString(), getRepresentationLabel(representation)]))]
     .sort(([, a], [, b]) => a.localeCompare(b, 'pt-BR'));
+  const hasFilter = modalities.length > 1 && rollCalls.length > FILTER_FROM;
+  // Excluir uma chamada pode tirar da lista a modalidade escolhida, ou o próprio filtro
+  const modalityId = hasFilter && modalities.some(([id]) => id === view.modalityId) ? view.modalityId : 'all';
   const found = rollCalls.filter(({ representation }) => modalityId === 'all' || representation.modalityId.toString() === modalityId);
+  const visibleCount = view.pages * STEP;
   const unsaved = canEdit ? mine.filter(({ id }) => readDraft(userId, getNewDraftTarget(id))) : [];
 
   return (
@@ -58,10 +71,10 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreat
         />
       ) : (
         <>
-          {modalities.length > 1 && rollCalls.length > FILTER_FROM && (
+          {hasFilter && (
             <div className="space-y-2 sm:max-w-xs">
               <Label htmlFor="roll-call-modality">Modalidade</Label>
-              <Select value={modalityId} onValueChange={setModalityId}>
+              <Select value={modalityId} onValueChange={id => onViewChange({ modalityId: id, pages: 1 })}>
                 <SelectTrigger id="roll-call-modality" className="text-base"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas</SelectItem>
@@ -70,8 +83,8 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreat
               </Select>
             </div>
           )}
-          <PagedRows key={modalityId} items={found} step={STEP}>
-            {rollCall => (
+          <RowBox>
+            {found.slice(0, visibleCount).map(rollCall => (
               <li key={rollCall.id}>
                 <RollCallRow
                   rollCall={rollCall}
@@ -80,8 +93,9 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreat
                   onOpen={() => onOpen(rollCall.id)}
                 />
               </li>
-            )}
-          </PagedRows>
+            ))}
+          </RowBox>
+          <MoreButton hiddenCount={found.length - visibleCount} onClick={() => onViewChange({ ...view, pages: view.pages + 1 })} />
         </>
       )}
 

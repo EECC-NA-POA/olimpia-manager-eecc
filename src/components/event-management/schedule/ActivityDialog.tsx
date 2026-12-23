@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, FULL_SCREEN } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useDeleteActivity, useSaveActivity } from '@/hooks/useSchedule';
 import type { Activity } from '@/lib/api/schedule';
@@ -87,7 +87,7 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
   return (
     <>
       <Dialog open onOpenChange={open => { if (!open) handleLeave(); }}>
-        <DialogContent className={cn('max-w-2xl content-start max-sm:p-4', FULL_SCREEN)}>
+        <DialogContent className={cn('max-w-2xl content-start', FULL_SCREEN_ON_PHONE)}>
           <DialogHeader className="text-left max-sm:px-0">
             <DialogTitle>{activity ? 'Mudar atividade' : 'Nova atividade'}</DialogTitle>
             <DialogDescription className="max-md:sr-only">Aparece na tela Cronograma dos atletas.</DialogDescription>

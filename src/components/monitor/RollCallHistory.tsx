@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { RowBox } from '@/components/ui/row-box';
 import { useRollCallHistory } from '@/hooks/useAttendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
-import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 
 interface RollCallHistoryProps {
   rollCallId: string;

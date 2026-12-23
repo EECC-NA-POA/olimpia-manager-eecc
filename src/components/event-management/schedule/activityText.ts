@@ -1,10 +1,8 @@
 import { type ActivityInput, WEEKDAYS, type WeeklySlot } from '@/lib/api/schedule';
 import { formatDateOnly } from '@/lib/dates';
+import { joinNames } from '@/lib/text';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** "terça e quinta", "segunda, quarta e sexta" */
-const joinNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
 
 export const getWeekdayLabel = (weekday: string) => WEEKDAYS.find(({ value }) => value === weekday)!.label;
 

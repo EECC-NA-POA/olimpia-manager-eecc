@@ -107,6 +107,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   const canCreate = canEdit && ownModalityIds?.length !== 0;
   const canChange = ({ modalityIds }: Activity) => canEdit && (isWholeEvent || modalityIds.every(id => ownModalityIds.includes(id)));
   const getDraftTarget = (activityId: string) => `${user?.id}:${eventId}:${activityId}`;
+  const hasDraft = (activity: Activity) => canChange(activity) && !!readActivityDraft(getDraftTarget(activity.id.toString()));
 
   const editing = activities.find(activity => activity.id.toString() === panel.value && canChange(activity));
   const isFormOpen = !!editing || (panel.value === NEW && canCreate);
@@ -152,7 +153,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
         // No computador, os dias do evento correm em duas colunas, como num jornal
         <div className={cn(isFolding ? '-mb-3' : '-mb-6', isWholeEvent && 'xl:columns-2 xl:gap-8')}>
           {getGroups(found, !isWholeEvent).map(({ title, activities: groupActivities, isOpenAtFirst }) => {
-            const isOpen = toggled[title] ?? isOpenAtFirst;
+            const isOpen = toggled[title] ?? (isOpenAtFirst || groupActivities.some(hasDraft));
             const heading = <span className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{title}</span>;
             const rows = (
               <RowBox>
@@ -162,7 +163,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
                       activity={activity}
                       // Com uma modalidade só, é sempre a mesma
                       audience={ownModalityIds?.length === 1 ? '' : getAudienceText(activity, labels)}
-                      hasDraft={canChange(activity) && !!readActivityDraft(getDraftTarget(activity.id.toString()))}
+                      hasDraft={hasDraft(activity)}
                       onOpen={canChange(activity) ? () => panel.open(activity.id.toString()) : undefined}
                     />
                   </li>
