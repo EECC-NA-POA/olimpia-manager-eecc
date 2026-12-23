@@ -1,11 +1,9 @@
 import { type ComponentType, useMemo, useState } from 'react';
-import { Trophy } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { StageBoard } from '@/components/venue/StageBoard';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import type { Score } from '@/lib/api/scores';
 import { fillOrder, getRaceScores, listLanes } from '@/lib/heats';
-import { countEntrants, getOrderText } from '@/lib/planText';
+import { getOrderText } from '@/lib/planText';
 import { SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { CriteriaVenue } from '@/lib/venues';
@@ -13,7 +11,6 @@ import { isWorkVenue } from '@/lib/venues/criteria';
 import { describeVotes, getCriteria, getPanelScore, isBlind, type PanelScore } from '@/lib/votes';
 import type { BoardProps, PlanBoard, PlannerProps } from './board';
 import { BoardPlanner } from './BoardPlanner';
-import { CriteriaRanking } from './CriteriaRanking';
 import { CriteriaSheets } from './CriteriaSheets';
 import { JudgesDialog } from './JudgesDialog';
 
@@ -34,7 +31,6 @@ export function CriteriaPlanner(props: PlannerProps) {
   const { modality, fields, entrants, scores } = props;
   /** De quem é a mesa dos jurados aberta */
   const [openId, setOpenId] = useState<string | null>(null);
-  const [showsRanking, setShowsRanking] = useState(false);
 
   const venue = getModalityVenue(modality, fields) as CriteriaVenue | null;
   const isWork = isWorkVenue(venue);
@@ -44,21 +40,11 @@ export function CriteriaPlanner(props: PlannerProps) {
     () => new Map(entrants.map(entrant => [entrant.id, getPanelScore(getRaceScores(scores, [entrant]), fields)])),
     [entrants, scores, fields],
   );
-  const missing = [...panels.values()].filter(panel => !hasEnded(panel)).length;
-  const hasStarted = [...panels.values()].some(({ votes }) => votes.length > 0);
 
   // Só nascem de novo quando o desenho muda: senão, a cada gravação o foco do teclado se perderia
   const note = isWork ? `Escreva este número no trabalho${hidesNames ? ', sem o nome' : ''}` : undefined;
   const Board = useMemo(() => createBoard(venue, isTeam, note), [venue, isTeam, note]);
   const Preview = useMemo(() => createPreview(venue, isTeam), [venue, isTeam]);
-  const Below = useMemo(() => () => hasStarted && (
-    missing === 0 ? (
-      <Button size="lg" className="w-full text-base" onClick={() => setShowsRanking(true)}>
-        <Trophy className="mr-2 h-5 w-5" />
-        Ver classificação
-      </Button>
-    ) : <p className="rounded-xl bg-muted p-3">A classificação aparece aqui quando todos os jurados derem nota. {missing === 1 ? 'Falta' : 'Faltam'} {countEntrants(missing, isTeam)}.</p>
-  ), [hasStarted, missing, isTeam]);
 
   const board: PlanBoard = {
     title: isWork ? 'Número dos trabalhos' : 'Ordem de apresentação',
@@ -81,7 +67,6 @@ export function CriteriaPlanner(props: PlannerProps) {
     Board,
     Preview,
     Sheets: CriteriaSheets,
-    Below,
     getDetail: ({ id }) => {
       const panel = panels.get(id)!;
       return hasEnded(panel) ? undefined : describeVotes(panel) ?? undefined;
@@ -110,7 +95,6 @@ export function CriteriaPlanner(props: PlannerProps) {
     <>
       <BoardPlanner {...props} scores={panelScores} board={board} />
       {open && <JudgesDialog modality={modality} fields={fields} entrant={open} panel={panels.get(open.id)!} onClose={() => setOpenId(null)} />}
-      {showsRanking && <CriteriaRanking entrants={entrants} panels={panels} isWork={isWork} onClose={() => setShowsRanking(false)} />}
     </>
   );
 }
