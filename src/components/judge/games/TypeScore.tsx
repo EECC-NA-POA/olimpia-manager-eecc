@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { ScoreFlips } from '@/components/venue/ScoreFlips';
 import { useKeys } from '@/hooks/useKeys';
 import { askHowMany, formatPair, getPartLabel } from '@/lib/gameText';
 import { addTouch, getLiveGame, type Touch, toTouches } from '@/lib/liveGame';
@@ -44,21 +45,21 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
 
   if (format.tempos) {
     if (live.step === 'tied') {
-      return <AskPair {...common} key="penaltis" id={`digitar:${game.number}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={`Empate, ${formatPair(live.points)}. `} isDraw={() => 'Alguém tem de ganhar.'} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
+      return <AskPair {...common} key="penaltis" id={`digitar:${game.number}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={`Empate, ${formatPair(live.points)}. `} known={fixed?.penalties} isDraw={() => 'Alguém tem de ganhar.'} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
     }
     const isDraw = () => sport.tie === 'penalties' ? undefined : 'Este jogo não acaba empatado: conte o desempate.';
-    return <AskPair {...common} key="total" id={`digitar:${game.number}:total`} noun={sport.unit.many} isDraw={isDraw} onBack={launch.back} onDone={score => commit(0, { type: 'total', score })} />;
+    return <AskPair {...common} key="total" id={`digitar:${game.number}:total`} noun={sport.unit.many} known={fixed?.score} isDraw={isDraw} onBack={launch.back} onDone={score => commit(0, { type: 'total', score })} />;
   }
 
   const index = picked ?? live.sets.length;
-  const boxes = format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} current={live.step === 'over' && picked === null ? null : index} names={names} onPick={correction && picked === null ? setPicked : undefined} />;
+  const boxes = format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} current={live.step === 'over' && picked === null ? null : index} pieces={pieces} onPick={correction && picked === null ? setPicked : undefined} />;
 
   if (correction && picked === null && live.step === 'over') {
     return (
       <Screen id={`corrigir:${game.number}`} title={title} question="O que está errado?" onBack={launch.back}>
         <p className="text-base">Toque {getPart(rules).isMasculine ? 'no' : 'na'} {getPart(rules).one} para digitar de novo.</p>
         {boxes}
-        <CourtBoard venue={venue} label={title} className="game-board" sides={pieces.map((piece, side) => piece && { ...piece, result: String(live.wins[side]) }) as [CourtSide, CourtSide]} />
+        <CourtBoard venue={venue} label={title} className="game-board" sides={[pieces[0], pieces[1]]}><ScoreFlips score={live.wins} /></CourtBoard>
         <Footer><Second onClick={launch.back}>Está tudo certo, voltar</Second></Footer>
       </Screen>
     );
@@ -70,7 +71,7 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
   if (!goal.to) {
     return (
       <AskPair
-        {...common} key={index} id={id} noun={sport.unit.many} intro={`${getPartLabel(rules, index)}. `} isDraw={() => 'Alguém tem de ganhar.'}
+        {...common} key={index} id={id} noun={sport.unit.many} intro={`${getPartLabel(rules, index)}. `} known={live.sets[index] ?? undefined} isDraw={() => 'Alguém tem de ganhar.'}
         onBack={onBack} onDone={score => commit(index, { type: 'set', winner: score[0] > score[1] ? 0 : 1, score })}
       />
     );
@@ -146,7 +147,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
       {boxes}
       <CourtBoard
         venue={venue} label={title} className="game-board"
-        sides={pieces.map((piece, side) => piece && (side === winner ? { ...piece, result: typed ? String(typed[side]) : scale === 'grid' ? String(goal.to) : '?' } : { ...piece, tone: 'target' as const, badge: digits || '?' })) as [CourtSide, CourtSide]}
+        sides={pieces.map((piece, side) => piece && (side === winner ? { ...piece, result: typed ? String(typed[side]) : scale === 'grid' ? String(goal.to) : '✓' } : { ...piece, tone: 'target' as const, badge: digits || '?' })) as [CourtSide, CourtSide]}
       />
       <div className="mt-auto grid shrink-0 gap-2 pt-1">
         {scale === 'grid' && (

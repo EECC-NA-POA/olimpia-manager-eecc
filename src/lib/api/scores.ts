@@ -1,3 +1,4 @@
+import { readGameKeys } from '@/lib/gameKeys';
 import { getHeightField, getHeightResult } from '@/lib/heights';
 import { supabase } from '@/lib/supabase';
 import {
@@ -118,6 +119,26 @@ export async function fetchScoredModalities(eventId: string): Promise<Map<number
     const { targets, judgeIds } = modalities.get(modalidade_id)!;
     targets.add(equipe_id ? getTeamKey(equipe_id) : atleta_id);
     judgeIds.add(juiz_id);
+  });
+  return modalities;
+}
+
+/** Os jogos já lançados em cada modalidade, pelo número */
+export async function fetchPlayedGames(eventId: string): Promise<Map<number, Set<number>>> {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('pontuacoes')
+      .select('id, modalidade_id, tentativas_pontuacao!inner(chave_campo)')
+      .eq('evento_id', eventId)
+      .like('tentativas_pontuacao.chave_campo', 'j%resultado')
+      .order('id')
+      .range(from, to)
+  );
+  const modalities = new Map<number, Set<number>>();
+  rows.forEach(({ modalidade_id, tentativas_pontuacao }) => {
+    const games = readGameKeys(Object.fromEntries(tentativas_pontuacao.map((attempt: any) => [attempt.chave_campo, attempt])));
+    const numbers = [...games].flatMap(([number, { resultado }]) => resultado ? [number] : []);
+    modalities.set(modalidade_id, new Set([...(modalities.get(modalidade_id) ?? []), ...numbers]));
   });
   return modalities;
 }

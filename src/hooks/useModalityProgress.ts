@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchPlanSources } from '@/lib/api/heatPlan';
-import { fetchScoredModalities, fetchScores, getTeamKey } from '@/lib/api/scores';
+import { fetchPlayedGames, fetchScoredModalities, fetchScores, getTeamKey } from '@/lib/api/scores';
 import { fetchTeams } from '@/lib/api/teams';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { isClosed, readTournament } from '@/lib/boardGames';
+import { listGames } from '@/lib/games';
+import { getGameNoun } from '@/lib/gameText';
+import { readHeatPlan } from '@/lib/heats';
 import { getPlacementRule } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
+import { type Noun, readGameRules } from '@/lib/sports';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type EventModality, isTeamModality } from './useEventModalities';
 
@@ -22,6 +26,18 @@ export interface ModalityProgress {
   isRunning: boolean;
   /** As regras, que dizem o lugar da prova */
   fields?: CampoModelo[];
+  /** Nos jogos, `scored` e `total` contam eles, e não quem tem nota */
+  noun?: Noun;
+}
+
+/** Quem jogou uma vez já tem nota, mas a modalidade só fica pronta no último jogo. Sem montagem, não dá para saber quantos são. */
+function countGames(fields: CampoModelo[], played = new Set<number>()) {
+  const rules = readGameRules(fields);
+  if (!rules) return;
+  const planned = listGames(readHeatPlan(fields)?.places ?? []);
+  return planned.length > 0
+    ? { noun: getGameNoun(rules), scored: planned.filter(({ number }) => played.has(number)).length, total: planned.length }
+    : { noun: getGameNoun(rules), scored: played.size, total: undefined };
 }
 
 async function isTournamentRunning(eventId: string, modalityId: number, fields: CampoModelo[]) {
@@ -31,10 +47,11 @@ async function isTournamentRunning(eventId: string, modalityId: number, fields: 
 }
 
 async function fetchProgress(eventId: string, judgeId: string, modalities: EventModality[]) {
-  const [scored, sources, teams] = await Promise.all([
+  const [scored, sources, teams, played] = await Promise.all([
     fetchScoredModalities(eventId),
     fetchPlanSources(eventId, modalities.map(({ id }) => id)).catch(() => null),
     modalities.some(isTeamModality) ? fetchTeams(eventId).catch(() => null) : [],
+    fetchPlayedGames(eventId).catch(() => null),
   ]);
   const tournaments = sources?.filter(({ modalityId, fields }) => getRulesKind(fields) === 'chess' && scored.has(modalityId)) ?? [];
   const states = await Promise.all(tournaments.map(({ modalityId, fields }) => isTournamentRunning(eventId, modalityId, fields)));
@@ -52,6 +69,7 @@ async function fetchProgress(eventId: string, judgeId: string, modalities: Event
       isMine: !!judgeIds?.has(judgeId),
       isRunning: running.has(modality.id),
       fields: source?.fields,
+      ...(expected?.length !== 0 && countGames(source?.fields ?? [], played?.get(modality.id))),
     }];
   }));
 }

@@ -34,7 +34,7 @@ export function GameLauncher({ desk, launch }: { desk: Desk; launch: GameLaunch 
   };
 
   if (number !== null) {
-    const game = desk.findGame(number);
+    const game = desk.findGame(number, view?.name === 'fix' ? view.shown.ids : undefined);
     if (mode === 'papel' || desk.findDraft(game)) return <OpenGame key={number} {...shared} game={game} onConfirmed={onConfirmed} />;
     // Aberto pelo endereço, sem nada marcado neste aparelho
     return game.result ? <Finished {...shared} game={game} onBack={launch.back} onConfirmed={onConfirmed} /> : <NextGame {...shared} game={game} last={last} onBack={launch.back} />;

@@ -10,7 +10,6 @@ import { type GameRules, readGameRules, type Side } from '@/lib/sports';
 import { DefaultScores } from '../DefaultScores';
 import { LauncherWindow } from '../LauncherShell';
 import type { LauncherProps } from '../launchers';
-import { getPlateResult } from './Finished';
 import { GameLauncher } from './GameLauncher';
 import { describeWait } from './NextGame';
 import { type OpenIds, useGameLaunch } from './useGameLaunch';
@@ -49,6 +48,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
   const [title, text] = describeState(desk);
   const { one, isMasculine } = getGameNoun(rules);
   const played = [...games, ...extras].filter(({ result }) => result);
+  const isDone = games.length > 0 && !games.some(isPending);
   const open = (game: TournamentGame) => launch.start('papel', { view: { name: 'game', number: game.number, ids: game.sides.map(({ id }) => id) as OpenIds } });
   const list = { desk, onOpen: canEdit ? open : undefined };
 
@@ -64,7 +64,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
         </div>
         {canEdit && (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Button size="lg" className="h-14 px-3 text-base" onClick={() => launch.start('ao-vivo')}>
+            <Button size="lg" variant={isDone ? 'outline' : 'default'} className="h-14 px-3 text-base" onClick={() => launch.start('ao-vivo')}>
               <PlayCircle className="mr-2 h-5 w-5" />
               Lançar na hora {isMasculine ? 'do' : 'da'} {one}
             </Button>
@@ -80,7 +80,7 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
       <GameList {...list} title={isMasculine ? 'Conferidos' : 'Conferidas'} games={played.filter(({ result }) => result!.isConfirmed)} />
       {/* Nota lançada antes de a regra ter o formato do jogo */}
       {scores.some(({ values }) => Object.keys(values).some(key => !isGameKey(key))) && <DefaultScores {...props} />}
-      {canEdit && launch.mode && <LauncherWindow onClose={launch.close}><GameLauncher desk={desk} launch={launch} /></LauncherWindow>}
+      {canEdit && launch.mode && <LauncherWindow isTall onClose={launch.close}><GameLauncher desk={desk} launch={launch} /></LauncherWindow>}
     </div>
   );
 }
@@ -125,7 +125,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
           <span key={side} className="flex items-center gap-2 leading-6">
             <span aria-hidden className="h-4 w-1.5 shrink-0 rounded-sm bg-[var(--front)]" style={pieces[side] ? paint(pieces[side]!.color) : undefined} />
             <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? desk.getName(ids[side]) : describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda'}</span>
-            {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{getPlateResult(rules, result, side)}</span>}
+            {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{!rules.sport.moves && result.reason !== 'missed' ? result.score[side] : result.winner === side && (result.reason === 'missed' ? 'W.O.' : '✓')}</span>}
           </span>
         ))}
         {result?.sets && <span className="block text-sm">{describeSets(result.sets)}</span>}

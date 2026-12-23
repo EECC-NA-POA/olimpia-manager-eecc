@@ -43,10 +43,9 @@ export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
   return (
     <Screen
       id={`dois:${first}`}
-      title={first ? desk.getName(first) : courts > 0 ? `Procurar ${noun.isMasculine ? 'um' : 'uma'} ${noun.one}` : 'Ninguém montou os jogos: escolha quem joga'}
+      title={first ? desk.getName(first) : courts > 0 ? `Procurar ${noun.isMasculine ? 'um' : 'uma'} ${noun.one}` : desk.modality.nome}
       question={first ? 'Contra quem?' : 'Quem vai jogar?'}
       onBack={first ? () => setFirst(null) : launch.view ? launch.back : undefined}
-     
     >
       <div className={SCROLL_AREA}>
         <PersonPicker key={first} people={first ? listRivals() : listPeople(desk, describePerson)} onPick={first ? open : setFirst} />
