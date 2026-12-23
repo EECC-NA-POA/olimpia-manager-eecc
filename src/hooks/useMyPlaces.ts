@@ -14,7 +14,7 @@ export function useMyPlaces(userId: string, eventId: string) {
   const people = dependents.isPending ? undefined : [{ id: userId }, ...(children ?? [])];
   return useQuery({
     // A tela de montar avisa por esta chave
-    queryKey: ['my-races', eventId, people],
+    queryKey: ['my-places', eventId, people],
     queryFn: () => fetchMyPlaces(eventId, people!),
     enabled: !!people,
     refetchInterval: REFRESH_MS,

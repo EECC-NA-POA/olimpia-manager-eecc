@@ -1,5 +1,6 @@
 import type { EventModality } from '@/hooks/useEventModalities';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
+import { isWoman } from '@/lib/gender';
 import { closeGaps, getRunners, type HeatPlan, isDone, type Place, readHeatPlan, toPlaces } from '@/lib/heats';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
 import { supabase } from '@/lib/supabase';
@@ -119,7 +120,7 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
     const place = findPlace(kind, plan, own, entrantId);
     return place ? [{
       athleteId, childName, modality, entrantId, kind, fields, plan, place,
-      isWoman: person?.genero ? /^fem/i.test(person.genero) : undefined,
+      isWoman: isWoman(person?.genero),
       team: team && { id: team.id, name: team.nome },
       scores: own,
     }] : [];

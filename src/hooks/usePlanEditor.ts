@@ -60,7 +60,7 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
     } finally {
       isSaving.current = false;
     }
-    ['plans', 'scoring-model', 'scoring-models', 'my-races'].forEach(key => queryClient.invalidateQueries({ queryKey: [key] }));
+    ['plans', 'scoring-model', 'scoring-models', 'my-places'].forEach(key => queryClient.invalidateQueries({ queryKey: [key] }));
   };
 
   useEffect(() => {
