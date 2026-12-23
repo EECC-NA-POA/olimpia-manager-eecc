@@ -6,7 +6,7 @@ import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getFiel
 export const OWN_SHEET = 1;
 const LAST_SHEET = 6;
 export const SHEETS = Array.from({ length: LAST_SHEET }, (_, index) => index + OWN_SHEET);
-const getSheetPrefix = (sheet: number) => sheet === OWN_SHEET ? '' : `jurado${sheet}__`;
+export const getSheetPrefix = (sheet: number) => sheet === OWN_SHEET ? '' : `jurado${sheet}__`;
 
 type Values = Record<string, FieldValue>;
 interface JudgeScore {
@@ -63,6 +63,7 @@ export interface PanelScore {
   average: FieldValue | null;
   /** Por que não tem nota */
   situation: string | null;
+  /** Com a nota de todos, e todas conferidas: antes disso o resultado ainda muda */
   isConfirmed: boolean;
 }
 
@@ -81,7 +82,7 @@ export function getPanelScore(scores: JudgeScore[], fields: CampoModelo[]): Pane
     panel,
     average: isComplete ? { value, text: formatMark(value) } : null,
     situation,
-    isConfirmed: scores.length > 0 && scores.every(({ values }) => isConfirmed(values)),
+    isConfirmed: (isComplete || !!situation) && scores.every(({ values }) => isConfirmed(values)),
   };
 }
 
