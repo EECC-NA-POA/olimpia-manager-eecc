@@ -47,7 +47,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
     <Dialog open inHistory onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="leading-snug">Usar a mesma regra em outras</DialogTitle>
+          <DialogTitle className="text-balance leading-snug">Usar a mesma regra em outras</DialogTitle>
           <DialogDescription>Marque onde as regras de {source.name} também vão valer.</DialogDescription>
         </DialogHeader>
         {targets.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}

@@ -11,7 +11,7 @@ import { isReady, type ModalityRules, useModalityRules } from './useModalityRule
 const SEARCH_FROM = 6;
 
 const GROUPS: { title: string; hint?: string; includes: (rules: ModalityRules) => boolean }[] = [
-  { title: 'Falta responder', hint: 'Sem as respostas, o juiz ainda não consegue dar nota.', includes: rules => !isReady(rules) },
+  { title: 'Falta responder', hint: 'O juiz ainda não consegue dar nota.', includes: rules => !isReady(rules) },
   { title: 'Prontas', includes: isReady },
 ];
 
