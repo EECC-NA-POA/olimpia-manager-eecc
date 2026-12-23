@@ -44,9 +44,9 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     const entrant = id && people.get(id);
     return entrant ? write(entrant) : id ? 'Fora da lista' : 'Ninguém ainda';
   };
-  /** Os dois do jogo, do jeito mais curto em que não ficam iguais: "Ana L.", "Ana Lima" ou, se têm o mesmo nome, "312 Ana Lima" */
+  /** Os dois do jogo, do jeito mais curto em que não ficam iguais: "Ana L.", "Ana Lima" ou, se têm o mesmo nome, "312 Ana Lima" e a sede da equipe */
   const nameBoth = (ids: OpenIds, ...ways: ((entrant: Entrant) => string)[]) => {
-    const names = [...ways, toPlate, ({ name }: Entrant) => name, (entrant: Entrant) => `${entrant.number ?? entrant.branchName} ${toPlate(entrant)}`]
+    const names = [...ways, toPlate, ({ name }: Entrant) => name, (entrant: Entrant) => entrant.members ? trimMiddle(entrant.branchName, 34) : `${entrant.number ?? entrant.branchName} ${toPlate(entrant)}`]
       .map(write => ids.map(id => getName(id, write)) as Names);
     return names.find(([first, second]) => first !== second) ?? names[0];
   };

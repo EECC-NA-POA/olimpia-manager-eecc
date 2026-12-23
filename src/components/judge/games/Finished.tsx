@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
-import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { CourtBoard, type CourtSide, isLongName } from '@/components/venue/CourtBoard';
 import { FlipWord, ScoreFlips } from '@/components/venue/ScoreFlips';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { describeResult, describeSets, endSentence, formatTouchTime, getGameLabel } from '@/lib/gameText';
@@ -14,8 +14,8 @@ import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch } from './useGameLaunch';
 import { type Desk, getVersions } from './useGames';
 
-/** Quem faltou sai do desenho, e quem ganhou fica em destaque */
-export const markMissing = (piece: CourtSide | null) => piece && { ...piece, tone: 'muted' as const, detail: 'Não veio' };
+/** Quem faltou sai do desenho, e quem ganhou fica em destaque. O nome comprido enche a placa sozinho: o "W.O." já diz que não veio. */
+export const markMissing = (piece: CourtSide | null) => piece && { ...piece, tone: 'muted' as const, detail: isLongName(piece.name) ? undefined : 'Não veio' };
 export const markWinner = (piece: CourtSide | null) => piece && { ...piece, result: '✓' };
 
 interface FinishedProps {

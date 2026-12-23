@@ -27,16 +27,17 @@ export function SetBoxes({ rules, sets, left = 0, current, pieces, onPick }: Set
         const isDone = index < sets.length;
         const owner = isPull && set ? pieces[set[0] > set[1] ? 0 : 1]! : null;
         const text = !isDone ? index === current && 'agora' : set ? formatPair(set, left) : 'feito';
-        const Box = onPick && isDone ? 'button' : 'div';
+        const canPick = !!onPick && isDone;
+        const Box = canPick ? 'button' : 'div';
         return (
           <li key={index} className="min-w-0 flex-1">
             <Box
-              {...(onPick && isDone && { type: 'button' as const, onClick: () => onPick(index) })}
+              {...(canPick && { type: 'button' as const, onClick: () => onPick(index) })}
               className={cn('flex h-12 w-full flex-col items-center justify-center rounded-lg border-2 px-1 text-center leading-4', isDone ? 'border-olimpics-green-deep bg-olimpics-green-deep text-white' : index === current ? 'border-primary bg-primary/10' : 'border-input/50 bg-white text-gray-600')}
               style={owner ? paint(owner.color) : undefined}
             >
               {/* Cinco puxadas: a palavra inteira não cabe */}
-              <span className="text-xs">{isPull && count > 3 ? `${index + 1}ª` : getPartLabel(rules, index)}</span>
+              <span className={cn('text-xs', canPick && 'underline underline-offset-2')}>{isPull && count > 3 ? `${index + 1}ª` : getPartLabel(rules, index)}</span>
               {/* O nome também não: a cor diz de quem foi */}
               {owner
                 ? <span className="mt-0.5 h-4 w-9 rounded bg-[var(--front)] ring-1 ring-white"><span className="sr-only">{owner.name}</span></span>
