@@ -56,7 +56,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   const shooters = seats.flatMap(({ shooter }) => shooter ?? []);
 
   const saved = device.stations[stationKey];
-  const state: StationState = saved ?? { round: getOpenRound(shooters, rounds, { absent: [], late: {} }) ?? rounds, absent: [], late: {}, later: [], steps: [] };
+  const state: StationState = saved ?? { round: getOpenRound(shooters, rounds, { absent: [], late: {} }) ?? (shooters.length > 0 ? rounds : 1), absent: [], late: {}, later: [], steps: [] };
   const { round, steps, ...line } = state;
   const update = (next: Partial<StationState>) => updateDevice(current => ({ ...current, stations: { ...current.stations, [stationKey]: { ...state, ...next } } }));
   // A série do título não pode mudar sozinha quando chega a nota de outro juiz
@@ -285,9 +285,9 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
           <p className="truncate text-xl font-bold leading-6">{shooter.name}</p>
           <p className="truncate text-sm text-gray-700">{note}</p>
         </div>
-        <Sums sum={entry.sum} total={entry.total} className="is-small" />
+        <Sums sum={entry.sum} total={entry.total} className={keys ? 'is-small' : 'is-small is-tight'} />
       </div>
-      <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />
+      <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} isTight={!keys} onHint={setHint} />
       {keys
         ? <ShotPad key={`${shooter.id}:${round}`} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={question !== null} onShot={type} />
         : <SumPad key={`${shooter.id}:${round}`} max={rules.max} saved={entry.saved?.sum ?? null} isPaused={question !== null} onSave={typeSum} />}

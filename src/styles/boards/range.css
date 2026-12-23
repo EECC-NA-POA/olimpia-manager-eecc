@@ -133,11 +133,11 @@ button.range-target:active .range-face { translate: 0 2px; }
 @keyframes range-call { from { transform: translateX(14px); opacity: 0; } }
 
 /* O alvo cresce no espaço que sobrar entre o nome e as teclas */
-.range-stage { display: flex; flex: 1 1 0; min-height: 104px; max-height: 230px; align-items: center; gap: 12px; padding: 8px 12px; overflow: hidden; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
+.range-stage { display: flex; flex: 1 1 0; min-height: 104px; max-height: 230px; align-items: center; gap: 12px; padding: 8px 12px; overflow: clip; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
 .range-stage.on-range { background: linear-gradient(90deg, #0000 97%, #0002 0) 0 0/52px 100%, #4A565D; }
 .range-stage.on-bowling { background: repeating-linear-gradient(#3F2D1C 0 11px, #37271700 11px 12px), #3B2A1A; }
-.range-stage-art { display: grid; flex: 1 1 0; min-width: 0; height: 100%; place-items: center; }
-.range-stage .range-face { width: auto; height: 100%; max-width: 100%; }
+.range-stage-art { position: relative; flex: 1 1 0; min-width: 0; align-self: stretch; }
+.range-stage .range-face { position: absolute; inset: 0 auto 0 50%; width: auto; height: 100%; translate: -50% 0; }
 .range-stage .range-peg { font-size: 15px; }
 .range-sums { display: grid; flex: none; gap: 6px; }
 .range-sums div { min-width: 84px; padding: 4px 10px 6px; border-radius: 9px; background: #FFFDF6; text-align: center; box-shadow: 0 3px 0 #0004; }
@@ -152,7 +152,8 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-squares { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 104px)); gap: 5px; justify-content: center; }
 .range-squares > * { display: grid; height: 48px; place-items: center; border-radius: 9px; background: #F3F5F3; box-shadow: inset 0 0 0 1.5px #12402A59; font: 700 26px/1 'Barlow Condensed', sans-serif; }
 .range-squares button { touch-action: manipulation; animation: range-hit .14s ease-out; }
-.range-squares > .is-next { box-shadow: inset 0 0 0 3px #12402A; }
+.range-squares > .is-next { outline: 3px solid #12402A; outline-offset: -1px; }
+.range-squares > button.is-next { outline-offset: 1px; translate: 0 -3px; }
 .range-squares.has-two > * { height: 44px; }
 
 /* O alvo desenrolado: a mesma cor do anel, do centro para fora */
@@ -203,10 +204,19 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-result-total strong { font: 700 54px/52px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .range-result-total b { font-size: 17px; line-height: 22px; }
 
+/* Na janela do computador, que tem a altura do que há nela */
+@media (min-width: 640px) {
+  .range-stage { flex: none; height: clamp(104px, 100dvh - 590px, 230px); }
+}
 /* Celular baixo: sai o alvo, e a soma vai para o lado do nome. As teclas não mudam de tamanho. */
 @media (max-height: 640px) {
   .range-stage { display: none; }
   .range-name .range-sums.is-small { display: flex; }
+}
+/* O teclado de números é mais alto do que as teclas dos anéis */
+@media (max-height: 720px) {
+  .range-stage.is-tight { display: none; }
+  .range-name .range-sums.is-tight { display: flex; }
 }
 @media (max-height: 500px) {
   .range-letters button { height: 44px; }

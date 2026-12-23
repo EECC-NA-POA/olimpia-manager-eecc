@@ -46,6 +46,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
   const [steps, setSteps] = useState<Step[]>([]);
   const [isAsking, setIsAsking] = useState(false);
   const [hint, setHint] = useState<string[]>([]);
+  const [isWrong, setIsWrong] = useState(false);
   usePauseRefresh();
 
   const canToggle = !!keys && !isBowling(rules);
@@ -73,7 +74,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
           {shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.` : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
         </p>
       </div>
-      {sum !== undefined && total !== undefined && <Sums sum={sum} total={total} className="is-small" />}
+      {sum !== undefined && total !== undefined && <Sums sum={sum} total={total} className={usesSums ? '' : 'is-small'} />}
     </div>
   );
 
@@ -83,11 +84,11 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
         {letters}
         <QueueNotice onlyProblems />
         {name()}
-        <SeriesTable rules={rules} calculation={calculation} values={shooter.values} onPick={setRound} />
+        <SeriesTable rules={rules} calculation={calculation} values={shooter.values} onPick={next => { setIsWrong(false); setRound(next); }} />
         <div className="mt-auto space-y-3">
-          <p className="text-center text-lg font-bold">É o que está no papel?</p>
+          <p className="text-center text-lg font-bold" role="status">{isWrong ? `Toque na ${words.round.one} errada.` : 'É o que está no papel?'}</p>
           <div className="grid grid-cols-2 gap-2">
-            <Button size="lg" variant="outline" className="h-14 border-2 text-lg" onClick={() => setRound(1)}>Não é</Button>
+            <Button size="lg" variant="outline" className="h-14 border-2 text-lg" aria-pressed={isWrong} onClick={() => setIsWrong(true)}>Não é</Button>
             <Button size="lg" className="h-14 text-lg" autoFocus onClick={onDone}>É igual</Button>
           </div>
         </div>
@@ -139,7 +140,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
       <QueueNotice onlyProblems />
       {name(entry.total, entry.sum)}
       {tabs}
-      <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />
+      {usesSums ? <div className="mt-auto" /> : <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />}
       {usesSums
         ? <SumPad key={round} max={rules.max} saved={entry.saved?.sum ?? null} isPaused={isAsking} onSave={typeSum} />
         : <ShotPad key={round} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={isAsking} onShot={type} />}
