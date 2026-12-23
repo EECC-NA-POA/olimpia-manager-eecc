@@ -17,9 +17,8 @@ import { useTournament } from './useTournament';
 function describeState({ tournament, settings, hasClosed }: ReturnType<typeof useTournament>, isSeated: boolean): [string, string] {
   const { rounds } = tournament;
   const current = rounds.at(-1);
-  const played = rounds.length === 1 ? '1 rodada' : `${rounds.length} rodadas`;
   if (!current) return ['Rodada 1', isSeated ? 'As mesas já estão montadas.' : 'Ninguém montou as mesas. O sorteio sai quando você abrir.'];
-  if (hasClosed) return ['Acabou', `Foram ${played}.`];
+  if (hasClosed) return ['Acabou', rounds.length === 1 ? 'Foi 1 rodada.' : `Foram ${rounds.length} rodadas.`];
   const missing = current.games.filter(({ outcome }) => outcome === null).length;
   const hasNext = getNextRound(tournament, settings, { added: [], removed: [] }) !== null;
   return [

@@ -92,6 +92,8 @@
 .chess-podium > div { display: grid; justify-items: center; }
 .chess-podium .board-fig { margin: 0; }
 .chess-podium span { max-width: 100%; margin: 2px 0 6px; color: #fff; font: 700 20px/22px 'Barlow Condensed', sans-serif; text-align: center; overflow-wrap: anywhere; }
+/* Quatro, com empate: o nome ainda cabe em uma linha */
+.chess-podium:has(> :nth-child(4)) span { font-size: 17px; }
 .chess-podium strong { width: 100%; height: 40px; border-radius: 8px 8px 0 0; background: repeating-conic-gradient(#6D4C2E 0 25%, #F2E3C6 0 50%) 0 0/16px 16px repeat-x, #E2B97C; padding-top: 10px; color: #1A1206; font: 700 24px/30px 'Barlow Condensed', sans-serif; text-align: center; }
 .chess-podium .is-1 strong { height: 74px; font-size: 40px; line-height: 60px; }
 .chess-podium .is-2 strong { height: 56px; font-size: 32px; line-height: 44px; }
