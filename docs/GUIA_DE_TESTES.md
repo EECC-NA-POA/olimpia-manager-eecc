@@ -56,7 +56,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 0.1 | Criar conta / login | Tela de login/cadastro | Entra no sistema | Nome completo exige 2+ palavras; validação de e-mail |
 | 0.2 | Selecionar o evento | Seleção de eventos, ou direto se veio pela página do evento | Só aparecem os eventos da própria sede. Quem veio pela página do evento volta para ela com a inscrição aberta | Se o evento **não aparece**: status não está "Em Teste" ou visibilidade off |
 | 0.3 | Inscrever-se escolhendo o **perfil** | Fluxo de inscrição no evento | Inscrição criada com a **taxa do perfil** (Atleta/Público Geral) | Cada perfil tem taxa diferente; confira o valor mostrado |
-| 0.4 | (Se tiver múltiplos perfis) Escolher "entrar como atleta" | Tela "Selecione como deseja entrar" | Vai para o painel do atleta | Juiz/Monitor **não** aparecem aqui: é pelo menu |
+| 0.4 | Entrar com mais de um papel | Logo depois do login | Abre a tela de trabalho (ADM, ORG, Juiz, RDD, Monitor, nesta ordem) ou **Início**, e o **Menu** junta as telas de todos os papéis | Falta no menu a tela de algum papel? |
 
 ### Rodada 1: Organizador prepara o terreno
 
