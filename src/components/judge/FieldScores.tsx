@@ -10,7 +10,7 @@ import { type CallGroup, getCallGroups } from '@/lib/callOrder';
 import { readHeatPlan } from '@/lib/heats';
 import { getHeightField, hasHeightConflict, isOut, mergeHeights, rankHeights } from '@/lib/heights';
 import { countNoun, GROUP_TEXT } from '@/lib/planText';
-import { getCalculation } from '@/lib/scoring';
+import { getCalculation, getFieldFormat } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { HeightVenue } from '@/lib/venues';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -53,9 +53,12 @@ export function FieldScores(props: LauncherProps) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const [editingId, setEditingId] = useState<string | null>(null);
-  if (isTeamModality(modality)) return <DefaultScores {...props} />;
-
   const isHeight = !!getHeightField(fields);
+  const calculation = getCalculation(fields);
+  const isMeasured = calculation?.type === 'maior' && getFieldFormat(calculation.result) === 'distancia';
+  // Regra mexida campo por campo pode ter ficado sem as tentativas
+  if (isTeamModality(modality) || (!isHeight && !isMeasured)) return <DefaultScores {...props} />;
+
   const { [LAUNCH_PARAM]: mode, [GROUP_PARAM]: group, ...rest } = Object.fromEntries(params);
   const open = (value: string) => setParams({ ...rest, [LAUNCH_PARAM]: value }, { state: { launched: true } });
   const close = () => {
@@ -77,12 +80,12 @@ export function FieldScores(props: LauncherProps) {
         {canEdit && (
           <div className="space-y-3 rounded-xl border-2 border-primary/40 bg-card p-4">
             <p><strong>Uma pessoa por vez.</strong> {isHeight ? 'Diga se passou ou derrubou e a próxima já aparece.' : 'Digite a medida e a próxima já aparece.'}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button size="lg" className="text-base" onClick={() => open(LIVE)}>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button size="lg" className="h-14 px-3 text-base" onClick={() => open(LIVE)}>
                 <PlayCircle className="mr-2 h-5 w-5" />
                 Lançar na hora da prova
               </Button>
-              <Button size="lg" variant="outline" className="text-base" onClick={() => open(PAPER)}>
+              <Button size="lg" variant="outline" className="h-14 px-3 text-base" onClick={() => open(PAPER)}>
                 <ClipboardPen className="mr-2 h-5 w-5" />
                 Passar do papel
               </Button>
@@ -142,7 +145,13 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
   const isFinal = group === FINAL && hasFinal;
   const current = isFinal ? undefined : groups.find(({ number }) => String(number) === group);
   if (groups.length > 1 && !current && !isFinal && !editing) {
-    const options = groups.map((item): GroupOption => ({ value: String(item.number), label: `Grupo ${item.number}`, count: item.people.length, left: countLeft(item) }));
+    const options = groups.map((item): GroupOption => ({
+      value: String(item.number),
+      label: `Grupo ${item.number}`,
+      count: item.people.length,
+      left: countLeft(item),
+      isStarted: getEntries(item).some(({ values }) => Object.keys(values).length > 0),
+    }));
     return (
       <LauncherShell title={name} description={`${countNoun(groups.length, GROUP_TEXT.turn)}, ${marks.entries.length} pessoas`} screen="grupos" onClose={onClose}>
         <GroupPicker

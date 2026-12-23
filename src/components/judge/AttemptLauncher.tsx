@@ -20,7 +20,7 @@ import { LauncherShell } from './LauncherShell';
 import { MeasureKeypad } from './MeasureKeypad';
 import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
 import { PersonPicker } from './PersonPicker';
-import { QueueNotice } from './QueueNotice';
+import { SavedSlot } from './SavedSlot';
 import type { MarkEntry, Marks } from './useMarks';
 
 /** Celular baixo, com a barra do navegador: a medida aparece só no botão de salvar */
@@ -88,7 +88,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
     setQuestion(null);
     goTo(null);
   };
-  const lastSaved = marks.last && <LastSaved name={marks.last.name} text={marks.last.text} onUndo={() => { marks.undo(); goTo(null); }} />;
+  const undo = () => { marks.undo(); goTo(null); };
 
   if (!turn || turn === 'final' || !entry) {
     return (
@@ -118,7 +118,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
             )}
           </>
         )}
-        {lastSaved}
+        {marks.last && <LastSaved {...marks.last} onUndo={undo} />}
       </LauncherShell>
     );
   }
@@ -181,12 +181,13 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
         <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-50 px-3 text-sm font-medium leading-tight text-red-700">
           {formatMeters(meters)} passa do maior valor possível, que é {formatMeters(max)}. Confira.
         </p>
-      ) : lastSaved ?? (
-        <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">
-          {isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32 m.' : 'Digite só os números: 4, 3 e 2 viram 4,32 m.'}
-        </p>
+      ) : (
+        <SavedSlot
+          last={marks.last}
+          hint={isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32 m.' : 'Digite só os números: 4, 3 e 2 viram 4,32 m.'}
+          onUndo={undo}
+        />
       )}
-      <QueueNotice onlyProblems />
       <PersonHeader entry={entry} />
 
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(parts.length, 6)}, minmax(0, 1fr))` }}>

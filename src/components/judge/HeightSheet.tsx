@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { Button } from '@/components/ui/button';
 import { BarVenue } from '@/components/venue/BarVenue';
 import { formatBar, formatShortBar, getCarried, getHeightMarks, isCleared, listJumps, SKIPPED } from '@/lib/heights';
 import { getHeightKey } from '@/lib/scoring';
@@ -18,7 +17,6 @@ interface HeightSheetProps {
   onChooseBar: (bar: number) => void;
   /** Tocar na placa: a barra estava em outra altura */
   onChangeBar: () => void;
-  /** Texto vazio apaga */
   onAnswer: (text: string) => void;
 }
 
@@ -72,12 +70,11 @@ export function HeightSheet({ entry: { values, person }, place, color, bar, onCh
               )}
             >
               <span className="block font-display text-2xl font-bold leading-6">{text}</span>
-              <span className="block text-sm">{describe(text)}</span>
+              <span className="block text-xs min-[360px]:text-sm">{describe(text)}</span>
             </button>
           ))}
         </div>
       )}
-      {saved && <Button type="button" variant="ghost" className="shrink-0 text-red-700 hover:text-red-700" onClick={() => onAnswer('')}>Apagar esta altura</Button>}
     </>
   );
 }

@@ -5,7 +5,7 @@ import { type FieldValue, getHeightKey, parseHeightKey, SITUATION_KEY } from './
 
 type Values = Score['values'];
 
-const CLEARED = 'O';
+export const CLEARED = 'O';
 export const MISSED = 'X';
 /** Deixou para a próxima altura */
 export const SKIPPED = '-';
@@ -13,7 +13,7 @@ export const SKIPPED = '-';
 export const STOPPED = 'r';
 export const CHANCES = 3;
 
-export interface HeightMark {
+interface HeightMark {
   /** Em centímetros */
   bar: number;
   /** "XO": errou a primeira e passou na segunda */
@@ -85,7 +85,7 @@ export function getNextColumn(values: Values, columns: number[], start: number, 
   return columns.find(bar => bar > (last ?? 0)) ?? (last ? last + step : start);
 }
 
-export interface HeightEntry {
+interface HeightEntry {
   id: string;
   values: Values;
 }

@@ -17,7 +17,7 @@ export interface MarkEntry {
   isChecked: boolean;
 }
 
-export interface PersonChanges {
+interface PersonChanges {
   athleteId: string;
   changes: ScoreChanges;
 }

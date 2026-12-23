@@ -8,10 +8,12 @@ export interface GroupOption {
   count: number;
   /** Quantas pessoas ainda têm o que fazer */
   left: number;
+  /** Alguém já foi lançado, também em outro celular */
+  isStarted: boolean;
 }
 
-const describe = ({ count, left }: GroupOption) =>
-  left === 0 ? 'Terminou' : left < count ? `Já começou, ${left === 1 ? 'falta' : 'faltam'} ${left}` : countEntrants(count, false);
+const describe = ({ count, left, isStarted }: GroupOption) =>
+  left === 0 ? 'Terminou' : isStarted ? `Já começou, ${left === 1 ? 'falta' : 'faltam'} ${left}` : countEntrants(count, false);
 
 interface GroupButtonProps {
   label: string;
