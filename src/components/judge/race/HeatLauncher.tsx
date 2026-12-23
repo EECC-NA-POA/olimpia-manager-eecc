@@ -90,6 +90,14 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const pending = getPending(draft);
   const missing = getMissing(draft);
   const step = getStep(draft);
+  /** Quem desta bateria já foi, quando a equipe sem atletas ficou esperando */
+  const sentBefore = race.runners.flatMap(({ id, lane: own, heat: other, score }) => {
+    const mark = other === heat && score && !people.some(person => person.id === id) && race.readMark(score);
+    return mark ? [{ id, lane: own, mark }] : [];
+  });
+  const places = [...people.map(({ id }) => ({ id, mark: getMark(draft, id) })), ...sentBefore]
+    .flatMap(({ id, mark }) => mark && 'ms' in mark ? [{ id, ms: mark.ms }] : [])
+    .sort((a, b) => a.ms - b.ms);
   const back = () => setQuestion(null);
   const answer = (update: (draft: HeatDraft) => HeatDraft) => { change(update); back(); };
   /** Sem o "s", como em um placar */
@@ -105,9 +113,21 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const clock = step === 'running' && <ArrivedButton {...timer} />;
   const backButton = (onClick = back) => <Button variant="outline" className="h-14 shrink-0 text-base" onClick={onClick}>Voltar</Button>;
 
+  /** "11,9" e o lugar na bateria, ou o motivo */
+  const showMark = (id: string, mark: Mark): PieceData => 'situation' in mark
+    ? { tone: 'muted', detail: mark.situation }
+    : { result: race.describeMark(mark).replace(' s', ''), detail: isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º lugar` };
   const drawBoard = (getPiece: (person: RacePerson) => PieceData, onPickFree?: (lane: number) => void) => (
     <BoardArea draft={draft}>
-      <HeatBoard race={race} label={toSentence(heatName)} people={people} lane={lane} isRacing={step !== 'ready'} getPiece={getPiece} onPickFree={onPickFree} />
+      <HeatBoard
+        race={race}
+        label={toSentence(heatName)}
+        people={[...people, ...sentBefore]}
+        lane={lane}
+        isRacing={step !== 'ready'}
+        getPiece={person => { const before = sentBefore.find(({ id }) => id === person.id); return before ? showMark(before.id, before.mark) : getPiece(person); }}
+        onPickFree={onPickFree}
+      />
     </BoardArea>
   );
   const choose = (key: string, title: ReactNode, choices: Choice<string>[], onPick: (value: string) => void, footer: ReactNode = backButton()): Screen => ({
@@ -328,9 +348,6 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     </div>
   ));
 
-  const places = people
-    .flatMap(({ id }) => { const mark = getMark(draft, id); return mark && 'ms' in mark ? [{ id, ms: mark.ms }] : []; })
-    .sort((a, b) => a.ms - b.ms);
   const send = () => {
     const results = people.flatMap((person): (RacePerson & { mark: Mark })[] => {
       const mark = getMark(draft, person.id);
@@ -353,13 +370,8 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       <>
         {drawBoard(({ id }) => {
           const mark = getMark(draft, id);
-          const onPick = () => setQuestion({ kind: 'person', id });
-          if (!mark) return { onPick, detail: 'Fica para depois' };
-          if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
-          return {
-            onPick, result: race.describeMark(mark).replace(' s', ''),
-            detail: race.describeReplaced(id, heat) ?? (isSingle ? undefined : `${places.findIndex(place => place.id === id) + 1}º lugar`),
-          };
+          const replaces = mark && race.describeReplaced(id, heat);
+          return { onPick: () => setQuestion({ kind: 'person', id }), ...(mark ? showMark(id, mark) : { detail: 'Fica para depois' }), ...(replaces && { detail: replaces }) };
         })}
         <div className="grid shrink-0 grid-cols-3 gap-2">
           {backButton(goBack)}
