@@ -132,6 +132,8 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
   const criterion = parts.find(({ chave_campo: key }) => key === chosenKey) ?? missing[0];
   const following = waitingIds.filter(waitingId => waitingId !== id).map(waitingId => findEntry(waitingId)!);
   const reason = entry.situation ?? (isOwn ? entry.values[SITUATION_KEY]?.text : undefined);
+  /** A falta cai com a primeira nota. A desclassificação, só quem deu pode desfazer. */
+  const canRevive = reason !== DISQUALIFIED || (isOwn && entry.values[SITUATION_KEY]?.text === DISQUALIFIED);
   const hasSaved = isOwn ? Object.keys(getMarks(entry.values, sheet, parts)).length > 0 || !!entry.values[SITUATION_KEY] : !!getSheetTotal(entry.values, sheet, modelFields);
 
   const pick = (value: number) => {
@@ -199,7 +201,7 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
 
       <button type="button" className="stage-now" onClick={() => setQuestion('people')}>
         <StageScene key={id} place={place} cast={toCast(entry, getColor)} queue={following.slice(0, 2).map(person => toCast(person, getColor)[0])} hasDone={doneCount > 0} />
-        <StageSign place={place} number={entry.number} name={entry.name} next={reason ? `${describeSituation(reason, isWork)}. Se der nota, volta a valer.` : following[0] ? `Depois: ${describeEntry(following[0])}` : waitingIds.includes(id) ? 'Falta só esta' : 'Você já deu esta nota'} />
+        <StageSign place={place} number={entry.number} name={entry.name} next={reason ? `${describeSituation(reason, isWork)}${canRevive ? '. Se der nota, volta a valer.' : ' por outro jurado.'}` : following[0] ? `Depois: ${describeEntry(following[0])}` : waitingIds.includes(id) ? 'Falta só esta' : 'Você já deu esta nota'} />
         <span className="sr-only">Trocar</span>
       </button>
       <p role="status" className="sr-only">Agora: {describeEntry(entry)}</p>
