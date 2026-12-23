@@ -1,8 +1,8 @@
 import { differenceInYears } from 'date-fns';
-import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
 import { ActionError } from '@/lib/api/actionErrors';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
 import { parseDateOnly } from '@/lib/dates';
+import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import { isStrongPassword } from '@/lib/passwordRules';
 import { supabase } from '@/lib/supabase';
 import type { SignUpProfile } from '@/types/auth';

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Path, UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
-import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
 import { TextField } from '@/components/events/eventQuestions';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import type { EventModality } from '@/hooks/useEventModalities';
+import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import type { ModalityAnswers } from './modalityApi';
 
 const answered = z.string().min(1, 'Escolha uma opção');
