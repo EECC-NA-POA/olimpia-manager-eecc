@@ -37,7 +37,7 @@ export function DelegationsManager({ eventId }: { eventId: string }) {
         ) : (
           <>
             {newButton}
-            <ul className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
               {data.map(delegation => (
                 <DelegationCard
                   key={delegation.id}

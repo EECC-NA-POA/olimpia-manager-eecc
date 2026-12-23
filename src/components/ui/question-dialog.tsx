@@ -33,6 +33,7 @@ export function QuestionDialog({
   const contentRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const focusedStep = useRef(step)
   const lastSubmit = useRef(0)
   const [isLeaving, setIsLeaving] = useState(false)
 
@@ -56,7 +57,10 @@ export function QuestionDialog({
     contentRef.current?.scrollTo(0, 0)
     ;(field ?? titleRef.current)?.focus({ preventScroll: true })
   }
+  // A primeira pergunta ganha o foco em `onOpenAutoFocus`: antes disso a janela ainda não sabe quem a abriu
   useEffect(() => {
+    if (focusedStep.current === step) return
+    focusedStep.current = step
     focusQuestion()
   }, [step])
 

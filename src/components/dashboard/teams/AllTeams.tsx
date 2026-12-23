@@ -58,7 +58,7 @@ export function AllTeams({ eventId, modalities, teams, canScore }: AllTeamsProps
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
         <SearchInput label="Buscar equipe ou atleta" value={search} onChange={setSearch} />
         <div className="grid auto-cols-fr grid-flow-col gap-3 lg:auto-cols-[16rem]">
           <Filter label="Modalidade" closedText="Modalidades" allText="Todas as modalidades" options={modalityOptions} value={modalityId} onChange={setModalityId} />

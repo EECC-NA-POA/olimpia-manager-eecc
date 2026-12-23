@@ -51,7 +51,7 @@ export function BranchGroups({ eventId, branch, readOnly }: BranchGroupsProps) {
               <>
                 {newButton}
                 {!readOnly && !hasFreeModality && <p className="text-sm text-muted-foreground">Todas as modalidades já têm grupo nesta sede.</p>}
-                <ul className="grid gap-3 xl:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {data.groups.map(group => (
                     <li key={group.id} className="flex flex-col rounded-xl border bg-card p-4">
                       <div className="flex items-start justify-between gap-1">

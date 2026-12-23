@@ -103,7 +103,8 @@ const refresh = (queryClient: QueryClient) => Promise.all([
 export const useSendNotice = (userId: string, authorType: NotificationAuthorType) =>
   useSaveMutation({
     save: (data: CreateNotificationData) => submitNotification(data, userId, authorType),
-    getSuccessText: () => 'Aviso enviado',
+    // O monitor vê uma tela própria dizendo que foi
+    getSuccessText: () => authorType === 'filosofo_monitor' ? '' : 'Aviso enviado',
     errorText: 'O aviso não foi enviado',
     refresh,
   });

@@ -72,7 +72,7 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, shownIds, canEdit,
           entries={shown.map(({ team, memberScores }) => ({ id: team.id.toString(), name: team.name, scores: memberScores }))}
         />
       )}
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {shown.map(({ team, target, memberScores, mine, others }) => {
           const otherHeats = getOtherHeats(teamScores.filter(({ teamId }) => teamId === team.id));
           return (
