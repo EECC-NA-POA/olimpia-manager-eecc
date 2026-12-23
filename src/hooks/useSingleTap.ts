@@ -8,7 +8,7 @@ const TAP_SLOP = 30;
 let lastTap = { time: -Infinity, x: 0, y: 0 };
 let lastClose = -Infinity;
 
-// O primeiro toque fechou a janela: o segundo acertaria o botão que estava atrás dela
+// O primeiro toque fechou a janela: o segundo acertaria o botão que estava atrás ou no lugar dela
 window.addEventListener('click', event => {
   const { timeStamp: time, clientX: x, clientY: y } = event;
   const isSecondTap = time - lastTap.time < DOUBLE_TAP_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP;
@@ -20,7 +20,7 @@ window.addEventListener('click', event => {
   }
 }, true);
 
-/** Fica dentro da janela, e avisa quando ela sai da tela */
+/** Fica dentro da janela, ou da pergunta que abre no lugar dos botões, e avisa quando ela sai da tela */
 export const useClosingTap = () => useEffect(() => () => { lastClose = performance.now(); }, []);
 
 /**

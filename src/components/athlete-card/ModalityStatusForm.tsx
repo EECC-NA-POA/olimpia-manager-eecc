@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Textarea } from '@/components/ui/textarea';
 import { useBackButton } from '@/hooks/useBackButton';
+import { useClosingTap } from '@/hooks/useSingleTap';
 import { getModalityStatusDisplay } from '@/lib/athleteStatus';
 
 const STATUSES = ['pendente', 'confirmado', 'rejeitado', 'cancelado'];
@@ -24,6 +25,7 @@ export function ModalityStatusForm({ savedStatus, isSaving, onSave, onClose }: M
   const [reason, setReason] = useState('');
   const isReasonRequired = !!status && REQUIRES_REASON.includes(status);
   useBackButton(1, () => { if (!isSaving) onClose(); });
+  useClosingTap();
 
   // A última modalidade abre abaixo do fim da janela
   useEffect(() => {
