@@ -2,7 +2,7 @@
 .game-question { height: 44px; padding-top: 2px; overflow: hidden; font: 700 28px/36px 'Barlow Condensed', sans-serif; text-wrap: balance; }
 /* A folga embaixo é para a perna do "g" e do "q". Se couber em uma linha, ela fica no meio. */
 .game-question.is-long { align-content: center; height: 48px; margin: -2px 0; padding: 0 0 4px; font-size: 22px; line-height: 22px; }
-@media (max-width: 359px) { .game-question:not(.is-long) { font-size: 24px; } }
+@media (max-width: 359px) { .game-question:not(.is-long) { font-size: 24px; } .game-question.is-long { font-size: 20px; } }
 
 /* As telas do juiz nos jogos. A quadra encolhe em tela baixa, e os botões ficam do mesmo tamanho. */
 .game-board.court { flex: 0 1 auto; min-height: 112px; }
@@ -55,7 +55,12 @@
 /* Quatro valores, em duas linhas */
 .has-rows { --foot: 132px; }
 .has-rows .live-plus { height: 58px; }
-@media (max-height: 600px) { .live .score-flip, .game-board .score-flip { --w: 30px; padding: 4px 6px 4px 4px; } }
+@media (max-height: 600px) {
+  .live .score-flip, .game-board .score-flip { --w: 30px; padding: 4px 6px 4px 4px; }
+  /* Embaixo da mesa pequena não sobra lugar: os números vão para as quinas, fora de quem está sentado */
+  .live.is-close .live-half .score-flip { left: 6px; right: auto; }
+  .live.is-close .is-right .live-half .score-flip { left: auto; right: 6px; }
+}
 @media (min-height: 720px) { .live .score-flip:not(.is-long) { --w: 54px; } }
 @media (max-width: 340px) { .live-plus:not(.is-pull) { font-size: 25px; } .live .score-flip.is-long { --w: 26px; } }
 

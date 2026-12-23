@@ -28,6 +28,9 @@ export function describeOpenSlot(rules: GameRules, slot: string) {
   return describeSlot(slot).replace('do jogo', `${isMasculine ? 'do' : 'da'} ${one}`);
 }
 
+/** Na bocha a partida é sempre uma só */
+const isOnlyPart = ({ sport, format }: GameRules) => !!format.ate && !sport.options.melhor_de;
+
 /** "2º set", "1ª puxada" ou "3º quarto". Depois do último tempo é o desempate. */
 export function getPartLabel(rules: GameRules, index: number) {
   if (rules.format.tempos && index >= rules.format.tempos) return rules.sport.tie === 'golden' ? 'desempate' : 'prorrogação';
@@ -35,8 +38,6 @@ export function getPartLabel(rules: GameRules, index: number) {
   return isOnlyPart(rules) ? one : `${index + 1}${isMasculine ? 'º' : 'ª'} ${one}`;
 }
 
-/** Na bocha a partida é sempre uma só */
-const isOnlyPart = ({ sport, format }: GameRules) => !!format.ate && !sport.options.melhor_de;
 /** O placar que se diz: na bocha é o da partida, "12 x 4", e não "1 x 0" */
 export const toFinalScore = <T extends Pick<Outcome, 'score' | 'sets'>>(rules: GameRules, result: T): T =>
   isOnlyPart(rules) && result.sets ? { ...result, score: result.sets[0], sets: undefined } : result;
