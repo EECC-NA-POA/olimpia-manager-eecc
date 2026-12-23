@@ -35,6 +35,12 @@ export function getPartLabel(rules: GameRules, index: number) {
   return `${index + 1}${isMasculine ? 'º' : 'ª'} ${one}`;
 }
 
+/** Com o artigo: "o 2º set", "a 1ª puxada" ou "a prorrogação" */
+export function namePart(rules: GameRules, index: number) {
+  const label = getPartLabel(rules, index);
+  return `${label.includes('ª') || label === 'prorrogação' ? 'a' : 'o'} ${label}`;
+}
+
 export const formatPair = ([a, b]: Pair, left: Side = 0) => left === 0 ? `${a} x ${b}` : `${b} x ${a}`;
 /** Do lado de quem está à esquerda: "25 x 18, 20 x 25 e 15 x 12" */
 export const describeSets = (sets: Pair[], left: Side = 0) => joinNames(sets.map(set => formatPair(set, left)));

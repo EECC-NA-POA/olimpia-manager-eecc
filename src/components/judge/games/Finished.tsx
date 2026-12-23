@@ -26,13 +26,13 @@ interface FinishedProps {
   isMine?: boolean;
   left?: Side;
   /** Ao vivo: tira o toque que acabou o jogo */
-  onUndo?: () => void;
+  undo?: { label: string; onClick: () => void };
   onBack?: () => void;
   onConfirmed: (done: GameRef, after: Tournament) => void;
 }
 
 /** O resultado, para mostrar aos dois e conferir */
-export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo, onBack, onConfirmed }: FinishedProps) {
+export function Finished({ desk, launch, game, isMine = false, left = 0, undo, onBack, onConfirmed }: FinishedProps) {
   const [isErasing, setIsErasing] = useState(false);
   const status = useSendStatus();
   const { rules, judgeId, modality } = desk;
@@ -57,6 +57,11 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
   };
 
   const question = describeResult(rules, shown, names);
+  /** Só diz que os outros veem depois que chegou lá */
+  const isSent = status === 'Enviado';
+  const hint = isConfirmed
+    ? `Conferido às ${formatTouchTime(time)}. ${isSent ? 'Já é o resultado oficial.' : 'Fica oficial quando for enviado.'}`
+    : `Mostre para os dois. Os atletas ${isSent ? 'já veem' : 'veem quando for enviado'}, com o aviso de que falta conferir.`;
   const isMissed = reason === 'missed';
   return (
     <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={question} onBack={onBack}>
@@ -68,7 +73,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
       </CourtBoard>
       <div className="min-h-0 space-y-1.5 overflow-y-auto text-base">
         {sets && <p className="font-semibold">{describeSets(sets, left)}</p>}
-        <p>{isConfirmed ? `Conferido às ${formatTouchTime(time)}. Já é o resultado oficial.` : 'Mostre para os dois. Os atletas já veem, com o aviso de que falta conferir.'} <strong className="whitespace-nowrap">{status}</strong></p>
+        <p>{hint} <strong className="whitespace-nowrap">{status}</strong></p>
         {others.map(other => (
           <p key={other.judgeId} className="rounded-lg bg-amber-100 p-2 text-amber-950">
             {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {endSentence(describeResult(rules, other, desk.getNames(other.ids)))}
@@ -79,7 +84,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
       <Footer>
         {!isConfirmed && <Main onClick={() => save(shown)}><Check />Está certo</Main>}
         <Second onClick={fix}>Corrigir</Second>
-        {onUndo ? <Third onClick={onUndo}>Não acabou: tirar o último toque</Third> : <Third onClick={() => setIsErasing(true)}>Apagar este resultado</Third>}
+        {undo ? <Third onClick={undo.onClick}>Não acabou: {undo.label}</Third> : <Third onClick={() => setIsErasing(true)}>Apagar este resultado</Third>}
       </Footer>
       {isErasing && (
         <ConfirmDialog

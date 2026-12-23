@@ -14,8 +14,8 @@
 .is-light .court-cut path { stroke-width: 4; }
 /* A corda, a fita e a gente vão juntas para quem puxou */
 .court-pull { transition: transform .3s ease-out; }
-.is-pulled-0 .court-pull { transform: translateX(-24px); }
-.is-pulled-1 .court-pull { transform: translateX(24px); }
+.is-pulled-0 .court-pull, .is-apart .court-side .court-pull { transform: translateX(-20px); }
+.is-pulled-1 .court-pull, .is-apart .is-right .court-pull { transform: translateX(20px); }
 /* Puxada, a equipe passa da linha do meio, mas não sai da quadra */
 .court:is(.is-pulled-0, .is-pulled-1) .court-players { overflow: visible; clip-path: inset(0 -30% 0 0); }
 .court:is(.is-pulled-0, .is-pulled-1) .is-right .court-players { clip-path: inset(0 0 0 -30%); }
