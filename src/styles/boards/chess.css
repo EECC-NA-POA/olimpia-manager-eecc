@@ -19,7 +19,7 @@
 /* Quem folga: a cadeira sem mesa */
 .chess-table.is-free { align-self: start; padding: 6px 5px 5px; }
 .chess-table.is-free .chess-strip { background: none; }
-.chess-table .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 17px; overflow-wrap: anywhere; }
+.chess-table .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 17px; overflow-wrap: anywhere; padding-bottom: 2px; margin-bottom: -2px; }
 .chess-table .board-second { display: none; }
 /* Faltou: o nome fica em uma linha para caber o aviso. Livre: quem está sozinho folga. */
 .chess-table .is-muted .board-second { display: block; color: #9B1C1C; }
@@ -46,7 +46,7 @@
 
 /* Quem ganhou vira a placa escura, quem perdeu fica clara, e o número fica sempre à direita */
 .chess-table .is-done.is-muted .board-plate { --face: #ECE7DB; color: var(--ink); box-shadow: 0 3px 0 var(--side), 0 5px 0 var(--shade); }
-.board-chess .board-bench-floor, .board-chess .board-more { color: #fff; }
+.board-chess .board-bench-floor { color: #fff; }
 .board-chess .board-bench { --fig: 44px; margin-bottom: 8px; }
 
 /* Com números */
