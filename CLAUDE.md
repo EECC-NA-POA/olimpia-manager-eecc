@@ -92,6 +92,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 - **Tamanho de toque**: `src/index.css` define `--tap-min` (44 px), `--tap-field` (48 px), `--tap-box` (24 px) e `--tap`. As peças de `src/components/ui/` usam como tamanho **mínimo** no celular e tablet; no computador com mouse valem `auto` e nada muda. `h-8` ou `size="sm"` numa tela continua com 44 px no celular. Botão sem usar `<Button>`: pôr `min-h-[var(--tap-min)]`, ou a classe `tap-area` (aumenta só a área que responde ao dedo).
 - **Letra**: campos têm 16 px no celular (menos que isso o iPhone dá zoom sozinho). Texto nunca abaixo de 12 px (`text-xs`).
+- **Expressão regular sem `(?<=` nem `(?<!`**: iPhone com iOS 16.3 ou mais antigo não entende e a página inteira não abre. Capturar em um grupo o que vem antes.
 - **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
 - **Avisos**: um único `<Toaster />`, em `src/App.tsx`. Usar `toast` do `sonner`.
 - **Diálogos**: `DialogContent` já limita a altura e rola. Não repetir `max-h`/`overflow` sem motivo.
@@ -103,7 +104,8 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 ## Página principal e página de cada evento (2026-12)
 
-- **Página principal** (`/` e `/events`): `EventsHome` (`src/components/public-events/`). Eventos separados por sede, com a sede escolhida guardada no aparelho (`useChosenBranch`). Quem está logado e abre `/` vai para dentro do sistema.
+- **Página principal** (`/` e `/events`): `EventsHome` (`src/components/public-events/`). Uma lista só, pela situação do evento (`getEventBlocks`), com o nome da sede em cada um. A sede escolhida fica guardada no aparelho e o endereço com `?sede=` vale mais (`useChosenBranch`). **Quem entrou vê só os eventos da própria sede**; os outros abrem com `?outras=1`. Quem está logado e abre `/` vai para dentro do sistema.
+- **De que sede é o evento** (`describeAudience`, `describeEventOwner`): no topo da página do evento, em cada linha da lista e na mensagem do WhatsApp. Visitante de uma sede que não participa vê isso escrito no lugar do botão de inscrição.
 - **Todo evento tem página pública**, sem cadastrar nada: `/event/<nome>-<8 primeiros do id>` (`getEventPath`, `src/lib/publicEvents.ts`). Os endereços antigos (id, `slug_pagina`) continuam abrindo. Só aparece evento com `visibilidade_publica`. Não confundir com `/events/:id`, que entra no evento.
 - **Ler dados públicos**: `src/lib/api/publicEvents.ts`, por `publicFetch`. Regra do banco pode esconder os vínculos com sedes, as taxas ou as modalidades de quem não entrou, e a resposta é lista vazia, sem erro. Por isso, para visitante, a tela nunca diz "não há" nem "gratuito": diz que aparece depois de entrar.
 - **Situação do evento para o público**: `getPublicSituation`. **Botão certo para cada pessoa**: `getEventAction` (`src/lib/publicEventAction.ts`).
@@ -112,7 +114,9 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Criar evento** (`/criar-evento`, `CreateEventForm`): uma pergunta por tela. A página pública nasce ligada, a sede de quem cria já vem marcada e termina com o link para compartilhar. As respostas ficam guardadas na aba (`eventDraft.ts`), porque o celular fecha a página quando a pessoa sai para copiar algo. Depois que a linha de `eventos` existe, cada passo falha sozinho e a tela diz o que faltou (`missing`): criar de novo daria nome repetido. A taxa vai para o perfil pelo código (ATL e PGR), nunca pelo nome.
 - **Editar evento** (`EventBasicInfo`): lista das respostas, cada uma com "Mudar", que grava só as colunas daquela pergunta (`EventAnswerDialog`). Gravação sem `.select()`, porque quem esconde o evento pode perder a leitura dele. A recusa silenciosa do banco é percebida pelo `updated_at`, que não muda. `EventPublicPage` mostra o link e o que falta na página.
 - **Inscrever-se pela página do evento**: `?inscrever=1` (`ENROLL_PARAM`) abre a escolha na volta do login. Entrar e inscrever: `useEventEntry`.
+- **Texto escrito pela organização**: endereço http ou https vira link e vídeo do YouTube aparece embaixo do texto (`src/lib/textLinks.ts`). O botão de ligar só aparece quando dá para ter certeza de que o número é um telefone (`findPhone`, `src/lib/whatsapp.ts`).
 - **Prévia do link no WhatsApp** vem de `index.html` e `public/compartilhar.jpg`, igual para todos os eventos: o site não gera página no servidor. Nome, data e cidade vão no texto da mensagem (`getShareMessage`).
+- **Desenho ou foto de atletas** traz sempre uma mulher e um homem, com o mesmo destaque em toda largura de tela. A tocha tem duas versões: `torch.webp` (em pé) e `torch-wide.webp` (deitada).
 - **Imagens da marca**: `src/assets/brand/` (webp). Título grande: `font-display`. Verde escuro de fundo: `olimpics-green-deep`.
 
 ## Cadastro, login e inscrição (2026-12)

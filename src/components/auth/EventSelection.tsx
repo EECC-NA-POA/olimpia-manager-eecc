@@ -97,7 +97,7 @@ export const EventSelection = () => {
 
       <div className="space-y-3 border-t pt-5 text-base text-gray-700">
         <p>Aqui aparecem os eventos da sua sede e aqueles em que você participa. Sua sede está errada? Fale com a organização.</p>
-        <Button asChild variant="link" className="px-0 text-base underline"><Link to="/events">Ver eventos de todas as sedes</Link></Button>
+        <Button asChild variant="link" className="px-0 text-base underline"><Link to="/events?outras=1">Ver eventos de outras sedes</Link></Button>
       </div>
 
       {enrollingEvent && (
