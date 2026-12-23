@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
@@ -13,7 +13,7 @@ import type { ScoreChanges } from '@/lib/api/scores';
 import { calculateResult, DISQUALIFIED, type FieldValue, isConfirmed, MISSED, SITUATION_KEY } from '@/lib/scoring';
 import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
-import { describeSituation, formatMark, getCriteria, getMarks, getPanelSize, getWaitingIds, OWN_SHEET, toSheetChanges } from '@/lib/votes';
+import { describeSituation, formatMark, getCriteria, getKeypadMarks, getMarks, getPanelSize, getWaitingIds, KEY_COLUMNS, OWN_SHEET, toSheetChanges } from '@/lib/votes';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type CriteriaEntry, describeEntry, getSheetTotal, isSheetDone, toCast } from './criteriaEntries';
@@ -65,6 +65,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   const { result, parts } = calculation;
   const panel = getPanelSize(modelFields) ?? 1;
   const isWork = isWorkVenue(place);
+  const rows = Math.max(...parts.map(part => Math.ceil(getKeypadMarks(part)!.length / KEY_COLUMNS)));
 
   const draftsKey = getDraftsKey(judgeId, modality.id);
   const [drafts, setDrafts] = useState(() => readDrafts(draftsKey));
@@ -233,22 +234,24 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
         })}
       </div>
 
-      {criterion ? (
-        <>
-          <p className="mark-title" aria-live="polite">
-            <strong>{criterion.rotulo_campo}</strong>
-            {(criterion.metadados?.peso ?? 1) > 1 && <span>vale o dobro</span>}
-          </p>
-          <MarkKeypad criterion={criterion} value={marks[criterion.chave_campo]?.value} onPick={pick} isInstant={missing.length === 0} />
-        </>
-      ) : (
-        <div className="mt-auto grid gap-1 text-center">
-          <p>{isOwn ? 'Sua nota' : `Nota do Jurado ${sheet}`}</p>
-          <p className="font-display text-[56px] font-bold leading-none tabular-nums text-olimpics-green-deep" aria-live="polite">{total!.text}</p>
-          <p className="mb-2 text-sm">{hint}</p>
-          <Button className="h-14 text-xl font-bold" onClick={sendMarks}>Enviar nota</Button>
-        </div>
-      )}
+      <div className={cn('mark-area', rows < 3 && 'is-short')} style={{ '--rows': rows } as CSSProperties}>
+        {criterion ? (
+          <>
+            <p className="mark-title" aria-live="polite">
+              <strong>{criterion.rotulo_campo}</strong>
+              {(criterion.metadados?.peso ?? 1) > 1 && <span>vale o dobro</span>}
+            </p>
+            <MarkKeypad criterion={criterion} value={marks[criterion.chave_campo]?.value} onPick={pick} isInstant={missing.length === 0} />
+          </>
+        ) : (
+          <div className="grid gap-1 text-center">
+            <p>{isOwn ? 'Sua nota' : `Nota do Jurado ${sheet}`}</p>
+            <p className="font-display text-[56px] font-bold leading-none tabular-nums text-olimpics-green-deep" aria-live="polite">{total!.text}</p>
+            <p className="mb-2 text-sm">{hint}</p>
+            <Button className="h-14 text-xl font-bold" onClick={sendMarks}>Enviar nota</Button>
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-2 gap-2">
         {usesOrder && chosenId ? (

@@ -30,7 +30,7 @@ function Work({ place, isHole }: { place: CriteriaVenue; isHole?: boolean }) {
   );
 }
 
-export interface StageSeat extends PieceData { number: number }
+interface StageSeat extends PieceData { number: number }
 
 interface StageBoardProps {
   /** Nulo: um palco qualquer */

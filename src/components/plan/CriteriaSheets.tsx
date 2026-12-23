@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { createPortal } from 'react-dom';
 import { getSavedVenue } from '@/lib/scoringTemplates';
 import { isWorkVenue } from '@/lib/venues/criteria';
-import { getCriteria, getPanelSize, isBlind } from '@/lib/votes';
+import { getCriteria, getKeypadMarks, getPanelSize, isBlind } from '@/lib/votes';
 import type { SheetsProps } from './board';
 
 const CELL = 'border border-gray-500 px-2';
@@ -21,6 +21,7 @@ export function CriteriaSheets({ title, printedAt, runners, entrants, fields }: 
 
   const criteria = getCriteria(fields)?.parts ?? [];
   const { min = 0, max = 10 } = criteria[0]?.metadados ?? {};
+  const hasHalves = !!criteria[0] && getKeypadMarks(criteria[0])?.some(mark => !Number.isInteger(mark));
   const panel = getPanelSize(fields) ?? 1;
   const hidesNames = isBlind(fields);
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
@@ -44,7 +45,7 @@ export function CriteriaSheets({ title, printedAt, runners, entrants, fields }: 
       {Array.from({ length: panel }, (_, index) => page(
         `jurado-${index}`,
         <strong>{panel > 1 ? `Jurado ${index + 1}: ` : 'Jurado: '}______________________________</strong>,
-        `Notas de ${min} a ${max}, de meio em meio ponto. Não precisa somar.`,
+        `Notas de ${min} a ${max}${hasHalves ? ', de meio em meio ponto' : ''}. Não precisa somar.`,
         <Table
           markCount={criteria.length}
           headers={[numberHeader, ...(hidesNames ? [] : [nameHeader]), ...criteriaHeaders]}
