@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 
 interface ActionRowProps {
@@ -19,7 +20,7 @@ export function ActionRow({ count, label, onClick, isOpen, className, children }
     <section className={cn('rounded-xl border bg-card', className)}>
       <button
         type="button"
-        onClick={onClick}
+        onClick={() => { ignoreSecondTap(); onClick(); }}
         aria-expanded={isOpen}
         className="flex min-h-16 w-full items-center gap-3 rounded-xl p-3 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-4"
       >

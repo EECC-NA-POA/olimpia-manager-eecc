@@ -5,6 +5,7 @@ import { StatCard } from '@/components/dashboard/charts/StatCard';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { MoreButton } from '@/components/ui/row-box';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import type { AttendanceStatus } from '@/lib/api/attendance';
 import { type AthleteAttendance, getMissedStreak } from '@/lib/attendanceReport';
 import { countText, searchPeople } from '@/lib/text';
@@ -98,7 +99,7 @@ export function PeopleCard({ athletes, className }: { athletes: AttendancePerson
     <StatCard title="Ver uma pessoa" className={className}>
       {athletes.length > SEARCH_FROM && <div className="mt-3"><SearchInput label="Nome ou número" value={search} onChange={setSearch} /></div>}
       {!search.trim() && !showsAll ? (
-        <Button variant="outline" className="mt-3 w-full" onClick={() => setShowsAll(true)}>Ver as {athletes.length} pessoas</Button>
+        <Button variant="outline" className="mt-3 w-full" onClick={() => { ignoreSecondTap(); setShowsAll(true); }}>Ver as {athletes.length} pessoas</Button>
       ) : found.length === 0 ? (
         <p className="py-6 text-center text-muted-foreground">Ninguém encontrado com este nome ou número.</p>
       ) : (
@@ -133,7 +134,7 @@ function PersonList({ rows, firstCount = FIRST_COUNT }: PersonListProps) {
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setOpenId(isOpen ? null : athlete.id)}
+                onClick={() => { ignoreSecondTap(); setOpenId(isOpen ? null : athlete.id); }}
                 className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="min-w-0 flex-1">

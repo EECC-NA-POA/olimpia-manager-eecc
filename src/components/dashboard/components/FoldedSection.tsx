@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
 
 interface FoldedSectionProps {
@@ -17,7 +18,7 @@ export const FoldedSection = ({ title, hint, isOpen, onToggle, children }: Folde
       <button
         type="button"
         aria-expanded={isOpen}
-        onClick={onToggle}
+        onClick={() => { ignoreSecondTap(); onToggle(); }}
         className="flex min-h-[var(--tap-field)] w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="min-w-0">
