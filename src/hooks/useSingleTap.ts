@@ -20,9 +20,9 @@ const guardTap = (event: MouseEvent) => {
   const target = event.target instanceof Element ? event.target : null;
   // A tela mudou depois do primeiro toque, na hora ou ao terminar de gravar: o segundo acertaria um botão que a pessoa nem viu
   const hasChanged = lastChange > previousPress.time && time - lastChange < DOUBLE_TAP_MS;
-  // Nos botões de página, tocar várias vezes passa várias páginas
-  const isRepeat = target?.closest('[data-repeatable]')?.contains(previousPress.target as Node | null);
-  if (hasChanged && !isRepeat && Math.hypot(x - previousPress.x, y - previousPress.y) < TAP_SLOP) {
+  // Nos botões de página, tocar várias vezes passa várias páginas. O CHEGOU do cronômetro vale desde o primeiro instante.
+  const isWanted = target?.closest('[data-instant]') || target?.closest('[data-repeatable]')?.contains(previousPress.target as Node | null);
+  if (hasChanged && !isWanted && Math.hypot(x - previousPress.x, y - previousPress.y) < TAP_SLOP) {
     event.preventDefault();
     event.stopPropagation();
     if (type === 'click') press = previousPress;
