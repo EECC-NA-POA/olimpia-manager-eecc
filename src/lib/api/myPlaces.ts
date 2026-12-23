@@ -134,7 +134,9 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
     const entrantId = team ? String(team.id) : athleteId;
     const plan = CLOSED_QUEUES.includes(kind) ? advanceQueue(saved, queues.filter(row => row.modalidade_id === modalityId)) : saved;
     const own = scores.filter(score => score.athleteId === athleteId && score.modalityId === modalityId);
-    const place = plan !== TOGETHER ? findPlace(kind, plan, own, entrantId) : own.length === 0 ? { id: entrantId, heat: 1, lane: null } : undefined;
+    /** A largada só interessa até a pessoa ter o tempo dela */
+    const start = own.length === 0 ? { id: entrantId, heat: 1, lane: null } : undefined;
+    const place = plan === TOGETHER ? start : findPlace(kind, plan, own, entrantId);
     return place ? [{
       athleteId, childName, modality, entrantId, kind, fields, plan, place,
       isWoman: isWoman(person?.genero),

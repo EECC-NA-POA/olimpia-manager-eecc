@@ -1,4 +1,3 @@
-import { getFirstName } from '@/lib/names';
 import '@/styles/board.css';
 import '@/styles/boards/start.css';
 import { DragRow } from './DragRow';
@@ -10,10 +9,10 @@ export interface BibPiece extends PieceData {
   race?: number;
 }
 
-/** Sem número, as iniciais: "Bruno Lima" é "BL" */
-const getInitials = (name: string) => {
-  const last = name.trim().split(/\s+/).at(-1)!;
-  return `${getFirstName(name)[0]}${last === getFirstName(name) ? '' : last[0]}`.toUpperCase();
+/** Sem número: "Bruno Lima" é "BL", e "Equipe Sul" é "Sul" */
+export const getInitials = (name: string) => {
+  const words = name.trim().replace(/^equipe\s+/i, '').split(/\s+/);
+  return words.length === 1 ? words[0].slice(0, 3) : `${words[0][0]}${words.at(-1)![0]}`.toUpperCase();
 };
 
 /** Uma pessoa com o número no peito. Sem nome, é o lugar de mais um. */

@@ -584,9 +584,9 @@ interface PublishOptions {
   now: string;
   /** Como esta mesma rodada estava, quando o juiz muda os pares */
   previous?: PlayedRound;
-  /** Só quando a disputa já tinha parado: o campo do total, que sai até encerrarem de novo */
+  /** Só quando ainda há total de quando encerraram: o campo dele, que sai até encerrarem de novo */
   closedKey?: string;
-  /** Quem já jogou: o total sai também de quem ficou fora desta rodada */
+  /** Quem já jogou: o total sai também de quem ficou fora desta rodada e pode voltar em outra */
   players?: string[];
 }
 
@@ -625,7 +625,7 @@ interface Touch {
   /** Quem mostrou a última rodada, ou tocou em "Assumir a rodada" */
   isInCharge: boolean;
   now: string;
-  /** Só depois de encerrar: o campo do total, que sai da nota dos dois até encerrarem de novo */
+  /** Só quando ainda há total de quando encerraram: o campo dele, que sai da nota dos dois até encerrarem de novo */
   closedKey?: string;
 }
 
@@ -673,8 +673,12 @@ export const toFinalChanges = ({ players }: Tournament, resultKey: string): Athl
   changes: { [resultKey]: { value: points, text: formatPoints(points) }, conferida: { value: 1, text: 'Sim' } },
 }));
 
-/** O total gravado de todos é o das rodadas. Vale na hora do toque, mesmo sem internet. */
-export const isClosed = (scores: GameScore[], { players }: Tournament, resultKey: string) => players.length > 0
+/**
+ * A última rodada está conferida e o total gravado de todos é o das rodadas. Vale na hora do toque, mesmo sem internet.
+ * Só o total não basta: quando outro juiz mostra mais uma rodada, o de quem encerrou continua na nota, porque um juiz não mexe na do outro.
+ */
+export const isClosed = (scores: GameScore[], { rounds, players }: Tournament, resultKey: string) => rounds.length > 0
+  && isRoundConfirmed(rounds.at(-1)!)
   && players.every(({ id, points }) => scores.some(({ athleteId, values }) => athleteId === id && values[resultKey]?.value === points));
 
 /* A classificação, só para o juiz e a organização */
@@ -775,8 +779,16 @@ export function readOwnRounds(scores: GameScore[]): OwnRound[] {
   });
 }
 
-/** Para o atleta, acabou quando o total conferido é a soma das rodadas dele. Corrigiu depois: volta a esperar. */
+/**
+ * Para o atleta, acabou quando o total conferido é a soma das rodadas dele e quem encerrou conferiu a última dele
+ * (ou nenhuma: pegou a disputa depois que a pessoa saiu). Corrigiu, ou outro juiz mostrou mais uma rodada: volta a esperar.
+ */
 export const isFinished = (scores: GameScore[], resultKey: string) => {
-  const total = sum(readOwnRounds(scores).map(({ points }) => points ?? 0));
-  return scores.some(({ values }) => values[resultKey]?.value === total && values.conferida?.value === 1);
+  const rounds = readOwnRounds(scores);
+  const total = sum(rounds.map(({ points }) => points ?? 0));
+  return scores.some(({ values }) => {
+    const own = readGameKeys(values);
+    const checked = rounds.filter(({ round }) => own.get(round)?.conferida?.value === 1);
+    return values[resultKey]?.value === total && values.conferida?.value === 1 && (checked.length === 0 || checked.at(-1) === rounds.at(-1));
+  });
 };

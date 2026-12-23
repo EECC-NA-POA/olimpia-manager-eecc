@@ -55,10 +55,6 @@ export function parseHeat(text: string | number | null | undefined): number | nu
   return heat === 0 ? FINAL_HEAT : heat;
 }
 
-/** "Bateria 2", "Bateria final, raia 4" */
-export const getHeatLabel = (heat: number, lane?: number | string | null) =>
-  `${heat === FINAL_HEAT ? 'Bateria final' : `Bateria ${heat}`}${lane ? `, raia ${lane}` : ''}`;
-
 /** Nome interno de um campo novo, tirado do que a organização escreveu, sem repetir os que já existem */
 export function createFieldKey(label: string, usedKeys: string[]): string {
   const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

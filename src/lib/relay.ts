@@ -10,9 +10,9 @@ export interface RelayTeam {
   members?: TeamMember[];
 }
 
-/** Quantos correm em cada equipe */
-export const getTeamSize = (fields: CampoModelo[]) =>
-  fields.find(({ chave_campo: key }) => key === 'baterias')?.metadados?.por_equipe ?? RELAY_SIZE;
+/** Quantos correm em cada equipe, quando as regras dizem */
+export const getSavedTeamSize = (fields: CampoModelo[]) => fields.find(({ chave_campo: key }) => key === 'baterias')?.metadados?.por_equipe;
+export const getTeamSize = (fields: CampoModelo[]) => getSavedTeamSize(fields) ?? RELAY_SIZE;
 
 /** Quem corre cada trecho, na ordem. Nulo: ninguém ainda, ou quem estava ali saiu da equipe. */
 export const getLegs = ({ id, members = [] }: RelayTeam, plan: Pick<HeatPlan, 'order'> | null, size: number) =>

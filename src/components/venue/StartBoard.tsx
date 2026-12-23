@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from 'react';
+import { useDroppable } from '@dnd-kit/core';
 import type { RaceVenue } from '@/lib/venues';
 import { Bib, type BibPiece } from './Bib';
 import { Grass } from './Grass';
@@ -129,8 +130,11 @@ export function StartBoard({ venue, people, label, races, children }: StartBoard
   const [showsAll, setShowsAll] = useState(false);
   const crowd = people.filter(({ name }) => name).sort(byNumber);
   const shown = crowd.filter(({ tone }, index) => showsAll || index < CROWD_LIMIT || tone === 'selected');
+  // Quem é arrastado pode cair em qualquer ponto do chão, e não só no recorte
+  const slot = people.find(({ name }) => !name)?.drag;
+  const { setNodeRef, isOver } = useDroppable({ id: `chao:${label}`, data: slot, disabled: !slot });
   return (
-    <div className="board board-track">
+    <div ref={setNodeRef} className={`board board-track ${isOver ? 'is-over' : ''}`}>
       {children}
       {people.length > 0 && (
         <StartScene venue={venue} races={races}>
