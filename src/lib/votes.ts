@@ -1,6 +1,6 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { isWorkVenue } from './venues/criteria';
-import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getFieldFormat, getScoringFields, isConfirmed, MISSED, SITUATION_KEY } from './scoring';
+import { calculateResult, DISQUALIFIED, type FieldValue, formatSaved, getCalculation, getFieldFormat, getScoringFields, isConfirmed, MISSED, SITUATION_KEY } from './scoring';
 
 /** A nota do próprio jurado é a folha 1. As outras ele digita do papel, e moram na mesma nota com um começo só delas. */
 export const OWN_SHEET = 1;
@@ -50,7 +50,8 @@ export function getVotes(scores: JudgeScore[], fields: CampoModelo[]): Vote[] {
     if (sheet === OWN_SHEET && values[SITUATION_KEY]) return [];
     const marks = getMarks(values, sheet, parts);
     // A organização mudou os critérios depois: vale o que foi gravado no dia
-    const total = calculateResult(calculation, marks) ?? (sheet === OWN_SHEET ? values[result.chave_campo] : null);
+    const saved = sheet === OWN_SHEET && values[result.chave_campo];
+    const total = calculateResult(calculation, marks) ?? (saved && { ...saved, text: formatSaved(result, saved.text) });
     return total ? [{ judgeId, sheet, marks, total }] : [];
   }));
 }
