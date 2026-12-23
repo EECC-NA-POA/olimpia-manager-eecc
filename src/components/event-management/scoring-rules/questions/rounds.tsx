@@ -10,7 +10,7 @@ import type { RoundVenue } from '@/lib/venues';
 import { NumberField } from './NumberField';
 import type { GetQuestions } from './question';
 
-const Art = ({ className = '', ...props }: Parameters<typeof TargetFace>[0]) => <TargetFace {...props} className={`h-14 w-[51px] shrink-0 ${className}`} />;
+const Art = (props: Parameters<typeof TargetFace>[0]) => <TargetFace {...props} className="h-14 w-[51px] shrink-0" />;
 
 const PIN_COUNTS: Choice<PinCount>[] = [
   {
@@ -19,10 +19,17 @@ const PIN_COUNTS: Choice<PinCount>[] = [
   },
   { value: 'judge', label: 'O juiz conta', hint: 'Os pinos de cada bola. O sistema soma o strike e o spare.', art: <Art venue="bowling" shots={['7']} /> },
 ];
+/** Na placa, o pino que mais vale: os cinco números não se leem neste tamanho */
+const PegArt = ({ value }: { value: PegValues }) => (
+  <span aria-hidden className="relative shrink-0">
+    <Art venue="pegs" shots={['1', '1']} />
+    <b className="absolute -bottom-1.5 -right-1.5 rounded-md bg-[#12402A] px-1.5 font-display text-lg leading-6 text-white">{Math.max(...PEG_VALUES[value])}</b>
+  </span>
+);
 const PEG_CHOICES: Choice<PegValues>[] = [
-  { value: 'one', label: 'Todos valem 1', hint: 'Conta quantas argolas entraram', art: <Art venue="pegs" shots={['1', '1']} values={PEG_VALUES.one} /> },
-  { value: 'units', label: 'De 1 a 5', hint: 'O mais difícil vale 5', art: <Art venue="pegs" shots={['5']} values={PEG_VALUES.units} className="is-plain" /> },
-  { value: 'tens', label: 'De 10 a 50', hint: 'O mais difícil vale 50', art: <Art venue="pegs" shots={['50', '30']} values={PEG_VALUES.tens} className="is-plain" /> },
+  { value: 'one', label: 'Todos valem 1', hint: 'Conta quantas argolas entraram', art: <PegArt value="one" /> },
+  { value: 'units', label: 'De 1 a 5', hint: 'O mais difícil vale 5', art: <PegArt value="units" /> },
+  { value: 'tens', label: 'De 10 a 50', hint: 'O mais difícil vale 50', art: <PegArt value="tens" /> },
 ];
 
 /** Até quantas pessoas se revezam em cada alvo, e quantas flechas cabem em uma série */
@@ -53,7 +60,7 @@ export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: curr
   const summary = venue === 'bowling' ? toSentence(total) : `${rounds * shots} ${rounds * shots === 1 ? shot.one : shot.many}, ${total}`;
 
   const line = (caption: string) => (
-    <div className="flex h-[288px] flex-col justify-center gap-3">
+    <div className="flex h-[258px] flex-col justify-center gap-2">
       <RangePreview rules={sheetRules} />
       <p className="text-center">{caption}</p>
     </div>

@@ -1,17 +1,24 @@
 import type { ScoreChanges } from '@/lib/api/scores';
+import { toSentence } from '@/lib/planText';
 import { getDraftKey, getSeriesChanges, isShotsOver, type Shooter, toRoundValue } from '@/lib/targetLaunch';
-import { sumShots } from '@/lib/targets';
+import { describeTargetLane, sumShots } from '@/lib/targets';
 import type { TargetLaunch } from './useTargetLaunch';
 
 /** Onde a pessoa atira. Nulo: ela ainda não tem lugar. */
 export type Spot = { turn: number; lane: number } | null;
+
+/** "Turno 2, alvo 3, letra B" */
+export const describeSpot = ({ rules, turnCount }: TargetLaunch, { turn, lane }: NonNullable<Spot>) =>
+  toSentence(`${turnCount > 1 ? `turno ${turn}, ` : ''}${describeTargetLane(rules, lane)}`);
 
 /** O que está na tela de uma série: o que já foi digitado ou o que está gravado */
 export function readEntry({ device }: TargetLaunch, shooter: Shooter, round: number) {
   const saved = shooter.series[round - 1];
   const draft = device.drafts[getDraftKey(shooter.id, round)];
   const typed = draft ? sumShots(draft) : 0;
-  return { saved, shots: draft ?? saved?.shots ?? [], isDone: !draft && !!saved, sum: draft ? typed : saved?.sum ?? 0, total: shooter.total + typed };
+  // Nota antiga só com o total: a primeira série começa a conta de novo
+  const before = draft && !shooter.series.some(Boolean) ? 0 : shooter.total;
+  return { saved, shots: draft ?? saved?.shots ?? [], isDone: !draft && !!saved, sum: draft ? typed : saved?.sum ?? 0, total: before + typed };
 }
 
 const keepDraft = ({ updateDevice }: TargetLaunch, shooter: Shooter, round: number, shots: string[] | null) => updateDevice(device => {

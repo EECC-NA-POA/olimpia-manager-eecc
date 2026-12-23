@@ -123,7 +123,7 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
           </Button>
         )}
         {kind && PLANNERS[kind] && (
-          <Button asChild size="lg" variant="outline" className="px-3 text-base">
+          <Button asChild size="lg" variant="outline" className="h-auto min-h-[var(--tap-field)] whitespace-normal py-2 text-base">
             <Link to={getPlanPath(rules.modalityId)}>
               <Users className="mr-2 h-4 w-4 shrink-0" />
               Dizer quem vai em cada lugar

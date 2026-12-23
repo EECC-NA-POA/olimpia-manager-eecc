@@ -80,7 +80,7 @@ export const RangeFrame = ({ venue, className = '', children }: { venue: RoundVe
   <div className={`board board-range on-${venue ?? 'target'} ${className}`}>{children}</div>
 );
 
-export interface RangeSeat extends PieceData { lane: number }
+interface RangeSeat extends PieceData { lane: number }
 
 interface TargetRangeProps {
   rules: RangeRules;

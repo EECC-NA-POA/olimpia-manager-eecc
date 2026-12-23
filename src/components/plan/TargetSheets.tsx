@@ -6,10 +6,17 @@ import { describeTurn, toSentence } from '@/lib/planText';
 import { getPositionLabel, getShotKeys, getStations, getTargetText, getTargetWords, isBowling, readLane, type TargetRules } from '@/lib/targets';
 import type { SheetsProps } from './board';
 
-/** Com mais séries, as linhas afinam para a turma do alvo caber em uma folha */
-const getRowHeight = (rounds: number, isStacked: boolean) => Math.min(30, Math.floor((isStacked ? 330 : 760) / (rounds + 2)));
+/** O que sobra da folha A4 para os quadros, e o que cada quadro gasta com o nome */
+const PAGE_HEIGHT = 900;
+const NAME_HEIGHT = 60;
+/** Mais baixa do que isto não dá para anotar à mão */
+const MIN_ROW = 22;
+const MAX_ROW = 30;
 
-/** Uma folha por alvo e turno, com um quadro por pessoa, para anotar à mão. Só existe no papel. */
+/** Quantos quadros cabem em uma folha, um embaixo do outro */
+const getStack = (rounds: number) => Math.max(1, Math.floor(PAGE_HEIGHT / (NAME_HEIGHT + MIN_ROW * (rounds + 2))));
+
+/** Uma folha por alvo e turno, com um quadro por pessoa, para anotar à mão. Com muitas séries, a turma do alvo sai em duas. */
 export function TargetSheets({ rules, title, printedAt, runners, entrants, plan }: SheetsProps & { rules: TargetRules }) {
   useEffect(() => { window.print(); }, []);
 
@@ -20,27 +27,31 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
   const hasShots = !!getShotKeys(rules);
   const columns = !hasShots ? [] : isBowling(rules) ? ['1ª bola', '2ª bola', '3ª bola'] : listLanes(rules.shots).map(String);
   const cell = 'border border-gray-500 px-1 text-center';
+  const sheets = getStations(rules).flatMap(({ key, label, lanes }) => {
+    const isWide = lanes.length === 1 || columns.length > 7;
+    const size = getStack(rules.rounds) * (isWide ? 1 : 2);
+    return Array.from({ length: Math.ceil(lanes.length / size) }, (_, index) => ({ key: `${key}-${index}`, label, isWide, lanes: lanes.slice(index * size, (index + 1) * size) }));
+  });
 
   return createPortal(
     <div className="hidden print:block">
       <style>{'@media print { #root { display: none } @page { margin: 1.2cm; size: A4 portrait } }'}</style>
-      {turns.flatMap(turn => getStations(rules).flatMap(station => {
-        const people = getHeatRunners(runners, turn).filter(({ lane }) => lane !== null && station.lanes.includes(lane));
+      {turns.flatMap(turn => sheets.flatMap(({ key, label, lanes, isWide }) => {
+        const people = getHeatRunners(runners, turn).filter(({ lane }) => lane !== null && lanes.includes(lane));
         if (people.length === 0) return [];
-        const isWide = station.lanes.length === 1 || columns.length > 7;
-        const rowHeight = getRowHeight(rules.rounds, station.lanes.length > 2 && !isWide);
+        const rowHeight = Math.min(MAX_ROW, Math.floor((PAGE_HEIGHT / Math.ceil(lanes.length / (isWide ? 1 : 2)) - NAME_HEIGHT) / (rules.rounds + 2)));
         const time = plan?.times?.[turn];
         return (
-          <section key={`${turn}-${station.key}`} className="text-black" style={{ breakAfter: 'page' }}>
+          <section key={`${turn}-${key}`} className="text-black" style={{ breakAfter: 'page' }}>
             <h1 className="text-2xl font-bold">{title}</h1>
             <p className="flex justify-between text-lg">
               <strong>
-                {toSentence([turns.length > 1 && `${describeTurn(text, turn)} de ${turns.length}`, time, station.label].filter(Boolean).join(', '))}
+                {toSentence([turns.length > 1 && `${describeTurn(text, turn)} de ${turns.length}`, time, label].filter(Boolean).join(', '))}
               </strong>
               <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
             </p>
             <div className={`mt-3 grid gap-x-5 gap-y-4 ${isWide ? '' : 'grid-cols-2'}`}>
-              {station.lanes.map(lane => {
+              {lanes.map(lane => {
                 const runner = people.find(person => person.lane === lane);
                 const person = runner && byId.get(runner.id);
                 const { target, position } = readLane(lane);

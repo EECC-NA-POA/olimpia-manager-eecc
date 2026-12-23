@@ -11,6 +11,7 @@ import { QueueNotice } from '../QueueNotice';
 import { LaunchHeader } from './LaunchHeader';
 import { LetterRow } from './LetterRow';
 import { PersonPaper } from './PersonPaper';
+import { describeSpot } from './roundEntry';
 import { StationPicker } from './StationPicker';
 import type { Seat, TargetLaunch } from './useTargetLaunch';
 import { WhoPicker } from './WhoPicker';
@@ -55,9 +56,10 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
 
   const station = stations.find(({ key }) => key === stationKey);
   const seats = station ? launch.getSeats(turn, station) : [];
-  const findNext = (list: Seat[], after: number | null, doneId?: string) => {
-    const start = list.findIndex(seat => seat.lane === after) + 1;
-    return [...list.slice(start), ...list.slice(0, start)].find(({ shooter, isNobody }) => shooter ? shooter.id !== doneId && !isFinished(shooter) : !hasPlan && !isNobody)?.lane ?? null;
+  /** Quem falta passar, em roda, depois de `after`, que já acabou */
+  const findNext = (list: Seat[], after: number | null) => {
+    const start = list.findIndex(seat => seat.lane === after);
+    return [...list.slice(start + 1), ...list.slice(0, Math.max(start, 0))].find(({ shooter, isNobody }) => shooter ? !isFinished(shooter) : !hasPlan && !isNobody)?.lane ?? null;
   };
   const open = (next: Station) => {
     const list = launch.getSeats(turn, next);
@@ -65,8 +67,8 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
     // Tudo já lançado: abre a primeira pessoa, para corrigir
     setLane(findNext(list, null) ?? list.find(({ shooter }) => shooter)?.lane ?? list[0].lane);
   };
-  const goOn = (doneId?: string) => {
-    const next = findNext(seats, lane, doneId);
+  const goOn = () => {
+    const next = findNext(seats, lane);
     setLane(next);
     if (next === null) setStationKey(null);
   };
@@ -80,14 +82,14 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
     if (seat.shooter) {
       const { shooter } = seat;
       return (
-        <PersonPaper key={shooter.id} launch={launch} shooter={shooter} spot={{ turn, lane: seat.lane }} title={title} detail={turnText(turn)} letters={letters} onDone={() => goOn(shooter.id)} onClose={() => setStationKey(null)} />
+        <PersonPaper key={shooter.id} launch={launch} shooter={shooter} spot={{ turn, lane: seat.lane }} title={title} detail={turnText(turn)} letters={letters} onDone={goOn} onClose={() => setStationKey(null)} />
       );
     }
     return (
       <LauncherShell title={title} description="Quem está aqui?" screen={`quem:${turn}:${seat.lane}`} header={<LaunchHeader title={title} detail={turnText(turn)} />} onClose={() => setStationKey(null)}>
         {letters}
         <p className="text-lg font-bold">Quem está nesta folha?</p>
-        <WhoPicker launch={launch} turn={turn} seat={seat} onPick={id => launch.seat(turn, seat.lane, id)} onNobody={() => { launch.seat(turn, seat.lane, ''); goOn(); }} />
+        <WhoPicker launch={launch} seat={seat} onPick={id => launch.seat(turn, seat.lane, id)} onNobody={() => { launch.seat(turn, seat.lane, ''); goOn(); }} />
       </LauncherShell>
     );
   }
@@ -100,7 +102,7 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
           <PersonPicker
             people={shooters.map(({ id, name, number, branchName }) => {
               const spot = findSeat(id);
-              return { id, number, label: number ? `Nº ${number}, ${name}` : name, hint: spot ? `Turno ${spot.turn}, ${describeTargetLane(rules, spot.lane)}` : branchName };
+              return { id, number, label: number ? `Nº ${number}, ${name}` : name, hint: spot ? describeSpot(launch, spot) : branchName };
             })}
             onPick={id => {
               const spot = findSeat(id);

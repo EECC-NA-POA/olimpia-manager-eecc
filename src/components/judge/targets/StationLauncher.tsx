@@ -56,17 +56,17 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   const shooters = seats.flatMap(({ shooter }) => shooter ?? []);
 
   const saved = device.stations[stationKey];
-  const state: StationState = saved ?? { round: getOpenRound(shooters, rounds, { absent: [], late: {} }) ?? rounds, absent: [], late: {}, later: [], steps: [] };
+  const state: StationState = saved ?? { round: getOpenRound(shooters, rounds, { absent: [], late: {} }) ?? (shooters.length > 0 ? rounds : 1), absent: [], late: {}, later: [], steps: [] };
   const { round, steps, ...line } = state;
   const update = (next: Partial<StationState>) => updateDevice(current => ({ ...current, stations: { ...current.stations, [stationKey]: { ...state, ...next } } }));
   // A série do título não pode mudar sozinha quando chega a nota de outro juiz
   useEffect(() => { if (!saved) update({}); });
 
-  /** De quem é a vez, em roda, depois de `after`. Sem montagem, a letra que ninguém disse de quem é também chama. */
-  const findNext = (next: StationState, after: number | null = null, doneId?: string): number | null => {
-    const start = seats.findIndex(({ lane }) => lane === after) + 1;
-    return [...seats.slice(start), ...seats.slice(0, start)].find(({ shooter, isNobody }) => shooter
-      ? shooter.id !== doneId && isPending(shooter, next, next.round)
+  /** De quem é a vez, em roda, depois de `after`, que já acabou. Sem montagem, a letra que ninguém disse de quem é também chama. */
+  const findNext = (next: StationState, after: number | null = null): number | null => {
+    const start = seats.findIndex(({ lane }) => lane === after);
+    return [...seats.slice(start + 1), ...seats.slice(0, Math.max(start, 0))].find(({ shooter, isNobody }) => shooter
+      ? isPending(shooter, next, next.round)
       : !hasPlan && !isNobody && shooters.length < launch.shooters.length)?.lane ?? null;
   };
   const [lane, setLane] = useState(() =>
@@ -92,12 +92,12 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     const { isOver: isComplete, saved: changed } = writeShots(launch, shooter, { turn, lane: seat.lane }, round, shots);
     update({ steps: addStep(shooter.id, entry.shots, changed) });
     setHint([]);
-    if (isComplete && !entry.saved) goTo(findNext(state, seat.lane, shooter.id));
+    if (isComplete && !entry.saved) goTo(findNext(state, seat.lane));
   };
   const typeSum = (sum: number) => {
     if (!shooter || !entry || !seat) return;
     update({ steps: addStep(shooter.id, entry.shots, writeSum(launch, shooter, { turn, lane: seat.lane }, round, sum)) });
-    goTo(findNext(state, seat.lane, shooter.id));
+    goTo(findNext(state, seat.lane));
   };
   const undo = () => {
     const step = steps.at(-1);
@@ -124,7 +124,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     // Sem ninguém ter atirado, a série certa é a de quem está na linha: é o que acerta quem trocou de aparelho
     const next = { ...state, absent, round: hasStarted ? round : getOpenRound(others, rounds, line) ?? round };
     update({ ...next, steps: addStep(shooter.id, entry?.shots ?? [], {}) });
-    goTo(findNext(next, seat.lane, shooter.id));
+    goTo(findNext(next, seat.lane));
   };
   const goToRound = (next: number) => {
     const state2 = { ...state, round: next, steps: [] };
@@ -142,7 +142,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     if (!shooter || !seat) return;
     const changed = save(shooter, { turn, lane: seat.lane }, { [SITUATION_KEY]: { value: 0, text } });
     update({ steps: addStep(shooter.id, entry?.shots ?? [], changed) });
-    goTo(findNext(state, seat.lane, shooter.id));
+    goTo(findNext(state, seat.lane));
   };
   const pickPerson = (id: string) => {
     if (!seat) return;
@@ -179,7 +179,6 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
             key={own}
             shooter={person}
             words={words}
-            verb={rules.venue === 'bowling' || rules.venue === 'pegs' ? ['jogou', 'Joga depois'] : ['atirou', 'Atira depois']}
             onMissed={() => save(person, { turn, lane: own }, { [SITUATION_KEY]: { value: 0, text: MISSED } })}
             onLater={() => update({ later: [...line.later, person.id] })}
             onSkip={() => save(person, { turn, lane: own }, getMissingRounds(person).reduce<ScoreChanges>((changes, missing) => ({ ...changes, ...getSeriesChanges(rules, calculation.parts, person.values, missing, PASS) }), {}))}
@@ -253,7 +252,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
       <LauncherShell title={title} description={`Quem está em ${letterName}?`} screen={`quem:${stationKey}:${lane}`} header={<LaunchHeader title={title} detail={turnText} />} onClose={onClose}>
         {letters}
         <p className="text-lg font-bold">{getWhoQuestion(rules, lane)}</p>
-        <WhoPicker launch={launch} turn={turn} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />
+        <WhoPicker launch={launch} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />
       </LauncherShell>
     );
   }
@@ -285,17 +284,17 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
           <p className="truncate text-xl font-bold leading-6">{shooter.name}</p>
           <p className="truncate text-sm text-gray-700">{note}</p>
         </div>
-        <Sums sum={entry.sum} total={entry.total} className="is-small" />
+        <Sums sum={entry.sum} total={entry.total} className={keys ? 'is-small' : 'is-small is-tight'} />
       </div>
-      <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} onHint={setHint} />
+      <TargetStage rules={rules} shots={entry.shots} sum={entry.sum} total={entry.total} isTight={!keys} onHint={setHint} />
       {keys
         ? <ShotPad key={`${shooter.id}:${round}`} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={question !== null} onShot={type} />
         : <SumPad key={`${shooter.id}:${round}`} max={rules.max} saved={entry.saved?.sum ?? null} isPaused={question !== null} onSave={typeSum} />}
       <div className="grid grid-cols-3 gap-2">
         <Button type="button" variant="outline" className="h-12 px-1" data-instant disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
         {entry.isDone || isAbsent || shooter.situation
-          ? <Button type="button" className="h-12 px-1" onClick={() => goTo(findNext(state, lane, shooter.id))}>Pronto</Button>
-          : <Button type="button" variant="outline" className="h-12 px-1" onClick={markAbsent}>Não está aqui</Button>}
+          ? <Button type="button" className="h-12 px-1" onClick={() => goTo(findNext(state, lane))}>Pronto</Button>
+          : <Button type="button" variant="outline" className="h-12 whitespace-normal px-1 leading-tight" onClick={markAbsent}>Não está aqui</Button>}
         <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setQuestion('more')}>Mais</Button>
       </div>
 
@@ -308,7 +307,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
             </DialogHeader>
             {question === 'more'
               ? <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
-              : <WhoPicker launch={launch} turn={turn} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />}
+              : <WhoPicker launch={launch} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />}
           </DialogContent>
         </Dialog>
       )}
@@ -335,7 +334,7 @@ const getWhoQuestion = (rules: TargetLaunch['rules'], lane: number) => {
   return label.endsWith('º') ? `Quem é o ${label} a jogar?` : `Quem está na letra ${label}?`;
 };
 
-export const Letter = ({ rules, lane }: { rules: TargetLaunch['rules']; lane: number }) => {
+const Letter = ({ rules, lane }: { rules: TargetLaunch['rules']; lane: number }) => {
   const { target, position } = readLane(lane);
   return <span className="range-badge">{rules.perTarget === 1 ? target : getPositionLabel(rules.venue, position)}</span>;
 };
@@ -374,7 +373,6 @@ function RoundPicker({ rounds, label, shooters, onPick, onClose }: RoundPickerPr
 interface MissingProps {
   shooter: Shooter;
   words: ReturnType<typeof getTargetWords>;
-  verb: [did: string, later: string];
   onMissed: () => void;
   onLater: () => void;
   onSkip: () => void;
@@ -382,16 +380,16 @@ interface MissingProps {
 }
 
 /** Quem ficou sem série: não veio, atira depois, falta lançar ou não atirou */
-function Missing({ shooter, words, verb: [did, later], onMissed, onLater, onSkip, onFix }: MissingProps) {
+function Missing({ shooter, words, onMissed, onLater, onSkip, onFix }: MissingProps) {
   const missing = getMissingRounds(shooter);
   const hasSeries = missing.length < shooter.series.length;
   const numbers = missing.length === 1 ? `a ${words.round.one} ${missing[0]}` : `as ${words.round.many} ${missing.slice(0, -1).join(', ')} e ${missing.at(-1)}`;
   return (
     <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950">
-      <p>{hasSeries ? <>Falta{missing.length > 1 ? 'm' : ''} {numbers} de <strong>{shooter.name}</strong>.</> : <><strong>{shooter.name}</strong> não {did}.</>}</p>
+      <p>{hasSeries ? <>Falta{missing.length > 1 ? 'm' : ''} {numbers} de <strong>{shooter.name}</strong>.</> : <><strong>{shooter.name}</strong> não {words.did}.</>}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onFix : onMissed}>{hasSeries ? 'Lançar' : MISSED}</Button>
-        <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onSkip : onLater}>{hasSeries ? `Não ${did}` : later}</Button>
+        <Button variant="outline" className="h-12 bg-white px-2" onClick={hasSeries ? onSkip : onLater}>{hasSeries ? `Não ${words.did}` : words.later}</Button>
       </div>
     </div>
   );

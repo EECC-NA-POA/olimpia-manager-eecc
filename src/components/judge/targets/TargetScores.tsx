@@ -8,14 +8,13 @@ import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { hasConflict } from '@/lib/attempts';
 import { getRunnerId } from '@/lib/heats';
-import { toSentence } from '@/lib/planText';
 import { getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
 import type { Shooter } from '@/lib/targetLaunch';
-import { describeTargetLane } from '@/lib/targets';
 import { matchesSearch } from '@/lib/text';
 import { ConfirmScores } from '../ConfirmScores';
 import { DefaultScores } from '../DefaultScores';
 import type { LauncherProps } from '../launchers';
+import { describeSpot } from './roundEntry';
 import { TargetLauncher } from './TargetLauncher';
 import { TargetPaper } from './TargetPaper';
 import { type TargetLaunch, useTargetLaunch } from './useTargetLaunch';
@@ -125,7 +124,7 @@ function ScoreList({ eventId, judgeId, modality, canEdit, context, launch }: Lau
                   <div className="min-w-0">
                     <h3 className="break-words font-semibold">{name}</h3>
                     <p className="text-sm text-muted-foreground">{[number && `Nº ${number}`, branchName].filter(Boolean).join(', ')}</p>
-                    {seat && <p className="text-sm text-muted-foreground">Turno {seat.turn}, {describeTargetLane(rules, seat.lane)}</p>}
+                    {seat && <p className="text-sm text-muted-foreground">{describeSpot(launch, seat)}</p>}
                   </div>
                   {placement ? <span className="shrink-0 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">{placement}º lugar</span>
                     : !isScored && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm">Sem nota</span>}

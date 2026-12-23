@@ -7,12 +7,14 @@ interface TargetStageProps {
   shots: string[];
   sum: number;
   total: number;
+  /** Embaixo está o teclado de números, que é mais alto */
+  isTight?: boolean;
   /** Tocaram no desenho: as teclas daquela cor piscam. Nada é lançado. */
   onHint: (keys: string[]) => void;
 }
 
 /** O alvo com as flechas desta série. Some em celular baixo, onde a soma e o total ficam ao lado do nome. */
-export function TargetStage({ rules, shots, sum, total, onHint }: TargetStageProps) {
+export function TargetStage({ rules, shots, sum, total, isTight, onHint }: TargetStageProps) {
   const [taps, setTaps] = useState(0);
   const { venue, values } = rules;
   const showKeys = (event: MouseEvent<HTMLDivElement>) => {
@@ -26,7 +28,7 @@ export function TargetStage({ rules, shots, sum, total, onHint }: TargetStagePro
     setTaps(taps + 1);
   };
   return (
-    <div className={`range-stage on-${venue ?? 'target'}`}>
+    <div className={`range-stage on-${venue ?? 'target'} ${isTight ? 'is-tight' : ''}`}>
       <div className="range-stage-art" onClick={venue === 'target' || venue === 'range' ? showKeys : undefined}>
         <TargetFace venue={venue} shots={shots} values={values} />
       </div>

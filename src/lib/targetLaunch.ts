@@ -109,7 +109,7 @@ export const countBalls = (rules: TargetRules, shots: string[], round: number) =
   isBowling(rules) && round === rules.rounds && shots.length >= 2 && !isRoundOver(rules, shots.slice(0, 2), round) ? 3 : rules.shots;
 
 /** Série completa vai em ordem, como se fala na frente do alvo. No boliche a ordem das bolas é a nota. */
-export const orderShots = (rules: TargetRules, shots: string[]) => isBowling(rules) ? shots : sortShots(shots);
+const orderShots = (rules: TargetRules, shots: string[]) => isBowling(rules) ? shots : sortShots(shots);
 
 /** A tecla do computador → o que ela lança. Quem atira tem 0 para o 10 e M para o erro. */
 export function getShotByKey(rules: TargetRules, key: string): string | null {
