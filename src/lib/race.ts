@@ -208,8 +208,9 @@ export function readMark(values: Record<string, FieldValue>, timeKey: string): M
   const saved = values[timeKey];
   const shown = saved ? parseTime(saved.text) : null;
   if (shown === null) return null;
-  // Tempo antigo, ou do papel: vale o texto, com as casas dele
-  if (saved.value === shown || Math.abs(shown - saved.value) >= 100) return { ms: shown, decimals: getTimeDecimals(saved.text) };
+  // Só o cronômetro guarda mais do que mostra. No papel e no tempo antigo vale o texto, com as casas dele.
+  const decimals = getTimeDecimals(saved.text);
+  if (saved.value === shown || roundTime(saved.value, decimals) !== shown) return { ms: shown, decimals };
   return { ms: saved.value };
 }
 

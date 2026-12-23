@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { Race } from '@/hooks/useRace';
 import { toSentence } from '@/lib/planText';
 import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
@@ -76,7 +77,9 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
     setCurrent(people.find(person => person.id === id) ?? { id, lane: null });
     setQuestion(null);
   };
-  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion(null)}>Voltar</Button>;
+  const back = () => setQuestion(null);
+  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>Voltar</Button>;
+  useBackButton(question ? 1 : 0, back);
 
   return (
     <LauncherShell
@@ -149,7 +152,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
             </div>
             <TimeEntry key={current.id} name={race.getCall(current.id)} decimals={decimals!} others={others} onSave={save} />
             <div className="grid shrink-0 grid-cols-2 gap-2">
-              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('person')}>Outra pessoa</Button>
+              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('person')}>Outra {race.noun}</Button>
               <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('reason')}>Não teve tempo</Button>
             </div>
             <Button variant="ghost" className="shrink-0 text-sm font-normal" onClick={() => setQuestion('decimals')}>

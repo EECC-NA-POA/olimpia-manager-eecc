@@ -2,8 +2,10 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import type { PieceData } from '@/components/venue/Piece';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { Race } from '@/hooks/useRace';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { listLanes } from '@/lib/heats';
 import { countEntrants, toSentence } from '@/lib/planText';
@@ -34,7 +36,7 @@ type Question =
 const OUTSIDER = 'outsider';
 
 /** Três respostas lado a lado, em até duas linhas */
-const THIRD_BUTTON = 'h-14 whitespace-normal px-1 text-base leading-tight max-[300px]:text-sm';
+const THIRD_BUTTON = 'h-auto min-h-14 whitespace-normal px-1 text-base leading-tight max-[300px]:text-sm';
 
 interface Screen {
   /** Um para cada tela: ver a guarda de toque em `LauncherShell` */
@@ -100,6 +102,11 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     .sort((a, b) => a.ms - b.ms);
   const back = () => setQuestion(null);
   const answer = (update: (draft: HeatDraft) => HeatDraft) => { change(update); back(); };
+  /** Dois nomes iguais, ou parecidos: a raia diz quem é */
+  const describeLane = (id: string, ...others: (string | false | undefined)[]) => {
+    const own = people.find(person => person.id === id)?.lane;
+    return toSentence([own && `raia ${own}`, ...others].filter(Boolean).join(', '));
+  };
   /** Sem o "s", como em um placar */
   const showTime = (ms: number) => race.describeMark({ ms }).replace(' s', '');
 
@@ -164,7 +171,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const getGap = (index: number) => {
     if (index === 0 || taps[index] === undefined) return undefined;
     const [before, now] = [taps[index - 1], taps[index]].map(ms => race.describeMark({ ms }));
-    return before === now ? 'No mesmo tempo' : `${race.describeGap(taps[index - 1], taps[index])} depois`;
+    return before === now ? 'no mesmo tempo' : `${race.describeGap(taps[index - 1], taps[index])} depois`;
   };
 
   const askReason = (id: string, footer?: ReactNode) => choose(`motivo:${id}`, `O que houve com ${race.getCall(id)}?`, [
@@ -197,7 +204,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       case 'owner': return choose('dono', `De quem é este tempo? ${race.describeMark(getMark(draft, asked.id)!)}`, [
         ...people.filter(({ id }) => id !== asked.id).map(({ id }) => {
           const mark = getMark(draft, id);
-          return { value: id, label: race.getName(id), hint: mark ? `Troca com ${race.describeMark(mark)}` : undefined };
+          return { value: id, label: race.getName(id), hint: describeLane(id, mark && `troca com ${race.describeMark(mark)}`) };
         }),
         { value: OUTSIDER, label: 'De quem não era desta bateria' },
       ], id => id === OUTSIDER ? setQuestion({ kind: 'outsider', id: asked.id }) : answer(current => swapMarks(current, asked.id, id)));
@@ -213,16 +220,16 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
         id => answer(current => setLane(current, asked.lane, id)));
       case 'single': return search('quem', `Quem estava na raia ${lane}?`, [], id => answer(current => closeSingle(setLane(current, lane, id), id, asked.ms)));
       case 'other': return search('outra', pending > 0 ? namingTitle : 'Quem chegou sem toque?', timed, nameArrival);
-      case 'extra': return listTaps('a-mais', 'Um toque foi a mais. Qual?', 'Procure dois tempos quase iguais de pessoas que não chegaram juntas.', taps.map((ms, index) => ({
-        key: String(ms), name: timed[index] ? race.getName(timed[index]) : 'Sem nome ainda', hint: getGap(index), time: showTime(ms),
+      case 'extra': return listTaps('a-mais', 'Um toque foi a mais. Qual?', `Procure dois tempos quase iguais de ${race.noun}s que não chegaram juntas.`, taps.map((ms, index) => ({
+        key: String(ms), name: timed[index] ? race.getName(timed[index]) : 'Sem nome ainda', hint: describeLane(timed[index], getGap(index)), time: showTime(ms),
         onPick: () => answer(current => dropTap(current, ms)),
       })));
-      case 'untimed': return listTaps('sem-toque', 'Quem ficou sem toque?', 'Procure duas pessoas que chegaram juntas.', [...timed, asked.id].map((id, index) => ({
-        key: id, name: race.getName(id), hint: getGap(index) ?? (index === timed.length ? 'Você tocou agora' : undefined), time: taps[index] === undefined ? '' : showTime(taps[index]),
+      case 'untimed': return listTaps('sem-toque', 'Quem ficou sem toque?', `Procure duas ${race.noun}s que chegaram juntas.`, [...timed, asked.id].map((id, index) => ({
+        key: id, name: race.getName(id), hint: describeLane(id, getGap(index) ?? (index === timed.length && 'você tocou agora')), time: taps[index] === undefined ? '' : showTime(taps[index]),
         onPick: () => answer(current => addArrival(current, asked.id, id)),
       })));
       case 'arrival': return listTaps('chegada', 'Qual foi a chegada?', 'Os outros toques não vão contar.', taps.map((ms, index) => ({
-        key: String(ms), name: `Toque ${index + 1}`, hint: getGap(index), time: showTime(ms), onPick: () => finishSingle(ms),
+        key: String(ms), name: `Toque ${index + 1}`, hint: toSentence(getGap(index) ?? ''), time: showTime(ms), onPick: () => finishSingle(ms),
       })));
       case 'heat': return choose('bateria', 'De qual bateria são estes tempos?', otherHeats.map(number => ({ value: String(number), label: toSentence(race.describeHeat(number)) })),
         number => { back(); onChangeHeat(Number(number)); });
@@ -244,11 +251,11 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       isAbsent
         ? { label: 'Veio, sim', onPick: () => answer(current => setMark(current, id, null)) }
         : { label: 'Não veio', hint: MISSED, onPick: () => answer(current => setMark(current, id, { situation: MISSED })) },
-      ...(place.lane === null ? [] : [{ label: 'É outra pessoa', onPick: () => setQuestion({ kind: 'lane', lane: place.lane! }) }]),
+      ...(place.lane === null ? [] : [{ label: `É outra ${race.noun}`, onPick: () => setQuestion({ kind: 'lane', lane: place.lane! }) }]),
       ...(isSingle ? [] : [{ label: place.lane === null ? 'Colocar em uma raia' : 'Trocar de raia', onPick: () => setQuestion({ kind: 'move', id }) }]),
     ] : [
       { label: mark ? 'Digitar outro tempo' : 'Digitar o tempo', onPick: () => setQuestion({ kind: 'time', id }) },
-      ...(mark && 'ms' in mark ? [{ label: 'Este tempo é de outra pessoa', onPick: () => setQuestion({ kind: people.length > 1 ? 'owner' : 'outsider', id }) }] : []),
+      ...(mark && 'ms' in mark ? [{ label: `Este tempo é de outra ${race.noun}`, onPick: () => setQuestion({ kind: people.length > 1 ? 'owner' : 'outsider', id }) }] : []),
       { label: 'O que houve', hint: 'Não compareceu, não terminou, ficou sem tempo ou foi desclassificado', onPick: () => setQuestion({ kind: 'reason', id }) },
     ];
     return {
@@ -266,7 +273,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
           const mark = draft.manual[id];
           return { onPick: () => setQuestion({ kind: 'person', id }), ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
         }, number => setQuestion({ kind: 'lane', lane: number }))}
-        {draft.previousStart && <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => change(resume)}>Foi engano: voltar ao relógio</Button>}
+        {draft.previousStart && <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => change(resume)}>Foi engano: voltar ao relógio</Button>}
         <InstantButton
           className="min-h-[4.5rem] shrink-0 bg-primary text-5xl text-primary-foreground active:brightness-90 [@media(min-height:620px)]:min-h-24"
           onTouch={at => { setIsNaming(false); change(current => depart(current, at)); }}
@@ -314,7 +321,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       body: (
         <>
           {showsSearch
-            ? <div className={SCROLL_AREA}><PersonPicker key={timed.length} people={race.listPeople(timed)} onPick={nameArrival} /></div>
+            ? <div className={SCROLL_AREA}><PersonPicker key={timed.length} people={race.listPeople(timed)} onPick={id => { ignoreSecondTap(); nameArrival(id); }} /></div>
             : drawBoard(({ id }) => {
               const mark = getMark(draft, id);
               const position = timed.indexOf(id);
@@ -323,8 +330,8 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
               return { onPick: () => nameArrival(id), badge: pending > 0 ? `${timed.length + 1}º` : undefined, ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
             })}
           <div className="grid shrink-0 grid-cols-3 gap-2">
-            <Button variant="outline" className={THIRD_BUTTON} disabled={draft.said.length === 0} onClick={() => change(undo)}>Desfazer</Button>
-            <Button variant="outline" className={THIRD_BUTTON} onClick={() => setQuestion({ kind: 'other' })}>Outra pessoa</Button>
+            <Button variant="outline" className={THIRD_BUTTON} disabled={draft.said.length === 0} onClick={() => { ignoreSecondTap(); change(undo); }}>Desfazer</Button>
+            <Button variant="outline" className={THIRD_BUTTON} onClick={() => setQuestion({ kind: 'other' })}>Outra {race.noun}</Button>
             {pending > 0
               ? <Button variant={missing.length === 0 && !showsSearch ? 'default' : 'outline'} className={THIRD_BUTTON} onClick={() => setQuestion({ kind: 'extra' })}>Toque a mais</Button>
               : <Button variant={missing.length === 0 ? 'default' : 'outline'} className={THIRD_BUTTON} onClick={() => change(close)}>Ninguém mais</Button>}
@@ -342,7 +349,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const getReason = (): Screen => askReason(missing[0].id, (
     <div className="grid shrink-0 grid-cols-3 gap-2">
       {backButton(goBack)}
-      <Button variant="outline" className="col-span-2 h-14 whitespace-normal text-base leading-tight" onClick={() => change(current => ({ ...current, leavesRest: true }))}>
+      <Button variant="outline" className="col-span-2 h-auto min-h-14 whitespace-normal text-base leading-tight" onClick={() => change(current => ({ ...current, leavesRest: true }))}>
         Deixar quem falta para depois
       </Button>
     </div>
@@ -365,7 +372,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     key: 'conferir', title: 'Está certo?',
     hint: isUnsure ? 'A tela apagou ou a página recarregou durante a prova. Confira os tempos.'
       : repeated ? `${race.getName(repeated.id)} já tem resultado em outra bateria. Confira o nome.`
-      : 'Para mudar, toque na pessoa.',
+      : `Para mudar, toque na ${race.noun}.`,
     body: (
       <>
         {drawBoard(({ id }) => {
@@ -375,7 +382,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
         })}
         <div className="grid shrink-0 grid-cols-3 gap-2">
           {backButton(goBack)}
-          <Button className="col-span-2 h-14 text-lg font-bold" disabled={people.every(({ id }) => !getMark(draft, id))} onClick={send}>Enviar resultados</Button>
+          <Button className="col-span-2 h-auto min-h-14 whitespace-normal text-lg font-bold leading-tight" disabled={people.every(({ id }) => !getMark(draft, id))} onClick={send}>Enviar resultados</Button>
         </div>
       </>
     ),
@@ -389,6 +396,9 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     }
     : question ? getQuestion(question) : STEPS[step]();
   const context = `${toSentence(heatName)}, ${race.title}`;
+  // O voltar do celular faz o mesmo que o "Voltar" da tela: um passo por vez
+  const isInside = !sent && (!!question || step === 'reason' || step === 'review' || (step === 'running' && isNaming));
+  useBackButton(isInside ? 1 : 0, question ? back : step === 'running' ? () => setIsNaming(false) : goBack);
 
   return (
     <LauncherShell
@@ -397,7 +407,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       screen={key}
       isTall
       // Com o relógio na tela não há como sair sem querer
-      onClose={step === 'running' && !isNaming && !question ? undefined : onClose}
+      onClose={question?.kind === 'time' ? back : step === 'running' && !isNaming && !question ? undefined : onClose}
       header={(
         <div aria-live="polite">
           <p className="min-h-5 truncate text-sm">{line ?? context}</p>

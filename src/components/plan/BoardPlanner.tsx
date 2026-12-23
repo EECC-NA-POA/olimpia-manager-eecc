@@ -16,7 +16,7 @@ import {
   canMove, closeGaps, fillHeats, getHeatNumbers, getHeatRunners, getRaceScores, getRunners, getUnplaced, isDone, isFinal, isSameSeat, keepUnknown, lendHeat,
   listLanes, type Place, readHeatPlan, type Runner, type Seat, swapSeats, toPlaces,
 } from '@/lib/heats';
-import { getFirstName, shortenName } from '@/lib/names';
+import { getFirstName, shortenName, shortenTeam } from '@/lib/names';
 import { countEntrants, describePlace, describeTurn, toSentence } from '@/lib/planText';
 import { FINAL_HEAT, getHeatSettings, getResultText, SITUATION_KEY } from '@/lib/scoring';
 import { joinNames, matchesSearch } from '@/lib/text';
@@ -28,6 +28,8 @@ import { PlanTab, PlanTabs } from './PlanTabs';
 import { SizeDialog } from './SizeDialog';
 
 const SEARCH_FROM = 8;
+/** Quantas letras cabem na placa em 320 px */
+const MAX_TEAM_NAME = 21;
 /** Quantos aparecem na espera antes de "Ver mais" */
 const BENCH_SIZE = 6;
 /** Segurar um pouco para arrastar: o dedo que só rola a página não leva ninguém junto */
@@ -81,7 +83,10 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   // Quem é quem
   const byId = useMemo(() => new Map(entrants.map(entrant => [entrant.id, entrant])), [entrants]);
   const getColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
-  const getName = (id: string) => byId.get(id)?.name ?? 'Nome não carregado';
+  const getName = (id: string) => {
+    const name = byId.get(id)?.name ?? 'Nome não carregado';
+    return isTeam ? shortenTeam(name, entrants, MAX_TEAM_NAME) : name;
+  };
   /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
   const getCall = (id: string) => {
     const name = getName(id);

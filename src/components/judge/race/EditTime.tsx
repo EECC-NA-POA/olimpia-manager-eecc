@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { Race } from '@/hooks/useRace';
 import { useDeleteScore } from '@/hooks/useScoring';
 import { readPaperDecimals } from '@/lib/heatDraft';
@@ -60,7 +61,10 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     : question === 'owner' || question === 'outsider' ? `De quem é este tempo? ${race.describeMark(mark!)}`
     : `${person.lane === null ? '' : `Raia ${person.lane}: `}${name}`;
   const context = `${toSentence(race.describeHeat(heat))}, ${race.title}`;
-  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => { setQuestion(null); setOwner(null); }}>Voltar</Button>;
+  const back = () => { setQuestion(null); setOwner(null); };
+  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>Voltar</Button>;
+  // A pergunta de apagar já cuida do voltar do celular
+  useBackButton(question && question !== 'delete' ? 1 : 0, back);
 
   return (
     <LauncherShell
@@ -95,9 +99,10 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
               label="De quem é este tempo"
               value={null}
               choices={[
-                ...people.filter(({ id }) => id !== person.id && race.canSave(id)).map(({ id }) => {
+                ...people.filter(({ id }) => id !== person.id && race.canSave(id)).map(({ id, lane }) => {
                   const otherMark = getMark(id);
-                  return { value: id, label: race.getName(id), hint: otherMark ? `Troca com ${race.describeMark(otherMark)}` : 'Ainda sem tempo' };
+                  const text = otherMark ? `troca com ${race.describeMark(otherMark)}` : 'ainda sem tempo';
+                  return { value: id, label: race.getName(id), hint: toSentence(lane === null ? text : `raia ${lane}, ${text}`) };
                 }),
                 { value: OUTSIDER, label: 'De quem não era desta bateria' },
               ]}
@@ -119,8 +124,8 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
             <div className="shrink-0 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
               <p><strong>O sistema não aceitou esta marca.</strong> {refusal}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-14 bg-background" onClick={() => { race.retry(); onClose(); }}>Tentar de novo</Button>
-                <Button variant="outline" className="h-14 bg-background" onClick={() => { race.discard(person.id); onClose(); }}>Descartar</Button>
+                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.retry(); onClose(); }}>Tentar de novo</Button>
+                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.discard(person.id); onClose(); }}>Descartar</Button>
               </div>
             </div>
           )}
@@ -133,7 +138,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
           />
           <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('reason')}>O que houve</Button>
           {mark && 'ms' in mark && (
-            <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra pessoa</Button>
+            <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra {race.noun}</Button>
           )}
           {isOwn && !isWaiting && (
             <Button variant="ghost" className="h-12 shrink-0 text-base text-destructive" onClick={() => setQuestion('delete')}>

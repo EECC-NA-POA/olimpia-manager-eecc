@@ -16,7 +16,7 @@ interface MeasureKeypadProps {
   allowsZero?: boolean;
 }
 
-/** Teclado grande, sem vírgula para esquecer. No computador, o teclado comum também funciona. */
+/** Teclado grande, sem vírgula para esquecer. No computador vale o teclado comum, e o Tab passa direto por este. */
 export function MeasureKeypad({ digits, onChange, onEnter, isPaused, maxDigits = 5, allowsZero = false }: MeasureKeypadProps) {
   const press = (key: string) => onChange((digits + key).replace(allowsZero ? /^0+(?=\d)/ : /^0+/, '').slice(0, maxDigits));
   const erase = () => onChange(digits.slice(0, -1));
@@ -33,9 +33,9 @@ export function MeasureKeypad({ digits, onChange, onEnter, isPaused, maxDigits =
   return (
     <div role="group" aria-label="Teclado" className="grid grid-cols-3 gap-2">
       {[...NUMBERS, ...(allowsZero ? [] : ['00']), '0'].map(key => (
-        <button key={key} type="button" className={cn(KEY_CLASS, allowsZero && key === '0' && 'col-start-2')} onClick={() => press(key)}>{key}</button>
+        <button key={key} type="button" tabIndex={-1} className={cn(KEY_CLASS, allowsZero && key === '0' && 'col-start-2')} onClick={() => press(key)}>{key}</button>
       ))}
-      <button type="button" aria-label="Apagar um número" className={KEY_CLASS} onClick={erase}>
+      <button type="button" tabIndex={-1} aria-label="Apagar um número" className={KEY_CLASS} onClick={erase}>
         <Delete className="h-6 w-6" />
       </button>
     </div>

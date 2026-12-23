@@ -39,7 +39,7 @@ function JudgeDashboardContent() {
   return (
     <ScoreQueueProvider key={`${user.id}:${currentEventId}`} eventId={currentEventId} judgeId={user.id}>
       <div className="space-y-4 md:space-y-6">
-        <QueueNotice />
+        <QueueNotice isInBar />
         {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
         <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">

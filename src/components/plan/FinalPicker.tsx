@@ -41,7 +41,8 @@ export function FinalPicker({ modality, fields, entrants, runners, size, onPick,
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg">
+      {/* Com o foco na busca, o teclado do celular abriria por cima da lista */}
+      <DialogContent className="max-w-lg" onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}>
         <DialogHeader>
           <DialogTitle>Quem corre a final?</DialogTitle>
           <DialogDescription>
@@ -69,7 +70,7 @@ export function FinalPicker({ modality, fields, entrants, runners, size, onPick,
         <div className="sticky -bottom-6 -mx-6 -mb-6 border-t bg-background px-6 pb-6 pt-3">
           <Button
             size="lg"
-            className="w-full text-base"
+            className="w-full text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100"
             disabled={selected.length === 0 || isTooMany}
             onClick={() => onPick(placeFinalists(candidates.filter(({ runner }) => selected.includes(runner.id)).map(({ runner }) => runner.id), size, usesLanes))}
           >

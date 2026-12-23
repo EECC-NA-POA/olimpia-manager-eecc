@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import type { Entrant } from '@/hooks/useEntrants';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { DOUBLE_TAP_MS } from '@/hooks/useSingleTap';
 import { applyChanges, type Score, type ScoreChanges } from '@/lib/api/scores';
 import { isConfirmed } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { latestByJudge } from './latestByJudge';
-import { DOUBLE_TAP_MS } from './LauncherShell';
 
 export interface MarkEntry {
   id: string;
