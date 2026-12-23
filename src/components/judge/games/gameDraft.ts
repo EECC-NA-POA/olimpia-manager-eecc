@@ -53,7 +53,7 @@ export function listDrafts(judgeId: string, modalityId: number): number[] {
   const prefix = getPrefix(judgeId, modalityId);
   let saved: string[] = [];
   try { saved = Object.keys(localStorage); } catch { /* Só os da memória */ }
-  return [...saved, ...unsaved.keys()].filter(key => key.startsWith(prefix)).map(key => Number(key.slice(prefix.length))).sort((a, b) => a - b);
+  return [...new Set([...saved, ...unsaved.keys()])].filter(key => key.startsWith(prefix)).map(key => Number(key.slice(prefix.length))).sort((a, b) => a - b);
 }
 
 /** No lugar da quadra do juiz: marca todas sozinho e, a cada jogo, diz qual acabou */

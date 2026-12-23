@@ -22,7 +22,7 @@
 .court-side .board-spot { position: absolute; left: 16%; bottom: 13%; width: 80%; height: 44px; margin: 0; }
 .court-side.is-right .board-spot { left: 4%; }
 .court-side .board-plate { margin: 0; padding: 0 8px 0 15px; border-radius: 8px; }
-.court-side .board-piece:not(.is-hole) .board-plate::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 8px 0 0 8px; background: var(--front); }
+.court-side .board-piece:not(.is-hole) .board-plate::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 8px 0 0 8px; background: var(--front); box-shadow: inset 0 0 0 1px var(--back); }
 .court-side.is-muted .board-plate::before, .court-side.is-selected .board-plate::before, .court-side.is-you .board-plate::before { display: none; }
 .court-side.is-muted .board-plate, .court-side.is-selected .board-plate, .court-side.is-you .board-plate, .court-side .is-hole .board-plate { padding-left: 10px; }
 .court-side .board-name { overflow-wrap: anywhere; }

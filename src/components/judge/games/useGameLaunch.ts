@@ -13,7 +13,7 @@ export type Ids = [string, string];
 export type OpenIds = [string | null, string | null];
 
 /** O que está aberto por cima do próximo jogo. `ids` é quem o juiz disse que joga, quando o jogo não estava marcado ou a vaga ainda não abriu. */
-export type View =
+type View =
   | { name: 'game' | 'missing'; number: number; ids?: OpenIds }
   /** Lançar por cima do que já tem resultado */
   | { name: 'again'; number: number; ids: Ids }
