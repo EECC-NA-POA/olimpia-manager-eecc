@@ -28,13 +28,15 @@ export function SeriesSheet(rules: SheetRules) {
       aria-label={`${rounds} ${rounds === 1 ? round.one : round.many}, com ${shots} ${shots === 1 ? shot.one : shot.many} em cada uma`}
     >
       <div className={`range-sheet-art board-range on-${venue ?? 'target'}`}><TargetFace venue={venue} shots={sample} values={values} /></div>
-      {venue === 'bowling' ? <BowlingBoard rounds={rounds} shots={shots} /> : <div className="range-sheet-page" aria-hidden>
-        {Array.from({ length: rounds }, (_, row) => (
-          <div key={row}>
-            {Array.from({ length: shots }, (_, index) => <span key={index} style={row === 0 && sample[index] ? getShotPaint(venue, sample[index]) : undefined} />)}
-          </div>
-        ))}
-      </div>}
+      {venue === 'bowling' ? <BowlingBoard rounds={rounds} shots={shots} /> : (
+        <div className="range-sheet-page" aria-hidden>
+          {Array.from({ length: rounds }, (_, row) => (
+            <div key={row}>
+              {Array.from({ length: shots }, (_, index) => <span key={index} style={row === 0 && sample[index] ? getShotPaint(venue, sample[index]) : undefined} />)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -48,7 +50,7 @@ const BowlingBoard = ({ rounds, shots }: Pick<SheetRules, 'rounds' | 'shots'>) =
         <div key={number}>
           <span>{number}ª</span>
           {isCounted && <i>{number === 1 && '7 2'}</i>}
-          <b>{number === 1 && (isCounted ? 9 : 148)}</b>
+          <b>{number === 1 && (isCounted ? 9 : rounds <= 10 && 148)}</b>
         </div>
       ))}
     </div>

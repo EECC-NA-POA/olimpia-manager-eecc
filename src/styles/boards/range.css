@@ -158,7 +158,10 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-sums dt { font-size: 14px; line-height: 16px; color: #3B4A41; }
 .range-sums dd { font: 700 34px/32px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; color: #12402A; }
 /* Palco baixo: os dois quadros lado a lado, um em cima do outro não cabe */
-@container (max-height: 121px) { .range-stage .range-sums { display: flex; } }
+@container (max-height: 121px) {
+  .range-stage .range-sums { display: flex; }
+  .range-stage .range-sums div { min-width: 60px; padding: 4px 8px 6px; }
+}
 .range-name .range-sums { display: flex; gap: 12px; }
 .range-name .range-sums div { min-width: 0; padding: 0; background: none; box-shadow: none; }
 .range-name .range-sums dd { font-size: 28px; line-height: 26px; }

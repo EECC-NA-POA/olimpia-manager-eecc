@@ -76,7 +76,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
           {shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.` : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
         </p>
       </div>
-      {sums && <Sums sum={usesSums ? null : sums.sum} total={sums.total} className={usesSums ? '' : 'is-small'} />}
+      {sums && <Sums sum={usesSums ? null : sums.sum} total={sums.total} className={`lg:!hidden ${usesSums ? '' : 'is-small'}`} />}
     </div>
   );
 

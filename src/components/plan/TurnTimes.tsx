@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { getPlanText, describeTurn, toSentence } from '@/lib/planText';
-import type { CampoModelo } from '@/types/dynamicScoring';
+import { describeTurn, type PlanText, toSentence } from '@/lib/planText';
 import type { BelowProps } from './board';
 
 interface TimeFieldProps {
@@ -33,8 +32,7 @@ function TimeField({ label, saved, isDisabled, onSave }: TimeFieldProps) {
 }
 
 /** A que horas começa cada turno. Sem isto, quem é do último turno chega horas antes. */
-export function TurnTimes({ fields, plan, canEdit, onChange }: BelowProps & { fields: Pick<CampoModelo, 'id' | 'chave_campo' | 'metadados'>[] }) {
-  const text = getPlanText(fields as CampoModelo[]);
+export function TurnTimes({ text, plan, canEdit, onChange }: BelowProps & { text: PlanText }) {
   const turns = [...new Set(plan?.places.map(({ heat }) => heat))].sort((a, b) => a - b);
   if (!plan || turns.length < 2) return null;
   const setTime = (turn: number, time: string) => {
