@@ -1,6 +1,4 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
 import { AnswerReview, formatReviewDate, type ReviewItem } from '@/components/auth/AnswerReview';
 import { BirthDateField } from '@/components/auth/form-sections/personal-info/BirthDateField';
 import { DocumentFields } from '@/components/auth/form-sections/personal-info/DocumentFields';
@@ -9,6 +7,8 @@ import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { type DependentRegisterFormData, dependentRegisterSchema } from '@/components/auth/types/form-types';
 import { ChoiceList } from '@/components/ui/choice-list';
+import { DraftNotice } from '@/components/ui/draft-notice';
+import { useDraftForm } from '@/hooks/useDraftForm';
 import { hasVacancy } from '@/lib/modalityEligibility';
 import { ALL_FULL, ModalitiesField } from './ModalitiesField';
 import { useChildrenModalities } from './useChildrenModalities';
@@ -22,18 +22,19 @@ interface DependentFormProps {
   /** No lugar do "Voltar", no primeiro passo */
   exitButton: ReactNode;
   onRegistered: (name: string) => void;
+  onRestart: () => void;
 }
 
 /** Cadastro de uma criança com uma pergunta por tela, como o da própria pessoa (`SignUpForm`). */
-export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }: DependentFormProps) => {
+export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, onRestart }: DependentFormProps) => {
   const navigation = useFormSteps();
   const { isSubmitting, register } = useDependentRegistration(guardianId, eventId);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const form = useForm<DependentRegisterFormData>({
-    resolver: zodResolver(dependentRegisterSchema),
-    shouldFocusError: false,
-    defaultValues: {
+  const { form, values, isRestored, dropDraft } = useDraftForm({
+    name: `crianca-${eventId}`,
+    schema: dependentRegisterSchema,
+    initialValues: {
       nome: '',
       tipo_documento: 'CPF',
       numero_documento: '',
@@ -41,8 +42,8 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
       data_nascimento: undefined,
       modalidades: [],
     },
+    notice: 'Falta inscrever a criança',
   });
-  const values = form.watch();
   const modalities = useChildrenModalities(eventId, form);
 
   // Trocar o gênero muda a lista: o que saiu dela não pode continuar marcado sem ninguém ver
@@ -81,7 +82,12 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
       fields: ['nome'],
       focus: 'nome',
       hideLabels: true,
-      content: <FullNameField form={form} placeholder="Nome e sobrenome da criança" autoComplete="off" />,
+      content: (
+        <>
+          {isRestored && <DraftNotice onRestart={() => { dropDraft(); onRestart(); }} />}
+          <FullNameField form={form} placeholder="Nome e sobrenome da criança" autoComplete="off" />
+        </>
+      ),
     },
     {
       title: 'Quando a criança nasceu?',
@@ -130,6 +136,7 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
     setSubmitError(null);
     const result = await register(submitted);
     if (result?.status === 'registered') {
+      dropDraft();
       navigation.rewind();
       onRegistered(submitted.nome.trim());
     } else if (result?.status === 'document_taken') {

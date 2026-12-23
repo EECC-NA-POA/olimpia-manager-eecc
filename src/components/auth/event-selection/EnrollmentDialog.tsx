@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useBackButton } from "@/hooks/useBackButton";
 import type { PerfilTipo } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
 import { formatToCurrency } from "@/utils/formatters";
@@ -28,6 +29,8 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submittingRef = useRef(false);
+  const close = () => { if (!submittingRef.current) onClose(); };
+  useBackButton(1, close);
 
   const handleConfirm = async () => {
     if (submittingRef.current) return;
@@ -50,7 +53,7 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !submittingRef.current) onClose(); }}>
+    <Dialog open onOpenChange={open => { if (!open) close(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="leading-snug">Como você vai participar?</DialogTitle>
@@ -96,7 +99,7 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
         {error && <FormAlert message={error} />}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>Cancelar</Button>
+          <Button variant="outline" onClick={close} disabled={isSubmitting}>Cancelar</Button>
           <Button onClick={handleConfirm} disabled={isSubmitting}>
             {isSubmitting ? (
               <>

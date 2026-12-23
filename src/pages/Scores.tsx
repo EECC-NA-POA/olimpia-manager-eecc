@@ -7,6 +7,7 @@ import { type AthleteResult, type ModalityResults, useAthleteResults } from '@/h
 import { useDependents } from '@/hooks/useDependents';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { hasRole } from '@/lib/access/roles';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { SITUATION_KEY } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 
@@ -26,8 +27,8 @@ export default function Scores() {
       const modalities = results.data.get(person.id) ?? [];
       return modalities.length > 0 ? [{ ...person, modalities }] : [];
     }),
-    isError: dependents.isError || results.isError,
-    refetch: () => { if (dependents.isError) dependents.refetch(); results.refetch(); },
+    isError: [dependents, results].some(query => query.isError || hasLoadFailed(query)),
+    refetch: () => (dependents.data ? results : dependents).refetch(),
   };
   const hasDependents = !!dependents.data?.length;
 

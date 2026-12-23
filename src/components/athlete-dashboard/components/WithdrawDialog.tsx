@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { useBackButton } from '@/hooks/useBackButton';
 
 const REASONS = [
   'Não vou poder participar',
@@ -31,6 +32,7 @@ interface WithdrawDialogProps {
 export function WithdrawDialog({ modalityName, isSaving, onConfirm, onClose }: WithdrawDialogProps) {
   const [option, setOption] = useState('');
   const [otherReason, setOtherReason] = useState('');
+  useBackButton(1, () => { if (!isSaving) onClose(); });
 
   const reason = option === OTHER_REASON ? otherReason.trim() : option;
 

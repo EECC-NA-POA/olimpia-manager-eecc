@@ -26,7 +26,7 @@ interface QuestionDialogProps {
   closeLabel?: string
 }
 
-/** Uma pergunta por vez, com os botões sempre à vista. O campo com `data-autofocus` já abre pronto para digitar. */
+/** Uma pergunta por vez, com os botões sempre à vista. O campo com `data-autofocus`, nele ou em volta, já abre pronto para digitar. */
 export function QuestionDialog({
   title, description, children, step = 0, onBack, onClose, isDirty, isSaving, submitLabel, onSubmit, closeLabel = "Voltar",
 }: QuestionDialogProps) {
@@ -53,7 +53,7 @@ export function QuestionDialog({
   useBackButton(step + 1, () => isLeaving ? setIsLeaving(false) : goBack())
 
   const focusQuestion = () => {
-    const field = contentRef.current?.querySelector<HTMLElement>("[data-autofocus]")
+    const field = contentRef.current?.querySelector<HTMLElement>("[data-autofocus]:not(div), [data-autofocus] input")
     contentRef.current?.scrollTo(0, 0)
     ;(field ?? titleRef.current)?.focus({ preventScroll: true })
   }

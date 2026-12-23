@@ -30,7 +30,7 @@ export function FirstModality({ query, notTaken, forAthlete, onChoose }: FirstMo
   }
   return (
     <p className={cn(CARD, 'self-start p-4 text-base')}>
-      {notTaken.length === 0 ? 'A organização ainda não abriu as modalidades.'
+      {notTaken.length === 0 ? 'Nenhuma modalidade está aberta agora. Fale com a organização.'
         : forAthlete.length > 0 ? 'As modalidades para você estão sem vagas agora. Fale com a organização.'
         : (
           <>
