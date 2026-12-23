@@ -230,7 +230,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
 
   const getReady = (): Screen => ({
     key: 'pronto', title: 'Pronto para largar',
-    hint: isFirst ? 'Aperte quando o braço de quem dá a largada descer.' : undefined,
+    hint: isFirst ? 'Aperte quando o braço da largada descer.' : undefined,
     body: (
       <>
         {drawBoard(({ id }) => {
@@ -361,7 +361,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       body: <HeatSaved race={race} note={sent.length > 0 ? `${describeUnmade(sent.map(race.getName))} O tempo está guardado neste celular e poderá ser enviado depois.` : undefined} next={nextHeat === null ? undefined : race.describeHeat(nextHeat)} onNext={onNext} onConfirm={onConfirm} onClose={onClose} />,
     }
     : question ? getQuestion(question) : STEPS[step]();
-  const context = `${race.title}, ${heatName}`;
+  const context = `${toSentence(heatName)}, ${race.title}`;
 
   return (
     <LauncherShell

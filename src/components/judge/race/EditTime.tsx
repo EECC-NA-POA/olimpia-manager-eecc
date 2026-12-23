@@ -7,6 +7,7 @@ import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { Race } from '@/hooks/useRace';
 import { useDeleteScore } from '@/hooks/useScoring';
 import { readPaperDecimals } from '@/lib/heatDraft';
+import { toSentence } from '@/lib/planText';
 import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
 import { LauncherShell } from '../LauncherShell';
 import { TimeEntry } from './TimeEntry';
@@ -55,7 +56,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
   const title = question === 'reason' ? `O que houve com ${call}?`
     : question === 'owner' ? `De quem é este tempo? ${race.describeMark(mark!)}`
     : `${person.lane === null ? '' : `Raia ${person.lane}: `}${name}`;
-  const context = `${race.title}, ${race.describeHeat(heat)}`;
+  const context = `${toSentence(race.describeHeat(heat))}, ${race.title}`;
   const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => { setQuestion(null); setOwner(null); }}>Voltar</Button>;
 
   return (

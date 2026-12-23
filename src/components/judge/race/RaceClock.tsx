@@ -24,7 +24,7 @@ function RunningTime({ start, hasLeft }: Timer) {
     tick();
     return () => cancelAnimationFrame(frame);
   }, [start, hasLeft]);
-  return <FlipTime text={describeTime(tenths * 100, 1)} isRunning />;
+  return <FlipTime text={describeTime(tenths * 100, 1)} isRunning isBig />;
 }
 
 interface ArrivedButtonProps extends Timer {
@@ -64,8 +64,8 @@ export function RaceClock({ title, action, onAction, ...timer }: RaceClockProps)
   return (
     <>
       <Button variant="outline" className="h-14 shrink-0 text-lg" onClick={onAction}>{action}</Button>
-      <div className="flex shrink-0 flex-col items-center gap-3 py-3">
-        <p role="status" className="max-w-full truncate font-display text-4xl font-bold leading-none">{title}</p>
+      <div className="flex shrink-0 flex-col items-center gap-2 pb-3 pt-1">
+        <p role="status" className="max-w-full truncate font-display text-4xl font-bold leading-tight">{title}</p>
         <RunningTime start={timer.start} hasLeft={timer.hasLeft} />
       </div>
       <ArrivedButton {...timer} className="min-h-40 flex-1 text-6xl" />

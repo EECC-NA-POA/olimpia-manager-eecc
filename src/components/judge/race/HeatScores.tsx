@@ -54,7 +54,8 @@ export function HeatScores(props: LauncherProps) {
   usePauseRefresh(Object.values(drafts).some(isRunning));
 
   const getRunner = (id: string, heat: Heat) => runners.find(runner => runner.id === id && runner.heat === heat);
-  const getPeople = (heat: Heat): RacePerson[] => (heat !== null && drafts[heat]?.people) || runners.filter(runner => runner.heat === heat).map(({ id, lane }) => ({ id, lane }));
+  const getPlanned = (heat: Heat): RacePerson[] => runners.filter(runner => runner.heat === heat).map(({ id, lane }) => ({ id, lane }));
+  const getPeople = (heat: Heat) => (heat !== null && drafts[heat]?.people) || getPlanned(heat);
   const getOwn = (heat: Heat) => ownLane === null ? getPeople(heat) : getPeople(heat).filter(({ lane }) => lane === ownLane);
   const isPending = (heat: Heat) => heat !== null && !!drafts[heat] && getStep(drafts[heat]) !== 'ready';
   const isDone = (heat: Heat) => !isPending(heat) && getOwn(heat).length > 0 && getOwn(heat).every(({ id }) => getRunner(id, heat)?.score);
@@ -108,7 +109,7 @@ export function HeatScores(props: LauncherProps) {
     .sort((a, b) => a.ms - b.ms);
   const getPiece = ({ id, lane }: RacePerson): PieceData => {
     if (!race.canSave(id)) return { detail: 'Sem atletas na equipe' };
-    const onPick = canEdit ? () => open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
+    const onPick = canEdit && !isPending(heat) ? () => open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
     if (race.getRefusal(id)) return { onPick, action: 'Não foi aceito. Toque aqui' };
     const score = getRunner(id, heat)?.score;
     const mark = score && race.readMark(score);
@@ -126,6 +127,9 @@ export function HeatScores(props: LauncherProps) {
   const otherJudge = people.filter(({ id }) => { const score = getRunner(id, heat)?.score; return score && score.judgeId !== judgeId; }).length;
   const unmade = people.filter(({ id }) => !race.canSave(id)).map(({ id }) => race.getName(id));
   const isComplete = isDone(heat);
+  /** O juiz mudou as raias antes da largada, ou a organização mudou depois dele */
+  const isChanged = !!draft && !isPending(heat) && getPlanned(heat).length > 0
+    && getPlanned(heat).map(({ id, lane }) => `${id}:${lane}`).sort().join() !== draft.people.map(({ id, lane }) => `${id}:${lane}`).sort().join();
 
   const getDraftState = (current: HeatDraft) => {
     if (isWaitingNames(current)) return ['Faltam os nomes', 'Colocar os nomes'];
@@ -212,6 +216,12 @@ export function HeatScores(props: LauncherProps) {
                   Passar do papel
                 </Button>
               )}
+              {isChanged && (
+                <p className="flex flex-wrap items-center text-sm">
+                  Você mudou as raias desta bateria.
+                  <Button variant="ghost" className="px-2 text-primary underline" onClick={() => change(heat, () => null)}>Usar a montagem</Button>
+                </p>
+              )}
               <p className="flex flex-wrap items-center text-sm">
                 Você marca {ownLane === null ? 'todas as raias' : `só a raia ${ownLane}`}.
                 <Button variant="ghost" className="px-2 text-primary underline" onClick={() => setQuestion('lane')}>Mudar</Button>
@@ -283,7 +293,7 @@ export function HeatScores(props: LauncherProps) {
         />
       )}
       {canEdit && kind === 'raia' && (
-        <LauncherShell title={`${race.title}, ${heatName}`} description={`Raia ${value}`} screen="raia" onClose={close} header={<p className="font-display text-3xl font-bold leading-none">Quem está na raia {value}?</p>}>
+        <LauncherShell title={`${toSentence(heatName)}, ${race.title}`} description={`Raia ${value}`} screen="raia" onClose={close} header={<p className="font-display text-3xl font-bold leading-none">Quem está na raia {value}?</p>}>
           <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1">
             <PersonPicker people={race.listPeople(people.map(({ id }) => id))} onPick={id => goToHeat(heat, { lancar: `pessoa:${id}:${value}` })} />
           </div>

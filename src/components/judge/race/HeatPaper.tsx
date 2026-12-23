@@ -33,18 +33,21 @@ interface HeatPaperProps {
 export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfirm, onClose }: HeatPaperProps) {
   const [decimals, setDecimals] = useState(() => readPaperDecimals(race.judgeId, race.modality.id) ?? (race.place === 'pool' ? 2 : null));
   const [question, setQuestion] = useState<'person' | 'reason' | 'decimals' | null>(null);
-  /** Quem o juiz escolheu, fora da ordem ou para corrigir */
-  const [chosen, setChosen] = useState<RacePerson | null>(null);
   const [last, setLast] = useState<RacePerson | null>(null);
   const [isDone, setIsDone] = useState(false);
 
   const getScore = (id: string) => race.runners.find(runner => runner.id === id && runner.heat === heat)?.score;
-  const waiting = people.filter(({ id }) => !getScore(id) && race.canSave(id));
   const unmade = people.filter(({ id }) => !race.canSave(id)).map(({ id }) => race.getName(id));
+  /** Quem vem depois na folha e ainda não tem resultado */
+  const findNext = (after: RacePerson | null): RacePerson | null => {
+    const waiting = people.filter(({ id }) => id !== after?.id && race.canSave(id) && !getScore(id));
+    const lastIndex = people.findIndex(({ id }) => id === after?.id);
+    return waiting.find(person => people.indexOf(person) > lastIndex) ?? waiting[0] ?? null;
+  };
+  // Escolhida só ao salvar: a releitura das notas não pode trocar a pessoa no meio da digitação
+  const [current, setCurrent] = useState(() => findNext(null));
   /** Sem montagem não se sabe quem falta: a folha acaba quando o juiz diz */
-  const [isListed] = useState(waiting.length > 0);
-  const lastIndex = people.findIndex(({ id }) => id === last?.id);
-  const current = chosen ?? waiting.find(person => people.indexOf(person) > lastIndex) ?? waiting[0];
+  const [isListed] = useState(current !== null);
   const heatName = race.describeHeat(heat);
   const lastScore = last && getScore(last.id);
   const others = race.runners.flatMap(({ id, score }) => {
@@ -55,7 +58,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
   const save = (mark: Mark) => {
     race.save(heat, [{ ...current, mark }]);
     setLast(current);
-    setChosen(null);
+    setCurrent(findNext(current));
     setQuestion(null);
   };
 
@@ -66,10 +69,10 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
     : isAsking === 'person' ? (isListed ? 'De quem é este tempo?' : 'De quem é a próxima linha?')
     : isAsking === 'reason' ? `O que houve com ${race.getCall(current.id)}?`
     : `${current.lane === null ? '' : `Raia ${current.lane}: `}${race.getName(current.id)}`;
-  const context = `${race.title}, ${heatName}`;
+  const context = `${toSentence(heatName)}, ${race.title}`;
 
   const pickPerson = (id: string) => {
-    setChosen(people.find(person => person.id === id) ?? { id, lane: null });
+    setCurrent(people.find(person => person.id === id) ?? { id, lane: null });
     setQuestion(null);
   };
   const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion(null)}>Voltar</Button>;
@@ -122,7 +125,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
             <HeatBoard race={race} label={toSentence(heatName)} people={people} lane={lane} getPiece={({ id, lane: own }) => {
               const score = getScore(id);
               const mark = score && race.readMark(score);
-              const onPick = () => setChosen({ id, lane: own });
+              const onPick = () => setCurrent({ id, lane: own });
               if (id === current.id) return { onPick, tone: 'you', result: undefined };
               return mark && 'ms' in mark ? { onPick, result: race.describeMark(mark).replace(' s', '') } : { onPick, ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
             }} />
@@ -135,7 +138,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
                   name={race.getName(last.id)}
                   text={race.describeScore(lastScore)}
                   undoLabel="Corrigir"
-                  onUndo={() => setChosen(last)}
+                  onUndo={() => setCurrent(last)}
                 />
               ) : (
                 <p className="flex min-h-12 items-center rounded-lg bg-muted px-3 text-sm">Cada tempo salvo já fica guardado.</p>

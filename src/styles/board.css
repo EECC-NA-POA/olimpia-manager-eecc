@@ -213,8 +213,9 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .is-mini .is-you { --face: #EE7E01; --side: #994F00; color: #201400; }
 
 /* Placar de virar */
-.board-flip { display: inline-flex; flex: none; align-items: flex-end; gap: 3px; padding: 6px 8px 6px 6px; border-radius: 12px; background: #12402A; box-shadow: 0 4px 0 #082516; font: 700 60px/1 'Barlow Condensed', sans-serif; color: #FFFDF6; }
-.board-digit { animation: board-turn .25s ease-out; width: 38px; height: 62px; border-radius: 6px; text-align: center; line-height: 62px; background: linear-gradient(#2A3832 calc(50% - 1px), #050B08 0 calc(50% + 1px), #1D2924 0); }
+.board-flip { --digit: 38px; display: inline-flex; flex: none; align-items: flex-end; gap: 3px; padding: 6px 8px 6px 6px; border-radius: 12px; background: #12402A; box-shadow: 0 4px 0 #082516; font: 700 calc(var(--digit) * 1.58)/1 'Barlow Condensed', sans-serif; color: #FFFDF6; }
+.board-digit { animation: board-turn .25s ease-out; width: var(--digit); height: calc(var(--digit) * 1.63); border-radius: 6px; text-align: center; line-height: calc(var(--digit) * 1.63); background: linear-gradient(#2A3832 calc(50% - 1px), #050B08 0 calc(50% + 1px), #1D2924 0); }
+@media (min-height: 620px) { .board-flip.is-big { --digit: 50px; } }
 .board-digit.is-fast { animation: none; }
 .board-sign:last-child { font-size: 28px; padding: 0 0 4px 2px; }
 
@@ -226,8 +227,8 @@ button.board-row:active .board-piece { translate: 0 2px; }
 }
 @media (max-width: 340px) {
   .board-bench .board-plate::after { display: none; }
-  .board-flip { font-size: 52px; }
-  .board-digit { width: 32px; height: 54px; line-height: 54px; }
+  .board-flip { --digit: 33px; }
+  .board-flip.is-big { --digit: 42px; }
   .board-result { font-size: 22px; }
 }
 /* Tela estreita, quase sempre letra aumentada: o nome vale mais que o boneco */

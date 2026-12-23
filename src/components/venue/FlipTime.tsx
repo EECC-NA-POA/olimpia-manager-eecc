@@ -6,13 +6,15 @@ interface FlipTimeProps {
   text: string;
   /** O relógio andando: a parte depois da vírgula troca depressa demais para virar */
   isRunning?: boolean;
+  /** Para ler com o celular na mão, à beira da pista */
+  isBig?: boolean;
 }
 
 /** O tempo em um placar de virar: só vira o número que mudou */
-export function FlipTime({ text, isRunning }: FlipTimeProps) {
+export function FlipTime({ text, isRunning, isBig }: FlipTimeProps) {
   const signs = [...text.replace(' ', '')];
   return (
-    <span role="img" aria-label={text} className="board-flip">
+    <span role="img" aria-label={text} className={cn('board-flip', isBig && 'is-big')}>
       {signs.map((sign, index) => (
         // Contado do fim: de 9,9 para 10,0 os números de trás continuam no lugar
         <span

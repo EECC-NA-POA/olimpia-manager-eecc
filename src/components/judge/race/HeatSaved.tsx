@@ -1,7 +1,8 @@
-import { CheckCircle2, CloudOff, Loader2, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, CloudOff, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Race } from '@/hooks/useRace';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { cn } from '@/lib/utils';
 
 interface HeatSavedProps {
   race: Race;
@@ -22,17 +23,13 @@ export function HeatSaved({ race, note, next, onNext, onConfirm, onClose }: Heat
   const [Icon, status] = !isStored ? [TriangleAlert, 'Este celular não deixa guardar. Não feche esta página até os tempos subirem.']
     : refusal ? [TriangleAlert, `O sistema não aceitou um dos tempos. ${refusal}`]
     : isOffline ? [CloudOff, 'Sem internet. Os tempos estão neste celular e sobem sozinhos quando ela voltar. Não saia desta tela.']
-    : isSent ? [CheckCircle2, 'O atleta já vê o tempo, com aviso de que falta conferir.']
-    : [Loader2, 'Enviando...'];
+    : [CheckCircle2, isSent ? 'O atleta já vê o tempo, com aviso de que falta conferir.' : 'Enviando...'];
 
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto py-6 text-center">
-        <CheckCircle2 aria-hidden className="h-24 w-24 shrink-0 text-primary" strokeWidth={1.75} />
-        <div role="status" className="flex min-h-20 max-w-sm items-start justify-center gap-2 text-lg leading-snug">
-          <Icon aria-hidden className={Icon === Loader2 ? 'mt-0.5 h-6 w-6 shrink-0 animate-spin' : 'mt-0.5 h-6 w-6 shrink-0'} />
-          <p>{status}</p>
-        </div>
+        <Icon aria-hidden className={cn('h-24 w-24 shrink-0', Icon === CheckCircle2 ? 'text-primary' : 'text-olimpics-orange-strong')} strokeWidth={1.75} />
+        <p role="status" className="min-h-20 max-w-xs text-lg leading-snug">{status}</p>
         {note && <p className="max-w-sm rounded-lg bg-amber-50 p-3 text-left text-amber-900">{note}</p>}
       </div>
       <div className="grid shrink-0 gap-2">
