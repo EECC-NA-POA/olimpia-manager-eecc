@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchPlanSources } from '@/lib/api/heatPlan';
-import { fetchRunning, fetchScoredModalities, getTeamKey } from '@/lib/api/scores';
+import { fetchScoredModalities, fetchScores, getTeamKey } from '@/lib/api/scores';
 import { fetchTeams } from '@/lib/api/teams';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
+import { isClosed, readTournament } from '@/lib/boardGames';
 import { getPlacementRule } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -23,6 +24,12 @@ export interface ModalityProgress {
   fields?: CampoModelo[];
 }
 
+async function isTournamentRunning(eventId: string, modalityId: number, fields: CampoModelo[]) {
+  const scores = (await fetchScores(eventId, modalityId)).filter(({ teamId }) => teamId === null);
+  const tournament = readTournament(scores);
+  return tournament.rounds.length > 0 && !isClosed(scores, tournament, getPlacementRule(fields)?.key ?? 'resultado');
+}
+
 async function fetchProgress(eventId: string, judgeId: string, modalities: EventModality[]) {
   const [scored, sources, teams] = await Promise.all([
     fetchScoredModalities(eventId),
@@ -30,7 +37,8 @@ async function fetchProgress(eventId: string, judgeId: string, modalities: Event
     modalities.some(isTeamModality) ? fetchTeams(eventId).catch(() => null) : [],
   ]);
   const tournaments = sources?.filter(({ modalityId, fields }) => getRulesKind(fields) === 'chess' && scored.has(modalityId)) ?? [];
-  const running = await fetchRunning(eventId, tournaments.map(({ modalityId }) => modalityId), tournaments.map(({ fields }) => getPlacementRule(fields)?.key ?? 'resultado'));
+  const states = await Promise.all(tournaments.map(({ modalityId, fields }) => isTournamentRunning(eventId, modalityId, fields)));
+  const running = new Set(tournaments.filter((_, index) => states[index]).map(({ modalityId }) => modalityId));
   return new Map(modalities.map((modality): [number, ModalityProgress] => {
     const source = sources?.find(({ modalityId }) => modalityId === modality.id);
     const { targets = new Set<string>(), judgeIds } = scored.get(modality.id) ?? {};
@@ -42,7 +50,7 @@ async function fetchProgress(eventId: string, judgeId: string, modalities: Event
       scored: expected ? expected.filter(id => targets.has(id)).length : targets.size,
       total: expected?.length,
       isMine: !!judgeIds?.has(judgeId),
-      isRunning: !isTeamModality(modality) && running.has(modality.id),
+      isRunning: running.has(modality.id),
       fields: source?.fields,
     }];
   }));
