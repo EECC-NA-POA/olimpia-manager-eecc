@@ -1,0 +1,45 @@
+/* A quadra, a mesa ou o tatame visto de cima, com um lado para cada um */
+.court { width: 100%; max-width: 576px; margin-inline: auto; padding: 0; aspect-ratio: 328 / 184; background: var(--rim); box-shadow: 0 6px 0 var(--rim), 0 16px 18px -10px #1b2a2266; }
+.court-ground { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.court-side.board-row { position: absolute; top: 0; left: 0; display: block; width: 50%; border-radius: 16px 0 0 16px; }
+.court-side.is-right { left: 50%; border-radius: 0 16px 16px 0; }
+.court-side:focus-visible { outline-offset: -3px; }
+
+/* Quem está em quadra: recorte creme em chão escuro, tinta em chão claro */
+.court-players { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: board-land .18s ease-out; }
+.court-shade { fill: #00000040; }
+.court-cut { fill: #FFFDF6; stroke: #FFFDF6; stroke-width: 2.2; }
+.court-cut path { fill: none; stroke-width: 4.9; stroke-linecap: round; }
+.is-light .court-cut { fill: #1A1206; stroke: #1A1206; stroke-width: 1.4; }
+.is-light .court-cut path { stroke-width: 4; }
+/* A corda, a fita e a gente vão juntas para quem puxou */
+.court-pull { transition: transform .3s ease-out; }
+.is-pulled-0 .court-pull { transform: translateX(-32px); }
+.is-pulled-1 .court-pull { transform: translateX(32px); }
+.is-selected > .court-players { translate: 0 -5px; filter: drop-shadow(0 6px 3px #0006); }
+
+/* A placa com o nome, com a faixa da cor de quem joga */
+.court-side .board-spot { position: absolute; left: 16%; bottom: 13%; width: 80%; height: 44px; margin: 0; }
+.court-side.is-right .board-spot { left: 4%; }
+.court-side .board-plate { margin: 0; padding: 0 8px 0 15px; border-radius: 8px; }
+.court-side .board-piece:not(.is-hole) .board-plate::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 8px 0 0 8px; background: var(--front); }
+.court-side.is-muted .board-plate::before, .court-side.is-selected .board-plate::before, .court-side.is-you .board-plate::before { display: none; }
+.court-side.is-muted .board-plate, .court-side.is-selected .board-plate, .court-side.is-you .board-plate, .court-side .is-hole .board-plate { padding-left: 10px; }
+.court-side .board-name { overflow-wrap: anywhere; }
+.court-side.is-done .board-piece .board-plate { margin: 0; padding: 0 9px 0 15px; }
+/* O selo fica do lado de fora, para não encostar na placa vizinha */
+.court-side .board-seal { right: auto; left: -17px; }
+.court-side.is-right .board-seal { right: -17px; left: auto; }
+/* Só tem ranhura de pegar a placa que dá para arrastar */
+.court-side.is-fixed .board-piece .board-plate::after { display: none; }
+
+/* Desenho pequeno do atleta: só a faixa em que as pessoas estão, com os nomes embaixo */
+.court.is-mini { max-width: 360px; height: 100px; margin: 0; overflow: hidden; aspect-ratio: auto; border-radius: 12px; box-shadow: none; }
+.is-mini .court-ground, .is-mini .court-players { top: -14px; height: auto; aspect-ratio: 328 / 184; }
+.is-mini .court-players { aspect-ratio: 164 / 184; }
+.is-mini .court-side.is-you { display: block; height: 100%; padding: 0; }
+.is-mini .court-side .board-spot { bottom: 7px; height: 27px; }
+.is-mini .court-side .board-plate { flex: 0 1 auto; height: 100%; padding: 0 9px 0 14px; border-radius: 7px; box-shadow: 0 2px 0 var(--side); }
+.is-mini .court-side.is-you .board-plate { padding-left: 9px; }
+.is-mini .court-side .board-name { -webkit-line-clamp: 1; font: 700 17px/20px 'Barlow Condensed', sans-serif; }
+.is-mini .court-side.is-right .board-piece { justify-content: flex-end; }

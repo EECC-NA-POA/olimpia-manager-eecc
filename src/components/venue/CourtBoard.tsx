@@ -1,0 +1,99 @@
+import { type CSSProperties, type ReactNode, useId } from 'react';
+import type { Side, SportVenue } from '@/lib/sports';
+import '@/styles/boards/court.css';
+import { Fighter, Player } from './CourtPlayer';
+import { COURTS, SUITS } from './courts';
+import { paint, type PieceData, Spot, type Tint } from './Piece';
+
+export interface CourtSide extends PieceData {
+  /** Dois na raquete, em vez de um */
+  isPair?: boolean;
+}
+
+interface CourtGroundProps {
+  venue: SportVenue;
+  /** `stretch` deforma para caber, como na mesa do grupo */
+  isStretched?: boolean;
+  className?: string;
+}
+
+/** O lugar visto de cima, sem ninguém */
+export function CourtGround({ venue, isStretched, className = '' }: CourtGroundProps) {
+  const id = useId().replace(/:/g, '');
+  const { floor, ground, half, middle } = COURTS[venue];
+  return (
+    <svg viewBox="0 0 328 184" preserveAspectRatio={isStretched ? 'none' : 'xMidYMid slice'} className={`court-ground ${className}`} aria-hidden>
+      <rect width="328" height="184" fill={floor} />
+      {ground?.(`${id}g`)}
+      <g id={id}>{half}</g>
+      <use href={`#${id}`} transform="translate(328 0) scale(-1 1)" />
+      {middle}
+    </svg>
+  );
+}
+
+const SKIN = ['#E9B48A', '#8D5A3B'];
+
+interface CourtPlayersProps extends Pick<CourtSide, 'isPair' | 'isWoman'> {
+  venue: SportVenue;
+  isRight?: boolean;
+  color?: Tint;
+}
+
+/** Quem está em uma metade. Sem dizer quem é, uma mulher e um homem, em sequência. */
+export function CourtPlayers({ venue, isRight, isPair, isWoman, color }: CourtPlayersProps) {
+  const { players, pair, scale, isLight, gear } = COURTS[venue];
+  return (
+    <svg viewBox="0 0 164 184" preserveAspectRatio={isRight ? 'xMinYMid slice' : 'xMaxYMid slice'} className={`court-players ${isLight ? 'is-light' : ''}`} style={paint(color)} aria-hidden>
+      <g className="court-pull"><g transform={isRight ? 'translate(164 0) scale(-1 1)' : undefined}>
+        {(isPair && pair ? pair : players).map(([x, y], index) => {
+          const turn = isRight ? index + 1 : index;
+          const look = { isWoman: isWoman ?? turn % 2 === 0, skin: SKIN[turn % 3 === 1 ? 1 : 0] };
+          return (
+            <g key={index} transform={`translate(${x} ${y}) scale(${scale})`}>
+              {SUITS[venue] || venue === 'tug' ? <Fighter {...look} hasSleeves={venue === 'judo' || venue === 'tatami'} /> : <Player {...look} racket={gear} />}
+            </g>
+          );
+        })}
+      </g></g>
+    </svg>
+  );
+}
+
+const ORANGE: Tint = ['#EE7E01', '#994F00'];
+
+export interface CourtBoardProps {
+  venue: SportVenue;
+  /** Esquerda e direita. Nulo é só o chão, e sem `name` o lado está livre. `muted` é a vaga, sem ninguém em quadra. */
+  sides: [CourtSide | null, CourtSide | null];
+  /** "Jogo 3, quadra 1" */
+  label: string;
+  /** Cabo de guerra: para que lado a fita foi */
+  pulledTo?: Side;
+  className?: string;
+  /** Em cima da linha do meio */
+  children?: ReactNode;
+}
+
+/** O lugar do jogo com um lado para cada um. A metade inteira é o botão. */
+export function CourtBoard({ venue, sides, label, pulledTo, className = '', children }: CourtBoardProps) {
+  const { rim, hole } = COURTS[venue];
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={`board court ${pulledTo === undefined ? '' : `is-pulled-${pulledTo}`} ${className}`}
+      style={{ '--rim': rim, '--hole': hole, '--hole-side': '#0004', '--shade': '#0000003d' } as CSSProperties}
+    >
+      <CourtGround venue={venue} />
+      {sides.map((side, index) => side && (
+        <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'}`}>
+          {side.name && side.tone !== 'muted' && (
+            <CourtPlayers venue={venue} isRight={index === 1} isPair={side.isPair} isWoman={side.isWoman} color={side.tone === 'selected' || side.tone === 'you' ? ORANGE : side.color} />
+          )}
+        </Spot>
+      ))}
+      {children}
+    </div>
+  );
+}
