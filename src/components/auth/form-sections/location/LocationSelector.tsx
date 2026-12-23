@@ -13,10 +13,12 @@ interface LocationSelectorProps {
   disabled?: boolean;
   /** Começa com a sede que a pessoa escolheu na página inicial */
   startsWithRemembered?: boolean;
+  /** A sede é de outra pessoa, e não de quem está preenchendo */
+  isForOther?: boolean;
 }
 
 /** A sede, numa linha que abre a lista com busca. O país e o estado vêm da própria sede. */
-export const LocationSelector = ({ form, disabled, startsWithRemembered }: LocationSelectorProps) => {
+export const LocationSelector = ({ form, disabled, startsWithRemembered, isForOther }: LocationSelectorProps) => {
   const { isOpen, open, close } = useStepPanel();
   const openerRef = useRef<HTMLButtonElement>(null);
   const { data: branches = [] } = usePublicBranches();
@@ -62,6 +64,7 @@ export const LocationSelector = ({ form, disabled, startsWithRemembered }: Locat
           <BranchPicker
             isOpen={isOpen}
             chosen={null}
+            isForOther={isForOther}
             onChoose={branch => { if (branch) choose(branch); close(); }}
             onClose={close}
             onClosed={() => openerRef.current?.focus()}

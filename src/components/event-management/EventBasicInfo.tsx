@@ -45,7 +45,8 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
     ...(hasBranches === false
       ? [{ label: 'Marcar as sedes: sem isso ninguém se inscreve', onOpen: () => setParams({ [SECTION_PARAM]: 'branches' }) }] : []),
     ...QUESTION_IDS
-      .filter(id => id === 'photo' ? !values.foto_evento : !getEventQuestion(id).describe(values))
+      // A foto e o dia mostram um texto mesmo sem resposta
+      .filter(id => !(id === 'photo' ? values.foto_evento : id === 'days' ? values.data_inicio_evento : getEventQuestion(id).describe(values)))
       .map(id => ({ label: getEventQuestion(id).label, onOpen: () => setEditing(id) })),
   ];
 
