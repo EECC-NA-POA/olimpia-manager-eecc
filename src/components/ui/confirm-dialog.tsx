@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { useBackButton } from "@/hooks/useBackButton"
+import { useSingleTap } from "@/hooks/useSingleTap"
 
 interface ConfirmDialogProps {
   title: string
@@ -44,6 +45,7 @@ export function ConfirmDialog({
   closesOnBack,
   children,
 }: ConfirmDialogProps) {
+  const tapOnce = useSingleTap()
   useBackButton(closesOnBack ? 1 : 0, () => { if (!isSaving) onClose() })
 
   return (
@@ -59,7 +61,7 @@ export function ConfirmDialog({
           <Button
             variant={destructive ? "destructive" : "default"}
             disabled={isSaving || confirmDisabled}
-            onClick={onConfirm}
+            onClick={() => tapOnce(onConfirm)}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}

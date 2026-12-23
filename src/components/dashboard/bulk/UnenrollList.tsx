@@ -25,9 +25,9 @@ export function UnenrollList({ modality, athletes, enrollments }: UnenrollListPr
   const remove = useRemoveEnrollments();
 
   const statuses = new Map(enrollments.map(({ atleta_id, status }) => [atleta_id, status]));
-  const people = athletes.map(({ id, nome_atleta, filial_nome }) => {
+  const people = athletes.map(({ id, nome_atleta, numero_identificador, filial_nome }) => {
     const status = statuses.get(id) ?? 'pendente';
-    return { id, name: nome_atleta, detail: filial_nome, warning: isPendingEnrollment(status) ? getModalityStatusDisplay(status).label : null };
+    return { id, name: nome_atleta, number: numero_identificador, detail: filial_nome, warning: isPendingEnrollment(status) ? getModalityStatusDisplay(status).label : null };
   });
   const selected = people.filter(({ id }) => chosenIds.includes(id));
   const selectedText = countText(selected.length, 'pessoa', 'pessoas');

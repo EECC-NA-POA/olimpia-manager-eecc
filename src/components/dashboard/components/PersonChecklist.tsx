@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { countText, matchesSearch } from '@/lib/text';
+import { countText, matchesSearch, normalizeText } from '@/lib/text';
 import { SearchInput } from './SearchInput';
 
 const STEP = 50;
@@ -10,10 +10,12 @@ const SEARCH_FROM = 8;
 export interface ChecklistPerson {
   id: string;
   name: string;
+  /** Número no evento: só aparece quando o nome se repete na lista */
+  number?: string | null;
   /** Sede da pessoa: a busca também procura por ela */
   detail?: string;
   badge?: ReactNode;
-  /** Em destaque, na mesma linha da sede */
+  /** Em destaque, depois da sede */
   warning?: string | null;
 }
 
@@ -30,6 +32,8 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
   const [visibleCount, setVisibleCount] = useState(STEP);
 
   const selected = new Set(selectedIds);
+  const names = people.map(({ name }) => normalizeText(name));
+  const isRepeated = (name: string) => names.indexOf(normalizeText(name)) !== names.lastIndexOf(normalizeText(name));
   const found = people.filter(({ name, detail = '' }) => matchesSearch(`${name} ${detail}`, search));
   const isAllSelected = found.length > 0 && found.every(person => selected.has(person.id));
   const hiddenCount = found.length - visibleCount;
@@ -70,16 +74,24 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
           </div>
           <div className="overflow-hidden rounded-xl border bg-card">
             <ul className="divide-y">
-              {found.slice(0, visibleCount).map(({ id: personId, name, detail, warning, badge }) => (
+              {found.slice(0, visibleCount).map(({ id: personId, name, number, detail, warning, badge }) => (
                 <li key={personId}>
                   <label htmlFor={`${id}-${personId}`} className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5">
                     <Checkbox id={`${id}-${personId}`} checked={selected.has(personId)} onCheckedChange={() => toggle(personId)} />
                     <span className="min-w-0 flex-1">
-                      <span className="block break-words font-medium leading-snug">{name}</span>
+                      <span className="block break-words font-medium leading-snug">
+                        {name}
+                        {number && isRepeated(name) && <span className="font-normal text-muted-foreground"> (nº {number})</span>}
+                      </span>
                       {(detail || warning) && (
                         <span className="block text-sm text-muted-foreground">
                           {detail}
-                          {warning && <span className="font-medium text-amber-800">{detail && ' · '}{warning}</span>}
+                          {warning && (
+                            <span className="font-medium text-amber-800 max-sm:block">
+                              {detail && <span className="max-sm:hidden"> · </span>}
+                              {warning}
+                            </span>
+                          )}
                         </span>
                       )}
                       {badge}
