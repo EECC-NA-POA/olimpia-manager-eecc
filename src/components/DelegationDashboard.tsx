@@ -131,15 +131,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
         return <TeamsTab eventId={currentEventId} filialIds={filialIds} />;
 
       case "notifications":
-        return (
-          <DelegationNotificationManager
-            eventId={currentEventId}
-            userId={user?.id || ''}
-            userBranchIds={filialIds}
-            isRepresentanteDelegacao={isDelegationRep}
-            isOrganizer={false}
-          />
-        );
+        return <NotificationManager eventId={currentEventId} userId={user?.id || ''} filialIds={filialIds} />;
 
       default:
         return null;
@@ -156,7 +148,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
     ...(isDelegationRep || isOrganizer
       ? [{ value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") }]
       : []),
-    { value: "notifications", label: "Notificações", icon: Bell, content: renderTabContent("notifications") },
+    { value: "notifications", label: "Avisos aos atletas", icon: Bell, content: renderTabContent("notifications") },
   ];
 
   return (
@@ -169,31 +161,5 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
       <SectionTabs sections={sections} value={activeTab} onValueChange={setActiveTab} />
     </div>
-  );
-}
-
-// Componente específico para notificações da delegação que filtra apenas por tipo de autor
-function DelegationNotificationManager({
-  eventId,
-  userId,
-  userBranchIds,
-  isRepresentanteDelegacao = false,
-  isOrganizer = false
-}: {
-  eventId: string;
-  userId: string;
-  userBranchIds: string[];
-  isRepresentanteDelegacao?: boolean;
-  isOrganizer?: boolean;
-}) {
-  return (
-    <NotificationManager
-      eventId={eventId}
-      userId={userId}
-      userBranchIds={userBranchIds}
-      isRepresentanteDelegacao={isRepresentanteDelegacao}
-      isOrganizer={isOrganizer}
-      isDelegationDashboard={true}
-    />
   );
 }

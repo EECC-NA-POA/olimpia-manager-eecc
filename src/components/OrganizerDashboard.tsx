@@ -13,7 +13,7 @@ import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
 import { RepresentativesTab } from "./dashboard/tabs/RepresentativesTab";
 import { TeamsTab } from "./dashboard/tabs/TeamsTab";
 import { NotificationManager } from "./notifications/NotificationManager";
-import { DelegationsManager } from "./event-management/DelegationsManager";
+import { DelegationsManager } from "./event-management/delegations/DelegationsManager";
 import { getAthleteBranches } from "@/hooks/useBranchOptions";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { hasRole } from "@/lib/access/roles";
@@ -102,13 +102,7 @@ function OrganizerDashboardContent() {
         return <DelegationsManager eventId={currentEventId} />;
 
       case "notifications":
-        return (
-          <NotificationManager
-            eventId={currentEventId}
-            userId={user?.id || ''}
-            isOrganizer={true}
-          />
-        );
+        return <NotificationManager eventId={currentEventId} userId={user?.id || ''} />;
 
       default:
         return null;
@@ -125,7 +119,7 @@ function OrganizerDashboardContent() {
     { value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") },
     { value: "delegations", label: "Delegações", icon: Globe, content: renderTabContent("delegations") },
     { value: "attendance-report", label: "Frequência", icon: ClipboardCheck, content: <EventAttendance eventId={currentEventId} userId={user?.id || ''} /> },
-    { value: "notifications", label: "Notificações", icon: Bell, content: renderTabContent("notifications") },
+    { value: "notifications", label: "Avisos aos atletas", icon: Bell, content: renderTabContent("notifications") },
   ];
 
   return (

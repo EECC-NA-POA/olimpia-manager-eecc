@@ -1,28 +1,29 @@
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { BranchOption } from '@/hooks/useBranchOptions';
-import { BranchSelect } from './BranchSelect';
 import { EmptyState } from './EmptyState';
+import { ListDetail, type ListDetailOption } from './ListDetail';
 
 interface BranchScopeProps {
   branches: BranchOption[];
+  /** Como está cada sede. Enquanto não se sabe, a lista mostra só os nomes. */
+  getStatus: (branchId: string) => Pick<ListDetailOption, 'status' | 'isPending'>;
   children: (branch: BranchOption) => ReactNode;
 }
 
 /** Conteúdo de uma sede por vez. Com uma só, abre direto nela, sem perguntar. */
-export function BranchScope({ branches, children }: BranchScopeProps) {
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  const branch = branches.length === 1 ? branches[0] : branches.find(({ id }) => id === chosenId);
-
+export function BranchScope({ branches, getStatus, children }: BranchScopeProps) {
   if (branches.length === 0) {
     return <EmptyState title="Nenhuma sede com inscrições" description="As sedes aparecem aqui quando alguém se inscrever no evento." />;
   }
 
   return (
-    <div className="space-y-5">
-      {branches.length > 1 && <BranchSelect branches={branches} value={chosenId} onChange={setChosenId} />}
-      {branch
-        ? <div key={branch.id}>{children(branch)}</div>
-        : <p className="text-muted-foreground">Escolha a sede para continuar.</p>}
-    </div>
+    <ListDetail
+      param="sede"
+      options={branches.map(({ id, nome }) => ({ id, name: nome, ...getStatus(id) }))}
+      searchLabel="Buscar sede"
+      changeLabel="Trocar sede"
+    >
+      {branchId => children(branches.find(({ id }) => id === branchId)!)}
+    </ListDetail>
   );
 }

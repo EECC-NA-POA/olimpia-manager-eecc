@@ -1,15 +1,9 @@
-import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import { ChevronDown } from 'lucide-react';
-import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { BranchChecklist } from '@/components/dashboard/components/BranchChecklist';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { Label } from '@/components/ui/label';
 import { getStateName } from '@/lib/brazilStates';
-import { matchesSearch } from '@/lib/text';
-import { cn } from '@/lib/utils';
 import type { Branch } from '@/types/api';
 import type { EventFormValues } from './EventFormSchema';
 
@@ -54,8 +48,6 @@ interface BranchesFieldProps {
 /** Quase sempre um toque resolve. A lista de sedes só abre para quem quer escolher uma a uma. */
 export function BranchesField({ form, branches, isPicking, onPickingChange, answer }: BranchesFieldProps) {
   const values = form.watch();
-  const [search, setSearch] = useState('');
-  const [openState, setOpenState] = useState<string | null>(() => getStateName(getHostBranch(values, branches)?.estado) || null);
 
   if (!isPicking) {
     const scopes = getScopes(getHostBranch(values, branches), branches);
@@ -72,85 +64,24 @@ export function BranchesField({ form, branches, isPicking, onPickingChange, answ
     );
   }
 
-  const groups = Object.entries(
-    branches.reduce<Record<string, Branch[]>>((states, branch) => {
-      const state = getStateName(branch.estado) || 'Sem estado';
-      return { ...states, [state]: [...(states[state] ?? []), branch] };
-    }, {})
-  ).sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
-
   return (
     <FormField
       control={form.control}
       name="selectedBranches"
-      render={({ field }) => {
-        const toggle = (ids: string[], isOn: boolean) => {
-          const others = field.value.filter(id => !ids.includes(id));
-          field.onChange(isOn ? [...others, ...ids] : others);
-          form.clearErrors('selectedBranches');
-        };
-        const row = (id: string, label: string, ids: string[], isStrong = false) => (
-          <Label
-            key={id}
-            htmlFor={id}
-            className={cn('flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 px-3 py-2 text-base leading-normal', isStrong ? 'font-semibold' : 'font-normal')}
-          >
-            <Checkbox
-              id={id}
-              checked={ids.every(branchId => field.value.includes(branchId))}
-              onCheckedChange={checked => toggle(ids, !!checked)}
-            />
-            <span className="min-w-0 break-words">{label}</span>
-          </Label>
-        );
-        const found = branches.filter(({ nome, cidade }) => matchesSearch(nome, search) || matchesSearch(cidade, search));
-
-        return (
-          <FormItem role="group" aria-label="Sedes que participam" className="space-y-3">
-            <Button type="button" variant="outline" className="w-full" onClick={() => onPickingChange(false)}>
-              Ver as opções prontas
-            </Button>
-            <SearchInput value={search} onChange={setSearch} label="Buscar sede ou cidade" />
-            <p className="text-sm font-medium" aria-live="polite">
-              {field.value.length === 1 ? '1 sede marcada' : `${field.value.length} sedes marcadas`}
-            </p>
-            {search.trim() ? (
-              <div className="divide-y rounded-lg border">
-                {found.map(({ id, nome }) => row(`sede-${id}`, nome, [id]))}
-                {found.length === 0 && <p className="p-3 text-base">Nenhuma sede com esse nome.</p>}
-              </div>
-            ) : (
-              <div className="divide-y rounded-lg border">
-                {groups.map(([state, inState]) => {
-                  const chosen = inState.filter(({ id }) => field.value.includes(id)).length;
-                  const isOpen = openState === state;
-                  return (
-                    <div key={state}>
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setOpenState(isOpen ? null : state)}
-                        className="flex min-h-[var(--tap-field)] w-full items-center gap-3 px-3 py-2 text-left"
-                      >
-                        <span className="min-w-0 flex-1 text-base font-semibold">{state}</span>
-                        <span className="text-sm text-gray-700">{chosen} de {inState.length}</span>
-                        <ChevronDown className={cn('h-5 w-5 shrink-0 transition-transform', isOpen && 'rotate-180')} aria-hidden />
-                      </button>
-                      {isOpen && (
-                        <div className="divide-y border-t bg-muted/30">
-                          {inState.length > 1 && row(`estado-${state}`, 'Marcar todas', inState.map(({ id }) => id), true)}
-                          {[...inState].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(({ id, nome }) => row(`sede-${id}`, nome, [id]))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <FormMessage />
-          </FormItem>
-        );
-      }}
+      render={({ field }) => (
+        <FormItem role="group" aria-label="Sedes que participam" className="space-y-3">
+          <Button type="button" variant="outline" className="w-full" onClick={() => onPickingChange(false)}>
+            Ver as opções prontas
+          </Button>
+          <BranchChecklist
+            branches={branches}
+            homeBranch={getHostBranch(values, branches)}
+            selectedIds={field.value}
+            onChange={ids => { field.onChange(ids); form.clearErrors('selectedBranches'); }}
+          />
+          <FormMessage />
+        </FormItem>
+      )}
     />
   );
 }
