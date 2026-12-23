@@ -41,13 +41,14 @@ export const HowItWorks = () => (
         <h2 className="mb-4 font-display text-4xl/none font-bold text-olimpics-green-deep lg:max-w-[16rem] lg:text-[4rem]/[0.92]">Como se inscrever</h2>
         <CreateAccount className="hidden lg:inline-flex" />
       </div>
-      <ol className="-mx-4 border-t-2 border-olimpics-orange-primary lg:mx-0 lg:w-screen">
+      {/* No computador as raias saem pela direita da tela, e o texto fica na largura da página */}
+      <ol className="-mx-4 lg:mx-0">
         {STEPS.map(({ title, text, lane }, index) => (
-          <li key={title} className={cn('grid min-h-[5.25rem] border-b-2 border-olimpics-orange-primary lg:min-h-[5.75rem]', lane)}>
+          <li key={title} className={cn('grid min-h-[5.25rem] border-b-2 border-olimpics-orange-primary first:border-t-2 lg:-mr-[50vw] lg:min-h-[5.75rem] lg:pr-[50vw]', lane)}>
             <span aria-hidden className="flex items-center justify-end border-r-2 border-olimpics-orange-primary pr-3 font-display text-[3.75rem]/none font-bold text-primary lg:pr-5 lg:text-[4.5rem]/none">{index + 1}</span>
-            <div className="self-center py-2 pl-3.5 pr-4 lg:max-w-[34rem] lg:pl-6">
+            <div className="self-center py-2 pl-3.5 pr-4 lg:pl-6 lg:pr-0">
               <h3 className="text-lg/snug font-semibold lg:font-display lg:text-[1.625rem]/[1.1]">{title}</h3>
-              <p className="leading-snug text-foreground/85">{text}</p>
+              <p className="text-balance leading-snug text-foreground/85">{text}</p>
             </div>
           </li>
         ))}
@@ -83,7 +84,7 @@ export const HomeQuestions = () => (
     <div>
       {QUESTIONS.map(({ question, answer }) => (
         <details key={question} className="group border-b border-border last:border-b-0">
-          <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-2.5 text-[1.0625rem]/snug font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 text-balance py-2.5 text-[1.0625rem]/snug font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
             {question}
             <Plus className="h-5 w-5 shrink-0 text-primary transition-transform group-open:rotate-45" aria-hidden />
           </summary>
@@ -100,7 +101,7 @@ export const SchoolClosing = ({ hasArt }: { hasArt: boolean }) => (
     {hasArt && <TorchArt loading="lazy" className="aspect-[19/10] max-h-[80vh] w-full lg:hidden" />}
     <div className={cn(PAGE_WIDTH, 'grid items-center gap-5 py-7 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:py-16')}>
       <div>
-        <p className="mb-4 leading-snug lg:mb-6 lg:max-w-[27rem] lg:text-lg/snug">A Escola do Esporte com Coração é da Nova Acrópole e faz eventos esportivos para as sedes.</p>
+        <p className="mb-4 text-balance leading-snug lg:mb-6 lg:max-w-[27rem] lg:text-lg/snug">A Escola do Esporte com Coração é da Nova Acrópole e faz eventos esportivos para as sedes.</p>
         <p className="text-balance font-display text-[2.75rem]/[0.95] font-bold lg:text-7xl/[0.92]">
           Mais rápido, mais alto, mais forte. <span className="text-olimpics-orange-primary">Estamos unidos!</span>
         </p>
