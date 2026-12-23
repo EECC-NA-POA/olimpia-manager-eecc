@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,6 +13,7 @@ import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities
 import { useActivities } from '@/hooks/useSchedule';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Activity } from '@/lib/api/schedule';
+import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { ModalityOption } from '../ModalityChecklist';
 import { ActivityDialog } from './ActivityDialog';
@@ -19,6 +21,7 @@ import { readActivityDraft } from './activityDraft';
 import { formatDay, getAudienceText, getPlaceText, getUntilText, getWhenLines } from './activityText';
 
 const NEW = 'nova';
+const SEARCH_FROM = 12;
 
 interface ScheduleSectionProps {
   eventId: string;
@@ -78,8 +81,10 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   const isMobile = useIsMobile();
   const isWholeEvent = !ownModalityIds;
   const panel = useUrlPanel('atividade');
+  const [search, setSearch] = useState('');
 
   const labels = new Map(options.map(({ id, label }) => [id, label]));
+  const found = activities.filter(({ name }) => matchesSearch(name, search));
   const canCreate = canEdit && ownModalityIds?.length !== 0;
   const canChange = ({ modalityIds }: Activity) => canEdit && (isWholeEvent || modalityIds.every(id => ownModalityIds.includes(id)));
   const getDraftTarget = (activityId: string) => `${user?.id}:${eventId}:${activityId}`;
@@ -113,14 +118,22 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
         </div>
       )}
 
+      {activities.length > SEARCH_FROM && (
+        <div className="md:max-w-md">
+          <SearchInput label="Buscar atividade" value={search} onChange={setSearch} />
+        </div>
+      )}
+
       {activities.length === 0 ? (
         isWholeEvent
           ? <EmptyState title="Nenhuma atividade ainda" description="As atividades do cronograma aparecem aqui e na tela Cronograma dos atletas." />
           : <EmptyState title="Nenhum treino ainda" description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'} />
+      ) : found.length === 0 ? (
+        <p className="py-6 text-center">Nenhuma atividade com este nome.</p>
       ) : (
         // No computador, os dias do evento correm em duas colunas, como num jornal
         <div className={cn('-mb-6', isWholeEvent && 'xl:columns-2 xl:gap-8')}>
-          {getGroups(activities, !isWholeEvent).map(group => (
+          {getGroups(found, !isWholeEvent).map(group => (
             <section key={group.title} className="mb-6 break-inside-avoid space-y-2">
               <h2 className="font-display text-2xl font-semibold leading-none text-olimpics-green-deep">{group.title}</h2>
               <RowList>
