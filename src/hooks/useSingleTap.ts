@@ -5,18 +5,20 @@ export const DOUBLE_TAP_MS = 400;
 /** Os dois toques caem no mesmo lugar, mais ou menos */
 const TAP_SLOP = 30;
 
-let lastTap = { time: -Infinity, x: 0, y: 0 };
+let lastTap: { time: number; x: number; y: number; fold: Element | null } = { time: -Infinity, x: 0, y: 0, fold: null };
 let lastClose = -Infinity;
 
 // O primeiro toque fechou a janela: o segundo acertaria o botão que estava atrás ou no lugar dela
 window.addEventListener('click', event => {
-  const { timeStamp: time, clientX: x, clientY: y } = event;
+  const { timeStamp: time, clientX: x, clientY: y, target } = event;
   const isSecondTap = time - lastTap.time < DOUBLE_TAP_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < TAP_SLOP;
-  if (isSecondTap && lastClose > lastTap.time) {
+  // Num botão que abre e fecha ali mesmo, o segundo toque desfaria o primeiro
+  const fold = target instanceof Element ? target.closest('button[aria-expanded]') : null;
+  if (isSecondTap && (lastClose > lastTap.time || (fold && fold === lastTap.fold))) {
     event.preventDefault();
     event.stopPropagation();
   } else {
-    lastTap = { time, x, y };
+    lastTap = { time, x, y, fold };
   }
 }, true);
 
