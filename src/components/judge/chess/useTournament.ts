@@ -13,5 +13,10 @@ export function useTournament({ judgeId, modality, context: { modelFields, score
   const tournament = readTournament(view);
   /** O campo do total. Em modelo antigo pode ter outro nome. */
   const resultKey = getPlacementRule(modelFields)?.key ?? 'resultado';
-  return { view, tournament, resultKey, settings: getChessSettings(modelFields), hasClosed: isClosed(view, tournament, resultKey) };
+  return {
+    view, tournament, resultKey, settings: getChessSettings(modelFields),
+    hasClosed: isClosed(view, tournament, resultKey),
+    /** Encerraram e a disputa continuou: o total que sobrou sai na próxima gravação */
+    closedKey: tournament.rounds.length > 0 && view.some(({ values }) => values[resultKey]) ? resultKey : undefined,
+  };
 }

@@ -42,7 +42,7 @@ export function findFirstTable({ rounds }: Tournament): View | null {
 }
 
 /** O torneio no celular do juiz: quem veio, quem ganhou em cada mesa, conferir e a rodada seguinte já montada */
-export function ChessLauncher({ judgeId, modality, context: { modelId, modelFields }, entrants, canEdit, tournament, settings, resultKey, hasClosed, view, venue, launch }: ChessLauncherProps) {
+export function ChessLauncher({ judgeId, modality, context: { modelId, modelFields }, entrants, canEdit, tournament, settings, resultKey, hasClosed, closedKey, view, venue, launch }: ChessLauncherProps) {
   const queue = useScoreQueue();
   const { rounds } = tournament;
   const current = rounds.at(-1);
@@ -73,7 +73,6 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   const people = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const getName = (id: string) => people.get(id)?.name ?? 'Nome não carregado';
   const desk: Desk = { venue, boards: settings.boards, tournament, people, getName, isInCharge };
-  const closedKey = hasClosed ? resultKey : undefined;
 
   const send = (list: AthleteChanges[]) => queue.add(list.map(({ athleteId, changes }) => ({ modalityId: modality.id, modelId, fields: [], athleteId, teamId: null, changes })));
   const publish = (round: Round, count: number, absent: string[] = []) => {
