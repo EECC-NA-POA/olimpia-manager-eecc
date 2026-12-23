@@ -44,9 +44,7 @@ export default function Scores() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 md:px-4 md:py-6">
-      <h1 className="text-2xl font-bold text-foreground">{dependents.data?.length ? 'Pontuações' : 'Minhas pontuações'}</h1>
-
+    <div className="max-w-5xl">
       <QuerySection query={query} errorMessage="Não foi possível carregar as pontuações">
         {data => {
           if (data.length === 0) {

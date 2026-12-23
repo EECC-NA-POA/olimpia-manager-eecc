@@ -39,7 +39,7 @@ export function CreateNotificationDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Criar Nova Notificação</DialogTitle>
+          <DialogTitle>Novo aviso</DialogTitle>
         </DialogHeader>
 
         <div className="overflow-y-auto flex-1 min-h-0">

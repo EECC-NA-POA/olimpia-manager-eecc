@@ -1,6 +1,5 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { RegulationsList } from './regulation/RegulationsList';
@@ -10,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface EventRegulationsSectionProps {
@@ -69,64 +69,31 @@ export function EventRegulationsSection({ eventId }: EventRegulationsSectionProp
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 px-3 sm:px-6 py-3 sm:py-6">
-        <div className="space-y-1">
-          <CardTitle className="text-base sm:text-lg">Regulamentos do Evento</CardTitle>
-          <CardDescription className="text-xs sm:text-sm">
-            Gerencie os regulamentos aplicáveis ao evento
-          </CardDescription>
-        </div>
-        <div className="flex gap-2">
-          {!isEditing && (
-            <Button 
-              onClick={handleAddNew} 
-              className="flex items-center gap-2 w-full sm:w-auto text-xs sm:text-sm bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
-              size="sm"
-            >
-              <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-              Adicionar Regulamento
-            </Button>
-          )}
-          {isEditing && (
-            <Button 
-              variant="outline" 
-              onClick={handleBack}
-              className="w-full sm:w-auto text-xs sm:text-sm"
-              size="sm"
-            >
-              Voltar para Lista
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+    <>
+      <PageActions>
         {isEditing ? (
-          <RegulationForm 
-            eventId={eventId} 
-            regulation={currentRegulation} 
-            userId={user?.id || ''}
-            onComplete={handleBack}
-            onCancel={handleBack}
-          />
-        ) : hasRegulations ? (
-          <RegulationsList 
-            eventId={eventId}
-            onEdit={handleEdit}
-          />
+          <Button size="lg" variant="outline" onClick={handleBack}>Voltar para a lista</Button>
         ) : (
-          <EmptyState
-            title="Nenhum regulamento cadastrado"
-            description="Adicione um novo regulamento para o evento."
-            action={
-              <Button onClick={handleAddNew} size="sm" className="bg-olimpics-green-primary hover:bg-olimpics-green-secondary">
-                <Plus className="h-4 w-4 mr-2" />
-                Adicionar Regulamento
-              </Button>
-            }
-          />
+          <Button size="lg" onClick={handleAddNew}>
+            <Plus />
+            Adicionar regulamento
+          </Button>
         )}
-      </CardContent>
-    </Card>
+      </PageActions>
+
+      {isEditing ? (
+        <RegulationForm
+          eventId={eventId}
+          regulation={currentRegulation}
+          userId={user?.id || ''}
+          onComplete={handleBack}
+          onCancel={handleBack}
+        />
+      ) : hasRegulations ? (
+        <RegulationsList eventId={eventId} onEdit={handleEdit} />
+      ) : (
+        <EmptyState title="Nenhum regulamento cadastrado" description="Adicione um novo regulamento para o evento." />
+      )}
+    </>
   );
 }

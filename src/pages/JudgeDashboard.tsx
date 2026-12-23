@@ -45,8 +45,7 @@ function JudgeDashboardContent() {
 
   return (
     <ScoreQueueProvider key={`${user.id}:${currentEventId}`} eventId={currentEventId} judgeId={user.id}>
-      <div className="space-y-4 md:space-y-6 md:p-6">
-        <h1 className="text-xl font-bold sm:text-2xl">Painel do Juiz</h1>
+      <div className="space-y-4 md:space-y-6">
         <QueueNotice />
         {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
@@ -68,7 +67,7 @@ function JudgeDashboardContent() {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Trocar modalidade
                   </Button>
-                  <h2 className="break-words text-lg font-semibold">{getModalityLabel(modality)}</h2>
+                  <h1 className="break-words font-display text-3xl font-semibold leading-none text-olimpics-green-deep">{getModalityLabel(modality)}</h1>
                 </div>
                 <ModalityScores eventId={currentEventId} judgeId={user.id} modality={modality} canEdit={canEdit} />
               </section>
