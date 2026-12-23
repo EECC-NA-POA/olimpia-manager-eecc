@@ -138,7 +138,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
     return (
       <Screen id={id} title={title} question={`Quem ganhou ${setLabel}?`} onBack={onBack}>
         {boxes}
-        <p className="h-6 shrink-0 text-base leading-6">{asksPoints || goal.to === 1 ? 'Toque em quem ganhou' : 'Sem os pontos: toque só em quem ganhou'}<span className="max-sm:hidden">, ou use as setas ← e →</span>.</p>
+        <p className="min-h-6 shrink-0 text-base leading-6">{asksPoints || goal.to === 1 ? 'Toque em quem ganhou' : 'Sem pontos: toque em quem ganhou'}<span className="max-sm:hidden">, ou use as setas ← e →</span>.</p>
         <CourtBoard venue={venue} label={title} className="game-board" sides={pieces.map((piece, side) => piece && { ...piece, onPick: () => pick(side as Side) }) as [CourtSide, CourtSide]} />
         <Footer>
           {asksPoints && <Second onClick={onNoPoints}>Não tenho os pontos</Second>}

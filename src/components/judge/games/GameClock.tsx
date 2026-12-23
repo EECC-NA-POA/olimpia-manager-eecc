@@ -42,8 +42,8 @@ export function GameClock({ clock, length, onChange }: GameClockProps) {
   const toggle = () => onChange(isRunning ? { startedAt: null, spent: getSpent(clock) } : { ...clock, startedAt: Date.now() });
   return (
     <div className="flex h-14 shrink-0 items-center gap-3">
-      <p role="timer" aria-label="Falta" className={cn('min-w-0 flex-1 text-center font-display text-5xl font-bold leading-none tabular-nums', isOver && 'text-red-700')}>{formatLeft(left)}</p>
-      <Button type="button" variant={isRunning ? 'outline' : 'default'} className="h-14 w-[124px] border-2 px-2 text-base font-bold" onClick={toggle} disabled={!isRunning && isOver}>
+      <p role="timer" aria-label="Falta" className={cn('min-w-0 flex-1 whitespace-nowrap text-center font-display text-[min(3rem,15vw)] font-bold leading-none tabular-nums', isOver && 'text-red-700')}>{formatLeft(left)}</p>
+      <Button type="button" variant={isRunning ? 'outline' : 'default'} className="h-14 min-w-[124px] border-2 px-2 text-base font-bold" onClick={toggle} disabled={!isRunning && isOver}>
         {isRunning ? <Pause /> : <Play />}{isRunning ? 'Parar' : clock.spent > 0 ? 'Seguir' : 'Começar'}
       </Button>
     </div>

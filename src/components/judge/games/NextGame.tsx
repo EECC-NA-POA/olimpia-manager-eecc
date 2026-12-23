@@ -12,12 +12,12 @@ import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch, Ids, Mode, OpenIds } from './useGameLaunch';
 import type { Desk } from './useGames';
 
-/** "Quadra 1, jogo 3 de 10, grupo A" ou "Tatame 2, luta 8 de 12, quartas": o "de final" não cabe ao lado da seta de voltar */
+/** "Quadra 1, jogo 3 de 10, grupo A" ou, curto para caber ao lado da seta de voltar, "Tatame 2, luta 8, quartas" */
 export function describeGame({ rules, tournament: { games, tables } }: Desk, { number, court, group, phase }: TournamentGame) {
   const label = getGameLabel(rules, number);
   if (number >= FIRST_EXTRA) return label;
-  const stage = phase?.toLowerCase().replace(' de final', '') ?? (tables.length > 1 && `grupo ${getGroupLetter(group)}`);
-  return [getPlaceLabel(rules, court), `${label.toLowerCase()} de ${games.length}`, stage].filter(Boolean).join(', ');
+  const stage = phase?.toLowerCase().replace(' de final', '');
+  return [getPlaceLabel(rules, court), `${label.toLowerCase()}${stage ? '' : ` de ${games.length}`}`, stage ?? (tables.length > 1 && `grupo ${getGroupLetter(group)}`)].filter(Boolean).join(', ');
 }
 
 /** Por que a vaga ainda não abriu */

@@ -33,9 +33,12 @@ export function PickMove({ desk, launch, game, ids, winner }: PickMoveProps) {
       />
       <div className="mt-auto grid shrink-0 grid-cols-2 gap-2 pt-1">
         {/* Com três, o que vale mais fica com a linha inteira */}
-        {moves.map(({ label }, index) => <Second key={label} className={cn('h-16 border-primary bg-primary/10 text-lg', index === 0 && moves.length % 2 === 1 && 'col-span-2')} onClick={() => finish({ move: label })}>{label}</Second>)}
-        <Second className="h-16" onClick={() => finish({ reason: 'gaveUp' })}>Desistência</Second>
-        <Second className="h-16" onClick={() => finish({ reason: 'disqualified' })}>Desclassificação</Second>
+        {moves.map(({ label }, index) => <Second key={label} className={cn('min-h-16 border-primary bg-primary/10 text-lg', index === 0 && moves.length % 2 === 1 && 'col-span-2')} onClick={() => finish({ move: label })}>{label}</Second>)}
+        {/* Com a letra do aparelho maior, uma embaixo da outra */}
+        <div className="col-span-2 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
+          <Second className="min-h-16" onClick={() => finish({ reason: 'gaveUp' })}>Desistência</Second>
+          <Second className="min-h-16" onClick={() => finish({ reason: 'disqualified' })}>Desclassificação</Second>
+        </div>
       </div>
     </Screen>
   );

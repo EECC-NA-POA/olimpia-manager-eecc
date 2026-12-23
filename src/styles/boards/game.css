@@ -43,6 +43,12 @@
 .live-plus.is-pull { padding-inline: 24px; font-size: 24px; line-height: 25px; }
 .live-plus:focus-visible { outline: 3px solid #12402A; outline-offset: 2px; }
 @media (max-height: 600px) { .live .score-flip, .game-board .score-flip { --w: 30px; padding: 4px 6px 4px 4px; } }
+/* A quadra que encolheu leva o placar junto, para não cobrir os nomes */
+@supports (height: 1cqh) {
+  .game-board.court { container-type: size; }
+  .game-board .score-flip { --w: clamp(18px, 62cqh - 61px, 38px); }
+  .game-board .score-flip.is-long { --w: clamp(14px, 62cqh - 61px, 30px); }
+}
 @media (min-height: 720px) { .live .score-flip:not(.is-long) { --w: 54px; } }
 @media (max-width: 340px) { .live-plus:not(.is-pull) { font-size: 25px; } .live .score-flip.is-long { --w: 26px; } }
 
