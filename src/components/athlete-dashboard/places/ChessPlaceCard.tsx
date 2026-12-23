@@ -28,7 +28,7 @@ export function ChessPlaceCard(props: PlaceCardProps) {
         <p className="pt-4 text-lg leading-6">
           {!current && isAlone(plan, place)
             ? `Por enquanto, ${you}folga na rodada 1 e ganha 1 ponto. Se alguém chegar, ${you}joga.`
-            : <>{toSentence(`${you}joga`)} de <strong>{COLOR_NAMES[seat.color]}</strong>{current?.opponent && <> contra <strong>{current.opponent}</strong></>}.</>}
+            : <>{toSentence(`${you}joga`)} de <strong>{COLOR_NAMES[seat.color]}</strong>{current ? <> contra <strong className="whitespace-nowrap">{current.opponent}</strong></> : '.'}</>}
         </p>
       </PlaceFrame>
     );
@@ -38,7 +38,8 @@ export function ChessPlaceCard(props: PlaceCardProps) {
   const isOver = isFinished(scores, getPlacementRule(fields)?.key ?? 'resultado');
   const isResting = current.situation === 'Folga' && !current.isConfirmed;
   const count = readRoundCount(rounds);
-  const total = describePoints(getOwnPoints(rounds));
+  // O número e a palavra ficam na mesma linha
+  const total = describePoints(getOwnPoints(rounds)).replace(' ', '\u00a0');
   return (
     <PlaceFrame
       {...props}
@@ -53,7 +54,7 @@ export function ChessPlaceCard(props: PlaceCardProps) {
         {!isOver && (
           <p className="text-lg leading-6">
             {isResting ? toSentence(`${you}folga nesta rodada e ganha 1 ponto.`)
-              : <>Rodada {current.round}: {you}{describeOwnResult(current)}. <strong className="whitespace-nowrap">{describePoints(current.points ?? 0)}</strong></>}
+              : <>Rodada {current.round}: {you}{describeOwnResult(current)} <strong className="whitespace-nowrap">{describePoints(current.points ?? 0)}</strong></>}
           </p>
         )}
         <ResultStatus isConfirmed={isOver || current.isConfirmed} isFinished={false} />

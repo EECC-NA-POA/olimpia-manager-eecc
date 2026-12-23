@@ -3,7 +3,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ChessRound, type NamedTable } from '@/components/venue/ChessRound';
 import { arrangeSeats, fillSeats, getBoard, getColor, readSeats, type Round } from '@/lib/boardGames';
 import type { Runner } from '@/lib/heats';
-import { getFirstName, abbreviateName } from '@/lib/names';
+import { abbreviateName, getFirstName } from '@/lib/names';
 import type { Draft } from './draft';
 import { Outside } from './Outside';
 import { type Desk, Extra, Footer, Main, RoundCount, Top } from './parts';

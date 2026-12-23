@@ -6,6 +6,7 @@ import { ChessBoard, type Winner } from '@/components/venue/ChessBoard';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { Game, Outcome } from '@/lib/boardGames';
 import { shortenName } from '@/lib/names';
+import { cn } from '@/lib/utils';
 import { type Desk, Extra, Footer, Hint, Top } from './parts';
 
 /** O tempo de ver quem ficou marcado, antes de sair da mesa */
@@ -56,7 +57,12 @@ export function TableResult({ desk: { venue, getName, isInCharge }, name, game, 
       <Top
         title="Quem ganhou?"
         onBack={onBack}
-        side={<span className="shrink-0 whitespace-nowrap rounded-lg bg-olimpics-green-deep px-2.5 pb-1 pt-0.5 font-display text-2xl font-bold leading-8 text-white">{name}</span>}
+        side={(
+          <span className={cn('shrink-0 rounded-lg bg-olimpics-green-deep px-2.5 pb-1 pt-0.5 font-display text-2xl font-bold leading-8 text-white', name.includes(', ') && 'text-xl leading-5')}>
+            {/* "Turno 2" em cima de "Mesa 3": lado a lado cortaria a pergunta */}
+            {name.split(', ').map(part => <span key={part} className="block first-letter:uppercase">{part}</span>)}
+          </span>
+        )}
       />
       {hasConflict
         ? <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-700 px-3 text-sm font-semibold text-white">Dois juízes marcaram diferente. Pergunte à mesa e toque em quem ganhou.</p>

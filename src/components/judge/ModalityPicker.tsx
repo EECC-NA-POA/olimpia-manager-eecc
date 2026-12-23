@@ -20,7 +20,7 @@ const GROUPS: { group: Group; getTitle: (count: number) => string }[] = [
 
 const getGroup = (progress?: ModalityProgress): Group => {
   if (progress?.total === 0) return 'empty';
-  if (progress && progress.scored === progress.total) return 'done';
+  if (progress && !progress.isRunning && progress.scored === progress.total) return 'done';
   return progress?.isMine ? 'mine' : 'other';
 };
 
@@ -95,9 +95,9 @@ const ModalityList = ({ rows, onChoose }: { rows: ModalityRow[]; onChoose: (moda
   </ul>
 );
 
-function Progress({ isTeam, scored = 0, total }: Partial<ModalityProgress> & { isTeam: boolean }) {
-  const isPartial = scored > 0 && total !== undefined && scored < total;
-  const count = isPartial ? `${scored} de ${total} com nota` : scored > 0 && `${scored} com nota`;
+function Progress({ isTeam, scored = 0, total, isRunning }: Partial<ModalityProgress> & { isTeam: boolean }) {
+  const isPartial = !isRunning && scored > 0 && total !== undefined && scored < total;
+  const count = isRunning ? 'Já começou' : isPartial ? `${scored} de ${total} com nota` : scored > 0 && `${scored} com nota`;
   return (
     <>
       {(isTeam || count) && <span className="block text-sm">{[isTeam && 'Em equipe', count].filter(Boolean).join(', ')}</span>}

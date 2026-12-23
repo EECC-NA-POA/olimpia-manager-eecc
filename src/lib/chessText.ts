@@ -1,13 +1,14 @@
 import { type Color, getBoard, getColor, type OwnRound } from './boardGames';
 import { getHeatNumbers, type HeatPlan, type Place } from './heats';
 
-/** "ganhou de Ana F.", "perdeu para Ana F., por W.O." */
+/** "ganhou de Ana F.", "não compareceu." O ponto do nome curto já fecha a frase. */
 export function describeOwnResult({ points, situation, opponent }: OwnRound): string {
-  if (situation === 'Folga') return 'folgou';
-  if (situation === 'Não compareceu') return 'não compareceu';
+  if (situation === 'Folga') return 'folgou.';
+  if (situation === 'Não compareceu') return 'não compareceu.';
   // Em todos contra todos, quem saiu dá o ponto sem ter mesa marcada
   if (!opponent) return 'ganhou por W.O.';
-  return `${points === 1 ? 'ganhou de' : points === 0 ? 'perdeu para' : 'empatou com'} ${opponent}${situation === 'W.O.' ? ', por W.O.' : ''}`;
+  // "Bruno T." não se parte em duas linhas
+  return `${points === 1 ? 'ganhou de' : points === 0 ? 'perdeu para' : 'empatou com'} ${opponent.replace(' ', '\u00a0')}${situation === 'W.O.' ? ', por W.O.' : ''}`;
 }
 
 export const getOwnPoints = (rounds: OwnRound[]) => rounds.reduce((total, { points }) => total + (points ?? 0), 0);

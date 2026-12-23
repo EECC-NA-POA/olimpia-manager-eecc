@@ -586,13 +586,15 @@ interface PublishOptions {
   previous?: PlayedRound;
   /** Só quando a disputa já tinha parado: o campo do total, que sai até encerrarem de novo */
   closedKey?: string;
+  /** Quem já jogou: o total sai também de quem ficou fora desta rodada */
+  players?: string[];
 }
 
 /** O total deixa de valer, e a nota volta a "falta conferir" */
 const reopen = (closedKey: string | undefined): ScoreChanges => closedKey ? { [closedKey]: null, conferida: { value: 0, text: 'Não' } } : {};
 
 /** "Mostrar a rodada": o lugar e o adversário de cada um. Quem saiu dos pares deste juiz perde o lugar. */
-export function toPublishedChanges(round: number, { games, free }: Round, { boards, rounds, getPerson, judgeId, now, previous, closedKey }: PublishOptions): AthleteChanges[] {
+export function toPublishedChanges(round: number, { games, free }: Round, { boards, rounds, getPerson, judgeId, now, previous, closedKey, players = [] }: PublishOptions): AthleteChanges[] {
   const hasTurns = games.some(({ board }) => board > boards);
   const isBack = { ...CAME, ...reopen(closedKey) };
   const time = getTouchTime(previous?.time, now);
@@ -612,15 +614,15 @@ export function toPublishedChanges(round: number, { games, free }: Round, { boar
       } };
     })),
     ...free.map(point => ({ athleteId: point.id, changes: { ...toGameChanges(round, { ...NO_SEAT, side: toFreeSide(point), time }), ...isBack } })),
-    ...(previous?.judgeId === judgeId ? listPeople(previous) : []).filter(id => !present.has(id))
-      .map(athleteId => ({ athleteId, changes: toGameChanges(round, { ...NO_SEAT, side: null, time }) })),
+    ...(closedKey ? players : previous?.judgeId === judgeId ? listPeople(previous) : []).filter(id => !present.has(id))
+      .map(athleteId => ({ athleteId, changes: { ...toGameChanges(round, { ...NO_SEAT, side: null, time }), ...reopen(closedKey) } })),
   ];
 }
 
 interface Touch {
   /** O juiz deste celular */
   judgeId: string;
-  /** Quem mostrou a última rodada, ou tocou em "Continuar no lugar dele" */
+  /** Quem mostrou a última rodada, ou tocou em "Assumir a rodada" */
   isInCharge: boolean;
   now: string;
   /** Só depois de encerrar: o campo do total, que sai da nota dos dois até encerrarem de novo */

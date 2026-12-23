@@ -107,6 +107,24 @@ export interface ScoredModality {
 
 export const getTeamKey = (teamId: number) => `equipe-${teamId}`;
 
+/** Das disputas em rodadas, as que ainda não acabaram: alguém tem nota, mas nem o total nem a falta */
+export async function fetchRunning(eventId: string, modalityIds: number[], resultKeys: string[]): Promise<Set<number>> {
+  if (modalityIds.length === 0) return new Set();
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('pontuacoes')
+      .select('id, modalidade_id, atleta_id, tentativas_pontuacao(chave_campo)')
+      .eq('evento_id', eventId)
+      .in('modalidade_id', modalityIds)
+      .in('tentativas_pontuacao.chave_campo', [...resultKeys, SITUATION_KEY])
+      .order('id')
+      .range(from, to)
+  );
+  const getKey = ({ modalidade_id, atleta_id }: any) => `${modalidade_id}:${atleta_id}`;
+  const finished = new Set(rows.filter(row => row.tentativas_pontuacao.length > 0).map(getKey));
+  return new Set(rows.filter(row => !finished.has(getKey(row))).map(row => row.modalidade_id));
+}
+
 /** Quem já tem nota em cada modalidade, e de quais juízes */
 export async function fetchScoredModalities(eventId: string): Promise<Map<number, ScoredModality>> {
   const rows = await fetchAllPages<any>((from, to) =>

@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import {
   type AthleteChanges, canJoin, type Game, getFormat, getNextRound, getTournamentFormat, isRoundConfirmed, isRoundDone, type Outcome, readTournament,
-  type Round, swapPeople, toAbsentChanges, toConfirmedChanges, toFinalChanges, toLaunchedChanges, toPublishedChanges,
+  type Round, swapPeople, toAbsentChanges, toConfirmedChanges, toFinalChanges, toLaunchedChanges, toPublishedChanges, type Tournament,
 } from '@/lib/boardGames';
 import { getTableName } from '@/lib/chessTables';
 import { getRunners, readHeatPlan } from '@/lib/heats';
@@ -20,26 +20,29 @@ import { type Desk, describeOutcome, Hint } from './parts';
 import { type HallView, Playing } from './Playing';
 import { Standings } from './Standings';
 import { TableResult } from './TableResult';
+import type { useLaunch } from './useLaunch';
 import type { useTournament } from './useTournament';
 
-/** Sem nenhuma, o que a rodada pede agora: jogar, montar a próxima ou encerrar */
-type View =
+/** Sem nenhuma, o que a disputa pede agora: jogar, montar a próxima rodada ou encerrar */
+export type View =
   | { name: 'round'; round: number }
   | { name: 'table'; round: number; board: number; from: 'round' | 'check' }
-  | { name: 'check'; page: number }
-  | null;
+  | { name: 'check'; page: number };
 
 interface ChessLauncherProps extends LauncherProps, ReturnType<typeof useTournament> {
   venue: ChessVenue;
-  /** Passar do papel: depois de cada mesa já abre a próxima */
-  byPaper: boolean;
-  onClose: () => void;
+  launch: ReturnType<typeof useLaunch<View>>;
 }
 
 const findPlaying = (games: Game[], after = 0) => games.find(({ board, outcome }) => board > after && outcome === null);
+/** Passando do papel, a rodada já abre na primeira mesa que falta */
+export function findFirstTable({ rounds }: Tournament): View | null {
+  const game = rounds.length > 0 && findPlaying(rounds.at(-1)!.games);
+  return game ? { name: 'table', round: rounds.length, board: game.board, from: 'round' } : null;
+}
 
 /** O torneio no celular do juiz: quem veio, quem ganhou em cada mesa, conferir e a rodada seguinte já montada */
-export function ChessLauncher({ judgeId, modality, context: { modelId, modelFields }, entrants, tournament, settings, resultKey, hasClosed, view, venue, byPaper, onClose }: ChessLauncherProps) {
+export function ChessLauncher({ judgeId, modality, context: { modelId, modelFields }, entrants, canEdit, tournament, settings, resultKey, hasClosed, view, venue, launch }: ChessLauncherProps) {
   const queue = useScoreQueue();
   const { rounds } = tournament;
   const current = rounds.at(-1);
@@ -49,10 +52,9 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   const [isContinuing, setIsContinuing] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
   const [hall, setHall] = useState<HallView>({ board: null, hasNames: false });
-  const [chosen, setChosen] = useState<View>(() => {
-    const first = byPaper && current && findPlaying(current.games);
-    return first ? { name: 'table', round: rounds.length, board: first.board, from: 'round' } : null;
-  });
+  const chosen = launch.view;
+  /** Passar do papel: depois de cada mesa já abre a próxima */
+  const byPaper = launch.mode === 'papel';
   const [last, setLast] = useState<{ round: number; board: number; text: string; undo: Outcome | null } | null>(null);
   const draftKey = getDraftKey(judgeId, modality.id);
   const [savedDraft, setSavedDraft] = useState(() => readDraft(draftKey));
@@ -84,15 +86,16 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         now: new Date().toISOString(),
         previous: isReopened ? current : undefined,
         closedKey,
+        players: tournament.players.map(({ id }) => id),
         getPerson: id => ({ value: Number(people.get(id)?.number) || 0, text: abbreviateName(getName(id)) }),
       }),
     ]);
     setIsReopened(false);
     setIsContinuing(false);
     setLast(null);
-    setChosen(null);
+    if (byPaper && round.games.length > 0) launch.open({ name: 'table', round: nextNumber, board: round.games[0].board, from: 'round' });
   };
-  const launch = (round: number, board: number, outcome: Outcome | null) => {
+  const record = (round: number, board: number, outcome: Outcome | null) => {
     const game = rounds[round - 1]?.games.find(game => game.board === board);
     if (!game) return;
     send(toLaunchedChanges(round, rounds[round - 1], game, outcome, { judgeId, isInCharge, now: new Date().toISOString(), closedKey }));
@@ -103,13 +106,13 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
 
   const show = (screen: string, description: string, content: ReactNode) => (
     // Cada tela traz o seu título grande: o da janela fica só para quem ouve a tela
-    <LauncherShell title={getModalityLabel(modality)} description={description} screen={screen} header={<></>} onClose={onClose}>{content}</LauncherShell>
+    <LauncherShell title={getModalityLabel(modality)} description={description} screen={screen} header={<></>} onClose={launch.close}>{content}</LauncherShell>
   );
   const lastSaved = last && (
     <LastSaved
       name={getTableName(last.board, settings.boards, rounds[last.round - 1]?.games ?? [])}
       text={last.text}
-      onUndo={() => { launch(last.round, last.board, last.undo); setLast(null); }}
+      onUndo={() => { record(last.round, last.board, last.undo); setLast(null); }}
     />
   );
 
@@ -122,7 +125,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         onChange={changeDraft}
         getRounds={count => getFormat(count, settings).rounds}
         onStart={publish}
-        onGiveUp={absent => { send(toAbsentChanges(absent)); onClose(); }}
+        onGiveUp={absent => { send(toAbsentChanges(absent)); launch.close(); }}
       />
     ));
   }
@@ -133,9 +136,8 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   if (chosen?.name === 'table' && openTable) {
     const { round, board, from } = chosen;
     const { games } = rounds[round - 1];
-    const goBack = () => setChosen(from === 'check' ? { name: 'check', page: findUnchecked(current, rounds.length, settings.boards, checked) } : { name: 'round', round });
     const following = byPaper && from === 'round' ? findPlaying(games, board) : undefined;
-    const goOn = () => { if (following) setChosen({ ...chosen, board: following.board }); else goBack(); };
+    const goOn = () => { if (following) launch.change({ ...chosen, board: following.board }); else launch.back(); };
     return show(`mesa ${round} ${board}`, 'Quem ganhou nesta mesa', (
       <TableResult
         key={`${round}-${board}`}
@@ -145,9 +147,9 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         canErase={openTable.judgeIds.length === 1 && openTable.judgeIds[0] === judgeId}
         notice={lastSaved}
         onTakeOver={() => setIsTakingOver(true)}
-        onBack={goBack}
+        onBack={launch.back}
         onPick={outcome => {
-          launch(round, board, outcome);
+          record(round, board, outcome);
           const wasMine = openTable.judgeIds.includes(judgeId) && !openTable.hasConflict;
           setLast({ round, board, text: describeOutcome(openTable, outcome, getName), undo: wasMine ? openTable.outcome : null });
         }}
@@ -167,17 +169,17 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         number={rounds.length}
         rounds={format.rounds}
         page={chosen.page}
-        onPage={page => setChosen({ name: 'check', page })}
+        onPage={page => launch.change({ name: 'check', page })}
         checked={checked}
         onCheck={signature => setChecked([...checked, signature])}
-        onOpen={board => setChosen({ name: 'table', round: rounds.length, board, from: 'check' })}
-        onBack={() => setChosen(null)}
+        onOpen={board => launch.open({ name: 'table', round: rounds.length, board, from: 'check' })}
+        onBack={launch.back}
         isLast={isLast}
         onConfirm={() => {
           send(toConfirmedChanges(rounds.length, current, { judgeId, now: new Date().toISOString() }));
           if (isLast) finish();
           setLast(null);
-          setChosen(null);
+          launch.reset();
         }}
       />
     ));
@@ -199,16 +201,19 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         rounds={format.rounds}
         notice={lastSaved ?? <Hint>{hint}</Hint>}
         hall={hall}
-        onOpen={(board, hasNames) => { setHall({ board, hasNames }); setChosen({ name: 'table', round: number, board, from: 'round' }); }}
-        onChooseRound={round => setChosen({ name: 'round', round })}
-        onCheck={() => setChosen({ name: 'check', page: findUnchecked(current, rounds.length, settings.boards, checked) })}
+        onOpen={(board, hasNames) => { setHall({ board, hasNames }); launch.open({ name: 'table', round: number, board, from: 'round' }); }}
+        onChooseRound={round => {
+          if (round === rounds.length && !isConfirmed) launch.reset();
+          else if (isLookingBack) launch.change({ name: 'round', round });
+          else launch.open({ name: 'round', round });
+        }}
+        onCheck={() => launch.open({ name: 'check', page: findUnchecked(current, rounds.length, settings.boards, checked) })}
         onTakeOver={() => setIsTakingOver(true)}
         onReopen={() => {
           saveDraft(reopenRound(rounds.length, current, readTournament(view, rounds.length - 1)));
           setIsReopened(true);
-          setChosen(null);
         }}
-        onLeave={isLookingBack ? () => setChosen(null) : undefined}
+        onLeave={isLookingBack ? launch.back : undefined}
       />
     ));
   }
@@ -223,7 +228,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         draft={draft}
         canAdd={canJoin(base, settings)}
         onChange={changeDraft}
-        onBack={() => { if (isReopened) setIsReopened(false); else setChosen({ name: 'round', round: rounds.length }); }}
+        onBack={() => { if (isReopened) setIsReopened(false); else launch.open({ name: 'round', round: rounds.length }); }}
         onStop={finish}
         onPublish={() => publish(round, format.rounds)}
       />
@@ -233,10 +238,11 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     <Standings
       desk={desk}
       isRoundRobin={format.isRoundRobin}
+      canEdit={canEdit}
       hasClosed={hasClosed}
       canContinue={hasClosed && !!nextRound}
       onFinish={finish}
-      onCorrect={() => setChosen({ name: 'round', round: rounds.length })}
+      onCorrect={() => launch.open({ name: 'round', round: rounds.length })}
       onContinue={() => setIsContinuing(true)}
     />
   ));

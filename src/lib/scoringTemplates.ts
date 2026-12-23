@@ -41,7 +41,8 @@ const NAME_HINTS: [TemplateKind, RegExp][] = [
   ['height', /\baltura\b|salto.*\bvara\b/],
   ['attempts', /salto|dardo|\bpeso|\bdisco|martelo|pelota|lancamento|arremesso/],
   ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|natacao|nado|travessia|aguas abertas|\blivre\b|borboleta|medley|crawl|costas|\bpeito\b/],
-  ['chess', /\bdamas?\b/],
+  // Por último e só no começo do nome: "Damas 100 m" e "Escalada damas" são provas de mulheres
+  ['chess', /^((jogos?|torneio|campeonato) de )?damas?\b/],
 ];
 const KIND_BY_TYPE: Record<string, TemplateKind> = { tempo: 'race', distancia: 'attempts' };
 const guessKind = (text: string, type: string | null) =>

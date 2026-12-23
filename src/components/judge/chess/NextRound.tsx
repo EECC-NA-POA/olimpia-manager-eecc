@@ -4,7 +4,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ChessRound } from '@/components/venue/ChessRound';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { Round } from '@/lib/boardGames';
-import { getFirstName, abbreviateName, joinNames } from '@/lib/names';
+import { abbreviateName, getFirstName, joinNames } from '@/lib/names';
 import type { Draft } from './draft';
 import { Outside } from './Outside';
 import { type Desk, Extra, Footer, Main, Top } from './parts';

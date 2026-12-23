@@ -4,6 +4,7 @@ import { describeOwnResult, getOwnPoints } from '@/lib/chessText';
 import { toSentence } from '@/lib/planText';
 import { getPlacementRule, isConfirmed, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
+import { cn } from '@/lib/utils';
 import type { ChessVenue } from '@/lib/venues';
 import type { ResultArtProps } from './resultArt';
 import { ResultStatus } from './ResultStatus';
@@ -31,14 +32,16 @@ export function ChessResult({ modality, fields, scores, isFinished }: ResultArtP
   const isOver = isTournamentOver(scores, resultKey);
   return (
     <div className="space-y-3">
-      <p>
-        <strong className="block font-display text-[32px] leading-9 text-olimpics-green-deep">{isOver && 'Acabou. '}{describePoints(getOwnPoints(rounds))}</strong>
-        em {rounds.length === 1 ? '1 rodada' : `${rounds.length} rodadas`}
-      </p>
+      {played.length > 0 && (
+        <p>
+          <strong className="block font-display text-[32px] leading-9 text-olimpics-green-deep">{describePoints(getOwnPoints(rounds))}</strong>
+          {isOver ? 'Acabou, depois de' : 'em'} {played.length === 1 ? '1 rodada' : `${played.length} rodadas`}
+        </p>
+      )}
       <ol className="board board-chess chess-own">
         {rounds.map(round => (
           <li key={round.round}>
-            <span className="chess-own-piece">{round.color && <ChessPiece color={round.color} venue={venue} shape={round.points === 1 ? 'king' : 'pawn'} />}</span>
+            <span className={cn('chess-own-piece', !round.color && 'is-hole')}><ChessPiece venue={venue} color={round.color ?? 'white'} shape={round.points === 1 ? 'king' : 'pawn'} isHole={!round.color} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm leading-5">Rodada {round.round}{round.color && `, de ${COLOR_NAMES[round.color]}`}</span>
               <strong className="block break-words leading-5">{round.points === null ? `Jogando contra ${round.opponent}` : toSentence(describeOwnResult(round))}</strong>
@@ -47,7 +50,8 @@ export function ChessResult({ modality, fields, scores, isFinished }: ResultArtP
           </li>
         ))}
       </ol>
-      {played.length > 0 && <ResultStatus isConfirmed={isOver || played.every(round => round.isConfirmed)} isFinished={isFinished} />}
+      {/* Entre uma rodada e outra, o que já foi conferido ainda não é o total */}
+      {(isOver || played.some(round => !round.isConfirmed)) && <ResultStatus isConfirmed={isOver} isFinished={isFinished} />}
     </div>
   );
 }
