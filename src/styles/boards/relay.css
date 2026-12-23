@@ -27,7 +27,7 @@
 }
 .relay-open.board-pool .board-lane + .board-lane .board-number::before { left: calc(var(--num) - 8px); width: 4px; border: 0; border-radius: 0; background: #12402A; }
 .relay-open .board-number { font-size: 27px; }
-.relay-part { position: absolute; right: 4px; top: 50%; display: grid; justify-items: center; width: 48px; font: 700 14px/14px 'Barlow Condensed', sans-serif; color: #fff; transform: translateY(-50%); }
+.relay-part { position: absolute; right: 4px; top: 50%; display: grid; justify-items: end; width: 48px; font: 700 14px/14px 'Barlow Condensed', sans-serif; color: #fff; transform: translateY(-50%); }
 .relay-part svg { width: 44px; height: 30px; box-shadow: 0 0 0 1.5px #ffffff8c; border-radius: 4px; margin-bottom: 2px; }
 .relay-open.board-pool .relay-part { color: #06263A; }
 .relay-open .board-bench { margin-top: 10px; }
