@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { paint } from '@/components/venue/Piece';
 import { isGameKey } from '@/lib/gameKeys';
-import { describeOpenSlot, describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getGameVerb, getPlaceLabel } from '@/lib/gameText';
+import { describeOpenSlot, describeResult, describeSets, endSentence, formatTouchTime, getGameLabel, getGameNoun, getGameVerb, getPlaceLabel, toFinalScore } from '@/lib/gameText';
 import { isPending, isReady, type TournamentGame } from '@/lib/games';
 import { type GameRules, readGameRules, type Side } from '@/lib/sports';
 import { DefaultScores } from '../DefaultScores';
@@ -109,7 +109,8 @@ function GameList({ desk, title, games, onOpen }: GameListProps) {
 
 function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onOpen?: (game: TournamentGame) => void }) {
   const { rules } = desk;
-  const { number, court, sides, result, conflicts, phase } = game;
+  const { number, court, sides, conflicts, phase } = game;
+  const result = game.result && toFinalScore(rules, game.result);
   const ids = sides.map(({ id }) => id) as OpenIds;
   const pieces = desk.getPieces(ids);
   const Row = onOpen ? 'button' : 'div';

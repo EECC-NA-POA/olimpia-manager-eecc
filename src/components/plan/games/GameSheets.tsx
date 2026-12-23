@@ -1,4 +1,5 @@
 import { getGroupLetter, type PlayedGame, type TournamentGame } from '@/lib/games';
+import { getPartLabel } from '@/lib/gameText';
 import { countNoun, getSuitNames, toSentence } from '@/lib/planText';
 import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
@@ -29,7 +30,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const hasTie = tie === 'penalties' && tournament.games.some(({ phase }) => phase);
   const columns = moves ? ['Quem ganhou', 'Como ganhou']
     : hasOneScore ? [tempos ? 'Placar' : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
-    : Array.from({ length: melhor_de }, (_, index) => `${index + 1}${part.isMasculine ? 'º' : 'ª'} ${part.one}`);
+    : Array.from({ length: melhor_de }, (_, index) => toSentence(getPartLabel(rules, index)));
   const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt && isTeam ? ['Equipe', 'Equipe'] : [`Quem ${getVerb(rules)}`, 'Contra'];
   const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
   // Uma mesa a menos no meio da prova: o que já foi jogado nela continua no papel

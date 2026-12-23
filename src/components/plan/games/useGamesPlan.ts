@@ -7,6 +7,7 @@ import {
   changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getTournament, hasPlayed, isPending, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
+import { toFinalScore } from '@/lib/gameText';
 import { isWomenOnly } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
 import { getFirstName } from '@/lib/names';
@@ -189,7 +190,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
         ? { ...getPiece(side.id), color: colors[index], detail: undefined }
         : { name: side.isEmpty ? 'Ninguém passou' : getLabel(side.slot), tone: 'muted' };
       if (!result) return toLivePiece(seat, look);
-      return { ...look, ...(!rules.sport.moves && { result: String(result.score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
+      return { ...look, ...(!rules.sport.moves && { result: String(toFinalScore(rules, result).score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
     }) as [PieceData, PieceData];
   };
 

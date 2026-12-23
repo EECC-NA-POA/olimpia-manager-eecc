@@ -30,7 +30,7 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
   const score = isPull ? live.wins : live.points;
   const order: Side[] = live.left === 0 ? [0, 1] : [1, 0];
   return (
-    <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''}`} role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
+    <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''} ${COURTS[venue].zoom ? 'is-table' : ''}`} role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
       <span className="live-floor"><CourtGround venue={venue} isWhole /></span>
       {order.map((side, index) => {
         const { name, color, isPair, isWoman } = pieces[side]!;

@@ -117,7 +117,7 @@ export function CourtBoard({ venue, sides, label, pulledTo, className = '', chil
     <div
       role="group"
       aria-label={label}
-      className={`board court ${zoom ? 'is-table' : players.length === 1 ? 'is-solo' : ''} ${pulledTo === undefined ? '' : `is-pulled-${pulledTo}`} ${className}`}
+      className={`board court ${zoom ? `is-table ${zoom > 1.4 ? 'is-close' : ''}` : players.length === 1 ? 'is-solo' : ''} ${pulledTo === undefined ? '' : `is-pulled-${pulledTo}`} ${className}`}
       style={{ '--rim': rim, '--hole': hole, '--hole-side': '#0004', '--shade': '#0000003d' } as CSSProperties}
     >
       <CourtGround venue={venue} isWhole />

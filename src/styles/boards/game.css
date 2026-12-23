@@ -10,10 +10,12 @@
 .game-board .court-side.is-right .board-spot { left: 2%; }
 /* A quadra que encolheu corta quem está na ponta */
 .game-board .court-players { overflow: hidden; }
-/* Puxada, a equipe passa da linha do meio, mas não sai da quadra */
-.game-board:is(.is-pulled-0, .is-pulled-1) .court-players { overflow: visible; clip-path: inset(0 -40px 0 0); }
-.game-board:is(.is-pulled-0, .is-pulled-1) .is-right .court-players { clip-path: inset(0 0 0 -40px); }
+/* Puxada, a equipe passa da linha do meio, mas não sai da quadra. Na queda de braço, é a mão que passa. */
+.game-board:is(.is-pulled-0, .is-pulled-1, .is-table) .court-players { overflow: visible; clip-path: inset(0 -40px 0 0); }
+.game-board:is(.is-pulled-0, .is-pulled-1, .is-table) .is-right .court-players { clip-path: inset(0 0 0 -40px); }
 .game-board :is(.score-flips, .flip-word) { top: 36%; }
+/* A mesa pequena aparece inteira, entre os dois números */
+.game-board.is-close .score-flips.is-short { top: 29%; left: 6px; right: 6px; justify-content: space-between; translate: 0 -50%; }
 /* O que já se sabe e o que se pergunta de cada lado ficam em um selo na quina de fora, sem roubar lugar do nome */
 .game-board .board-seal, .game-board .board-result { position: absolute; z-index: 2; top: -16px; left: auto; right: calc(100% - 13px); min-width: 32px; width: auto; height: 32px; padding: 0 4px; border-radius: 16px; font: 700 21px/32px 'Barlow Condensed', sans-serif; text-align: center; }
 .game-board .is-right .board-seal, .game-board .is-right .board-result { left: calc(100% - 13px); right: auto; }
@@ -32,6 +34,8 @@
 .live-name { display: flex; align-items: center; height: 44px; padding: 0 8px; border-radius: 9px; border-left: 8px solid var(--front); background: #FFFDF6; color: #15241C; box-shadow: 0 3px 0 #CDBE9F, 0 0 0 1px #15241c1f; font-size: 16px; line-height: 19px; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .live-name.is-long { font-size: 13px; line-height: 14px; } }
 .live-half { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.live.is-table .live-half { overflow: visible; clip-path: inset(0 -40px 0 0); }
+.live.is-table .is-right .live-half { clip-path: inset(0 0 0 -40px); }
 /* A meia quadra encosta na linha do meio */
 .live-half .court-players { inset: 0 -4px auto 0; width: calc(100% + 4px); height: auto; aspect-ratio: 164 / 184; }
 .is-right .live-half .court-players { inset: 0 0 auto -4px; }

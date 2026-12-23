@@ -42,7 +42,7 @@ const NAME_HINTS: [TemplateKind, RegExp][] = [
   ['height', /\baltura\b|salto.*\bvara\b/],
   ['attempts', /salto|dardo|\bpeso|\bdisco|martelo|pelota|^(?!.*bocha).*(lancamento|arremesso)/],
   // "Livre" só é nado com a distância da piscina: "Tema livre" e "Apresentação livre" não são
-  ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|natacao|nado|travessia|aguas abertas|^(?!.*\blance)(?=.*(^|\D)(25|50|100|200|400|800|1500)(\D|$)).*\blivre\b|borboleta|medley|crawl|costas|\bpeito\b/],
+  ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|natacao|nado|travessia|aguas abertas|^(?!.*\blance)(?=.*(^|\D)(25|50|100|200|400|800|1500)(\D|$)).*\blivre\b|borboleta|medley|crawl|costas|\bpeito\b|estilo livre/],
   // Depois da corrida: "Corrida da Canastra" é corrida
   ['games', /canastra|\bburaco\b|baralho|\bescova\b|\btranca\b|\bpontinho\b|(jogos?|torneio|campeonato|disputa) de cartas|^cartas( em (dupla|trio)s?)?$/],
   // Por último e só no começo do nome: "Damas 100 m" e "Escalada damas" são provas de mulheres

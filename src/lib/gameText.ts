@@ -32,8 +32,14 @@ export function describeOpenSlot(rules: GameRules, slot: string) {
 export function getPartLabel(rules: GameRules, index: number) {
   if (rules.format.tempos && index >= rules.format.tempos) return rules.sport.tie === 'golden' ? 'desempate' : 'prorrogação';
   const { one, isMasculine } = getPart(rules);
-  return `${index + 1}${isMasculine ? 'º' : 'ª'} ${one}`;
+  return isOnlyPart(rules) ? one : `${index + 1}${isMasculine ? 'º' : 'ª'} ${one}`;
 }
+
+/** Na bocha a partida é sempre uma só */
+const isOnlyPart = ({ sport, format }: GameRules) => !!format.ate && !sport.options.melhor_de;
+/** O placar que se diz: na bocha é o da partida, "12 x 4", e não "1 x 0" */
+export const toFinalScore = <T extends Pick<Outcome, 'score' | 'sets'>>(rules: GameRules, result: T): T =>
+  isOnlyPart(rules) && result.sets ? { ...result, score: result.sets[0], sets: undefined } : result;
 
 export const formatPair = ([a, b]: Pair, left: Side = 0) => left === 0 ? `${a} x ${b}` : `${b} x ${a}`;
 /** Do lado de quem está à esquerda: "25 x 18, 20 x 25 e 15 x 12" */
@@ -51,7 +57,9 @@ export function describeProgress(rules: GameRules, { index, points, wins }: Live
 const ENDINGS = { missed: 'por W.O.', gaveUp: 'por desistência', disqualified: 'por desclassificação' };
 
 /** "Norte ganhou, 2 x 1", "Ana L. ganhou por ippon" ou "Empate, 2 x 2" */
-export function describeResult({ sport }: GameRules, { winner, score, penalties, move, reason }: Outcome, names: Names): string {
+export function describeResult(rules: GameRules, outcome: Outcome, names: Names): string {
+  const { sport } = rules;
+  const { winner, score, penalties, move, reason } = toFinalScore(rules, outcome);
   if (winner === null) return reason ? 'Ninguém veio' : `Empate, ${formatPair(score)}`;
   const won = `${names[winner]} ganhou`;
   if (move) return `${won} por ${move.toLowerCase().replace(/^por /, '')}`;
@@ -72,12 +80,14 @@ const describePoint = ({ one, many }: Noun, name: string, value = 1) =>
 
 /** O que o desfazer tira */
 export function describeTouch(rules: GameRules, touch: Touch, names: Names, unit: Noun): string {
-  const part = getPart(rules).one;
+  const { unit: point, part, switchesAfter } = rules.sport;
+  const ofPart = `${getPart(rules).isMasculine ? 'do' : 'da'} ${getPart(rules).one}`;
   switch (touch.type) {
     case 'point': return describePoint(unit, names[touch.side], touch.value);
     case 'serve': return 'quem saca primeiro';
-    case 'close': return `fim ${getPart(rules).isMasculine ? 'do' : 'da'} ${part}`;
-    case 'resume': return touch.hasSwitched ? 'virada de lado' : 'continuar sem virar';
+    case 'close': return `fim ${ofPart}`;
+    // Na mesa ninguém troca de cadeira
+    case 'resume': return touch.hasSwitched ? 'virada de lado' : point === part && switchesAfter ? `começo ${ofPart}` : 'continuar sem virar';
     case 'swapSides': return 'troca de lados';
     case 'swapServer': return 'troca de quem saca';
     default: return 'resultado';

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getMaxCourts, parseSlot } from '@/lib/games';
+import { toFinalScore } from '@/lib/gameText';
 import { countNoun, toSentence } from '@/lib/planText';
 import { cn } from '@/lib/utils';
 import { askCourts, CourtsPicker } from './CourtsPicker';
@@ -81,7 +82,7 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
         {own.map(game => {
           const { number, sides, result } = game;
           const names = sides.map(({ id, slot }) => getLabel(id ?? slot));
-          const score = !result || rules.sport.moves ? 'x' : toText(result.score);
+          const score = !result || rules.sport.moves ? 'x' : toText(toFinalScore(rules, result).score);
           const note = describeNote(games, game);
           return (
             <li key={number} className="px-2 py-2 sm:px-3">
