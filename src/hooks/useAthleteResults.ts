@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { type AthleteScore, fetchAthleteScores } from '@/lib/api/scores';
+import { isWoman } from '@/lib/gender';
 import { chooseScore, isFinal } from '@/lib/heats';
 import { describePlace, getPlanText, toSentence } from '@/lib/planText';
 import { formatSaved, getTimeField, isConfirmed, isHiddenFromAthlete, LANE_KEY, SITUATION_KEY } from '@/lib/scoring';
@@ -88,7 +89,7 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
         const valid = pickScores(own, ownFields);
         return {
           modality: modalities.data.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_pontuacao: null, faixa_etaria: null },
-          isWoman: gender ? /^fem/i.test(gender) : undefined,
+          isWoman: isWoman(gender),
           fields: ownFields,
           scores: valid,
           resultados: valid.map(score => toResult(score, getFields(score.modelId))).filter(({ valores }) => valores.length > 0),

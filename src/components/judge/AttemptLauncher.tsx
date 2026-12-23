@@ -110,7 +110,8 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
       <LauncherShell
         title={modalityName}
         description={turn === 'final' ? 'Escolha de quem continua' : 'Todas as tentativas foram lançadas'}
-        screen={turn === 'final' ? 'final' : 'fim'}
+        // Tela nova só na escolha: um toque duplo em Salvar começaria a final sem o juiz ver quem está nela
+        screen={turn === 'final' ? 'final' : 'tentativas'}
         onClose={onClose}
       >
         {turn === 'final' ? (
@@ -187,7 +188,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
   };
 
   return (
-    // A tela é a mesma de uma pessoa para outra: digitar já para a próxima não espera. Quem segura o toque duplo é `save`.
+    // De uma pessoa para outra é a mesma tela: digitar já para a próxima não espera, e quem segura o toque duplo é `save`
     <LauncherShell title={modalityName} description={`${part.rotulo_campo}: ${doneCount} de ${people.length} já fizeram`} screen="tentativas" onClose={onClose}>
       {last
         ? <LastSaved name={getName(last.athleteId)} text={last.text} onUndo={undo} />
