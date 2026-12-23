@@ -127,8 +127,8 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const benchLimit = showsAll ? Infinity : BENCH_SIZE;
   const benchPeople = unplaced.filter(({ id }, index) => index < benchLimit || hand?.id === id);
   const benchWord = isGrouped && family !== 'court' ? 'grupo' : noun.one;
-  // No computador a faixa fica sempre no alto: se aparecesse só com alguém na mão, o desenho andaria
-  const bench = canEdit && (isWide || unplaced.length > 0 || games.takeOut) && (
+  // No computador, enquanto dá para tirar alguém, a faixa fica sempre no alto: se aparecesse só com alguém na mão, o desenho andaria
+  const bench = canEdit && (unplaced.length > 0 || games.takeOut || (isWide && isGrouped && !hasStarted)) && (
     <Bench
       title={unplaced.length > 0 ? `Sem ${benchWord} (${unplaced.length})` : `${everyone} ${benchWord}`}
       people={benchPeople.map(({ id }) => ({ ...games.toEntrantPiece(id), id }))}

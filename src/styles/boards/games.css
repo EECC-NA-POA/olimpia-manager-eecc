@@ -20,6 +20,7 @@
 
 .games-list { display: grid; gap: 14px 18px; padding: 0 12px; }
 .games-list.is-courts { gap: 16px; padding: 0 6px; }
+.games-list.is-tables { padding-top: 6px; }
 
 /* Uma mesa: o título no chão, a faixa vista de cima e as cadeiras */
 .games-title { display: flex; width: 100%; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 8px; font: 700 21px/24px 'Barlow Condensed', sans-serif; }
@@ -34,11 +35,14 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 
 .games-seat.board-row { height: 46px; }
 .games-seat .board-spot { height: 46px; margin: 0; }
-.games-seat .board-plate { margin: 0; padding: 0 8px 0 15px; border-radius: 8px; }
+.games-seat .board-plate { margin: 0; padding: 0 10px 0 13px; border-radius: 8px; }
 .games-seat .is-hole .board-plate { padding-left: 18px; }
 .games-seat .board-piece:not(.is-hole) .board-plate::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 8px 0 0 8px; background: var(--front); box-shadow: inset -1px 0 #0003; }
 .games-seat.is-plain .board-plate, .games-seat.is-muted .board-plate, .games-seat.is-selected .board-plate { padding-left: 10px; }
 .games-seat.is-plain .board-plate::before, .games-seat.is-muted .board-plate::before, .games-seat.is-selected .board-plate::before { display: none; }
+/* A ranhura de pegar encosta na borda, para não encostar no nome comprido */
+.is-courts .court-side:not(.is-done) .board-plate { padding-right: 10px; }
+.can-move:is(.games-seat, .court-side) .board-piece:not(.is-hole) .board-plate::after { right: 2px; }
 /* O nome vem primeiro: o que o toque faz fica no selo, e em palavras para o leitor de tela */
 .games-seat .board-piece .board-name, .is-courts .board-piece .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; overflow-wrap: anywhere; }
 .games-seat .board-second, .is-courts .board-second { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
@@ -50,6 +54,9 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-seat .board-seal { right: auto; left: -20px; }
 .games-seat .board-seal.is-text { background: #12402A; color: #fff; box-shadow: 0 0 0 2px #FFFDF6, 0 3px 0 2px #06351A; }
 .games-seat.is-right .board-seal { right: -20px; left: auto; }
+.games-seat.is-ranked .board-plate { padding: 0 6px 0 18px; }
+.games-seat.is-ranked.is-right .board-plate { padding: 0 15px 0 13px; }
+.games-seat.is-ranked .board-piece .board-name { font-size: 15px; }
 .is-courts .court-side .board-seal { left: -21px; }
 .is-courts .court-side.is-right .board-seal { right: -21px; left: auto; }
 .is-courts .court-side.is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
@@ -106,7 +113,8 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-list { padding: 0 9px; }
   .games-band, .games-chairs { gap: 16px 20px; padding-inline: 12px; }
   .games-seat .board-name, .is-courts .board-name { font-size: 15px; }
-  .games-seat.is-done .board-piece .board-name { font-size: 14px; }
+  .games-seat:is(.is-done, .is-ranked) .board-piece .board-name { font-size: 14px; }
+  .games-seat.is-ranked.is-right .board-plate { padding-right: 11px; }
   .games-title { font-size: 20px; }
   .games-standings-head, .games-standing { grid-template-columns: minmax(0, 1fr) 43px 33px var(--last, 38px); column-gap: 5px; padding: 0 4px 0 12px; }
   .has-position .games-standing { grid-template-columns: 18px minmax(0, 1fr) 43px 33px var(--last, 38px); }
@@ -119,6 +127,8 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-hall { padding: 10px 6px 20px; }
   .games-list { grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: 20px 22px; padding: 0 14px; }
   .games-list > * { width: 100%; max-width: 27rem; justify-self: center; }
+  /* Quatro ficam melhor de duas em duas do que três e uma sobrando */
+  .games-list:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 27rem)); justify-content: center; }
   .games-list.is-courts, .games-list.is-tables { grid-template-columns: repeat(var(--columns), minmax(0, 34rem)); justify-content: center; }
   .games-list.is-courts > *, .games-list.is-tables > * { max-width: none; }
   .games-standings { --last: 60px; }

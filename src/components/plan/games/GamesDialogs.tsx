@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getMaxCourts } from '@/lib/games';
 import { countNoun, toSentence } from '@/lib/planText';
 import { cn } from '@/lib/utils';
 import { askCourts, CourtsPicker } from './CourtsPicker';
@@ -19,8 +20,8 @@ const GamesDialog = ({ title, description, onClose, children }: { title: string;
   <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="max-w-lg p-4 sm:p-6">
       <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle className="text-balance leading-6">{title}</DialogTitle>
+        <DialogDescription className="text-balance">{description}</DialogDescription>
       </DialogHeader>
       {children}
     </DialogContent>
@@ -32,7 +33,8 @@ export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { cou
   const { rules, plan, noun, hasStarted, setCourts } = games;
   const { place } = rules.sport;
   const current = plan!.size / 2;
-  const [courts, setValue] = useState(current);
+  // Quem saiu pode deixar mesas demais
+  const [courts, setValue] = useState(Math.min(current, getMaxCourts(rules, count)));
   const all = noun.isMasculine ? 'Os' : 'As';
   return (
     <GamesDialog

@@ -31,7 +31,7 @@ export function Standings({ games, group, title, isReadOnly, onUndoChoice }: Sta
       {rows.map(({ id, position, points: total, played, scored, reason, isOut }) => {
         const { name, color, drag, onPick, tone, action } = toEntrantPiece(id);
         const isPassing = passers.includes(id);
-        const second = toSentence([isPassing && 'passa', isOut && 'não veio', reason && `na frente ${reason}`].filter(Boolean).join(', '));
+        const second = toSentence([isPassing && 'passa', isOut && 'não veio', played > 0 && reason && `na frente ${reason}`].filter(Boolean).join(', '));
         const cells = (
           <>
             {hasGames && <i>{position}º</i>}

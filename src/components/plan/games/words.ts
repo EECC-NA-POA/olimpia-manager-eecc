@@ -17,10 +17,10 @@ export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, 
   const total = `${countNoun(games, getGameNoun(rules))}${courts > 1 ? `, até ${mostPerCourt} por ${place.one}` : ''}.`;
   if (groupCount === 0) return { label: 'Só mata-mata', hint: `${total} Quem perde sai.` };
   const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${family === 'fight' ? 'luta' : 'joga'}`;
-  if (groupCount === 1) return { label: 'Todos contra todos', hint: `${total} ${each} ${leastEach}.` };
+  if (groupCount === 1) return { label: 'Todos contra todos', hint: `${total} ${each}\u00a0${leastEach}.` };
   return {
     label: `${groupCount} grupos e ${family === 'court' ? 'finais' : 'mata-mata'}`,
-    hint: `${groupSizes.join(' ou ')} em cada grupo. ${total} ${each} pelo menos ${leastEach}.`,
+    hint: `${groupSizes.join(' ou ')} em cada grupo. ${total} ${each} pelo menos\u00a0${leastEach}.`,
   };
 }
 
