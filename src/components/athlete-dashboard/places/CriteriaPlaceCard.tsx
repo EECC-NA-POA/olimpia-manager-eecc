@@ -11,7 +11,7 @@ import { describeMyPlace } from './placeText';
 /** "Você é a 7ª a se apresentar" */
 function getPhrase({ childName, team, isWoman, place: { lane } }: MyPlace, isWork: boolean) {
   const child = childName && getFirstName(childName);
-  if (isWork) return `${child ? `O trabalho de ${child}` : 'Seu trabalho'} é o número ${lane}`;
+  if (isWork) return `${child ? `O trabalho de ${child}` : 'Seu trabalho'} é o número\u00a0${lane}`;
   if (team) return `${child ? 'A' : 'Sua'} equipe é a ${lane}ª a se apresentar`;
   // Sem saber pelo cadastro, a frase não chuta
   if (isWoman === undefined) return `${child ? `A vez de ${child}` : 'Sua vez'} é a ${lane}ª`;

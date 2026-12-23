@@ -12,7 +12,7 @@ import { getModalityVenue } from '@/lib/scoringTemplates';
 import { MAX_CRITERIA } from '@/lib/templates/criteria';
 import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
-import { getCriteria, getKeypadMarks, getSheetFields, isBlind, OWN_SHEET } from '@/lib/votes';
+import { getCriteria, getKeypadMarks, isBlind, OWN_SHEET } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ConfirmScores } from './ConfirmScores';
 import { describeEntry, getCriteriaEntries, isSheetDone, toCast } from './criteriaEntries';
@@ -20,6 +20,7 @@ import { CriteriaLauncher } from './CriteriaLauncher';
 import { CriteriaPicker } from './CriteriaPicker';
 import { DefaultScores } from './DefaultScores';
 import type { LauncherProps } from './launchers';
+import { SheetMarks } from './SheetMarks';
 
 /** Na URL, o voltar do celular fecha a tela de lançar */
 const LAUNCH_PARAM = 'lancar';
@@ -125,7 +126,8 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
           modalityId={modality.id}
           judgeId={judgeId}
           context={getModalityLabel(modality)}
-          fields={getSheetFields(fields, getCriteria(modelFields)!.parts)}
+          fields={fields}
+          renderScore={values => <SheetMarks values={values} modelFields={modelFields} isWork={isWork} />}
           entries={ready.map(({ entrant, number, name, scores: mine }) => ({ id: entrant.id, name: hidesNames || number === null ? name : `${number}. ${name}`, scores: mine }))}
         />
       )}

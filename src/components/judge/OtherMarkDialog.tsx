@@ -35,7 +35,7 @@ export function OtherMarkDialog({ criterion, onPick, onClose }: OtherMarkDialogP
             aria-describedby="erro-da-nota"
             inputMode="decimal"
             autoComplete="off"
-            className="h-16 text-center font-display text-4xl font-bold"
+            className="h-16 text-center font-display !text-4xl font-bold"
             value={text}
             onChange={event => { setText(event.target.value); setError(null); }}
           />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { CheckCheck, Loader2 } from 'lucide-react';
 import { PersonChecklist } from '@/components/dashboard/components/PersonChecklist';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,8 @@ interface ConfirmScoresProps {
   context: string;
   fields: CampoModelo[];
   entries: ConfirmableEntry[];
+  /** Como mostrar a nota para comparar com o papel. Sem isto, cada campo com o seu nome. */
+  renderScore?: (values: Score['values']) => ReactNode;
 }
 
 const isPending = ({ scores }: ConfirmableEntry) => scores.some(({ values }) => !isConfirmed(values));
@@ -59,7 +61,7 @@ export function ConfirmScores(props: ConfirmScoresProps) {
   );
 }
 
-function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, entries, onClose }: ConfirmScoresProps & { onClose: () => void }) {
+function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, entries, renderScore, onClose }: ConfirmScoresProps & { onClose: () => void }) {
   // Uma nota que mudasse aqui, já marcada, seria confirmada sem o juiz ver
   usePauseRefresh();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -80,7 +82,7 @@ function ConfirmScoresDialog({ eventId, modalityId, judgeId, context, fields, en
           people={entries.map(({ id, name, scores }) => ({
             id,
             name,
-            badge: <span className="block font-semibold">{summarizeScore(fields, scores.at(-1)!.values)}</span>,
+            badge: renderScore?.(scores.at(-1)!.values) ?? <span className="block font-semibold">{summarizeScore(fields, scores.at(-1)!.values)}</span>,
           }))}
           selectedIds={selectedIds}
           onChange={setSelectedIds}

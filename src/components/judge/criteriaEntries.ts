@@ -16,6 +16,7 @@ export interface CriteriaEntry {
   athleteIds: string[];
   /** As notas deste jurado: uma, ou a de cada pessoa da equipe */
   scores: Score[];
+  /** A mais completa delas */
   values: Score['values'];
   /** Faltou ou foi desclassificada: ninguém precisa dar nota */
   situation: string | null;
@@ -45,22 +46,23 @@ export function getCriteriaEntries({ entrants, scores, modelFields, judgeId, que
       name: hidesNames ? `Trabalho ${number}` : entrant.name,
       athleteIds: entrant.members?.map(({ athleteId }) => athleteId) ?? [entrant.id],
       scores: mine,
-      values: mine.at(-1)?.values ?? {},
+      values: mine.reduce<Score['values']>((fullest, { values }) => Object.keys(values).length >= Object.keys(fullest).length ? values : fullest, {}),
       situation: getPanelScore(all, modelFields).situation,
     };
   });
 }
 
 /** A nota que já está em uma folha. Nula enquanto falta um critério. */
-export function getSheetTotal({ values }: CriteriaEntry, sheet: number, modelFields: CampoModelo[]) {
+export function getSheetTotal(values: Score['values'], sheet: number, modelFields: CampoModelo[]) {
   const calculation = getCriteria(modelFields)!;
   if (sheet === OWN_SHEET && values[calculation.result.chave_campo]) return values[calculation.result.chave_campo];
   return calculateResult(calculation, getMarks(values, sheet, calculation.parts));
 }
 
-/** Nesta folha não falta nada desta pessoa */
-export const isSheetDone = (entry: CriteriaEntry, sheet: number, modelFields: CampoModelo[]) =>
-  !!entry.situation || (sheet === OWN_SHEET && !!entry.values[SITUATION_KEY]) || !!getSheetTotal(entry, sheet, modelFields);
+/** Nesta folha não falta nada. Quem entrou na equipe depois da nota ainda está sem: ela volta para a fila, já preenchida. */
+export const isSheetDone = ({ situation, athleteIds, scores }: CriteriaEntry, sheet: number, modelFields: CampoModelo[]) =>
+  !!situation || athleteIds.every(athleteId => scores.some(({ athleteId: owner, values }) =>
+    owner === athleteId && ((sheet === OWN_SHEET && !!values[SITUATION_KEY]) || !!getSheetTotal(values, sheet, modelFields))));
 
 /** "8 Bia Prates", ou só o número do trabalho sem nome */
 export const describeEntry = ({ number, name, entrant }: CriteriaEntry) => number === null ? name : name === entrant.name ? `${number} ${name}` : String(number);

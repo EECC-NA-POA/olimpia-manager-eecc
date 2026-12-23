@@ -5,6 +5,7 @@ import { calculateResult, DISQUALIFIED, type FieldValue, getCalculation, getFiel
 /** A nota do próprio jurado é a folha 1. As outras ele digita do papel, e moram na mesma nota com um começo só delas. */
 export const OWN_SHEET = 1;
 const LAST_SHEET = 6;
+export const SHEETS = Array.from({ length: LAST_SHEET }, (_, index) => index + OWN_SHEET);
 export const getSheetPrefix = (sheet: number) => sheet === OWN_SHEET ? '' : `jurado${sheet}__`;
 
 type Values = Record<string, FieldValue>;
@@ -44,7 +45,7 @@ export function getVotes(scores: JudgeScore[], fields: CampoModelo[]): Vote[] {
   const { parts, result } = calculation;
   // Na equipe, cada pessoa guarda a mesma nota: basta uma por jurado
   const byJudge = [...new Map(scores.map(score => [score.judgeId, score])).values()].sort((a, b) => (a.judgeId ?? '').localeCompare(b.judgeId ?? ''));
-  return byJudge.flatMap(({ judgeId, values }) => Array.from({ length: LAST_SHEET }, (_, index) => index + 1).flatMap(sheet => {
+  return byJudge.flatMap(({ judgeId, values }) => SHEETS.flatMap(sheet => {
     if (sheet === OWN_SHEET && values[SITUATION_KEY]) return [];
     const marks = getMarks(values, sheet, parts);
     // A organização mudou os critérios depois: vale o que foi gravado no dia
@@ -117,13 +118,6 @@ export const getWaitingIds = (people: { id: string; isDone: boolean }[], postpon
 /** Critério → chave de uma folha */
 export const toSheetChanges = <T>(marks: Record<string, T>, sheet: number): Record<string, T> =>
   Object.fromEntries(Object.entries(marks).map(([key, mark]) => [getSheetPrefix(sheet) + key, mark]));
-
-/** Os campos com as folhas que este jurado passou do papel: "Jurado 2, Dicção e voz" */
-export const getSheetFields = (fields: CampoModelo[], criteria: CampoModelo[]): CampoModelo[] => [
-  ...fields,
-  ...Array.from({ length: LAST_SHEET - OWN_SHEET }, (_, index) => index + OWN_SHEET + 1).flatMap(sheet =>
-    criteria.map(field => ({ ...field, chave_campo: getSheetPrefix(sheet) + field.chave_campo, rotulo_campo: `Jurado ${sheet}, ${field.rotulo_campo}` }))),
-];
 
 /** As notas que cabem em teclas, de meio em meio ponto quando a regra deixa. Nulo quando não cabem: nota até 100, ou texto. */
 export function getKeypadMarks(criterion: CampoModelo): number[] | null {

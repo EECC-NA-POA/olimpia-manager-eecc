@@ -17,7 +17,7 @@ interface CriteriaPickerProps {
 export function CriteriaPicker({ entries, sheet, modelFields, isWork, onPick }: CriteriaPickerProps) {
   const people = entries.map(entry => {
     const { values, situation } = entry;
-    const total = getSheetTotal(entry, sheet, modelFields);
+    const total = getSheetTotal(values, sheet, modelFields);
     const reason = (sheet === OWN_SHEET && values[SITUATION_KEY]?.text) || situation;
     return { ...entry, isDone: isSheetDone(entry, sheet, modelFields), mark: total?.text, reason: reason && describeSituation(reason, isWork) };
   });
@@ -27,7 +27,7 @@ export function CriteriaPicker({ entries, sheet, modelFields, isWork, onPick }: 
       <ul className="work-keys">
         {people.map(({ entrant, number, name, isDone, mark, reason }) => (
           <li key={entrant.id}>
-            <button type="button" disabled={!onPick} className={isDone ? 'is-done' : undefined} aria-label={`${name}, trabalho ${number}: ${mark ?? reason ?? 'falta a nota'}`} onClick={() => onPick?.(entrant.id)}>
+            <button type="button" disabled={!onPick} className={isDone ? 'is-done' : undefined} aria-label={`${name === entrant.name ? `Trabalho ${number}, ${name}` : name}: ${mark ?? reason ?? 'falta a nota'}`} onClick={() => onPick?.(entrant.id)}>
               <strong>{number}</strong>
               <span>{mark ?? (reason ? 'Sem nota' : 'Falta')}</span>
             </button>

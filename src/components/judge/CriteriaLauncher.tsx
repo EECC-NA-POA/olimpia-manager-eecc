@@ -151,7 +151,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   const criterion = parts.find(({ chave_campo: key }) => key === chosenKey) ?? missing[0];
   const following = waitingIds.filter(waitingId => waitingId !== id).map(waitingId => entries.find(({ entrant }) => entrant.id === waitingId)!);
   const reason = entry.situation ?? (isOwn ? entry.values[SITUATION_KEY]?.text : undefined);
-  const hasSaved = isOwn ? Object.keys(getMarks(entry.values, sheet, parts)).length > 0 || !!entry.values[SITUATION_KEY] : !!getSheetTotal(entry, sheet, modelFields);
+  const hasSaved = isOwn ? Object.keys(getMarks(entry.values, sheet, parts)).length > 0 || !!entry.values[SITUATION_KEY] : !!getSheetTotal(entry.values, sheet, modelFields);
 
   const pick = (value: number) => {
     const next = { ...marks, [criterion.chave_campo]: { value, text: formatMark(value) } };
@@ -183,6 +183,10 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
     const changes = { ...toSheetChanges(Object.fromEntries(parts.map(({ chave_campo: key }) => [key, null])), sheet), ...(isOwn && { [SITUATION_KEY]: null }) };
     save(changes, 'nota apagada', getUndo(changes));
   };
+
+  const hint = !drafts[draftId] && hasSaved && entry.athleteIds.length > 1 && !isSheetDone(entry, sheet, modelFields) ? 'Entrou gente nova na equipe. Envie de novo.'
+    : isConfirmed(entry.values) ? 'Já conferida. Se mudar, confira de novo.'
+    : 'Para mudar, toque em um critério.';
 
   const other = isWork ? 'Outro trabalho' : entry.entrant.members ? 'Outra equipe' : 'Outra pessoa';
   const usesOrder = !isPaper && !isWork;
@@ -239,7 +243,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
         <div className="mt-auto grid gap-1 text-center">
           <p>{isOwn ? 'Sua nota' : `Nota do Jurado ${sheet}`}</p>
           <p className="font-display text-[56px] font-bold leading-none tabular-nums text-olimpics-green-deep" aria-live="polite">{total!.text}</p>
-          <p className="mb-2 text-sm">{isConfirmed(entry.values) ? 'Já foi conferida. Se mudar, precisa conferir de novo.' : 'Para mudar, toque em um critério.'}</p>
+          <p className="mb-2 text-sm">{hint}</p>
           <Button className="h-14 text-xl font-bold" onClick={sendMarks}>Enviar nota</Button>
         </div>
       )}

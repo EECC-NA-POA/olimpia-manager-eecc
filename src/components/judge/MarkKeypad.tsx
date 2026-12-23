@@ -1,5 +1,6 @@
 import { type MouseEvent, useRef } from 'react';
 import { formatMark, getKeypadMarks } from '@/lib/votes';
+import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
 /** O dedo que treme bate duas vezes na mesma tecla. Em teclas diferentes nunca é sem querer. */
@@ -24,7 +25,7 @@ export function MarkKeypad({ criterion, value, onPick, isInstant }: MarkKeypadPr
     onPick(mark);
   };
   return (
-    <div role="group" aria-label={`Nota de ${criterion.rotulo_campo}`} className="mark-keys">
+    <div role="group" aria-label={`Nota de ${criterion.rotulo_campo}`} className={cn('mark-keys', marks.length <= 2 * COLUMNS && 'is-short')}>
       {marks.map((mark, index) => (
         <button
           key={mark}
