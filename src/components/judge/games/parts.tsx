@@ -51,13 +51,13 @@ interface ActionProps {
 
 /** O que quase sempre vem a seguir: um por tela */
 export const Main = ({ children, onClick, isDisabled, className }: ActionProps) => (
-  <Button type="button" className={cn('h-16 whitespace-normal px-3 text-lg font-bold leading-6 [text-wrap:balance] [&_svg]:size-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
+  <Button type="button" className={cn('h-16 [@media(max-height:600px)]:h-14 whitespace-normal px-3 text-lg font-bold leading-6 [text-wrap:balance] [&_svg]:size-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 export const Second = ({ children, onClick, isDisabled, className }: ActionProps) => (
   <Button type="button" variant="outline" className={cn('h-14 whitespace-normal border-2 px-3 text-base font-semibold leading-5 [text-wrap:balance]', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 export const Third = ({ children, onClick, isDisabled, className }: ActionProps) => (
-  <Button type="button" variant="ghost" className={cn('h-12 whitespace-normal px-2 text-base font-semibold leading-5 underline decoration-1 underline-offset-4', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
+  <Button type="button" variant="ghost" className={cn('h-12 [@media(max-height:600px)]:h-11 whitespace-normal px-2 text-base font-semibold leading-5 underline decoration-1 underline-offset-4', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 
 interface StripProps {
