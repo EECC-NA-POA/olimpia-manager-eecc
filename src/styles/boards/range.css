@@ -143,7 +143,7 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-letters button[aria-pressed=true] span { color: #fff; }
 .range-letters button:focus-visible, .range-squares button:focus-visible, .range-keys button:focus-visible, .range-rounds button:focus-visible, .range-check:focus-visible { outline: 3px solid #12402A; outline-offset: 2px; }
 
-.range-name { display: flex; align-items: center; gap: 10px; min-height: 44px; animation: range-call .3s ease-out; }
+.range-name { display: flex; flex: none; align-items: center; gap: 10px; min-height: 44px; animation: range-call .3s ease-out; }
 @keyframes range-call { from { transform: translateX(14px); opacity: 0; } }
 
 /* O alvo cresce no espaço que sobrar entre o nome e as teclas */
