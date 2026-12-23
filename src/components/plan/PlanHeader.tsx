@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { RankingLink } from '@/components/ranking/RankingLink';
 import { Button } from '@/components/ui/button';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
 
@@ -23,5 +24,6 @@ export const PlanHeader = ({ modality, title, onBack, children }: PlanHeaderProp
     </div>
     <h1 className="break-words font-display text-[28px] font-bold leading-[30px] text-olimpics-green-deep">{getModalityLabel(modality)}</h1>
     {title && <p className="font-medium text-gray-700">{title}</p>}
+    <RankingLink modalityId={modality.id} />
   </header>
 );
