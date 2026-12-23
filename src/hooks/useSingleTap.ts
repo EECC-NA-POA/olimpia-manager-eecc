@@ -20,8 +20,11 @@ window.addEventListener('click', event => {
   }
 }, true);
 
+/** A janela ou a tela tocada está saindo: o segundo toque não é para o que aparece no lugar dela */
+export const ignoreSecondTap = () => { lastClose = performance.now(); };
+
 /** Fica dentro da janela, ou da pergunta que abre no lugar dos botões, e avisa quando ela sai da tela */
-export const useClosingTap = () => useEffect(() => () => { lastClose = performance.now(); }, []);
+export const useClosingTap = () => useEffect(() => ignoreSecondTap, []);
 
 /**
  * Ignora o segundo toque de um toque duplo. Num botão que grava, ele gravaria de novo antes de o botão travar.
