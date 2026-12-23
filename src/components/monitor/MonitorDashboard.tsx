@@ -1,23 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Bell, CalendarDays, ClipboardList, LayoutGrid, TrendingUp } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AttendanceReport } from '@/components/attendance/AttendanceReport';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
+import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
+import { SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
 import { type Section, SectionTabs } from '@/components/ui/section-tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRollCalls } from '@/hooks/useAttendance';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { MonitorModalities } from './MonitorModalities';
 import { MonitorNotifications } from './MonitorNotifications';
 import { RollCallList } from './RollCallList';
 import { RollCallScreen } from './RollCallScreen';
-
-const ROLL_CALL_PARAM = 'chamada';
-const NEW_PARAM = 'nova';
 
 export default function MonitorDashboard() {
   const { user, currentEventId } = useAuth();
@@ -29,11 +29,10 @@ export default function MonitorDashboard() {
 }
 
 function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId: string }) {
-  const [activeTab, setActiveTab] = useState('chamadas');
-  // Na URL, o botão voltar do celular volta para a lista de chamadas
+  // Na URL: recarregar ou voltar não perde a seção nem a chamada aberta
   const [params, setParams] = useSearchParams();
-  const rollCallId = params.get(ROLL_CALL_PARAM);
-  const newFor = params.get(NEW_PARAM);
+  const rollCallPanel = useUrlPanel('chamada');
+  const newPanel = useUrlPanel('nova');
   const event = useReadOnlyEvent(userId, eventId);
   const isOrganizer = event.data?.hasPrivilegedRole;
   const rollCalls = useRollCalls(eventId, userId, isOrganizer);
@@ -43,14 +42,16 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
     refetch: () => { event.refetch(); if (event.data) rollCalls.refetch(); },
   };
 
-  useEffect(() => { window.scrollTo(0, 0); }, [rollCallId, newFor]);
+  const isRollCallOpen = !!(rollCallPanel.value || newPanel.value);
+  // Só ao abrir: ao voltar, o navegador devolve a pessoa ao ponto da lista em que ela estava
+  useEffect(() => { if (isRollCallOpen) window.scrollTo(0, 0); }, [isRollCallOpen]);
 
   return (
     <div className="w-full space-y-4 md:space-y-6 md:px-4 md:py-6">
       <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
         {({ mine, rollCalls: calls, isReadOnly }) => {
-          const rollCall = calls.find(({ id }) => id === rollCallId) ?? null;
-          const representation = rollCall?.representation ?? mine.find(({ id }) => id === newFor);
+          const rollCall = calls.find(({ id }) => id === rollCallPanel.value) ?? null;
+          const representation = rollCall?.representation ?? mine.find(({ id }) => id === newPanel.value);
           if (representation && (rollCall || !isReadOnly)) {
             return (
               <RollCallScreen
@@ -61,7 +62,15 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                 representation={representation}
                 rollCall={rollCall}
                 canEdit={!isReadOnly}
-                onClose={() => setParams({}, { replace: true })}
+                onClose={rollCall ? rollCallPanel.close : newPanel.close}
+              />
+            );
+          }
+          if (mine.length === 0 && !isOrganizer) {
+            return (
+              <EmptyState
+                title="Você ainda não é monitor de nenhuma modalidade"
+                description="Peça à organização ou à sua delegação para colocar você em Representantes."
               />
             );
           }
@@ -79,8 +88,8 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                   mine={mine}
                   rollCalls={calls}
                   canEdit={!isReadOnly}
-                  onOpen={id => setParams({ [ROLL_CALL_PARAM]: id })}
-                  onCreate={id => setParams({ [NEW_PARAM]: id })}
+                  onOpen={rollCallPanel.open}
+                  onCreate={newPanel.open}
                 />
               ),
             },
@@ -89,12 +98,14 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
             { value: 'notificacoes', label: 'Avisos aos atletas', icon: Bell, content: isReadOnly ? null : <MonitorNotifications eventId={eventId} userId={userId} options={options} /> },
             { value: 'relatorios', label: 'Frequência', icon: TrendingUp, content: <AttendanceReport eventId={eventId} rollCalls={calls} /> },
           ].filter(({ content }) => content);
+          const requestedSection = params.get(SECTION_PARAM);
+          const activeSection = sections.some(({ value }) => value === requestedSection) ? requestedSection! : 'chamadas';
 
           return (
             <div className="space-y-4">
               <h1 className="text-xl font-bold sm:text-2xl">Filósofo Monitor</h1>
               {isReadOnly && <ReadOnlyNotice />}
-              <SectionTabs sections={sections} value={activeTab} onValueChange={setActiveTab} />
+              <SectionTabs sections={sections} value={activeSection} onValueChange={section => setParams({ [SECTION_PARAM]: section }, { replace: true })} />
             </div>
           );
         }}

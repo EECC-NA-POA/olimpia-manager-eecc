@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isThisYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { Button } from '@/components/ui/button';
+import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
 import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
+import { PagedRows } from './PagedRows';
+import { formatTimes, getAuthorship } from './rollCallText';
 
 const STEP = 20;
+const FILTER_FROM = 8;
 
 interface RollCallListProps {
   userId: string;
@@ -22,24 +26,20 @@ interface RollCallListProps {
   onCreate: (representationId: string) => void;
 }
 
-const formatTime = (date: string) => format(new Date(date), 'HH:mm');
-
 export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreate }: RollCallListProps) {
   const [modalityId, setModalityId] = useState('all');
   const [isChoosing, setIsChoosing] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(STEP);
 
   const modalities = [...new Map(rollCalls.map(({ representation }) => [representation.modalityId.toString(), getRepresentationLabel(representation)]))]
     .sort(([, a], [, b]) => a.localeCompare(b, 'pt-BR'));
   const found = rollCalls.filter(({ representation }) => modalityId === 'all' || representation.modalityId.toString() === modalityId);
-  const hiddenCount = found.length - visibleCount;
   const unsaved = canEdit ? mine.filter(({ id }) => readDraft(userId, getNewDraftTarget(id))) : [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:max-w-3xl">
       {canEdit && mine.length > 0 && (
-        <Button size="lg" className="w-full sm:w-auto" onClick={() => mine.length === 1 ? onCreate(mine[0].id) : setIsChoosing(true)}>
-          <Plus className="mr-2 h-5 w-5" />
+        <Button size="lg" className="h-12 w-full text-base md:w-auto" onClick={() => mine.length === 1 ? onCreate(mine[0].id) : setIsChoosing(true)}>
+          <Plus />
           Fazer nova chamada
         </Button>
       )}
@@ -52,16 +52,17 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreat
       ))}
 
       {rollCalls.length === 0 ? (
-        mine.length === 0
-          ? <EmptyState title="Nenhuma chamada por aqui" description="Só o monitor da modalidade faz a chamada. A organização ou a delegação escolhe quem é monitor em Representantes." />
-          : <EmptyState title="Nenhuma chamada ainda" description="As chamadas que você salvar aparecem aqui." />
+        <EmptyState
+          title="Nenhuma chamada ainda"
+          description={mine.length > 0 ? 'As chamadas que você salvar aparecem aqui.' : 'As chamadas que os monitores salvarem aparecem aqui.'}
+        />
       ) : (
         <>
-          {modalities.length > 1 && (
+          {modalities.length > 1 && rollCalls.length > FILTER_FROM && (
             <div className="space-y-2 sm:max-w-xs">
               <Label htmlFor="roll-call-modality">Modalidade</Label>
-              <Select value={modalityId} onValueChange={value => { setModalityId(value); setVisibleCount(STEP); }}>
-                <SelectTrigger id="roll-call-modality"><SelectValue /></SelectTrigger>
+              <Select value={modalityId} onValueChange={setModalityId}>
+                <SelectTrigger id="roll-call-modality" className="text-base"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas</SelectItem>
                   {modalities.map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}
@@ -69,33 +70,18 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreat
               </Select>
             </div>
           )}
-          <ul className="space-y-3">
-            {found.slice(0, visibleCount).map(rollCall => (
+          <PagedRows key={modalityId} items={found} step={STEP}>
+            {rollCall => (
               <li key={rollCall.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(rollCall.id)}
-                  className="flex w-full items-center gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="block font-semibold first-letter:uppercase">
-                      {format(new Date(rollCall.start), "EEEE, dd 'de' MMMM", { locale: ptBR })}, {formatTime(rollCall.start)}
-                      {rollCall.end && ` às ${formatTime(rollCall.end)}`}
-                    </span>
-                    <span className="block break-words">{getRepresentationLabel(rollCall.representation)}</span>
-                    {rollCall.description && <span className="block break-words text-sm text-muted-foreground">{rollCall.description}</span>}
-                    {rollCall.creatorName && <span className="block break-words text-sm text-muted-foreground">Feita por {rollCall.creatorName}</span>}
-                    {rollCall.notes && <span className="block break-words text-sm text-amber-800">Observação: {rollCall.notes}</span>}
-                    {canEdit && readDraft(userId, rollCall.id) && <span className="block text-sm font-semibold text-amber-800">Você tem mudanças não salvas nesta chamada</span>}
-                  </span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-                </button>
+                <RollCallRow
+                  rollCall={rollCall}
+                  isOwn={rollCall.createdBy === userId}
+                  hasDraft={canEdit && !!readDraft(userId, rollCall.id)}
+                  onOpen={() => onOpen(rollCall.id)}
+                />
               </li>
-            ))}
-          </ul>
-          {hiddenCount > 0 && (
-            <Button variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>
-          )}
+            )}
+          </PagedRows>
         </>
       )}
 
@@ -106,25 +92,51 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, onOpen, onCreat
               <DialogTitle>Chamada de qual modalidade?</DialogTitle>
               <DialogDescription>São as modalidades em que você é monitor.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-2">
-              {mine.map(representation => (
-                <Button
-                  key={representation.id}
-                  variant="outline"
-                  className="h-auto w-full justify-between gap-3 whitespace-normal py-3 text-left"
-                  onClick={() => onCreate(representation.id)}
-                >
-                  <span className="min-w-0">
-                    <span className="block break-words font-semibold">{getRepresentationLabel(representation)}</span>
-                    <span className="block break-words font-normal text-muted-foreground">{representation.branchName}</span>
-                  </span>
-                  <ChevronRight className="h-5 w-5 shrink-0" />
-                </Button>
-              ))}
-            </div>
+            <ChoiceList
+              label="Modalidade da chamada"
+              choices={mine.map(representation => ({ value: representation.id, label: getRepresentationLabel(representation), hint: representation.branchName }))}
+              value={null}
+              onPick={onCreate}
+            />
           </DialogContent>
         </Dialog>
       )}
     </div>
+  );
+}
+
+interface RollCallRowProps {
+  rollCall: RollCall;
+  isOwn: boolean;
+  hasDraft: boolean;
+  onOpen: () => void;
+}
+
+function RollCallRow({ rollCall, isOwn, hasDraft, onOpen }: RollCallRowProps) {
+  const { representation, start, end, description, notes } = rollCall;
+  const date = new Date(start);
+  const formatDate = (pattern: string) => format(date, pattern, { locale: ptBR });
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_1.25rem] items-center gap-3 px-3 py-2.5 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <span className="text-center text-olimpics-green-deep">
+        <span className="block font-display text-[1.75rem] font-bold leading-none">{formatDate('d')}</span>
+        <span className="block text-sm leading-tight">{formatDate(isThisYear(date) ? 'MMM' : 'MMM/yy')}</span>
+      </span>
+      <span className="min-w-0 text-sm text-muted-foreground">
+        <span className="block break-words text-base font-semibold leading-snug text-foreground">{getRepresentationLabel(representation)}</span>
+        <span className="block break-words first-letter:uppercase">
+          {[formatDate('EEE'), formatTimes(start, end), description].filter(Boolean).join(', ')}
+        </span>
+        {!isOwn && <span className="block break-words">{getAuthorship(rollCall)}</span>}
+        {notes && <span className="block">Com observação</span>}
+        {hasDraft && <span className="block font-semibold text-amber-800">Você tem mudanças não salvas</span>}
+      </span>
+      <ChevronRight className="h-5 w-5 text-muted-foreground" />
+    </button>
   );
 }

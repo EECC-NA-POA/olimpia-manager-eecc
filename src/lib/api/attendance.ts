@@ -11,6 +11,7 @@ export interface Representation {
   modalityId: number;
   modalityName: string;
   category: string | null;
+  branchId: string | null;
   branchName: string;
 }
 
@@ -19,6 +20,7 @@ export interface RollCall {
   representation: Representation;
   start: string;
   end: string | null;
+  /** Vazia quando a pessoa não escreveu nenhuma */
   description: string;
   notes: string;
   createdBy: string;
@@ -35,7 +37,7 @@ export async function fetchRepresentations(eventId: string): Promise<Representat
   const rows = await fetchAllPages<any>((from, to) =>
     supabase
       .from('modalidade_representantes')
-      .select('id, atleta_id, modalidade_id, modalidades!modalidade_representantes_modalidade_id_fkey!inner(nome, categoria, evento_id), filiais!modalidade_representantes_filial_id_fkey(nome)')
+      .select('id, atleta_id, modalidade_id, filial_id, modalidades!modalidade_representantes_modalidade_id_fkey!inner(nome, categoria, evento_id), filiais!modalidade_representantes_filial_id_fkey(nome)')
       .eq('modalidades.evento_id', eventId)
       .order('id')
       .range(from, to)
@@ -47,10 +49,14 @@ export async function fetchRepresentations(eventId: string): Promise<Representat
       modalityId: row.modalidade_id,
       modalityName: row.modalidades.nome,
       category: row.modalidades.categoria,
+      branchId: row.filial_id,
       branchName: row.filiais?.nome ?? '',
     }))
     .sort((a, b) => a.modalityName.localeCompare(b.modalityName, 'pt-BR'));
 }
+
+/** O que fica gravado quando a pessoa não escreve a descrição. Não diz nada a quem lê, então não aparece nas telas. */
+const DEFAULT_DESCRIPTION = 'Chamada de presença';
 
 /** Chamadas das representações dadas, da mais nova para a mais antiga */
 export async function fetchRollCalls(representations: Representation[]): Promise<RollCall[]> {
@@ -70,7 +76,7 @@ export async function fetchRollCalls(representations: Representation[]): Promise
       representation: byId.get(row.modalidade_rep_id)!,
       start: row.data_hora_inicio,
       end: row.data_hora_fim,
-      description: row.descricao ?? '',
+      description: !row.descricao || row.descricao === DEFAULT_DESCRIPTION ? '' : row.descricao,
       notes: row.observacoes ?? '',
       createdBy: row.criado_por,
       creatorName: names.get(row.criado_por),
@@ -132,7 +138,7 @@ export async function saveRollCall(params: SaveRollCallParams) {
     const columns = {
       data_hora_inicio: details.start,
       data_hora_fim: details.end,
-      descricao: details.description,
+      descricao: details.description || DEFAULT_DESCRIPTION,
       observacoes: details.notes || null,
     };
     if (isNew) {

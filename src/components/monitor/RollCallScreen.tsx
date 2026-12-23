@@ -29,6 +29,9 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
     isError: athletes.isError || marks.isError,
     refetch: () => { athletes.refetch(); if (rollCall) marks.refetch(); },
   };
+  // Presença: o monitor daquela sede e a organização. Data e observação: só quem fez a chamada, nem a organização.
+  const canMark = canEdit && (!rollCall || isOrganizer || representation.userId === userId);
+  const canEditDetails = canMark && (!rollCall || rollCall.createdBy === userId);
   const withBackButton = (content: ReactNode) => (
     <div className="space-y-4">
       <Button variant="outline" onClick={onClose}>
@@ -54,6 +57,8 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
             athletes={data.athletes}
             savedMarks={data.marks}
             canEdit={canEdit}
+            canMark={canMark}
+            canEditDetails={canEditDetails}
             canDelete={!!rollCall && canEdit && (isOrganizer || rollCall.createdBy === userId)}
             onClose={onClose}
           />
