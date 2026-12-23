@@ -7,8 +7,8 @@ import { BarVenue } from '@/components/venue/BarVenue';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { ScoreChanges } from '@/lib/api/scores';
 import {
-  CHANCES, changeJump, describeRow, formatBar, formatShortBar, getCallKey, getCarried, getCurrentBar, getHeightMarks, getJumpers, getMisses, getNextColumn,
-  isCleared, isOut, listColumns, MISSED, SKIPPED, toJump, toStop,
+  CHANCES, changeJump, CLEARED, describeRow, formatBar, formatShortBar, getCallKey, getCarried, getCurrentBar, getHeightMarks, getJumpers, getMisses, getNextColumn,
+  isOut, listColumns, MISSED, SKIPPED, STOPPED, toJump, toStop,
 } from '@/lib/heights';
 import { DISQUALIFIED, getHeightKey, MISSED as NOT_PRESENT, SITUATION_KEY } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
@@ -20,7 +20,7 @@ import { LastSaved } from './LastSaved';
 import { LauncherShell } from './LauncherShell';
 import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
 import { PersonPicker } from './PersonPicker';
-import { QueueNotice } from './QueueNotice';
+import { SavedSlot } from './SavedSlot';
 import type { MarkEntry, Marks } from './useMarks';
 
 type Option = 'correct' | 'bar' | 'skip' | 'skipTwice' | 'leave' | 'missing' | 'disqualify' | 'other' | 'erase' | 'back';
@@ -114,7 +114,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   const answer = (text: string) => row && rowBar !== null &&
     save(row, changeJump(row.values, rowBar, text), text ? `${formatShortBar(rowBar)} ${text}` : `apagou ${formatShortBar(rowBar)}`);
   const stop = () => person && save(person, row
-    ? toJump(getNextColumn(row.values, columns, start, step), 'r')
+    ? toJump(getNextColumn(row.values, columns, start, step), STOPPED)
     : toStop(person.values, bar, bar + step), 'não vai saltar mais');
   const setSituation = (text: string, label: string) => person && save(person, { [SITUATION_KEY]: { value: 0, text } }, label);
   /** A barra estava em outra altura: o que já foi lançado nela vai junto */
@@ -144,7 +144,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     ...(!row ? [{ value: 'bar' as const, label: 'Mudar a altura da barra', hint: `Agora em ${formatBar(bar)}` }] : []),
     ...((!row || rowBar !== null) && misses + 1 < CHANCES ? [{ value: 'skip' as const, label: 'Errou e deixou para a próxima', hint: 'O erro continua contando' }] : []),
     ...(row && rowBar !== null && misses + 2 < CHANCES ? [{ value: 'skipTwice' as const, label: 'Errou duas e deixou para a próxima' }] : []),
-    ...(editing || !isPaper ? [{ value: 'other' as const, label: 'Escolher outra pessoa' }] : [{ value: 'other' as const, label: 'Escolher outra pessoa' }]),
+    { value: 'other', label: 'Escolher outra pessoa' },
     ...(situation ? [{ value: 'back' as const, label: `Tirar "${situation}"`, hint: 'Volta para a lista de chamada' }]
       : own.length > 0 ? isOut(person.values) ? [] : [{ value: 'leave' as const, label: 'Não vai saltar mais', hint: 'O que já passou continua valendo' }]
       : [{ value: 'missing' as const, label: NOT_PRESENT, hint: 'Sai da lista de chamada' }]),
@@ -218,9 +218,6 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
       )}
     </>
   );
-  const lastSaved = marks.last && <LastSaved name={marks.last.name} text={marks.last.text} onUndo={undo} />;
-  const hint = (text: string) => <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">{text}</p>;
-
   if (row) {
     const passed = entries.length - left.length;
     return (
@@ -230,8 +227,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
         screen={`folha ${editing ? 'de uma pessoa' : ''}`}
         onClose={onClose}
       >
-        {lastSaved ?? hint('Copie a linha da folha, uma altura de cada vez.')}
-        <QueueNotice onlyProblems />
+        <SavedSlot last={marks.last} hint={editing ? 'As alturas de cima saem se não puderem mais ter acontecido.' : 'Copie a linha da folha, uma altura de cada vez.'} onUndo={undo} />
         <PersonHeader entry={row} />
         <HeightSheet
           entry={row}
@@ -263,7 +259,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     return (
       <LauncherShell title={title} description="Ninguém mais salta" screen="fim" onClose={onClose}>
         <Finished next={next} onClose={onClose} />
-        {lastSaved}
+        {marks.last && <LastSaved {...marks.last} onUndo={undo} />}
       </LauncherShell>
     );
   }
@@ -277,8 +273,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
         screen="subir"
         onClose={onClose}
       >
-        {lastSaved}
-        <QueueNotice onlyProblems />
+        <SavedSlot last={marks.last} hint={`Ninguém mais salta em ${formatBar(bar)}.`} onUndo={undo} />
         <p className="pt-1 text-2xl font-bold">Para quanto vai a barra?</p>
         <BarPicker key={bar} place={place} initial={bar + step} min={bar + 1} getLabel={text => `Subir para ${text}`} onPick={changeBar} />
         <div className="mt-auto grid grid-cols-2 gap-2">
@@ -298,8 +293,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
       screen="altura"
       onClose={onClose}
     >
-      {lastSaved ?? hint('Toque em PASSOU ou DERRUBOU. A próxima pessoa já aparece.')}
-      <QueueNotice onlyProblems />
+      <SavedSlot last={marks.last} hint="Toque em PASSOU ou DERRUBOU. A próxima pessoa já aparece." onUndo={undo} />
       <PersonHeader entry={person} />
       <div className="field-slot">
         <BarVenue place={place} bar={bar} isWoman={person.person.isWoman} color={marks.entries.indexOf(person)} onPickBar={() => setQuestion('bar')} />
@@ -319,7 +313,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
         <Button type="button" variant="outline" className="h-[72px] border-2 border-red-700 font-display text-[26px] font-bold text-red-700 hover:bg-red-50 hover:text-red-700" onClick={() => jump(MISSED, misses + 1 === CHANCES ? 'saiu, com 3 erros' : 'derrubou')}>
           DERRUBOU
         </Button>
-        <Button type="button" className="h-[72px] font-display text-[26px] font-bold" onClick={() => jump('O', `passou ${formatBar(bar)}`)}>PASSOU</Button>
+        <Button type="button" className="h-[72px] font-display text-[26px] font-bold" onClick={() => jump(CLEARED, `passou ${formatBar(bar)}`)}>PASSOU</Button>
       </div>
       <Button type="button" variant="outline" className="h-14 shrink-0 text-base" onClick={() => jump(SKIPPED, `deixou ${formatBar(bar)}`)}>Deixa para a próxima altura</Button>
       <div className="grid grid-cols-2 gap-2">

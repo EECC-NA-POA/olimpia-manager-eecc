@@ -5,7 +5,7 @@ import { type FieldValue, getHeightKey, parseHeightKey, SITUATION_KEY } from './
 
 type Values = Score['values'];
 
-const CLEARED = 'O';
+export const CLEARED = 'O';
 export const MISSED = 'X';
 /** Deixou para a próxima altura */
 export const SKIPPED = '-';
