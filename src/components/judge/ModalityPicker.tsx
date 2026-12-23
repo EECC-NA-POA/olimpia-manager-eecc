@@ -7,6 +7,7 @@ import { RowBox } from '@/components/ui/row-box';
 import { type EventModality, getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import { useKeptSearch } from '@/hooks/useKeptSearch';
 import { type ModalityProgress, useModalityProgress } from '@/hooks/useModalityProgress';
+import { isCancelledModality } from '@/lib/modalityEligibility';
 import { matchesSearch } from '@/lib/text';
 
 const SEARCH_FROM = 8;
@@ -51,12 +52,13 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
     onChoose(modalityId);
   };
 
-  if (modalities.length === 0) return <EmptyState title="Este evento ainda não tem modalidades" />;
   if (isLoading) return <LoadingState />;
 
   const rows = modalities
     .map(modality => ({ modality, label: getModalityLabel(modality), progress: progress?.get(modality.id) }))
+    .filter(({ modality, progress }) => !!progress?.scored || !isCancelledModality(modality))
     .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { numeric: true }));
+  if (rows.length === 0) return <EmptyState title="Este evento ainda não tem modalidades" />;
   const found = rows.filter(({ label }) => matchesSearch(label, search));
   const groups = GROUPS
     .map(({ group, getTitle }) => ({ group, getTitle, rows: rows.filter(row => getGroup(row.progress) === group) }))
@@ -65,7 +67,7 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
 
   return (
     <div className="space-y-6">
-      {modalities.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
+      {rows.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
       {found.length === 0 ? (
         <p className="py-6 text-center">Nenhuma modalidade com este nome.</p>
       ) : isOneList ? (

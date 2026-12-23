@@ -3,6 +3,7 @@ import { ModalityGroup, ModalityRow } from '@/components/dashboard/components/Mo
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { useKeptSearch } from '@/hooks/useKeptSearch';
+import { isCancelledModality } from '@/lib/modalityEligibility';
 import { describeRules } from '@/lib/rulesText';
 import { matchesSearch } from '@/lib/text';
 import { getSetupSearch, type SetupLinkState } from './setupLink';
@@ -22,7 +23,8 @@ export function ScoringRulesSection({ eventId }: { eventId: string }) {
 
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
-      {data => {
+      {all => {
+        const data = all.filter(rules => isReady(rules) || !isCancelledModality(rules.modality));
         if (data.length === 0) return <EmptyState title="Nenhuma modalidade neste evento" description="Crie as modalidades antes, em Modalidades." />;
         const found = data.filter(({ name }) => matchesSearch(name, search));
         return (

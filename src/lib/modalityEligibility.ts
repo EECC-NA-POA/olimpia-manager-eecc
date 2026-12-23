@@ -17,9 +17,12 @@ interface AthleteData {
   data_nascimento?: string | null;
 }
 
-/** "Em análise" ainda não abriu e "Cancelada" não vai acontecer: nenhuma das duas aparece para o atleta. */
-export const isListedModality = ({ status }: Pick<ModalityRules, 'status'>) =>
-  status !== 'Em análise' && status !== 'Cancelada';
+/** Não vai acontecer. Quem já estava inscrito continua com a inscrição confirmada no banco. */
+export const isCancelledModality = ({ status }: { status?: string | null }) => status === 'Cancelada';
+
+/** "Em análise" ainda não abriu e a cancelada não vai acontecer: nenhuma das duas aparece para o atleta. */
+export const isListedModality = (modality: Pick<ModalityRules, 'status'>) =>
+  modality.status !== 'Em análise' && !isCancelledModality(modality);
 
 export const hasVacancy = ({ status, limite_vagas, vagas_ocupadas }: ModalityRules) =>
   status !== 'Esgotada' && (!limite_vagas || (vagas_ocupadas ?? 0) < limite_vagas);

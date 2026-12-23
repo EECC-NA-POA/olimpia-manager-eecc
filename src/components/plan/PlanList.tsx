@@ -12,6 +12,7 @@ import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import type { Team } from '@/lib/api/teams';
 import { isConfirmedEnrollment, isPendingEnrollment } from '@/lib/athleteStatus';
 import { getHeatNumbers, getRunners, getUnplaced, readHeatPlan } from '@/lib/heats';
+import { isCancelledModality } from '@/lib/modalityEligibility';
 import { countEntrants, countNoun, getPlanText } from '@/lib/planText';
 import { isMassStart } from '@/lib/raceStart';
 import { getTeamSize, isOrderMissing } from '@/lib/relay';
@@ -95,7 +96,7 @@ function describe(item: PlanItem, teams: Team[]): PlanRowData {
   return {
     item,
     name: getModalityLabel(modality),
-    group: !kind ? 'noRules' : !getPlanner(fields) ? null : turns > 0 || isTogether ? 'ready' : 'missing',
+    group: isCancelledModality(modality) ? null : !kind ? 'noRules' : !getPlanner(fields) ? null : turns > 0 || isTogether ? 'ready' : 'missing',
     text: isTogether && ids.length > 1 ? `${count} largam juntas`
       : turns > 1 ? `${count}, ${countNoun(turns, getPlanText(fields).turn)}`
       : count,
