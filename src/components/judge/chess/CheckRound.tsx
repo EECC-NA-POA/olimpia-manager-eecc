@@ -1,4 +1,4 @@
-import { ChessRound } from '@/components/venue/ChessRound';
+import { ChessRound, useNamesPerPage } from '@/components/venue/ChessRound';
 import type { Game, PlayedRound } from '@/lib/boardGames';
 import { listNamePages } from '@/lib/chessTables';
 import { type Desk, Footer, getResultPiece, Main, RoundCount, Top } from './parts';
@@ -6,8 +6,8 @@ import { type Desk, Footer, getResultPiece, Main, RoundCount, Top } from './part
 const getSignature = (number: number, games: Game[]) => `${number}/${games.map(({ board, outcome }) => `${board}:${outcome}`).join()}`;
 
 /** A primeira aba que ainda falta conferir */
-export function findUnchecked(round: PlayedRound, number: number, boards: number, checked: string[]) {
-  return Math.max(0, listNamePages(round.games, round.free, boards).findIndex(({ tables }) => !checked.includes(getSignature(number, tables))));
+export function findUnchecked(round: PlayedRound, number: number, boards: number, perPage: number, checked: string[]) {
+  return Math.max(0, listNamePages(round.games, round.free, boards, perPage).findIndex(({ tables }) => !checked.includes(getSignature(number, tables))));
 }
 
 interface CheckRoundProps {
@@ -27,9 +27,9 @@ interface CheckRoundProps {
   onConfirm: () => void;
 }
 
-/** 4. Conferir, seis mesas por vez, na mesma ordem do papel */
+/** 4. Conferir, um pouco de mesas por vez, na mesma ordem do papel */
 export function CheckRound({ desk, round, number, rounds, page, onPage, checked, onCheck, onOpen, onBack, isLast, onConfirm }: CheckRoundProps) {
-  const signatures = listNamePages(round.games, round.free, desk.boards).map(({ tables }) => getSignature(number, tables));
+  const signatures = listNamePages(round.games, round.free, desk.boards, useNamesPerPage()).map(({ tables }) => getSignature(number, tables));
   const isChecked = (index: number) => checked.includes(signatures[index]);
   const others = signatures.map((_, index) => index).filter(index => index !== page && !isChecked(index));
   return (

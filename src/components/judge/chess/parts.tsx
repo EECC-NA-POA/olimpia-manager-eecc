@@ -38,6 +38,9 @@ export const RoundCount = ({ number, rounds }: { number: number; rounds: number 
 /** Da altura da última marca, que entra no lugar dela */
 export const Hint = ({ children }: { children: ReactNode }) => <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">{children}</p>;
 
+/** No computador a janela é larga por causa das mesas com nomes: o que é uma coisa só fica no meio */
+export const Column = ({ children }: { children: ReactNode }) => <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-2">{children}</div>;
+
 export const Footer = ({ children }: { children: ReactNode }) => <div className="mt-auto flex gap-2 pt-1.5">{children}</div>;
 
 interface FooterButtonProps {

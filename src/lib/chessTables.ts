@@ -10,9 +10,6 @@ export function getChessSettings(fields: CampoModelo[]): ChessSettings {
   return plan?.size ? { ...settings, boards: plan.size / 2 } : settings;
 }
 
-/** Seis mesas cabem na tela do celular com o título e o botão */
-const NAMES_PER_PAGE = 6;
-
 const hasTurns = (tables: { board: number }[], boards: number) => tables.some(({ board }) => board > boards);
 
 /** "Mesa 3" ou, quando não cabe todo mundo de uma vez, "Turno 2, mesa 3" */
@@ -39,8 +36,8 @@ export function paginate<T extends { board: number }>(tables: T[], boards: numbe
 }
 
 /** Com os nomes. Quem folga vai na última aba ou, se ela já está cheia, em uma só dele. */
-export function listNamePages<T extends { board: number }>(tables: T[], free: Round['free'], boards: number): TablePage<T>[] {
-  const pages = paginate(tables, boards, NAMES_PER_PAGE);
-  const isFull = (pages.at(-1)?.tables.length ?? NAMES_PER_PAGE) === NAMES_PER_PAGE;
+export function listNamePages<T extends { board: number }>(tables: T[], free: Round['free'], boards: number, size: number): TablePage<T>[] {
+  const pages = paginate(tables, boards, size);
+  const isFull = (pages.at(-1)?.tables.length ?? size) === size;
   return free.length > 0 && isFull ? [...pages, { label: free[0].situation, tables: [] }] : pages;
 }

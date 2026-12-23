@@ -86,7 +86,7 @@ function CurrentRound({ modality, fields, entrants, scores, onBack, venue }: Pla
   const { rounds } = readTournament(scores);
   const { games, free } = rounds.at(-1)!;
   return (
-    <div className="mx-auto max-w-xl space-y-3">
+    <div className="mx-auto max-w-4xl space-y-3">
       <PlanHeader modality={modality} onBack={onBack} />
       <p className="rounded-lg bg-muted p-4">
         <strong className="block font-display text-2xl">Rodada {rounds.length}</strong>

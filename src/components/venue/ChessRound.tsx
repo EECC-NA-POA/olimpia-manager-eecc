@@ -1,4 +1,5 @@
 import { PlanTab, PlanTabs } from '@/components/plan/PlanTabs';
+import { useIsMobile } from '@/hooks/use-mobile';
 import type { Entrant } from '@/hooks/useEntrants';
 import { getTurn, type Round } from '@/lib/boardGames';
 import { listNamePages } from '@/lib/chessTables';
@@ -6,6 +7,9 @@ import { shortenName } from '@/lib/names';
 import type { ChessVenue } from '@/lib/venues';
 import { ChessHall, type ChessTable } from './ChessHall';
 import type { PieceData } from './Piece';
+
+/** Três fileiras de mesas com nomes, junto com o título e o botão: duas mesas por fileira no celular e cinco no computador */
+export const useNamesPerPage = () => useIsMobile() ? 6 : 15;
 
 /** Uma cadeira pode estar vazia enquanto a rodada 1 é montada */
 export interface NamedTable {
@@ -31,7 +35,7 @@ interface ChessRoundProps {
 
 /** Quem enfrenta quem em uma rodada, um pouco de mesas por aba */
 export function ChessRound({ venue, boards, people, tables, free = [], page, onPage, getPiece, getEmptyDetail, getAlert, isChecked }: ChessRoundProps) {
-  const pages = listNamePages(tables, free, boards);
+  const pages = listNamePages(tables, free, boards, useNamesPerPage());
   const open = Math.min(page, pages.length - 1);
   const toPiece = (id: string | undefined, opponent: string | undefined, board: number | null): PieceData => {
     if (!id) return { detail: opponent && getEmptyDetail?.(opponent) };
