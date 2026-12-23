@@ -46,6 +46,7 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
   const query = {
     data: available,
     isError: modalities.isError || enrollments.isError,
+    fetchStatus: modalities.data ? enrollments.fetchStatus : modalities.fetchStatus,
     refetch: () => { modalities.refetch(); enrollments.refetch(); },
   };
 

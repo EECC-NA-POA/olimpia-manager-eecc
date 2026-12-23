@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { PlanConflictError, saveHeatPlan } from '@/lib/api/heatPlan';
 import { type HeatPlan, isSamePlan, toSavedPlan } from '@/lib/heats';
@@ -75,6 +76,8 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
   }, [status]);
 
   const set = (next: HeatPlan) => {
+    // Outra pessoa ou outro botão aparece debaixo do dedo
+    ignoreSecondTap();
     wanted.current = next;
     setPlan(next);
     save();

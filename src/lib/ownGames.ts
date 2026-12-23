@@ -2,6 +2,7 @@ import type { AthleteScore } from './api/scores';
 import { readGameKeys } from './gameKeys';
 import { getGameLabel } from './gameText';
 import { byWeight, type PlayedGame, readGames } from './games/notes';
+import { FIRST_EXTRA } from './games/plan';
 import { type GameRules, readGameRules } from './sports';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -11,6 +12,9 @@ export interface OwnGame extends PlayedGame {
   team?: string;
   rival: string;
 }
+
+/** Fora da montagem, dois celulares podem ter dado o mesmo número a adversários diferentes */
+export const getOwnKey = ({ number, rival }: OwnGame) => number < FIRST_EXTRA ? String(number) : `${number}:${rival}`;
 
 /** Os jogos de uma pessoa, do mais novo para o mais antigo. Se dois juízes lançaram o mesmo, só a versão que vale. */
 export function readOwnGames(fields: CampoModelo[], scores: Pick<AthleteScore, 'athleteId' | 'judgeId' | 'values'>[]): OwnGame[] {
@@ -23,7 +27,7 @@ export function readOwnGames(fields: CampoModelo[], scores: Pick<AthleteScore, '
       return { ...game, team: equipe?.text, rival: adversario?.text ?? '' };
     });
   }).sort(byWeight);
-  return [...new Map([...versions].reverse().map(game => [game.number, game])).values()].sort((a, b) => b.number - a.number);
+  return [...new Map([...versions].reverse().map(game => [getOwnKey(game), game])).values()].sort((a, b) => b.number - a.number);
 }
 
 /** "Jogo 3: vitória, 2 x 1", "Luta 2: derrota por ippon" ou "Jogo 1: vitória por W.O." */

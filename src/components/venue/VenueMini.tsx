@@ -37,7 +37,7 @@ export function VenueMini({ venue, isWide, className }: VenueMiniProps) {
   const id = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 0 64 48" preserveAspectRatio={isWide ? 'xMidYMid slice' : undefined} className={cn('h-12 w-16 shrink-0 rounded-md', className)} aria-hidden>
-      {venue ? ART[venue](<Grass id={id} width={64} height={48} stripe={10} />) : medal}
+      {(venue && ART[venue]?.(<Grass id={id} width={64} height={48} stripe={10} />)) ?? medal}
     </svg>
   );
 }

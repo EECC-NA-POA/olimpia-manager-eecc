@@ -28,6 +28,7 @@ export function ScoringData({ eventId, modalityId, children }: ScoringDataProps)
   const query = {
     data: model.data !== undefined && scores.data ? { model: model.data, scores: scores.data } : undefined,
     isError: model.isError || scores.isError,
+    fetchStatus: model.data === undefined ? model.fetchStatus : scores.fetchStatus,
     refetch: () => { model.refetch(); scores.refetch(); },
   };
 

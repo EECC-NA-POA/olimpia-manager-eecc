@@ -81,7 +81,7 @@ export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
   const { hint, notice, views = [] } = (!back && menu.current) || {};
 
   return (
-    <header className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto] lg:mb-7">
+    <header className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto] lg:mb-7 lg:grid-cols-[minmax(16rem,1fr)_auto]">
       <div className={cn('max-lg:mb-5', !back && 'max-w-2xl', !notice && 'max-lg:hidden print:block')}>
         {back && (
           <button

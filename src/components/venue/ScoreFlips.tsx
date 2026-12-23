@@ -13,4 +13,5 @@ export const ScoreFlips = ({ score: [a, b], left = 0 }: { score: Pair; left?: Si
 );
 
 /** No lugar do placar: "W.O." ou o golpe da luta */
-export const FlipWord = ({ children }: { children: string }) => <span className="board-flip flip-word" aria-hidden>{children}</span>;
+export const FlipWord = ({ children, side }: { children: string; side?: Side }) =>
+  <span className="board-flip flip-word" style={side === undefined ? undefined : { left: side === 0 ? '25%' : '75%' }} aria-hidden>{children}</span>;

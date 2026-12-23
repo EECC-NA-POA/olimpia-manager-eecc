@@ -27,6 +27,7 @@ export function BranchGroups({ eventId, branch, readOnly }: BranchGroupsProps) {
   const query = {
     data: groups.data && modalities.data && { groups: groups.data, modalities: modalities.data },
     isError: groups.isError || modalities.isError,
+    fetchStatus: groups.data ? modalities.fetchStatus : groups.fetchStatus,
     refetch: () => { groups.refetch(); modalities.refetch(); },
   };
 

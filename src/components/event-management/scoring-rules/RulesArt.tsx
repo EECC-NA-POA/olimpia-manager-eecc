@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BarPreview } from '@/components/venue/BarVenue';
 import { ChessPreview } from '@/components/venue/ChessHall';
+import { CourtScene } from '@/components/venue/CourtBoard';
 import { GamePreview } from '@/components/venue/GamePreview';
 import { LanePreview } from '@/components/venue/LaneBoard';
 import { AttemptsPreview, type MarkPlace } from '@/components/venue/MarksVenue';
@@ -13,11 +14,12 @@ import { isTeamModality } from '@/hooks/useEventModalities';
 import { isWomenOnly } from '@/lib/gender';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
 import { getTogether, nameRaces } from '@/lib/raceStart';
+import { isSport } from '@/lib/sports';
 import { getGameRules } from '@/lib/templates/games';
 import { getRaceStart } from '@/lib/templates/race';
 import { toTargetRules } from '@/lib/templates/rounds';
 import { cn } from '@/lib/utils';
-import type { CriteriaVenue, HeightVenue, RaceVenue, RoundVenue } from '@/lib/venues';
+import type { CriteriaVenue, HeightVenue, RaceVenue, RoundVenue, Venue } from '@/lib/venues';
 import type { ModalityRules } from './useModalityRules';
 
 interface RulesArtProps {
@@ -40,10 +42,17 @@ const drawRace: DrawRules = (answers, { rules, others, isLarge }) => {
   const Preview = isTeamModality(rules.modality) ? RelayPreview : LanePreview;
   return <div className={cn('flex flex-col justify-center', isLarge ? 'max-h-56 lg:max-h-72' : 'h-36')}><Preview place={answers.venue === 'pool' ? 'pool' : 'track'} lanes={answers.lanes} /></div>;
 };
-const drawPlace: DrawRules = ({ venue }) => <VenueMini venue={venue} isWide className="h-24 w-full rounded-lg" />;
 
-/** Sozinho na tela, o lugar do jogo fica em cima e o placar embaixo */
-const LARGE_GAME = '[&>div]:flex-col [&_svg]:mt-3 [&_svg]:h-40 [&_svg]:w-auto [&_svg]:rounded-md lg:[&_svg]:h-64 [&_ul]:flex [&_ul]:flex-wrap [&_ul]:justify-center [&_ul]:gap-x-4';
+interface PlaceArtProps {
+  venue: Venue | null;
+  modality: ModalityRules['modality'];
+  className?: string;
+}
+
+/** Só o lugar, quando as regras não cabem em um desenho */
+export const PlaceArt = ({ venue, modality, className }: PlaceArtProps) => isSport(venue)
+  ? <CourtScene venue={venue} isWoman={isWomenOnly(modality.categoria)} className="rounded-2xl" />
+  : <VenueMini venue={venue} isWide className={cn('w-full', className)} />;
 
 /** O desenho pronto de cada jeito de ganhar, com o que foi respondido */
 const DRAWINGS: Record<TemplateKind, DrawRules> = {
@@ -52,9 +61,10 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
   height: ({ venue, barStart }, { rules }) => <BarPreview place={venue as HeightVenue | null} bar={barStart} isWoman={isWomenOnly(rules.modality.categoria)} />,
   rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
-  games: (answers, props) => {
+  games: (answers, { rules: { modality }, isLarge }) => {
     const rules = getGameRules(answers);
-    return rules ? <div className={cn(props.isLarge && LARGE_GAME)}><GamePreview rules={rules} /></div> : drawPlace(answers, props);
+    return rules ? <GamePreview rules={rules} isWoman={isWomenOnly(modality.categoria)} isLarge={isLarge} />
+      : <PlaceArt venue={answers.venue} modality={modality} className="h-24 rounded-lg" />;
   },
   chess: ({ boards }) => <div className="flex h-40 flex-col justify-center"><ChessPreview boards={boards || 10} /></div>,
 };

@@ -6,7 +6,7 @@ import { FIRST_EXTRA, getGroupLetter, isReady as isGameReady, type TournamentGam
 import { getLiveGame, type Touch } from '@/lib/liveGame';
 import { joinNames } from '@/lib/text';
 import type { Side } from '@/lib/sports';
-import { getDraftMode } from './gameDraft';
+import { type GameRef, getDraftMode } from './gameDraft';
 import { Notice } from './Notice';
 import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch, Ids, Mode, OpenIds } from './useGameLaunch';
@@ -35,7 +35,7 @@ interface NextGameProps {
   desk: Desk;
   launch: GameLaunch;
   game: TournamentGame;
-  last: number | null;
+  last: GameRef | null;
   onBack?: () => void;
 }
 
@@ -57,7 +57,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
 
   const begin = (mode: Mode, touches: Touch[]) => {
     desk.begin(game, ids as Ids, touches);
-    launch.open({ mode, game: number });
+    launch.open({ mode, game: number, ids: ids as Ids });
   };
   const start = (server?: Side) => begin('ao-vivo', [
     ...(left === 1 ? [{ type: 'swapSides' as const }] : []),
@@ -101,7 +101,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
       </CourtBoard>
       {position >= 0 && following && <p className="line-clamp-2 shrink-0 text-sm">Depois: {desk.getNames([following.sides[0].id, following.sides[1].id]).join(' e ')}</p>}
       <Footer>
-        {draft && <Main onClick={() => launch.open({ mode: getDraftMode(draft), game: number })}><Play />Continuar</Main>}
+        {draft && <Main onClick={() => launch.open({ mode: getDraftMode(draft), game: number, ids: draft.ids })}><Play />Continuar</Main>}
         {isReady && !draft && !sport.moves && (isPaper ? (
           <>
             <Main onClick={() => begin('papel', [])}>Digitar o placar</Main>

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useLayoutEffect } from 'react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { ModalityRow } from '@/components/dashboard/components/ModalityRow';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { RowBox } from '@/components/ui/row-box';
 import { type EventModality, getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
+import { useKeptSearch } from '@/hooks/useKeptSearch';
 import { type ModalityProgress, useModalityProgress } from '@/hooks/useModalityProgress';
 import { matchesSearch } from '@/lib/text';
 
@@ -33,9 +34,21 @@ interface ModalityPickerProps {
 
 /** Primeiro as que o juiz está lançando, e no fim as que já acabaram */
 export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: ModalityPickerProps) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useKeptSearch();
   // Só ajuda a escolher: se falhar, ficam os nomes
   const { data: progress, isLoading } = useModalityProgress(eventId, judgeId, modalities);
+
+  // O navegador volta ao mesmo ponto antes de a lista chegar, quando ela ainda não tem altura
+  useLayoutEffect(() => {
+    const { listScroll, ...state } = window.history.state ?? {};
+    if (isLoading || !listScroll) return;
+    window.scrollTo(0, listScroll);
+    window.history.replaceState(state, '');
+  }, [isLoading]);
+  const choose = (modalityId: number) => {
+    window.history.replaceState({ ...window.history.state, listScroll: window.scrollY }, '');
+    onChoose(modalityId);
+  };
 
   if (modalities.length === 0) return <EmptyState title="Este evento ainda não tem modalidades" />;
   if (isLoading) return <LoadingState />;
@@ -55,11 +68,11 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
       {found.length === 0 ? (
         <p className="py-6 text-center">Nenhuma modalidade com este nome.</p>
       ) : isOneList ? (
-        <ModalityList rows={found} onChoose={onChoose} />
+        <ModalityList rows={found} onChoose={choose} />
       ) : groups.map(({ group, getTitle, rows }) => (
         <section key={group} aria-label={getTitle(rows.length)} className="space-y-2">
           <h2 className="font-semibold">{getTitle(rows.length)}</h2>
-          <ModalityList rows={rows} onChoose={onChoose} />
+          <ModalityList rows={rows} onChoose={choose} />
         </section>
       ))}
     </div>

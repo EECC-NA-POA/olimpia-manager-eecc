@@ -42,7 +42,7 @@ export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticePro
     <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900', className)}>
       <Icon className="h-5 w-5 shrink-0" />
       <p className="min-w-[12rem] flex-1">
-        {games === 1 ? 'O resultado de 1 jogo ainda não foi enviado.' : games > 1 ? `Os resultados de ${games} jogos ainda não foram enviados.` : `As marcas de ${owner} ainda não foram enviadas.`}{' '}
+        {games === 1 ? '1 resultado ainda não foi enviado.' : games > 1 ? `${games} resultados ainda não foram enviados.` : `As marcas de ${owner} ainda não foram enviadas.`}{' '}
         {refused ?? (isOffline && 'Sem internet. ')}
         {isStored
           ? !refused && 'Está tudo guardado neste celular e sobe sozinho quando a internet voltar.'

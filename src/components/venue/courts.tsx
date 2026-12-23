@@ -21,6 +21,8 @@ export interface CourtArt {
   /** Onde fica cada um, do lado esquerdo. Sem `pair`, a dupla usa os mesmos lugares. */
   players: Point[];
   pair?: Point[];
+  /** Sem a placa com o nome embaixo, descem tanto e ficam no meio. Quem tem gol ou corda fica no lugar. */
+  drop?: number;
   scale: number;
   /** Chão claro pede contorno escuro */
   isLight?: boolean;
@@ -99,9 +101,9 @@ export const COURTS: Record<SportVenue, CourtArt> = {
     floor: '#A9C9E8', rim: '#7196BC', hole: '#17497F', scale: 1.35,
     half: <><Court color="#1F5FA6" /><rect x="116" y="20" width="48" height="144" fill="#2D72BF" /><path d="M164 20H20V164H164" {...EDGE} /><path d="M116 20V164" {...LINE} /><path d="M116 10V20M116 164V174" stroke="#fff" strokeWidth="2" strokeDasharray="3 2.500" /></>,
     middle: <Net />,
-    players: [[142, 40], [146, 70], [142, 100], [84, 36], [66, 68], [84, 100]],
+    players: [[142, 40], [146, 70], [142, 100], [84, 36], [66, 68], [84, 100]], drop: 23,
   },
-  beach: { ...SAND_COURT, scale: 1.7, players: [[122, 50], [66, 84]] },
+  beach: { ...SAND_COURT, scale: 1.7, players: [[122, 50], [66, 84]], drop: 25 },
   futsal: {
     floor: M.track, rim: '#7C2F1A', hole: '#165A3E', scale: 1.35,
     half: (
@@ -141,7 +143,7 @@ export const COURTS: Record<SportVenue, CourtArt> = {
       </>
     ),
     middle: <Center radius={17.3} {...DARK} />,
-    players: [[62, 48], [100, 36], [106, 76], [138, 50], [138, 102]],
+    players: [[62, 48], [100, 36], [106, 76], [138, 50], [138, 102]], drop: 28,
   },
   handball: {
     floor: M.deck, rim: '#A9BFC8', hole: '#0A5563', scale: 1.2,
@@ -169,7 +171,7 @@ export const COURTS: Record<SportVenue, CourtArt> = {
         <circle cx="164" cy="92" r="9" fill={M.red} stroke="#fff" strokeWidth="2" /><path d="M158 88a8 8 0 0 1 7-3" fill="none" stroke="#ffffffb3" strokeWidth="2" strokeLinecap="round" />
       </>
     ),
-    players: [[80, 38], [112, 34], [142, 46], [92, 70], [122, 76], [82, 102], [140, 104]],
+    players: [[80, 38], [112, 34], [142, 46], [92, 70], [122, 76], [82, 102], [140, 104]], drop: 25,
   },
   tug: {
     floor: M.grassB, rim: '#174A24', hole: '#1F5A2C', scale: 1.4, isLight: true,
@@ -193,28 +195,28 @@ export const COURTS: Record<SportVenue, CourtArt> = {
       </>
     ),
     middle: <Net top={16} />,
-    players: [[27, 74]], pair: [[27, 42], [27, 88]],
+    players: [[27, 74]], pair: [[27, 42], [27, 88]], drop: 14,
     gear: <Racket fill="#CF3430" />,
   },
-  tennis: { floor: '#8A3B22', rim: '#5C2413', hole: '#7A331C', half: TENNIS_COURT, middle: <Net top={14} />, scale: 1.8, players: [[44, 72]], pair: [[44, 78], [124, 58]], gear: <Racket /> },
+  tennis: { floor: '#8A3B22', rim: '#5C2413', hole: '#7A331C', half: TENNIS_COURT, middle: <Net top={14} />, scale: 1.8, players: [[44, 72]], drop: 20, pair: [[44, 78], [124, 58]], gear: <Racket /> },
   badminton: {
     floor: '#0A5446', rim: '#063429', hole: '#0A5446', scale: 1.8,
     half: <><Court color="#0F7564" y={26.4} /><path d="M164 26.400H20V157.600H164" {...EDGE} /><path d="M20 36.300H164M20 147.700H164M36.300 26.400V157.600M121.400 26.400V157.600M20 92H121.400" {...LINE} /></>,
-    middle: <Net top={20} />, players: [[80, 68]], pair: [[104, 58], [58, 92]], gear: <Racket />,
+    middle: <Net top={20} />, players: [[80, 68]], drop: 24, pair: [[104, 58], [58, 92]], gear: <Racket />,
   },
   peteca: {
     floor: '#46377A', rim: '#2B2150', hole: '#46377A', scale: 1.8,
     half: <><Court color="#5E4B9A" /><path d="M164 20H20V164H164" {...EDGE} /><path d="M20 39.200H164M20 144.800H164" {...LINE} /></>,
-    middle: <Net top={12} />, players: [[92, 72]], pair: [[116, 58], [62, 88]],
+    middle: <Net top={12} />, players: [[92, 72]], drop: 20, pair: [[116, 58], [62, 88]],
   },
-  paddle: { ...SAND_COURT, scale: 1.8, players: [[70, 76]], pair: [[120, 54], [62, 86]], gear: <Racket fill={M.deep} /> },
-  judo: { floor: '#B3261E', rim: '#7C1912', hole: '#7C1912', half: <Mats />, scale: 2.5, players: [[131, 62]], isLight: true },
-  tatami: { floor: '#B3261E', rim: '#7C1912', hole: '#7C1912', half: <Mats />, scale: 2.5, players: [[131, 62]], isLight: true },
+  paddle: { ...SAND_COURT, scale: 1.8, players: [[70, 76]], drop: 16, pair: [[120, 54], [62, 86]], gear: <Racket fill={M.deep} /> },
+  judo: { floor: '#B3261E', rim: '#7C1912', hole: '#7C1912', half: <Mats />, scale: 2.5, players: [[131, 62]], drop: 30, isLight: true },
+  tatami: { floor: '#B3261E', rim: '#7C1912', hole: '#7C1912', half: <Mats />, scale: 2.5, players: [[131, 62]], drop: 30, isLight: true },
   wrestling: {
     floor: '#2446A0', rim: '#142A66', hole: '#142A66', scale: 2.5, isLight: true,
     half: <><path d="M164 18A74 74 0 0 0 164 166Z" fill="#B3261E" /><path d="M164 34A58 58 0 0 0 164 150Z" fill="#F2C84B" /></>,
     middle: <circle cx="164" cy="92" r="9" fill="none" stroke="#B3261E" strokeWidth="2.500" />,
-    players: [[131, 60]],
+    players: [[131, 60]], drop: 32,
   },
 };
 

@@ -100,7 +100,7 @@ function GameList({ desk, title, games, onOpen }: GameListProps) {
     <section className="mx-auto max-w-xl space-y-2">
       <h3 className="font-semibold">{title} ({games.length})</h3>
       <ul className="space-y-2">
-        {games.slice(0, limit).map(game => <li key={`${game.number}:${game.sides[0].id}`}><GameRow desk={desk} game={game} onOpen={onOpen} /></li>)}
+        {games.slice(0, limit).map(game => <li key={`${game.number}:${game.sides[0].id}:${game.sides[1].id}`}><GameRow desk={desk} game={game} onOpen={onOpen} /></li>)}
       </ul>
       {games.length > limit && <Button variant="outline" className="h-12 w-full text-base" onClick={() => setLimit(limit + PAGE_SIZE)}>Mostrar mais</Button>}
     </section>

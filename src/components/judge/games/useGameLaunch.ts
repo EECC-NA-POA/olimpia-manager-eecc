@@ -27,6 +27,8 @@ interface Target {
   mode?: Mode;
   /** O jogo aberto, ao vivo ou para digitar */
   game?: number;
+  /** Quem joga: o avulso não se acha só pelo número */
+  ids?: Ids;
   view?: View;
 }
 
@@ -41,9 +43,11 @@ export function useGameLaunch() {
   const mode = MODES.find(current => current === params.get(MODE_PARAM));
   const depth: number = state?.depth ?? 0;
 
-  const show = ({ mode: next = mode, game, view }: Target, nextDepth: number, origin = state) => {
+  const current = Number(params.get(GAME_PARAM)) || null;
+
+  const show = ({ mode: next = mode, game, ids = game === current ? state?.ids : undefined, view }: Target, nextDepth: number, origin = state) => {
     const go = (replace: boolean) => setParams({ ...page, ...(next && { [MODE_PARAM]: next }), ...(game && { [GAME_PARAM]: String(game) }) }, {
-      replace, state: { ...origin, depth: nextDepth, view },
+      replace, state: { ...origin, depth: nextDepth, ids, view },
     });
     // Aberta de dentro de uma pergunta, entra no lugar dela
     if (!mode || nextDepth > depth) go(getDialogEntries() > 0);
@@ -59,7 +63,8 @@ export function useGameLaunch() {
 
   return {
     mode,
-    game: Number(params.get(GAME_PARAM)) || null,
+    game: current,
+    ids: state?.ids as Ids | undefined,
     view: (state?.view ?? null) as View | null,
     /** Quantas telas estão por cima do próximo jogo */
     depth,

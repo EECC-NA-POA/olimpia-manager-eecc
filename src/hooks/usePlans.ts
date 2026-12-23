@@ -17,6 +17,7 @@ export function usePlans(eventId: string, isLive = true) {
   return {
     data: modalities.data && sources.data?.map(source => ({ ...source, modality: modalities.data.find(({ id }) => id === source.modalityId)! })),
     isError: modalities.isError || sources.isError,
+    fetchStatus: modalities.data ? sources.fetchStatus : modalities.fetchStatus,
     refetch: () => { if (modalities.isError) modalities.refetch(); else sources.refetch(); },
   };
 }

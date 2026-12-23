@@ -50,6 +50,7 @@ function PlanContent() {
   const query = {
     data: plans.data && teams.data && { items: plans.data, teams: teams.data },
     isError: plans.isError || teams.isError,
+    fetchStatus: plans.data ? teams.fetchStatus : plans.fetchStatus,
     refetch: () => { if (plans.isError) plans.refetch(); if (teams.isError) teams.refetch(); },
   };
   return <QuerySection query={query} errorMessage="Não foi possível carregar as provas">{data => <PlanList {...data} />}</QuerySection>;

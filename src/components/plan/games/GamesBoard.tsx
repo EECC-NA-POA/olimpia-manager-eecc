@@ -1,5 +1,5 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
-import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
+import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import { AlertTriangle, ChevronLeft, ChevronRight, Printer, Search, Shuffle, UserMinus, X } from 'lucide-react';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
@@ -16,6 +16,7 @@ import type { Seat } from '@/lib/heats';
 import { countEntrants, countNoun, ofNoun, toSentence } from '@/lib/planText';
 import { matchesSearch } from '@/lib/text';
 import type { PlannerProps } from '../board';
+import { detectVisible } from '../detectVisible';
 import { PlanAsk } from '../PlanAsk';
 import { PlanHeader } from '../PlanHeader';
 import { PlanTab, PlanTabs } from '../PlanTabs';
@@ -181,6 +182,9 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       {advice && <Notice>{advice}</Notice>}
     </>
   );
+  /** Com alguém na mão, um aviso que entra ou sai espera: o desenho andaria debaixo do dedo */
+  const shownNotices = useRef<ReactNode>(null);
+  if (!hand) shownNotices.current = notices;
   const actions = (
     <div className="grid gap-2 lg:flex lg:flex-wrap lg:justify-end">
       {games.fillMissing && !hand && (
@@ -224,7 +228,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={detectVisible}
       accessibility={{ announcements: SILENT, screenReaderInstructions: { draggable: '' } }}
       onDragStart={({ active }) => {
         const seat = active.data.current as Seat;
@@ -237,7 +241,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       <div className="mx-auto max-w-xl space-y-3 lg:max-w-none">
         <PlanHeader modality={modality} onBack={onBack}>
           {isWide ? actions : entrants.length >= SEARCH_FROM && (
-            <Button variant="outline" onClick={() => setSearch(search === null ? '' : null)}>
+            <Button variant="outline" aria-expanded={search !== null} onClick={() => setSearch(search === null ? '' : null)}>
               {search === null ? <Search className="mr-2 h-4 w-4" /> : <X className="mr-2 h-4 w-4" />}
               {search === null ? 'Achar' : 'Fechar'}
             </Button>
@@ -250,7 +254,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
               <p className="text-balance text-gray-700">{summary}</p>
               {isWide && finder}
             </div>
-            {notices}
+            {shownNotices.current}
             {canEdit && ask}
             <div {...room}>
               {tabs.length > 1 && (
@@ -281,7 +285,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
         </div>
       )}
 
-      <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
+      <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]} style={{ pointerEvents: 'none' }}>
         {dragged?.id !== undefined && (
           <div className="board-drag games-drag is-selected">
             <Piece name={toSentence(games.getCall(dragged.id))} color={games.getColor(dragged.id)} figure={<Figure pose="stand" isWoman={games.byId.get(dragged.id)?.isWoman} />} hole={null} />

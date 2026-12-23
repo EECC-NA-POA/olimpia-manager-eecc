@@ -43,6 +43,7 @@ export function RankingList({ eventId, items }: { eventId: string; items: PlanIt
   const query = {
     data: teams.data && scored.data && { teams: teams.data, modalities: scored.data },
     isError: teams.isError || scored.isError,
+    fetchStatus: teams.data ? scored.fetchStatus : teams.fetchStatus,
     refetch: () => { if (teams.isError) teams.refetch(); if (scored.isError) scored.refetch(); },
   };
   return (
@@ -86,7 +87,7 @@ function describeRow(row: Row) {
   const isTeam = isTeamModality(item.modality);
   if (total === 0) return isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda';
   if (!isOpen(row) || tournament === 'chess') return countEntrants(total, isTeam);
-  return `${scored} de ${total} ${tournament ? 'já jogaram' : 'com resultado'}`;
+  return `${scored} de ${total} ${tournament ? 'já competiram' : 'com resultado'}`;
 }
 
 function RankingRow(row: Row) {

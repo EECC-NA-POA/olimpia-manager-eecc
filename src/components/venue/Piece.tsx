@@ -3,6 +3,7 @@ import { ArrowDown, ArrowDownUp } from 'lucide-react';
 import type { Seat } from '@/lib/heats';
 import '@/styles/board.css';
 import { DragRow } from './DragRow';
+import { FLOOR_POSES, QUIMONO } from './poses';
 
 export interface PieceData {
   /** Sem nome, o lugar está livre */
@@ -40,6 +41,7 @@ export function getTeamColors(teams: string[]) {
 }
 
 const POSES = {
+  ...FLOOR_POSES,
   /** Braço e perna de trás, os da frente, o tronco, a cabeça e o rabo de cavalo */
   set: ['M14 15 12.500 30 3 38.500M33 21l6.500 18', 'M15 15.500 27 26.500 18 38.500h4M32 21l2.500 18.500', 'M15 14.500 31 19', 40, 14, 'M37 9.500Q32 3.500 26.500 6.500'],
   run: ['M29 16l8 6.500L43 17M21 28l-7 6L4 33', 'M21 28l11 2-2 9.500h4M28 16 18 20l-6-5.500', 'M28 17l-6 10', 33, 7, 'M29 4.500Q23 1 19.500 7'],
@@ -90,7 +92,7 @@ export function Figure({ pose, isHole, isWoman }: { pose: Pose; isHole?: boolean
     <svg viewBox="0 0 46 44" className="board-fig is-runner" aria-hidden>
       <g className="board-edge" transform="translate(0 2.500)">{draw(isHole ? 1.5 : 5)}</g>
       <g className="board-cut">{draw(isHole ? 1.5 : 5)}</g>
-      {!isHole && <g className="board-body">{draw(0)}</g>}
+      {!isHole && <g className="board-body">{draw(0)}{pose === 'punch' && QUIMONO}</g>}
     </svg>
   );
 }

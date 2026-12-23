@@ -4,7 +4,8 @@ import { format } from 'date-fns';
 import { CloudOff, EyeOff } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
-import { DetailHeader } from '@/components/navigation/PageHeader';
+import { DetailHeader, PageActions } from '@/components/navigation/PageHeader';
+import { useMediaQuery } from '@/hooks/use-mobile';
 import { type Entrant, useEntrants } from '@/hooks/useEntrants';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import type { PlanItem } from '@/hooks/usePlans';
@@ -42,14 +43,14 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
     retry: false,
   });
   const data = entrants.data && scores.data && { entrants: entrants.data, scores: scores.data };
+  // No computador, ao lado do título: no notebook, essa linha a menos deixa o resultado do pódio aparecer sem rolar
+  const isWide = useMediaQuery('(min-width: 1024px)');
+  const notice = <ReadNotice readAt={reading.data} isLate={!!data && (reading.isError || reading.isPaused)} />;
   return (
     <div className="mx-auto max-w-xl space-y-3 lg:max-w-none lg:space-y-4">
-      <div>
-        <DetailHeader title={getModalityLabel(item.modality)} onBack={onBack} />
-        <p className="font-medium text-gray-700 lg:hidden">Classificação</p>
-        <ReadNotice readAt={reading.data} isLate={!!data && (reading.isError || reading.isPaused)} />
-      </div>
-      <QuerySection query={{ data, isError: !data && reading.isError, refetch: reading.refetch }} errorMessage="Não foi possível carregar a classificação">
+      <DetailHeader title={getModalityLabel(item.modality)} onBack={onBack} />
+      {isWide ? <PageActions>{notice}</PageActions> : <div><p className="font-medium text-gray-700">Classificação</p>{notice}</div>}
+      <QuerySection query={{ data, isError: !data && (reading.isError || reading.isPaused), refetch: reading.refetch }} errorMessage="Não foi possível carregar a classificação">
         {shown => <RankingContent item={item} {...shown} />}
       </QuerySection>
     </div>

@@ -1,6 +1,6 @@
 import { describeResult, endSentence, getGameLabel } from '@/lib/gameText';
 import { useSendStatus } from '../LastSaved';
-import { getDraftMode } from './gameDraft';
+import { type GameRef, getDraftMode } from './gameDraft';
 import { Strip } from './parts';
 import type { GameLaunch } from './useGameLaunch';
 import type { Desk } from './useGames';
@@ -11,8 +11,9 @@ interface NoticeProps {
   /** O jogo que já está na tela */
   current?: number;
   /** O último que este juiz fechou */
-  last: number | null;
-  hint: string;
+  last: GameRef | null;
+  /** Sem ela, a tela já diz o que fazer */
+  hint?: string;
 }
 
 /** Uma coisa por vez: o jogo pela metade, o que falta conferir, o último resultado ou a dica */
@@ -22,13 +23,13 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   const [open] = desk.listOpen().filter(({ game }) => game.number !== current);
   if (open) {
     const { game: { number }, draft } = open;
-    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: number })}>{getGameLabel(rules, number)} ficou pela metade.</Strip>;
+    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: number, ids: draft.ids })}>{getGameLabel(rules, number)} ficou pela metade.</Strip>;
   }
   const [unchecked] = desk.listUnchecked().filter(({ number }) => number !== current);
   if (unchecked) {
     return <Strip isWarning action="Conferir" onAction={() => launch.open({ view: { name: 'game', number: unchecked.number, ids: unchecked.result!.ids } })}>Falta conferir: {getGameLabel(rules, unchecked.number).toLowerCase()}.</Strip>;
   }
-  const game = last !== null && last !== current ? desk.findGame(last) : null;
+  const game = last && last.number !== current ? desk.findGame(last.number, last.ids) : null;
   if (game?.result) {
     return (
       <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>
@@ -37,5 +38,5 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
       </Strip>
     );
   }
-  return <Strip>{hint}</Strip>;
+  return hint ? <Strip>{hint}</Strip> : null;
 }
