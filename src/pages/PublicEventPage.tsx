@@ -13,13 +13,14 @@ import { AboutEvent, EventBranches, EventContact, EventLocation, EventModalities
 import { SchoolFooter } from '@/components/public-events/HomeSections';
 import { TorchArt, TrackField } from '@/components/public-events/HomeTop';
 import { PAGE_WIDTH } from '@/components/public-events/pageWidth';
-import { ShareEvent, useEventShareUrl } from '@/components/public-events/ShareEvent';
+import { ShareEvent } from '@/components/public-events/ShareEvent';
 import { SignInChoice } from '@/components/public-events/SignInChoice';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ENROLL_PARAM, EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { useChosenBranch } from '@/hooks/useChosenBranch';
+import { useEventShareUrl } from '@/hooks/useEventShareUrl';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import { usePublicEventBranches, usePublicEvents } from '@/hooks/usePublicEvents';
