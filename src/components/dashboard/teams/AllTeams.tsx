@@ -147,7 +147,7 @@ interface ScoredTeamsProps {
 function ScoredTeams({ children, ...props }: ScoredTeamsProps) {
   const { data: model } = useScoringModel(props.modalityId);
   const hasRule = model === undefined || getScoringFields(model?.fields ?? []).length > 0;
-  if (hasRule) return <TeamScores {...props} canEdit />;
+  if (hasRule) return <TeamScores {...props} canEdit seesPanel />;
 
   return (
     <>

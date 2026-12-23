@@ -22,6 +22,8 @@ interface TeamScoresProps {
   canEdit: boolean;
   /** Busca e troca "Sem nota / Com nota", quando são muitas */
   hasFilters?: boolean;
+  /** A organização vê as notas dos jurados: uma na lista, todas na ficha da equipe */
+  seesPanel?: boolean;
 }
 
 export function TeamScores(props: TeamScoresProps) {
@@ -46,13 +48,13 @@ const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick
 };
 
 function TeamScoreList({
-  eventId, judgeId, modalityId, modalityName = 'Nota da equipe', teams, shownIds, canEdit, hasFilters = false, modelId, modelFields, fields, scores,
+  eventId, judgeId, modalityId, modalityName = 'Nota da equipe', teams, shownIds, canEdit, hasFilters = false, seesPanel = false, modelId, modelFields, fields, scores,
 }: TeamScoresProps & ScoringContext) {
   const queued = useQueuedScores(modalityId);
   const waitingTeams = new Set(queued.map(({ teamId }) => teamId));
 
   // Na banca, um jurado não vê a nota do outro
-  const isPanel = getRulesKind(modelFields) === 'criteria';
+  const isPanel = !seesPanel && getRulesKind(modelFields) === 'criteria';
   const teamScores = applyQueued(scores.filter(({ teamId, judgeId: owner }) => teamId !== null && (!isPanel || owner === judgeId)), judgeId, queued);
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: teamScores, canEdit });
 
