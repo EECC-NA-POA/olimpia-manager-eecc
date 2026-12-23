@@ -38,11 +38,13 @@ interface CourtPlayersProps extends Pick<CourtSide, 'isPair' | 'isWoman'> {
   venue: SportVenue;
   isRight?: boolean;
   color?: Tint;
+  /** Sem a placa com o nome embaixo */
+  isUnnamed?: boolean;
 }
 
 /** Quem está em uma metade. Sem dizer quem é, uma mulher e um homem, em sequência. */
-export function CourtPlayers({ venue, isRight, isPair, isWoman, color }: CourtPlayersProps) {
-  const { players, pair, scale, isLight, gear } = COURTS[venue];
+export function CourtPlayers({ venue, isRight, isPair, isWoman, color, isUnnamed }: CourtPlayersProps) {
+  const { players, pair, scale, isLight, gear, drop = 0 } = COURTS[venue];
   return (
     <svg viewBox="0 0 164 184" preserveAspectRatio={isRight ? 'xMinYMid slice' : 'xMaxYMid slice'} className={`court-players ${isLight ? 'is-light' : ''}`} style={paint(color)} aria-hidden>
       <g className="court-pull"><g transform={isRight ? 'translate(164 0) scale(-1 1)' : undefined}>
@@ -50,7 +52,7 @@ export function CourtPlayers({ venue, isRight, isPair, isWoman, color }: CourtPl
           const turn = isRight ? index + 1 : index;
           const look = { isWoman: isWoman ?? turn % 2 === 0, skin: SKIN[turn % 3 === 1 ? 1 : 0] };
           return (
-            <g key={index} transform={`translate(${x} ${y}) scale(${scale})`}>
+            <g key={index} transform={`translate(${x} ${isUnnamed ? y + drop : y}) scale(${scale})`}>
               {SUITS[venue] || venue === 'tug' ? <Fighter {...look} hasSleeves={venue === 'judo' || venue === 'tatami'} /> : <Player {...look} racket={gear} />}
             </g>
           );
@@ -71,7 +73,7 @@ export const CourtScene = ({ venue, isWoman, className = '' }: CourtSceneProps) 
     <CourtGround venue={venue} />
     {[0, 1].map(side => (
       <span key={side} className={`absolute inset-y-0 w-1/2 ${side === 1 ? 'right-0' : 'left-0'}`}>
-        <CourtPlayers venue={venue} isRight={side === 1} isWoman={isWoman} color={(SUITS[venue] ?? [0, 2])[side]} />
+        <CourtPlayers venue={venue} isRight={side === 1} isWoman={isWoman} color={(SUITS[venue] ?? [0, 2])[side]} isUnnamed />
       </span>
     ))}
   </div>
