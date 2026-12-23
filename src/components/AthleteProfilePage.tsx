@@ -9,6 +9,7 @@ import { useModalitySchedules } from '@/components/athlete-dashboard/hooks/useMo
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
+import { EmailText } from '@/components/ui/email-text';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
 import { useEventData } from '@/hooks/useEventData';
@@ -62,7 +63,7 @@ export default function AthleteProfilePage() {
             <InfoRow label="Gênero" onChange={() => setEditingField('genero')}>{profile.genero}</InfoRow>
             <InfoRow label="Telefone" onChange={() => setEditingField('telefone')}>{formatPhone(profile.telefone)}</InfoRow>
             <InfoRow label="Senha" onChange={() => navigate('/reset-password', { state: { fromProfile: true } })}>••••••••</InfoRow>
-            <InfoRow label="E-mail">{profile.email}</InfoRow>
+            <InfoRow label="E-mail">{profile.email && <EmailText text={profile.email} />}</InfoRow>
             <InfoRow label="Documento">{formatDocument(profile.tipo_documento, profile.numero_documento)}</InfoRow>
           </dl>
           <p className="text-sm text-muted-foreground">Para mudar o e-mail ou o documento, fale com a organização.</p>

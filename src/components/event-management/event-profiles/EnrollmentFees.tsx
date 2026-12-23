@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmailText } from '@/components/ui/email-text';
 import { RowBox } from '@/components/ui/row-box';
 import { AnswerRow } from '@/components/ui/row-list';
 import { useSingleTap } from '@/hooks/useSingleTap';
@@ -70,7 +71,7 @@ function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
       {fee && !fee.isento && (
         <div className="border-t [&_ul]:rounded-none [&_ul]:border-0">
           <RowBox>
-            <AnswerRow label="Chave PIX" value={fee.pix_key} onEdit={() => setQuestionId('pix')} />
+            <AnswerRow label="Chave PIX" value={fee.pix_key && <EmailText text={fee.pix_key} />} onEdit={() => setQuestionId('pix')} />
             <AnswerRow
               label="Quem responde"
               value={[fee.contato_nome, formatPhone(fee.contato_telefone)].filter(Boolean).join('\n')}
