@@ -1,11 +1,12 @@
 /* O lugar da prova como um tabuleiro: cada pessoa é uma peça que se encaixa.
    Cor chapada e sombra dura, para celular barato: desfoque só embaixo do tabuleiro e da peça na mão.
    Peças e encaixes valem para toda modalidade; o chão de cada lugar vem depois. */
-.board {
+.board, .board-drag {
   --num: 38px; --fig: 44px; --end: 30px;
   --face: #FFFDF6; --side: #CDBE9F; --ink: #15241C; --ink-soft: #45524A;
-  position: relative; padding: 9px 9px 10px; border-radius: 16px; color: var(--ink);
+  color: var(--ink);
 }
+.board { position: relative; padding: 9px 9px 10px; border-radius: 16px; }
 .board-pool {
   --hole: #0B5C8A; --hole-side: #07466B; --shade: #07466b59; --rope: 6px;
   background: linear-gradient(#E7DCC5 1px, #0000 1px) 0 0/15px 15px, linear-gradient(90deg, #E7DCC5 1px, #0000 1px) 0 0/15px 15px, #F4ECDC;
@@ -52,6 +53,7 @@
 }
 .board-row { position: relative; display: flex; width: 100%; height: 100%; align-items: center; text-align: left; border-radius: 8px; }
 .board-row:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+button.board-row { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 /* O número: bloco de partida na piscina, tinta no chão na pista */
 .board-number { flex: none; width: var(--num); text-align: center; font: 700 28px/1 'Barlow Condensed', sans-serif; color: #fff; }
@@ -88,6 +90,8 @@
 .board-name, .board-second { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .board-name { font-size: 16px; line-height: 19px; font-weight: 700; }
 .board-second { font-size: 12px; line-height: 15px; font-weight: 500; color: var(--ink-soft); }
+/* Nome de equipe é comprido e não tem detalhe embaixo: usa as duas linhas */
+.board-name:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; }
 .board-second.is-action { font-weight: 700; color: #0A5A2A; }
 .board-result { flex: none; font: 700 24px/1 'Barlow Condensed', sans-serif; }
 .board-icon { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -120,6 +124,12 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .is-hole .board-second.is-action { color: #7A3600; }
 .is-target .is-hole .board-seal { background: #EE7E01; color: #201400; box-shadow: 0 0 0 2px #FFFDF6, 0 3px 0 2px #994F00; animation: board-call 1.4s ease-in-out infinite; }
 
+/* Arrastando: o encaixe fica vazio, a peça vai um pouco acima do dedo, e o lugar embaixo dela acende */
+.is-away .board-piece:not(.is-hole) { visibility: hidden; }
+.is-over .board-plate, .board-bench.is-over .board-bench-floor { outline: 3px solid #EE7E01; }
+.board-drag { display: flex; justify-content: center; }
+.board-drag .board-piece { flex: 0 1 230px; height: 42px; translate: 0 -30px; animation: none; }
+
 /* Chegou: a placa vira, toma o lugar de quem saiu, e o corredor passa para a chegada */
 .is-done .board-piece .board-plate { --face: #12402A; --ink-soft: #DCE9E1; margin-left: 2px; padding: 0 22px 0 12px; color: #fff; box-shadow: 0 0 0 1.5px #0003; animation: board-turn .3s ease-out; }
 .is-done .board-wave { display: none; }
@@ -149,6 +159,22 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .board-bench .board-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 17px; padding-bottom: 2px; }
 .board-bench .board-plate { padding: 0 6px 0 9px; }
 .board-bench .board-seal { left: -5px; top: -3px; right: auto; width: 24px; height: 24px; padding: 3px; }
+
+.board-more { pointer-events: auto; min-height: 44px; border: 2px solid; border-radius: 10px; font-size: 14px; font-weight: 700; }
+
+/* A faixa que conduz a montagem e as abas presas no tabuleiro, com a mesma espessura das peças */
+.board-ask { display: flex; align-items: center; gap: 10px; height: 62px; }
+.board-ask.is-hand { position: sticky; z-index: 20; top: calc(var(--shell-top) + 8px); padding: 0 8px 3px 14px; border-radius: 14px; background: #EE7E01; color: #201400; box-shadow: inset 0 -4px 0 #994F0099, 0 8px 14px -8px #0006; }
+.board-chip { flex: none; min-height: 46px; padding: 0 14px 3px; border-radius: 10px; font-weight: 600; color: #15241C; background: #fff; box-shadow: inset 0 0 0 1.5px #A9B3AD, inset 0 -4px 0 #D3DAD6; }
+.is-hand .board-chip { box-shadow: inset 0 -4px 0 #E3D3BC; }
+.board-chip:focus-visible, .board-tabs button:focus-visible, .board-more:focus-visible { outline: 3px solid #15241C; outline-offset: 1px; }
+.board-tabs { display: flex; gap: 5px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.board-tabs button { flex: 1 0 auto; min-width: 80px; min-height: 44px; padding: 0 10px; border-radius: 12px 12px 0 0; font-weight: 600; font-size: 15px; white-space: nowrap; background: #E1D5BC; color: #4A4334; }
+.board-tabs button.is-new { flex: none; min-width: 48px; }
+.board-tabs button.is-over { box-shadow: inset 0 0 0 3px #EE7E01; }
+.board-tabs button[aria-pressed=true] { background: #F4ECDC; color: #12402A; font-weight: 700; }
+.board-tabs.is-track button { background: #CFE0D3; color: #12402A; }
+.board-tabs.is-track button[aria-pressed=true] { background: #2F7B3E; color: #fff; }
 
 /* Sem nomes: o tabuleiro cresce a cada raia, até a altura que cabe. Daí em diante elas afinam. */
 .is-preview { --num: 36px; display: flex; flex-direction: column; min-height: 0; }
@@ -182,7 +208,6 @@ button.board-row:active .board-piece { translate: 0 2px; }
 @media (min-width: 480px) { .is-selected .board-piece:not(.is-hole) { transform: translate(5px, -7px) rotate(-.9deg); } }
 @media (max-width: 340px) {
   .board-bench .board-plate::after { display: none; }
-  .board-step { width: 64px; }
   .board-flip { font-size: 52px; }
   .board-digit { width: 32px; height: 54px; line-height: 54px; }
   .board-result { font-size: 22px; }

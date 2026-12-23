@@ -126,8 +126,8 @@ export interface ConfirmedAthlete {
   name: string;
   branchId: string | null;
   branchName: string;
-  /** Para a figura do desenho */
-  isWoman: boolean;
+  /** Vazio quando o cadastro não diz */
+  isWoman?: boolean;
 }
 
 /** Quem tem inscrição confirmada na modalidade. `filialIds` undefined = evento inteiro. */
@@ -148,7 +148,7 @@ export async function fetchConfirmedAthletes(eventId: string, modalityId: number
     name: person.nome_completo,
     branchId: person.filial_id,
     branchName: person.filiais?.nome ?? '',
-    isWoman: /^fem/i.test(person.genero ?? ''),
+    isWoman: person.genero ? /^fem/i.test(person.genero) : undefined,
   }]));
   return [...athletes.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 }

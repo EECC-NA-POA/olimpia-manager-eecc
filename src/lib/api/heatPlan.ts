@@ -1,67 +1,69 @@
-import { type HeatPlan, readHeatPlan, toPlanMetadata } from '@/lib/heats';
-import { getHeatSettings, PLAN_KEY } from '@/lib/scoring';
+import { type HeatPlan, isSamePlan, readHeatPlan, toPlanMetadata } from '@/lib/heats';
+import { PLAN_KEY } from '@/lib/scoring';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
-import { fetchScores, type Score } from './scores';
 
-export interface HeatModality {
+export interface PlanSource {
   modalityId: number;
-  modelId: number;
+  /** Nulo, e sem campos, quando a modalidade ainda não tem regras */
+  modelId: number | null;
   fields: CampoModelo[];
-  scores: Score[];
   enrollments: { athleteId: string; status: string }[];
 }
 
-/** As modalidades com baterias ligadas nas regras, com tudo o que diz se falta montar alguma coisa */
-export async function fetchHeatModalities(eventId: string, modalityIds: number[]): Promise<HeatModality[]> {
-  const models = await fetchByIds<any>(modalityIds.map(String), (ids, from, to) =>
-    supabase.from('modelos_modalidade').select('id, modalidade_id, campos_modelo(*)').in('modalidade_id', ids).order('id').range(from, to)
-  );
-  // Vale o modelo mais antigo de cada modalidade, o mesmo que o juiz usa
-  const oldest = [...models].sort((a, b) => a.id - b.id).filter((model, index, all) =>
-    all.findIndex(other => other.modalidade_id === model.modalidade_id) === index
-  );
-  const withHeats = oldest.filter(({ campos_modelo: fields }) => getHeatSettings(fields).enabled);
-  if (withHeats.length === 0) return [];
-
-  const ids = withHeats.map(({ modalidade_id }) => modalidade_id);
-  const [enrollments, scores] = await Promise.all([
-    fetchAllPages<any>((from, to) =>
-      supabase.from('inscricoes_modalidades').select('id, atleta_id, modalidade_id, status').eq('evento_id', eventId).in('modalidade_id', ids).order('id').range(from, to)
+/** Regras, montagem e inscrições de cada modalidade do evento, para dizer o que falta montar */
+export async function fetchPlanSources(eventId: string, modalityIds: number[]): Promise<PlanSource[]> {
+  const [models, enrollments] = await Promise.all([
+    fetchByIds<any>(modalityIds.map(String), (ids, from, to) =>
+      supabase.from('modelos_modalidade').select('id, modalidade_id, campos_modelo(*)').in('modalidade_id', ids).order('id').range(from, to)
     ),
-    Promise.all(ids.map(id => fetchScores(eventId, id))),
+    fetchAllPages<any>((from, to) =>
+      supabase.from('inscricoes_modalidades').select('id, atleta_id, modalidade_id, status').eq('evento_id', eventId).order('id').range(from, to)
+    ),
   ]);
-  return withHeats.map(({ id, modalidade_id: modalityId, campos_modelo: fields }, index) => ({
-    modalityId,
-    modelId: id,
-    fields,
-    scores: scores[index],
-    enrollments: enrollments.filter(row => row.modalidade_id === modalityId).map(({ atleta_id: athleteId, status }) => ({ athleteId, status })),
-  }));
+  // Vale o modelo mais antigo de cada modalidade, o mesmo que o juiz usa
+  const oldestFirst = [...models].sort((a, b) => a.id - b.id);
+  return modalityIds.map(modalityId => {
+    const model = oldestFirst.find(({ modalidade_id: id }) => id === modalityId);
+    return {
+      modalityId,
+      modelId: model?.id ?? null,
+      fields: model?.campos_modelo ?? [],
+      enrollments: enrollments.filter(row => row.modalidade_id === modalityId).map(({ atleta_id: athleteId, status }) => ({ athleteId, status })),
+    };
+  });
 }
 
-const NO_PERMISSION = 'Sua conta não pode salvar as baterias. Peça para um administrador do evento. As folhas dá para imprimir mesmo assim.';
+/** Outra pessoa gravou antes. Leva junto o que está no banco agora. */
+export class PlanConflictError extends ActionError {
+  constructor(readonly current: HeatPlan | null) {
+    super('Outra pessoa mudou esta prova agora há pouco. Veja como ficou e, se precisar, mude de novo.');
+  }
+}
+
+const NO_PERMISSION = 'Sua conta não pode salvar esta montagem. Peça para um administrador do evento. Imprimir dá mesmo assim.';
 
 export interface SaveHeatPlanParams {
   modelId: number;
-  /** Como a tela mostrava antes da mudança */
-  shown: HeatPlan | null;
+  /** O que o banco tinha antes da mudança, até onde a tela sabe */
+  before: HeatPlan | null;
   next: HeatPlan;
 }
 
 /**
- * Grava as baterias de uma modalidade, só no campo próprio delas. Se outra pessoa mudou
+ * Grava quem vai em cada lugar, só no campo próprio disso. Se outra pessoa mudou
  * enquanto a tela estava aberta, não grava: apagaria a mudança dela.
  */
-export async function saveHeatPlan({ modelId, shown, next }: SaveHeatPlanParams) {
+export async function saveHeatPlan({ modelId, before, next }: SaveHeatPlanParams) {
   const { data, error } = await supabase
     .from('campos_modelo').select('id, chave_campo, metadados').eq('modelo_id', modelId).eq('chave_campo', PLAN_KEY).order('id');
   if (error) throw error;
-  if (JSON.stringify(readHeatPlan(data)) !== JSON.stringify(shown)) {
-    throw new ActionError('Outra pessoa mudou as baterias. Veja como ficou e faça a mudança de novo.');
-  }
+  const current = readHeatPlan(data);
+  // A resposta do envio anterior pode ter se perdido no caminho
+  if (isSamePlan(current, next)) return;
+  if (!isSamePlan(current, before)) throw new PlanConflictError(current);
 
   const metadados = toPlanMetadata(next);
   const { data: saved, error: saveError } = data.length > 0
@@ -69,14 +71,13 @@ export async function saveHeatPlan({ modelId, shown, next }: SaveHeatPlanParams)
     : await supabase.from('campos_modelo').insert({
       modelo_id: modelId,
       chave_campo: PLAN_KEY,
-      rotulo_campo: 'Baterias montadas',
+      rotulo_campo: 'Quem vai em cada lugar',
       tipo_input: 'config',
       obrigatorio: false,
       ordem_exibicao: 1002,
       metadados,
     }).select('id');
-  if (saveError?.code === '42501') throw new ActionError(NO_PERMISSION);
+  // Sem permissão para mudar, o banco pode não acusar erro e só devolver zero linhas
+  if (saveError?.code === '42501' || saved?.length === 0) throw new ActionError(NO_PERMISSION);
   if (saveError) throw saveError;
-  // Sem permissão para mudar, o banco não acusa erro
-  if (saved.length === 0) throw new ActionError(NO_PERMISSION);
 }

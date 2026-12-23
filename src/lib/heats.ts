@@ -1,6 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from './api/scores';
-import type { Team } from './api/teams';
 import { DISQUALIFIED, FINAL_HEAT, isConfirmed, LANE_KEY, MISSED, PLAN_KEY, SITUATION_KEY } from './scoring';
 
 /**
@@ -70,10 +69,11 @@ export interface Runner extends Omit<Place, 'heat'> {
 /** De quem é a nota: na prova de equipe, da equipe toda */
 export const getRunnerId = ({ athleteId, teamId }: Pick<Score, 'athleteId' | 'teamId'>) => teamId === null ? athleteId : String(teamId);
 
-/** As notas que contam: das pessoas ou, na prova de equipe, de quem está na equipe hoje */
-export const getRaceScores = (scores: Score[], teams: Team[] | null) => scores.filter(({ athleteId, teamId }) => teams
-  ? teams.some(({ id, members }) => id === teamId && members.some(member => member.athleteId === athleteId))
-  : teamId === null);
+/** As notas que contam: de quem compete ou, na prova de equipe, de quem está na equipe hoje */
+export const getRaceScores = (scores: Score[], entrants: { id: string; members?: { athleteId: string }[] }[]) =>
+  scores.filter(({ athleteId, teamId }) => entrants.some(({ id, members }) => members
+    ? id === String(teamId) && members.some(member => member.athleteId === athleteId)
+    : teamId === null && id === athleteId));
 
 /** Nota de prova sem bateria (salto, palco): só na tela, ela fica na vez em que a pessoa está montada */
 export const lendHeat = (plan: HeatPlan | null, scores: Score[]) => scores.map(score => ({
@@ -214,20 +214,31 @@ export function fillHeats({ runners, people, size, lanes }: FillOptions): Place[
   return [...placed, ...created];
 }
 
-/** Leva a pessoa para outro lugar. Se já tem alguém na raia, as duas trocam. */
-export function movePlace(places: Place[], id: string, to: Omit<Place, 'id'>): Place[] {
-  const inPhase = (place: Place) => isFinal(place) === isFinal(to);
-  const from = places.find(place => place.id === id && inPhase(place));
-  const isTarget = (place: Place) => place.id !== id && to.lane !== null && place.heat === to.heat && place.lane === to.lane;
-  return [
-    ...places.filter(place => place !== from).flatMap(place => !isTarget(place) ? [place] : from ? [{ ...from, id: place.id }] : []),
-    { id, ...to },
-  ];
+/** Um lugar e quem está nele. Vazio, `id` não existe. Na espera, bateria e raia são nulas. */
+export interface Seat {
+  id?: string;
+  heat: number | null;
+  lane: number | null;
 }
 
-/** Tira a pessoa da bateria, ou da final */
-export const removePlace = (places: Place[], { id, heat }: Pick<Place, 'id' | 'heat'>) =>
-  places.filter(place => place.id !== id || place.heat !== heat);
+export const isSameSeat = (a: Seat, b: Seat) => a.id === b.id && a.heat === b.heat && a.lane === b.lane;
+
+/** O que está em um lugar vai para o outro, e vice-versa. Quem troca com alguém da espera fica sem lugar. */
+export function swapSeats(places: Place[], a: Seat, b: Seat): Place[] {
+  const isIn = ({ id, heat }: Place, seat: Seat) => id === seat.id && heat === seat.heat;
+  const settle = ({ id }: Seat, { heat, lane }: Seat): Place[] => id === undefined || heat === null ? [] : [{ id, heat, lane }];
+  return [...places.filter(place => !isIn(place, a) && !isIn(place, b)), ...settle(a, b), ...settle(b, a)];
+}
+
+/** Fila sem buraco: em cada vez, os lugares vão de 1 em diante, na mesma ordem */
+export function closeGaps<T extends { heat: number | null; lane: number | null }>(places: T[]): T[] {
+  const counts = new Map<number | null, number>();
+  return [...places].sort((a, b) => (a.lane ?? Infinity) - (b.lane ?? Infinity) || 0).map(place => {
+    const lane = (counts.get(place.heat) ?? 0) + 1;
+    counts.set(place.heat, lane);
+    return { ...place, lane };
+  });
+}
 
 /** Do meio para as pontas: 4, 5, 3, 6, 2, 7, 1, 8. Na piscina, a raia da parede é a pior. */
 export const getCenterLanes = (size: number) => {

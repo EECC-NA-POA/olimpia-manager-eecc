@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowDown, ArrowDownUp } from 'lucide-react';
+import type { Seat } from '@/lib/heats';
 import '@/styles/board.css';
+import { DragRow } from './DragRow';
 
 export interface PieceData {
   /** Sem nome, o lugar está livre */
@@ -16,7 +18,10 @@ export interface PieceData {
   badge?: string;
   /** A mesma para todos da sede (`getTeamColors`) */
   color?: number;
+  isWoman?: boolean;
   onPick?: () => void;
+  /** Além do toque, também dá para arrastar */
+  drag?: Seat;
 }
 
 /** Clara e escura de cada peça. O laranja fica de fora: é a cor da peça que está na mão. */
@@ -30,18 +35,19 @@ export function getTeamColors(teams: string[]) {
 }
 
 const POSES = {
-  /** Braço e perna de trás, os da frente, o tronco e a cabeça */
-  set: ['M14 15 12.500 30 3 38.500M33 21l6.500 18', 'M15 15.500 27 26.500 18 38.500h4M32 21l2.500 18.500', 'M15 14.500 31 19', 40, 14],
-  run: ['M29 16l8 6.500L43 17M21 28l-7 6L4 33', 'M21 28l11 2-2 9.500h4M28 16 18 20l-6-5.500', 'M28 17l-6 10', 33, 7],
-  win: ['M25 18l11-6 3-8M23 29l-10 5-6 6', 'M23 29l8 4-1 7M25 18 13 13 9 5', 'M25 18.500 23.500 28', 26, 8],
-  stand: ['M27 18l5 8-1 6M25 28l2 11h4', 'M21 18l-5 8 1 6M22 28l-2 11h-4', 'M23.500 17.500v9', 23.5, 8],
+  /** Braço e perna de trás, os da frente, o tronco, a cabeça e o rabo de cavalo */
+  set: ['M14 15 12.500 30 3 38.500M33 21l6.500 18', 'M15 15.500 27 26.500 18 38.500h4M32 21l2.500 18.500', 'M15 14.500 31 19', 40, 14, 'M37 9.500Q32 3.500 26.500 6.500'],
+  run: ['M29 16l8 6.500L43 17M21 28l-7 6L4 33', 'M21 28l11 2-2 9.500h4M28 16 18 20l-6-5.500', 'M28 17l-6 10', 33, 7, 'M29 4.500Q23 1 19.500 7'],
+  win: ['M25 18l11-6 3-8M23 29l-10 5-6 6', 'M23 29l8 4-1 7M25 18 13 13 9 5', 'M25 18.500 23.500 28', 26, 8, 'M22 5.500Q16.500 5 17.500 12'],
+  stand: ['M27 18l5 8-1 6M25 28l2 11h4', 'M21 18l-5 8 1 6M22 28l-2 11h-4', 'M23.500 17.500v9', 23.5, 8, 'M27 5Q33 5.500 31.500 13.500'],
 } as const;
 export type Pose = 'swim' | keyof typeof POSES;
 
 /** A figura e, por baixo, o recorte dela: é o recorte que vira o buraco do encaixe */
-export function Figure({ pose, isHole }: { pose: Pose; isHole?: boolean }) {
+export function Figure({ pose, isHole, isWoman }: { pose: Pose; isHole?: boolean; isWoman?: boolean }) {
   if (pose === 'swim') {
-    const cut = <ellipse cx="24" cy="21.500" rx="20.500" ry="19" />;
+    // Vista de cima, a mulher tem o coque dentro da touca
+    const cut = <><ellipse cx="24" cy="21.500" rx="20.500" ry="19" />{isWoman && <ellipse cx="4" cy="21.500" rx="7.500" ry="8.500" />}</>;
     return (
       <svg viewBox="0 0 46 44" className="board-fig" aria-hidden>
         {!isHole && <path className="board-wave" d="M1 11Q-4 22 1 33" />}
@@ -50,6 +56,7 @@ export function Figure({ pose, isHole }: { pose: Pose; isHole?: boolean }) {
         {isHole && <path className="board-ring" d="M39.500 10A20.500 19 0 1 0 39.500 33.500" />}
         {!isHole && (
           <g className="board-body">
+            {isWoman && <><ellipse className="board-back" cx="4.500" cy="22.500" rx="5.500" ry="6.500" /><ellipse className="board-front" cx="4.500" cy="21" rx="5.500" ry="6" /></>}
             <ellipse className="board-back" cx="24" cy="22.500" rx="18" ry="16.500" />
             <ellipse className="board-front" cx="24" cy="20.500" rx="18" ry="16" />
             <path className="board-strap" d="M37 11C29 5 12 7 11 20.500S29 36 37 30" />
@@ -60,9 +67,10 @@ export function Figure({ pose, isHole }: { pose: Pose; isHole?: boolean }) {
       </svg>
     );
   }
-  const [back, front, trunk, x, y] = POSES[pose];
+  const [back, front, trunk, x, y, hair] = POSES[pose];
   const draw = (grow: number) => (
     <>
+      {isWoman && <path className="board-back" strokeWidth={4 + grow} d={hair} />}
       <path className="board-back" strokeWidth={6 + grow} d={back} />
       <path className="board-front" strokeWidth={6.5 + grow} d={front} />
       <path className="board-front" strokeWidth={10.5 + grow} d={`${trunk}M${x} ${y}h.01`} />
@@ -112,11 +120,12 @@ interface SpotProps extends PieceData {
 
 /** Um lugar do tabuleiro: o encaixe, a peça em cima dele e o toque */
 export function Spot({ figure, hole, className = '', children, ...piece }: SpotProps) {
-  const { name, result, tone, badge, onPick } = piece;
-  const Row = onPick ? 'button' : 'div';
+  const { name, result, tone, badge, onPick, drag } = piece;
+  const Row = drag ? DragRow : onPick ? 'button' : 'div';
   return (
     <Row
       {...(onPick && { type: 'button' as const, onClick: onPick, 'aria-pressed': tone === 'selected' })}
+      {...(drag && { seat: drag })}
       className={`board-row ${onPick && !badge && !result ? 'can-move' : ''} ${tone ? `is-${tone}` : ''} ${result ? 'is-done' : ''} ${className}`}
     >
       {children}

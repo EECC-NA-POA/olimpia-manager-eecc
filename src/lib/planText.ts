@@ -1,6 +1,6 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
-import { FINAL_HEAT, getScoringFields } from './scoring';
-import type { TemplateKind } from './scoringTemplates';
+import { FINAL_HEAT } from './scoring';
+import { getRulesKind, type TemplateKind } from './scoringTemplates';
 
 interface Noun {
   one: string;
@@ -13,6 +13,8 @@ export interface PlanText {
   turn: Noun & { isMasculine?: boolean };
   /** "raia 4", "alvo 3, letra B" */
   getLane: (lane: number) => string;
+  /** "o alvo 3", e não "a alvo 3" */
+  isLaneMasculine?: boolean;
 }
 
 export const HEAT_TEXT: PlanText = {
@@ -24,7 +26,7 @@ export const HEAT_TEXT: PlanText = {
 const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {};
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {
-  const kind = getScoringFields(fields).find(({ metadados }) => metadados?.modelo)?.metadados?.modelo;
+  const kind = getRulesKind(fields);
   return (kind && PLAN_TEXTS[kind]?.(fields)) ?? HEAT_TEXT;
 };
 
@@ -32,8 +34,12 @@ export const toSentence = (text: string) => text.charAt(0).toUpperCase() + text.
 
 export const countNoun = (count: number, { one, many }: Noun) => `${count} ${count === 1 ? one : many}`;
 
+const PEOPLE: Noun = { one: 'pessoa', many: 'pessoas' };
+const TEAMS: Noun = { one: 'equipe', many: 'equipes' };
+export const countEntrants = (count: number, isTeam: boolean) => countNoun(count, isTeam ? TEAMS : PEOPLE);
+
 /** "bateria 2" */
-export const describeTurn = ({ turn }: PlanText, heat: number) => heat === FINAL_HEAT ? `${turn.one} final` : `${turn.one} ${heat}`;
+export const describeTurn = ({ turn }: PlanText, heat: number) => heat === FINAL_HEAT ? 'final' : `${turn.one} ${heat}`;
 
 /** "bateria 2, raia 4". Com uma vez só, não precisa dizer qual. */
 export const describePlace = (text: PlanText, { heat, lane }: { heat: number | null; lane: number | null }, turnCount: number) =>

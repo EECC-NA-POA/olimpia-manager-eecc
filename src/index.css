@@ -134,6 +134,8 @@
     --tap-box: 24px;
     --tap-day: 40px;
     --container-padding: 1rem;
+    /* Altura do que fica preso no topo: uma faixa grudada na tela começa abaixo dele */
+    --shell-top: 3.5rem;
   }
 
   @media (min-width: 768px) and (pointer: fine) {
@@ -149,6 +151,7 @@
   @media (min-width: 768px) {
     :root {
       --container-padding: 2rem;
+      --shell-top: 0px;
     }
   }
 }

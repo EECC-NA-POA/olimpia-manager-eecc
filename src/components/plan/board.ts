@@ -1,0 +1,109 @@
+import type { ComponentType, ReactNode } from 'react';
+import type { PieceData, Pose } from '@/components/venue/Piece';
+import type { Entrant } from '@/hooks/useEntrants';
+import type { EventModality } from '@/hooks/useEventModalities';
+import type { Score } from '@/lib/api/scores';
+import type { FillOptions, Place, Runner } from '@/lib/heats';
+import type { PlanText } from '@/lib/planText';
+import type { CampoModelo } from '@/types/dynamicScoring';
+
+/** O que toda tela de montar recebe */
+export interface PlannerProps {
+  eventId: string;
+  modality: EventModality;
+  modelId: number;
+  fields: CampoModelo[];
+  entrants: Entrant[];
+  scores: Score[];
+  /** Evento fechado: só dá para ver e imprimir */
+  canEdit: boolean;
+  onBack: () => void;
+}
+
+export interface SeatPiece extends PieceData {
+  /** Nulo quando não há lugar marcado */
+  lane: number | null;
+}
+
+export interface BoardProps {
+  /** De cima a baixo no desenho. Sem nenhum, o desenho mostra só a moldura, com `children`. */
+  seats: SeatPiece[];
+  /** O desenho em palavras, para quem não o vê */
+  label: string;
+  size: number;
+  /** Quem espera, na beira do desenho */
+  children?: ReactNode;
+}
+
+export interface SheetsProps {
+  title: string;
+  printedAt: Date;
+  runners: Runner[];
+  entrants: Entrant[];
+  size: number;
+}
+
+export interface FinalPickerProps {
+  modality: EventModality;
+  fields: CampoModelo[];
+  entrants: Entrant[];
+  runners: Runner[];
+  size: number;
+  onPick: (places: Place[]) => void;
+  onClose: () => void;
+}
+
+/** Uma modalidade na tela de montar: o desenho, as palavras e como as pessoas se distribuem */
+export interface PlanBoard {
+  text: PlanText;
+  words: {
+    /** "Toque em uma pessoa e depois na raia." */
+    help: string;
+    /** "Na borda, sem raia" */
+    waiting: string;
+    /** "Todo mundo tem raia" */
+    complete: string;
+    /** "sem raia" */
+    without: string;
+    /** "Tirar da raia" */
+    takeOut: string;
+    /** "Sortear as raias" */
+    draw: string;
+    /** O lugar vago, com alguém na mão. Na fila: "Colocar no fim" */
+    putHere?: string;
+  };
+  /** A cor das abas: classe `is-...` de `.board-tabs`, em `board.css` */
+  surface: string;
+  /** De quem espera */
+  pose: Pose;
+  size: {
+    initial: number;
+    /** Sem pergunta, quem diz são as regras */
+    question?: { title: string; unit: string; hint?: string; min: number; max: number; step?: number };
+  };
+  /** Os lugares de uma vez. Nulo quando não há lugar marcado, como na largada em ondas. */
+  getLanes: (size: number) => number[] | null;
+  /** Em que ordem os lugares enchem, quando não é a do desenho */
+  getFillOrder?: (size: number) => number[];
+  /** "Com 6 raias, são 3 baterias." */
+  getStartText: (count: number, size: number) => string;
+  Board: ComponentType<BoardProps>;
+  Preview: ComponentType<{ size: number }>;
+  Sheets: ComponentType<SheetsProps>;
+  /**
+   * Fila, em que sempre cabe mais um no fim. `numbered`: cada um fica com o seu número, e quem sai
+   * deixa o dele livre. `closed`: a fila anda para fechar o buraco, e depois da primeira nota só
+   * entra gente no fim.
+   */
+  queue?: 'numbered' | 'closed';
+  /** Uma vez só, sem abas de vez */
+  isSingleTurn?: boolean;
+  /** Fila comprida em páginas: "1 a 8", "9 a 16" */
+  pageSize?: number;
+  /** A nota desta modalidade não diz a vez: vale a da montagem */
+  borrowsTurn?: boolean;
+  /** O sorteio, quando não é o das raias */
+  fill?: (options: FillOptions) => Place[];
+  /** Só em prova com final */
+  FinalPicker?: ComponentType<FinalPickerProps>;
+}

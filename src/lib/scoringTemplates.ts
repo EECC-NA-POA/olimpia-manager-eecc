@@ -1,5 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
-import { getCalculation, getScoringFields } from './scoring';
+import { getCalculation, getFieldFormat, getScoringFields, getTimeField } from './scoring';
 import { changeResultType, createField, type ModelForm, type TemplateMetadata, toForm } from './scoringModelForm';
 import { attempts, type AttemptAnswers } from './templates/attempts';
 import { criteria, type CriteriaAnswers } from './templates/criteria';
@@ -48,6 +48,16 @@ export function suggestAnswers({ nome, tipo_pontuacao, faixa_etaria }: ModalityH
   const hints = { text, isForKids: /infantil/i.test(faixa_etaria ?? '') || /infantil|mirim|crianca/.test(text) };
   const kind = guessKind(text, tipo_pontuacao);
   return Object.assign({ kind, venue: guessVenue(text, kind) }, ...Object.values(TEMPLATES).map(({ suggest }) => suggest(hints)));
+}
+
+/** O jeito de ganhar pelas regras gravadas, também quando foram montadas campo por campo */
+export function getRulesKind(fields: CampoModelo[]): TemplateKind | null {
+  const visible = getScoringFields(fields);
+  const saved = visible.find(({ metadados }) => metadados?.modelo)?.metadados?.modelo;
+  if (saved) return saved;
+  const calculation = getCalculation(visible);
+  if (calculation?.type === 'maior' && getFieldFormat(calculation.result) === 'distancia') return 'attempts';
+  return getTimeField(fields) ? 'race' : null;
 }
 
 /** As respostas que geraram as regras desta modalidade, ou nulo quando elas foram montadas à mão */

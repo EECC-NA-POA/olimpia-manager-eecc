@@ -321,6 +321,13 @@ export function getTimeField<T extends CampoModelo>(fields: T[]): T | undefined 
   return rule?.isTime ? fields.find(({ chave_campo: key }) => key === rule.key) : undefined;
 }
 
+/** O resultado da prova em poucas palavras. Nulo sem resultado: aí vale a situação. */
+export function getResultText(fields: CampoModelo[], values: Record<string, FieldValue>): string | null {
+  const key = getPlacementRule(fields)?.key;
+  const field = fields.find(({ chave_campo }) => chave_campo === key);
+  return field && values[field.chave_campo] && !values[SITUATION_KEY] ? formatSaved(field, values[field.chave_campo].text) : null;
+}
+
 /**
  * Colocação de cada um, com empate. Compara pelo texto gravado: até 12/2026 o
  * número de um tempo com menos de 3 casas ia errado para o banco.

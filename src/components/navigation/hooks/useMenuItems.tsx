@@ -7,7 +7,7 @@ import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
 import { useActiveEvent } from '@/hooks/useActiveEvent';
 import { useDependents } from '@/hooks/useDependents';
-import { User, Users, Calendar, Gavel, Settings2, ClipboardList, Calendar as CalendarIcon, BookOpen, LogOut, UserCheck, Bell, Crown, LayoutDashboard, Trophy } from 'lucide-react';
+import { User, Users, Calendar, Gavel, Settings2, ClipboardList, Calendar as CalendarIcon, BookOpen, LogOut, UserCheck, Bell, Crown, LayoutDashboard, Trophy, Waves } from 'lucide-react';
 import { MenuItem } from '../types';
 
 export const useMenuItems = (onLogout: () => void) => {
@@ -85,6 +85,16 @@ export const useMenuItems = (onLogout: () => void) => {
         label: "Organizador",
         icon: <Users className="h-5 w-5" />,
         tooltip: "Organizador"
+      });
+    }
+
+    // Quem vai em cada raia, alvo, quadra: também aparece para o juiz (depende do módulo de Pontuação)
+    if (showsInMenu(user, 'provas') && activeEvent?.has_scores !== false) {
+      items.push({
+        path: AREAS.provas.path,
+        label: "Montar provas",
+        icon: <Waves className="h-5 w-5" />,
+        tooltip: "Montar provas"
       });
     }
 
