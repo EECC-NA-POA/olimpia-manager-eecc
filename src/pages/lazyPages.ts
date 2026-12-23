@@ -1,4 +1,5 @@
 import { matchPath } from 'react-router-dom';
+import { RANKING_PATH } from '@/components/ranking/rankingPath';
 import { CREATE_EVENT_ROUTE, EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { AREAS, type RestrictedArea, showsInMenu } from '@/lib/access/roles';
 import { lazyPage } from '@/lib/lazyPage';
@@ -35,6 +36,8 @@ export const MENU_PAGES: AppPage[] = [
   { path: '/cronograma', Page: lazyPage(() => import('./Cronograma')) },
   { path: '/scores', Page: lazyPage(() => import('./Scores')) },
   { path: AREAS.organizador.path, area: 'organizador', Page: lazyPage(() => import('@/components/OrganizerDashboard')) },
+  { path: `${AREAS.provas.path}/:modalityId?`, area: 'provas', Page: lazyPage(() => import('./PlanPage')) },
+  { path: `${RANKING_PATH}/:modalityId?`, area: 'provas', Page: lazyPage(() => import('./RankingPage')) },
   { path: AREAS.delegacao.path, area: 'delegacao', Page: lazyPage(() => import('@/components/DelegationDashboard')) },
   { path: AREAS.monitor.path, area: 'monitor', Page: lazyPage(() => import('@/components/monitor/MonitorDashboard')) },
   { path: AREAS.juiz.path, area: 'juiz', Page: lazyPage(() => import('./JudgeDashboard')) },

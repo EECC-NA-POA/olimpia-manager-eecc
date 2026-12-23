@@ -26,13 +26,14 @@ export default function MainNavigation() {
   const queryClient = useQueryClient();
   const menu = useTaskMenu();
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const page = useMemo(() => ({ actionsSlot, setDetail }), [actionsSlot]);
+  const page = useMemo(() => ({ actionsSlot, barSlot, setDetail }), [actionsSlot, barSlot]);
 
   const backToList = () => state?.fromList ? goBackScreens() : navigate(menu.listUrl!, { replace: true });
   const heading: Heading = {
     title: detail?.title ?? menu.title,
-    back: detail || menu.isInnerPath ? { label: menu.title, onClick: detail?.onBack ?? backToList, disabled: detail?.isBackDisabled } : undefined,
+    back: detail || menu.isInnerPath ? { label: detail?.title && !detail.isStep ? menu.title : undefined, onClick: detail?.onBack ?? backToList, disabled: detail?.isBackDisabled } : undefined,
   };
   const { title } = heading;
 
@@ -52,7 +53,7 @@ export default function MainNavigation() {
       <p role="status" className="sr-only">{title}</p>
       <Sidebar menu={menu} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar menu={menu} {...heading} title={title ?? SITE_TITLE} />
+        <TopBar menu={menu} {...heading} title={title ?? SITE_TITLE} actionsRef={setBarSlot} />
         <div id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[90rem] flex-1 px-4 pb-28 pt-4 outline-none sm:px-6 lg:px-8 lg:pb-12 lg:pt-9 xl:px-10">
           {title
             ? <PageHeader menu={menu} {...heading} actionsRef={setActionsSlot} />

@@ -32,6 +32,7 @@ export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepres
   const query = {
     data: modalities.data && representatives.data && { modalities: modalities.data, representatives: representatives.data },
     isError: modalities.isError || representatives.isError,
+    fetchStatus: modalities.data ? representatives.fetchStatus : modalities.fetchStatus,
     refetch: () => { modalities.refetch(); representatives.refetch(); },
   };
 

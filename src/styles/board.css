@@ -1,0 +1,248 @@
+/* O lugar da prova como um tabuleiro: cada pessoa é uma peça que se encaixa.
+   Cor chapada e sombra dura, para celular barato: desfoque só embaixo do tabuleiro e da peça na mão.
+   Peças e encaixes valem para toda modalidade; o chão de cada lugar vem depois. */
+.board, .board-drag {
+  --num: 38px; --fig: 44px; --end: 30px;
+  --face: #FFFDF6; --side: #CDBE9F; --ink: #15241C; --ink-soft: #45524A;
+  color: var(--ink);
+}
+.board { --lane: 50px; position: relative; padding: 9px 9px 10px; border-radius: 16px; }
+.board-pool {
+  --hole: #0B5C8A; --hole-side: #07466B; --shade: #07466b59; --rope: 6px;
+  background: linear-gradient(#E7DCC5 1px, #0000 1px) 0 0/15px 15px, linear-gradient(90deg, #E7DCC5 1px, #0000 1px) 0 0/15px 15px, #F4ECDC;
+  box-shadow: 0 6px 0 #C7B48D, 0 16px 18px -10px #1b2a2266;
+}
+.board-track {
+  --hole: #8A351D; --hole-side: #6B2412; --shade: #5c1d0e73; --rope: 3px;
+  background: repeating-linear-gradient(90deg, #2F7B3E 0 26px, #2A7138 26px 52px);
+  box-shadow: 0 6px 0 #174A24, 0 16px 18px -10px #1b2a2266;
+}
+
+/* O conjunto das raias: pastilhas em volta da água, linha branca em volta da pista */
+.board-lanes { position: relative; isolation: isolate; }
+.board-pool .board-lanes::before {
+  content: ""; position: absolute; z-index: -2; inset: -4px -4px -4px calc(var(--num) - 12px); border-radius: 6px;
+  background: repeating-conic-gradient(#fff 0 25%, #8FD3EF 0 50%) 0 0/8px 8px;
+}
+.board-track .board-lanes { border: solid #fff; border-width: 3px 0; border-radius: 4px; }
+.board-track .board-lanes::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: 10px; background: repeating-conic-gradient(#fff 0 25%, #1d2420 0 50%) 0 0/10px 10px; }
+
+/* Cada raia: o chão (depois) e a corda de boias ou a linha branca (antes) */
+.board-lane { position: relative; height: var(--lane); }
+.board-lane::after { content: ""; position: absolute; z-index: -1; inset: 0; }
+.board-lane + .board-lane::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--rope) / -2); height: var(--rope); background: #fff; }
+.board-track .board-lane + .board-lane::before { right: 10px; }
+.board-pool .board-lane::after {
+  left: calc(var(--num) - 8px);
+  background:
+    linear-gradient(#0b5c8a8c, #0b5c8a8c) right 14px center/4px 18px no-repeat,
+    linear-gradient(#0b5c8a8c, #0b5c8a8c) -18px center/100% 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='40' fill='none' stroke='%23fff' stroke-opacity='.35' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 8q5-4 10 0t10 0M54 34q5-4 10 0t10 0'/%3E%3C/svg%3E") right -14px center/92px 40px repeat-x,
+    #1D97CC;
+}
+.board-pool .board-lane + .board-lane::before {
+  left: calc(var(--num) - 8px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='6'%3E%3Cpath stroke='%230b5c8a' d='M0 3h22'/%3E%3Crect x='.5' width='10' height='6' rx='3' fill='%23fff'/%3E%3Crect x='11.500' width='10' height='6' rx='3' fill='%238fd3ef'/%3E%3C/svg%3E");
+}
+.board-track .board-lane:nth-child(even)::after { background-position: calc(var(--num) + var(--fig) - 6px) 0, 37px 23px; }
+.board-track .board-lane::after {
+  background:
+    linear-gradient(#fff, #fff) calc(var(--num) + var(--fig) - 6px) 0/4px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='60' stroke-width='2.200' stroke-linecap='round'%3E%3Cpath stroke='%23fff' stroke-opacity='.2' d='M9 12h.01M31 45h.01M52 8h.01M71 33h.01M84 54h.01'/%3E%3Cpath stroke='%23000' stroke-opacity='.17' d='M20 28h.01M43 21h.01M61 50h.01M80 15h.01M6 51h.01'/%3E%3C/svg%3E"),
+    #B34A2B;
+}
+.board-row { position: relative; display: flex; width: 100%; height: 100%; align-items: center; text-align: left; border-radius: 8px; }
+.board-row:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+button.board-row { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* O número: bloco de partida na piscina, tinta no chão na pista */
+.board-number { flex: none; width: var(--num); text-align: center; font: 700 28px/1 'Barlow Condensed', sans-serif; color: #fff; }
+.board-pool .board-number {
+  display: grid; place-items: center; width: calc(var(--num) - 4px); height: min(36px, 80%); margin-right: 4px;
+  border-radius: 7px; background: #12402A; box-shadow: 0 3px 0 #082516, 0 4px 0 #0003;
+}
+.board-track .board-number { font-size: 32px; }
+
+/* A peça: a figura recortada e a placa com o nome */
+.board-spot { position: relative; display: flex; flex: 1; min-width: 0; height: calc(var(--lane) - 10px); margin-right: var(--end); }
+.board-track .board-spot { top: -1px; }
+.board-piece { position: relative; z-index: 1; display: flex; flex: 1; min-width: 0; height: 100%; transition: transform .16s ease-out, translate .1s; animation: board-land .18s ease-out; }
+.board-fig { position: relative; z-index: 1; flex: none; width: var(--fig); height: 42px; margin: auto 0; overflow: visible; }
+.board-fig.is-runner { top: -2px; }
+.board-fig path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.board-body path.board-back { stroke: var(--back); } .board-body path.board-front { stroke: var(--front); }
+.board-body ellipse.board-back { fill: var(--back); } .board-body ellipse.board-front { fill: var(--front); }
+.board-cut path { stroke: var(--face); } .board-cut ellipse { fill: var(--face); }
+.board-edge path { stroke: var(--side); } .board-edge ellipse { fill: var(--side); }
+.board-body .board-strap { stroke: #0E2430; stroke-width: 2; }
+.board-body .board-shine { stroke: #ffffffcc; stroke-width: 2.8; }
+.board-body .board-lens { fill: #9BE2F7; stroke: #0E2430; stroke-width: 2.2; }
+.board-fig .board-wave { stroke: #ffffffb3; stroke-width: 2.2; }
+.board-plate {
+  position: relative; display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; margin-left: -6px; padding: 0 12px;
+  background: var(--face); border-radius: 7px; box-shadow: 0 3px 0 var(--side), 0 5px 0 var(--shade);
+}
+.board-pool .board-plate { border-radius: 7px 20px 20px 7px; }
+/* Ranhuras de pegar: só na peça que dá para mover */
+.can-move .board-piece:not(.is-hole) .board-plate::after { content: ""; position: absolute; right: 4px; top: calc(50% - 8px); width: 5px; height: 16px; background: linear-gradient(90deg, var(--side) 1.5px, #0000 0 3.5px, var(--side) 0); }
+.is-target .board-piece:not(.is-hole) .board-plate::after, .is-selected .board-piece:not(.is-hole) .board-plate::after { display: none; }
+.board-text { flex: 1; min-width: 0; }
+.board-name, .board-second { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.board-name { font-size: 16px; line-height: 19px; font-weight: 700; }
+.board-second { font-size: 12px; line-height: 15px; font-weight: 500; color: var(--ink-soft); }
+/* Nome de equipe é comprido e não tem detalhe embaixo: usa as duas linhas. A folga é para o corte não comer o acento do "Â" nem a perna do "g", sem deixar ver a terceira linha. */
+.board-name:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-block: -2px -1px; padding-block: 2px 1px; line-height: 17px; white-space: normal; }
+.board-second.is-action { font-weight: 700; color: #0A5A2A; }
+.board-result { flex: none; font: 700 24px/1 'Barlow Condensed', sans-serif; }
+.board-icon { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+button.board-row:active .board-piece { translate: 0 2px; }
+
+/* O selo do que acontece ao tocar: fora da placa, para não roubar lugar do nome */
+.board-seal { position: absolute; z-index: 2; right: -23px; top: calc(50% - 15px); width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: #fff; color: #0A5A2A; box-shadow: 0 0 0 2px #0A5A2A, 0 3px 0 2px #06351A; }
+.board-seal.is-text { padding: 0; background: #EE7E01; color: #201400; box-shadow: 0 0 0 2px #FFFDF6, 0 3px 0 2px #994F00; font: 700 20px/29px 'Barlow Condensed', sans-serif; text-align: center; }
+
+/* O encaixe vazio: o mesmo recorte, afundado */
+.is-hole { --face: var(--hole); --side: var(--hole-side); }
+.is-hole .board-edge { transform: translateY(-1px); }
+.is-hole .board-cut { transform: translateY(2px); }
+.is-hole .board-ring { fill: none; stroke: none; }
+.is-hole .board-plate { color: #fff; box-shadow: inset 0 3px 0 var(--side); }
+.board-under { position: absolute; z-index: 0; inset: 0; display: flex; isolation: isolate; }
+.board-under .board-text { visibility: hidden; }
+
+/* Na mão: sai do encaixe e fica laranja */
+.is-selected .board-piece:not(.is-hole) { --face: #EE7E01; --side: #994F00; --ink-soft: #201400; color: #201400; z-index: 3; transform: translate(5px, -7px) rotate(-1.6deg); }
+.is-selected .board-piece:not(.is-hole) .board-plate { box-shadow: 0 3px 0 var(--side), 0 12px 10px -3px #0008; }
+.is-selected .board-piece:not(.is-hole) .board-wave { display: none; }
+.is-selected .board-second.is-action { font-weight: 600; color: #201400; }
+
+/* Onde dá para soltar */
+.is-target .is-hole, .is-selected .board-spot > .is-hole { --face: #FFD79A; --side: #EBA648; }
+.is-target .is-hole .board-plate, .is-selected .board-spot > .is-hole .board-plate { color: var(--ink); }
+.is-target .is-hole .board-plate::after, .is-selected .board-spot > .is-hole .board-plate::after { content: ""; position: absolute; inset: 0; border: 2.5px dashed #EE7E01; border-left: 0; border-radius: inherit; }
+.is-target .is-hole .board-ring, .is-selected .board-spot > .is-hole .board-ring { stroke: #EE7E01; stroke-width: 2.6; stroke-dasharray: 5.4 5.6; }
+.is-hole .board-second.is-action { color: #7A3600; }
+.is-target .is-hole .board-seal { background: #EE7E01; color: #201400; box-shadow: 0 0 0 2px #FFFDF6, 0 3px 0 2px #994F00; animation: board-call 1.4s ease-in-out infinite; }
+
+/* Arrastando: o encaixe fica vazio, a peça vai um pouco acima do dedo, e o lugar embaixo dela acende */
+.is-away .board-piece:not(.is-hole) { visibility: hidden; }
+.is-over .board-plate, .board-bench.is-over .board-bench-floor { outline: 3px solid #EE7E01; }
+.board-drag { display: flex; justify-content: center; }
+.board-drag .board-piece { flex: none; width: clamp(180px, 100%, 230px); height: 42px; translate: 0 -30px; animation: none; }
+
+/* Chegou: a placa vira, toma o lugar de quem saiu, e o corredor passa para a chegada */
+.is-done .board-piece .board-plate { --face: #12402A; --ink-soft: #DCE9E1; margin-left: 2px; padding: 0 22px 0 12px; color: #fff; box-shadow: 0 0 0 1.5px #0003; animation: board-turn .3s ease-out; }
+.is-done .board-wave { display: none; }
+.is-done .board-piece .board-fig { position: absolute; top: calc(50% - 23px); right: calc(var(--end) * -1); }
+
+/* Apagada, e a raia de quem está olhando */
+.is-muted .board-piece:not(.is-hole) { --face: #ECE7DB; }
+.is-you .board-piece { --face: #EE7E01; --side: #994F00; --ink-soft: #201400; color: #201400; }
+.is-you .board-second.is-action { color: #201400; }
+
+@keyframes board-land { from { transform: translateY(-9px) scale(1.03); } }
+@keyframes board-call { 50% { transform: translateY(4px); } }
+@keyframes board-turn { from { transform: rotateX(90deg); } }
+
+/* A espera, na borda */
+.board-bench { --shade: #0000001f; position: relative; padding: 26px 1px 5px; }
+.board-bench-floor { position: absolute; inset: -9px -9px 0; display: flex; align-items: flex-start; justify-content: space-between; padding: 8px 10px 0; border-radius: 16px 16px 0 0; font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; }
+.board-track .board-bench-floor { color: #fff; }
+.board-out { flex: none; margin-top: -3px; padding: 0 10px; border: 2px dashed #EE7E01; border-radius: 7px; background: #FFD79A; color: #7A3600; font-size: 13px; line-height: 22px; font-weight: 700; }
+.board-bench.is-empty { padding: 35px 0 0; }
+.is-empty .board-bench-floor { align-items: center; padding-top: 0; }
+.is-empty .board-out { margin: 0; line-height: 28px; }
+.board-bench-people { position: relative; pointer-events: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 6px 8px; }
+.board-bench .board-row { pointer-events: auto; height: 46px; }
+.board-bench .board-spot { top: 0; height: 42px; margin: 0; }
+.board-bench .board-wave { display: none; }
+.board-bench .board-row:not(:only-child) .board-second { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+/* Sobrenome comprido não pode sair cortado: em último caso, quebra */
+.board-bench .board-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 15px; line-height: 17px; padding-bottom: 2px; }
+.board-bench .board-plate { padding: 0 5px 0 9px; }
+.board-bench .board-seal { left: -5px; top: -3px; right: auto; width: 24px; height: 24px; padding: 3px; }
+
+.board-more { pointer-events: auto; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #fff; color: #15241C; box-shadow: 0 0 0 1.5px #0003, 0 3px 0 1px #0003; }
+
+/* Na tela do juiz, quem está sem raia fica embaixo, do mesmo tamanho das outras */
+.board-outside-title { padding: 6px 0 2px 2px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.board-track .board-outside-title { color: #fff; }
+.board-outside li { height: var(--lane); }
+
+/* A altura que sobra na tela, dividida pelas raias, sem ficar pequena para o dedo nem espalhada */
+.board-fit { container-type: size; }
+@supports (height: 1cqh) { .board-fit .board { --lane: clamp(44px, calc((100cqh - 30px) / var(--rows)), 56px); } }
+
+/* A faixa que conduz a montagem e as abas presas no tabuleiro, com a mesma espessura das peças */
+.board-ask { display: flex; align-items: center; gap: 10px; height: 62px; }
+.board-ask.is-hand { position: sticky; z-index: 20; top: calc(var(--shell-top) + 8px); padding: 0 8px 3px 14px; border-radius: 14px; background: #EE7E01; color: #201400; box-shadow: inset 0 -4px 0 #994F0099, 0 8px 14px -8px #0006; }
+.board-chip { flex: none; min-height: 46px; padding: 0 14px 3px; border-radius: 10px; font-weight: 600; color: #15241C; background: #fff; box-shadow: inset 0 0 0 1.5px #A9B3AD, inset 0 -4px 0 #D3DAD6; }
+.is-hand .board-chip { box-shadow: inset 0 -4px 0 #E3D3BC; }
+.board-chip:focus-visible, .board-tabs button:focus-visible, .board-more:focus-visible { outline: 3px solid #15241C; outline-offset: 1px; }
+.board-tabs { display: flex; gap: 5px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.board-tabs button { flex: 1 0 auto; min-width: 80px; min-height: 44px; padding: 0 10px; border-radius: 12px 12px 0 0; font-weight: 600; font-size: 15px; white-space: nowrap; background: #E1D5BC; color: #4A4334; }
+.board-tabs button.is-new { flex: none; min-width: 48px; }
+/* Quem está na mão pode ir para lá: as abas acompanham a rolagem, embaixo da pergunta */
+.board-ask.is-hand + div > .board-tabs { position: sticky; z-index: 19; top: calc(var(--shell-top) + 74px); }
+.board-tabs button.is-target { background: #FFD79A; color: #7A3600; }
+.board-tabs button.is-over { box-shadow: inset 0 0 0 3px #EE7E01; }
+.board-tabs button[aria-pressed=true] { background: #F4ECDC; color: #12402A; font-weight: 700; }
+.board-tabs.is-track button:not(.is-target) { background: #CFE0D3; color: #12402A; }
+.board-tabs.is-track button[aria-pressed=true]:not(.is-target) { background: #2F7B3E; color: #fff; }
+
+/* Sem nomes: o tabuleiro cresce a cada raia, até a altura que cabe. Daí em diante elas afinam. */
+.is-preview { --num: 36px; display: flex; flex-direction: column; min-height: 0; }
+.is-preview .board-lanes { display: flex; flex-direction: column; min-height: 0; }
+.is-preview .board-lane { flex: 0 1 62px; min-height: 0; height: auto; animation: board-land .18s ease-out; }
+.is-preview .board-row { position: absolute; inset: 0; }
+.is-preview .board-fig { height: min(46px, 92%); }
+/* Com oito raias no desenho pequeno da revisão, o número encolhe com a raia */
+.is-preview .board-lane { container-type: size; }
+.is-preview .board-number { font-size: min(28px, 88cqh); }
+.is-preview.board-track .board-number { font-size: min(32px, 88cqh); }
+
+/* Desenho pequeno do atleta */
+.is-mini { --num: 12px; --fig: 38px; --rope: 2px; padding: 6px; border-radius: 12px; }
+.is-mini .board-lanes { display: flex; flex-direction: column; height: 76px; }
+.is-mini .board-lane { flex: 1; height: auto; }
+.is-mini .is-you { flex: none; display: flex; align-items: center; height: 34px; padding-left: 16px; }
+.is-mini .board-fig { z-index: 2; height: 36px; }
+.is-mini .board-plate { z-index: 1; flex: none; height: 28px; font: 700 21px/1 'Barlow Condensed', sans-serif; padding-bottom: 1px; }
+.is-mini.board-pool .board-lanes::before { inset: -3px -3px -3px 1px; background-size: 6px 6px; }
+.is-mini.board-track { --rope: 1px; }
+.is-mini.board-track .board-lane + .board-lane::before { right: 8px; }
+.is-mini.board-track .board-lanes::after { width: 8px; background-size: 8px 8px; }
+.is-mini.board-pool .board-lane + .board-lane::before { background: repeating-linear-gradient(90deg, #fff 0 6px, #8FD3EF 0 12px); }
+.is-mini.board-pool .board-lane:not(.is-you)::after { background: #1D97CC; }
+.is-mini.board-pool .is-you::after { background-position: right 10px center, -14px center, 0 center, 0 0; }
+.is-mini .is-you { --face: #EE7E01; --side: #994F00; color: #201400; }
+
+/* Placar de virar */
+.board-flip { --digit: 38px; display: inline-flex; flex: none; align-items: flex-end; gap: 3px; padding: 6px 8px 6px 6px; border-radius: 12px; background: #12402A; box-shadow: 0 4px 0 #082516; font: 700 calc(var(--digit) * 1.58)/1 'Barlow Condensed', sans-serif; color: #FFFDF6; }
+.board-digit { animation: board-turn .25s ease-out; width: var(--digit); height: calc(var(--digit) * 1.63); border-radius: 6px; text-align: center; line-height: calc(var(--digit) * 1.63); background: linear-gradient(#2A3832 calc(50% - 1px), #050B08 0 calc(50% + 1px), #1D2924 0); }
+@media (min-height: 620px) { .board-flip.is-big { --digit: 50px; } }
+.board-digit.is-fast { animation: none; }
+.board-sign:last-child { font-size: 28px; padding: 0 0 4px 2px; }
+
+@media (hover: hover) { button.board-row:hover:not(:active) .board-piece:not(.is-hole) { translate: 0 -2px; } }
+@media (min-width: 480px) { .is-selected .board-piece:not(.is-hole) { transform: translate(5px, -7px) rotate(-.9deg); } }
+@media (max-width: 340px), (min-width: 1024px) {
+  .board-bench { --fig: 36px; }
+  .board-bench .board-name { font-size: 14px; }
+}
+@media (max-width: 340px) {
+  /* Nome com sobrenome cabe inteiro também no celular menor */
+  .board-lane .board-name { font-size: 14px; }
+  .board-bench .board-plate::after { display: none; }
+  .board-flip { --digit: 33px; }
+  .board-flip.is-big { --digit: 42px; }
+  .board-result { font-size: 22px; }
+}
+/* Tela estreita, quase sempre letra aumentada: o nome vale mais que o boneco */
+@media (max-width: 300px) {
+  .board-lanes .board-fig { display: none; }
+  .board-lanes .board-plate { margin-left: 2px; }
+  .is-done .board-spot { margin-right: 4px; }
+  .is-done .board-piece .board-plate { padding: 0 8px 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .board *, .board-flip * { transition: none; animation: none !important; } }

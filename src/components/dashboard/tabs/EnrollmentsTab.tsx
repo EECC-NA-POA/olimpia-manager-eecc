@@ -32,6 +32,7 @@ export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: Enro
   const toReview = {
     data: pending.data && athletes.data && { enrollments: pending.data, athletes: athletes.data },
     isError: pending.isError || athletes.isError,
+    fetchStatus: pending.data ? athletes.fetchStatus : pending.fetchStatus,
     refetch: () => { pending.refetch(); athletes.refetch(); },
   };
 

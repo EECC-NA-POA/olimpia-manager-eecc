@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { switchItemClass, switchListClass } from '@/components/ui/tabs';
+import { useMediaQuery } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { FOCUS_RING, RefreshButton } from './parts';
 import type { TaskMenu } from './useTaskMenu';
@@ -13,10 +14,14 @@ export interface Detail {
   /** Sem isto, volta para a lista da seção */
   onBack?: () => void;
   isBackDisabled?: boolean;
+  /** Pergunta aberta por cima: a volta leva à anterior, e não à lista */
+  isStep?: boolean;
 }
 
 interface PageContextValue {
   actionsSlot: HTMLElement | null;
+  /** Fim da barra do alto do celular, na tela de dentro */
+  barSlot: HTMLElement | null;
   setDetail: (detail: Detail | null) => void;
 }
 
@@ -29,11 +34,19 @@ export function PageActions({ children }: { children: ReactNode }) {
   return slot ? createPortal(children, slot) : null;
 }
 
+/** Botão curto de uma tela de dentro. No celular fica na barra do alto: sempre à vista, sem tirar altura da tela. */
+export function DetailActions({ children }: { children: ReactNode }) {
+  const page = useContext(PageContext);
+  const isWide = useMediaQuery('(min-width: 1024px)');
+  const slot = isWide ? page?.actionsSlot : page?.barSlot;
+  return slot ? createPortal(children, slot) : null;
+}
+
 /**
  * Tela de dentro de uma seção (uma chamada, uma modalidade): diz o nome do que está aberto e como se volta.
  * A moldura mostra os dois na barra do alto do celular e no título do computador.
  */
-export function DetailHeader({ title, onBack, isBackDisabled }: Detail) {
+export function DetailHeader({ title, onBack, isBackDisabled, isStep }: Detail) {
   const setDetail = useContext(PageContext)?.setDetail;
   // A volta muda a cada letra digitada na tela: a moldura guarda uma só, que chama sempre a última
   const latestBack = useRef(onBack);
@@ -44,9 +57,9 @@ export function DetailHeader({ title, onBack, isBackDisabled }: Detail) {
   useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
 
   useLayoutEffect(() => {
-    setDetail?.({ title, onBack: hasBack ? () => latestBack.current?.() : undefined, isBackDisabled });
+    setDetail?.({ title, onBack: hasBack ? () => latestBack.current?.() : undefined, isBackDisabled, isStep });
     return () => setDetail?.(null);
-  }, [setDetail, title, hasBack, isBackDisabled]);
+  }, [setDetail, title, hasBack, isBackDisabled, isStep]);
 
   return null;
 }
@@ -54,10 +67,11 @@ export function DetailHeader({ title, onBack, isBackDisabled }: Detail) {
 /** O que está escrito no alto da tela. `back` só existe na tela de dentro. */
 export interface Heading {
   title?: string;
+  /** `label`: o nome da lista, quando a volta leva a ela */
   back?: { label?: string; onClick: () => void; disabled?: boolean };
 }
 
-interface PageHeaderProps extends Heading {
+export interface PageHeaderProps extends Heading {
   menu: TaskMenu;
   actionsRef: (slot: HTMLElement | null) => void;
 }
@@ -67,8 +81,8 @@ export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
   const { hint, notice, views = [] } = (!back && menu.current) || {};
 
   return (
-    <header className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto] lg:mb-7">
-      <div className={cn('max-w-2xl max-lg:mb-5', !notice && 'max-lg:hidden print:block')}>
+    <header className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto] lg:mb-7 lg:grid-cols-[minmax(16rem,1fr)_auto]">
+      <div className={cn('max-lg:mb-5', !back && 'max-w-2xl', !notice && 'max-lg:hidden print:block')}>
         {back && (
           <button
             type="button"
@@ -77,7 +91,7 @@ export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
             className={cn('-ml-2 mb-1 hidden min-h-[max(2.25rem,var(--tap))] items-center gap-1.5 rounded-lg px-2 font-medium text-gray-700 transition-colors hover:bg-accent disabled:opacity-50 lg:flex', FOCUS_RING)}
           >
             <ArrowLeft className="h-[1.125rem] w-[1.125rem]" />
-            {back.label}
+            {back.label ?? 'Voltar'}
           </button>
         )}
         <h1 className="hidden break-words font-display text-[2.5rem] font-semibold leading-none text-olimpics-green-deep lg:block print:block">{title}</h1>

@@ -171,7 +171,7 @@ export function describeSchedules(schedules: ModalityScheduleItem[]): string {
 export interface ModalityEnrollment {
   id: number;
   status: string;
-  modalidade: { id: number; nome: string; categoria: string | null };
+  modalidade: { id: number; nome: string; categoria: string | null; status: string | null };
 }
 
 export interface ScheduleRow<T extends ModalityEnrollment> {

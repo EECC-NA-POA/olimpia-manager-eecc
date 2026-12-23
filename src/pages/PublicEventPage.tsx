@@ -131,7 +131,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
 
   const participating = links && getEventBranches(event.id, branches ?? [], links);
   const ownBranchId = user ? userEvent?.userBranchId : remembered?.id;
-  const ownBranchName = branches?.find(({ id }) => id === ownBranchId)?.nome;
+  const ownBranchName = keepHyphen(branches?.find(({ id }) => id === ownBranchId)?.nome ?? '');
   const ownParticipates = user ? userEvent?.hasBranchPermission : remembered ? links?.get(event.id)?.includes(remembered.id) : undefined;
 
   const action = getEventAction(situation, { ...getViewer(user, needsBranch, userEvent), hasBranchPermission: ownParticipates, branchName: ownBranchName });
