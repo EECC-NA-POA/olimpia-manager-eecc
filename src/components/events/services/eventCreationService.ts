@@ -125,7 +125,7 @@ const PROFILES_DELAY_MS = 2000;
 
 type ProfileIds = Partial<Record<string, number>>;
 
-/** Os perfis do evento nascem sozinhos no banco. Devolve o id de cada um pelo código do papel. */
+/** Os perfis de atleta e de administração nascem sozinhos no banco. Devolve o id de cada um pelo código do papel. */
 async function waitForProfiles(eventId: string): Promise<ProfileIds> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= PROFILES_ATTEMPTS; attempt++) {
@@ -148,6 +148,19 @@ async function insertEvent(id: string, data: EventFormValues): Promise<Event> {
   // A pessoa pode ter mudado uma resposta antes de tentar de novo
   const { data: updated } = await supabase.from('eventos').update(row).eq('id', id).select().maybeSingle();
   return (updated ?? saved) as Event;
+}
+
+/** O papel de quem assiste não nasce com o evento. Só quem já administra o evento pode criar. */
+async function createAudienceProfile(eventId: string): Promise<number> {
+  const { data: type, error: typeError } = await supabase.from('perfis_tipo').select('id, descricao').eq('codigo', 'PGR').single();
+  if (typeError) throw typeError;
+  const { data: profile, error } = await supabase
+    .from('perfis')
+    .insert({ evento_id: eventId, perfil_tipo_id: type.id, nome: type.descricao || 'Público Geral', descricao: type.descricao })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return profile.id;
 }
 
 async function saveFee(eventId: string, profileId: number | undefined, data: EventFormValues, key: FeeKey) {
@@ -218,11 +231,15 @@ export async function createEventWithProfiles(eventId: string, data: EventFormVa
 
   const profiles = await attempt(CREATION_STEPS.profiles, () => waitForProfiles(event.id)) ?? {};
   await attempt(CREATION_STEPS.athleteFee, () => saveFee(event.id, profiles.ATL, data, 'athlete'));
-  await attempt(CREATION_STEPS.audienceFee, () => saveFee(event.id, profiles.PGR, data, 'audience'));
   await attempt(CREATION_STEPS.branches, () => linkBranches(event.id, data.selectedBranches));
   if (profiles.ADM && profiles.ATL) {
     await attempt(CREATION_STEPS.creatorRoles, () => assignCreatorRoles(event.id, userId, profiles));
     await attempt(CREATION_STEPS.creatorEnrollment, () => enrollCreator(event.id, userId, profiles.ATL!));
   }
+  await attempt(CREATION_STEPS.audienceFee, async () => {
+    // Sem ter lido os papéis, criar este poderia repetir um que já existe
+    const profileId = profiles.PGR ?? (profiles.ADM && await createAudienceProfile(event.id));
+    await saveFee(event.id, profileId, data, 'audience');
+  });
   return { event, missing };
 }

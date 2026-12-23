@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { ActionError } from './actionErrors';
+import { ActionError, isRefusal } from './actionErrors';
 import { fetchAllPages } from './fetchAllPages';
 
 export const WEEKDAYS = [
@@ -92,8 +92,12 @@ async function getScheduleId(eventId: string): Promise<number> {
   if (data) return data.id;
 
   const created = await supabase.rpc('create_cronograma_for_event', { p_evento_id: eventId, p_nome: 'Cronograma Principal' });
-  if (created.error) throw created.error;
-  return created.data;
+  if (!created.error) return created.data;
+  if (!isRefusal(created.error)) throw created.error;
+
+  const direct = await supabase.from('cronogramas').insert({ nome: 'Cronograma Principal', evento_id: eventId }).select('id').single();
+  if (direct.error) throw direct.error;
+  return direct.data.id;
 }
 
 const addModalities = async (activityId: number, modalityIds: number[]) => {
