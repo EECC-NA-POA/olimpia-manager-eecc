@@ -85,7 +85,9 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
     setDrafts(next);
   };
 
-  const waitingIds = sheet === null ? [] : getWaitingIds(entries.map(entry => ({ id: entry.entrant.id, isDone: isSheetDone(entry, sheet, modelFields) })), postponed);
+  /** Nota trocada e ainda não enviada volta para a fila: ninguém fica achando que corrigiu */
+  const turns = entries.map(entry => ({ id: entry.entrant.id, isDone: sheet !== null && isSheetDone(entry, sheet, modelFields) && !drafts[getDraftId(sheet, entry.entrant.id)] }));
+  const waitingIds = sheet === null ? [] : getWaitingIds(turns, postponed);
   const nextRef = useRef<string | undefined>(waitingIds[0]);
   const shownId = chosenId ?? nextRef.current;
   const isBusy = question !== null || (sheet !== null && !!shownId && !!drafts[getDraftId(sheet, shownId)]);
@@ -124,7 +126,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
   }
 
   const isOwn = sheet === OWN_SHEET;
-  const doneCount = entries.filter(entry => isSheetDone(entry, sheet, modelFields)).length;
+  const doneCount = turns.filter(({ isDone }) => isDone).length;
   const description = `${isOwn ? '' : `Folha do Jurado ${sheet}, `}${doneCount} de ${entries.length} avaliados`;
   const entry = entries.find(({ entrant }) => entrant.id === (chosenId ?? nextRef.current));
 
@@ -250,7 +252,7 @@ export function CriteriaLauncher({ judgeId, modality, modelId, modelFields, plac
 
       <div className="grid grid-cols-2 gap-2">
         {usesOrder && chosenId ? (
-          <Button type="button" variant="ghost" onClick={() => goTo(null)}>Voltar à ordem</Button>
+          <Button type="button" variant="ghost" onClick={drafts[draftId] ? postpone : () => goTo(null)}>Voltar à ordem</Button>
         ) : usesOrder ? (
           <Button type="button" variant="ghost" disabled={following.length === 0} onClick={postpone}>Chamar depois</Button>
         ) : (
