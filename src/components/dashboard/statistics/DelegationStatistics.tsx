@@ -39,11 +39,11 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
       {(people, event) => {
         const isOver = getEnrollmentStatus(event) === 'event_closed';
         return (
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3">
             {!isOver && (
-              <div className="flex flex-col gap-4 md:col-span-full md:flex-row md:items-start md:gap-6">
+              <div className="flex flex-col gap-4 md:gap-6 lg:col-span-full lg:flex-row lg:items-start">
                 <UndecidedRow people={people} showBranch={hasManyBranches} onOpenPerson={name => onOpenAthletes({ name })} />
-                <ApprovalRow people={people} onOpen={onOpenEnrollments} className="md:flex-1" />
+                <ApprovalRow people={people} onOpen={onOpenEnrollments} className="lg:flex-1" />
               </div>
             )}
             <PeopleHero people={people} event={event} label={`${people.length === 1 ? 'pessoa' : 'pessoas'} ${owner}`} />
@@ -85,7 +85,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
       label={undecided.length === 1 ? 'pessoa ainda não escolheu modalidade' : 'pessoas ainda não escolheram modalidade'}
       onClick={() => setIsOpen(!isOpen)}
       isOpen={isOpen}
-      className="md:flex-1"
+      className="lg:flex-1"
     >
       {isOpen && (
         <div className="border-t px-3 pb-3 md:px-4 md:pb-4">

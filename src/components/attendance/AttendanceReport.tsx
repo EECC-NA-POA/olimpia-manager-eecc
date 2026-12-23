@@ -80,13 +80,13 @@ function Report({ rollCalls, marks, people, numbers }: ReportProps) {
       )}
 
       {athletes.length === 0 ? <StatCard title="Ninguém foi marcado nas chamadas ainda" /> : (
-        <div key={modalityId} className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3">
+        <div key={modalityId} className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3">
           <div className="contents 2xl:col-span-2 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-6">
             <RateHero calls={calls} marks={getMarks(calls)} marksByRollCall={marksByRollCall} showsAll={showsAll} />
             <MissedStreaksCard athletes={athletes} showModality={showsAll} className={cn(!showsAll && '2xl:col-span-2')} />
             {showsAll && <ModalityRates modalities={modalities} onSelect={openModality} />}
           </div>
-          <PeopleCard athletes={athletes} className={cn(showsAll && 'md:col-span-2 2xl:col-span-1')} />
+          <PeopleCard athletes={athletes} className={cn(showsAll && 'lg:col-span-2 2xl:col-span-1')} />
         </div>
       )}
     </div>

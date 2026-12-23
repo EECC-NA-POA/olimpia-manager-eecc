@@ -59,7 +59,7 @@ interface HeroCardProps {
 /** O número da tela. Um só por página, em duas colunas da grade: todo o resto é menor que ele. */
 export function HeroCard({ value, label, note, children, action, footer }: HeroCardProps) {
   return (
-    <StatCard className="md:col-span-2 md:grid md:grid-cols-[19rem_1fr] md:grid-rows-[auto_1fr] md:gap-x-8">
+    <StatCard className="lg:col-span-2 lg:grid lg:grid-cols-[19rem_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-8">
       <div>
         <h2>
           <span className="block font-display text-7xl font-bold leading-[0.85] text-olimpics-green-deep">{value}</span>{' '}
@@ -67,9 +67,9 @@ export function HeroCard({ value, label, note, children, action, footer }: HeroC
         </h2>
         {note && <p className="mt-1 text-muted-foreground">{note}</p>}
       </div>
-      <div className="mt-6 md:row-span-2 md:mt-0">{children}</div>
-      {action && <div className="mt-4 md:col-start-1 md:row-start-2 md:self-end">{action}</div>}
-      {footer && <div className="mt-4 md:col-span-2">{footer}</div>}
+      <div className="mt-6 lg:row-span-2 lg:mt-0">{children}</div>
+      {action && <div className="mt-4 lg:col-start-1 lg:row-start-2 lg:self-end">{action}</div>}
+      {footer && <div className="mt-4 lg:col-span-2">{footer}</div>}
     </StatCard>
   );
 }

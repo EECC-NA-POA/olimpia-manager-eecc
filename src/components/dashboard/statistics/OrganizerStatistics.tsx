@@ -34,8 +34,8 @@ export function OrganizerStatistics({ eventId, athletes, analytics, onOpenAthlet
         const isOver = getEnrollmentStatus(event) === 'event_closed';
         return (
           // Duas colunas no computador. Na tela larga são três, e com várias sedes os cartões se soltam das colunas
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3 2xl:items-stretch">
-            {!isOver && <ApprovalRow people={people} onOpen={onOpenEnrollments} className="md:col-span-full" />}
+          <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3 2xl:items-stretch">
+            {!isOver && <ApprovalRow people={people} onOpen={onOpenEnrollments} className="lg:col-span-full" />}
             <PeopleHero people={people} event={event} label={people.length === 1 ? 'pessoa no evento' : 'pessoas no evento'} />
             <div className={cn('flex flex-col gap-4 md:gap-6', isSingleBranch ? '2xl:row-span-2' : '2xl:contents')}>
               <PaymentCards people={people} analytics={analytics} isOver={isOver} onOpenAthletes={onOpenAthletes} />

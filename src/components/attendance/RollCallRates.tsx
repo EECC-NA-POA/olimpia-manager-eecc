@@ -22,7 +22,7 @@ export function RollCallRates({ rollCalls, marksByRollCall, showModality }: Roll
 
   return (
     <>
-      <ul className="divide-y border-y md:grid md:grid-cols-2 md:gap-x-8 md:divide-y-0">
+      <ul className="divide-y border-y lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0">
         {rollCalls.slice(0, visibleCount).map(({ id, start, representation }) => {
           const { presente, atrasado, ausente, rate } = summarizeMarks(marksByRollCall.get(id) ?? []);
           return (
