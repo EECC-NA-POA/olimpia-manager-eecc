@@ -1,11 +1,12 @@
 const DOUBLE_TAP_MS = 400;
+let lastChange = -Infinity;
 
-/** Para o que abre outra tela: o segundo toque de um toque duplo cairia em um botão da tela nova */
-export function ignoreSecondTap() {
-  const ignore = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  window.addEventListener('click', ignore, true);
-  setTimeout(() => window.removeEventListener('click', ignore, true), DOUBLE_TAP_MS);
-}
+// Vale a hora do toque: aparelho lento só o entrega depois
+window.addEventListener('click', event => {
+  if (event.timeStamp - lastChange >= DOUBLE_TAP_MS) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
+/** A tela mudou debaixo do dedo: o segundo toque de um toque duplo não é para o que apareceu ali */
+export const ignoreSecondTap = () => { lastChange = performance.now(); };
