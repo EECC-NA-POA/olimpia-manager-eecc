@@ -11,6 +11,7 @@ const SEARCH_FROM = 8;
 export interface ChecklistPerson {
   id: string;
   name: string;
+  /** Sede da pessoa: a busca também procura por ela */
   detail?: string;
   badge?: ReactNode;
   warning?: string | null;
@@ -29,7 +30,7 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
   const [visibleCount, setVisibleCount] = useState(STEP);
 
   const selected = new Set(selectedIds);
-  const found = people.filter(({ name }) => matchesSearch(name, search));
+  const found = people.filter(({ name, detail = '' }) => matchesSearch(`${name} ${detail}`, search));
   const isAllSelected = found.length > 0 && found.every(person => selected.has(person.id));
   const hiddenCount = found.length - visibleCount;
 
@@ -45,11 +46,15 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
   return (
     <div className="space-y-3">
       {people.length > SEARCH_FROM && (
-        <SearchInput value={search} onChange={value => { setSearch(value); setVisibleCount(STEP); }} />
+        <SearchInput
+          label={people.some(({ detail }) => detail) ? 'Buscar por nome ou sede' : undefined}
+          value={search}
+          onChange={value => { setSearch(value); setVisibleCount(STEP); }}
+        />
       )}
 
       {found.length === 0 ? (
-        <p className="py-6 text-center text-muted-foreground">Ninguém encontrado com este nome.</p>
+        <p className="py-6 text-center text-muted-foreground">Ninguém encontrado.</p>
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
           {found.length > 1 && (
@@ -80,7 +85,7 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
           </ul>
           {hiddenCount > 0 && (
             <div className="border-t p-3">
-              <Button variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
+              <Button type="button" variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
                 Mostrar mais ({hiddenCount})
               </Button>
             </div>

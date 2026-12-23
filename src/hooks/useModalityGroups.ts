@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { ActionError } from '@/lib/api/actionErrors';
+import { fetchAllPages } from '@/lib/api/fetchAllPages';
 import { useSaveMutation } from './useSaveMutation';
 
 export interface WhatsAppGroup {
@@ -40,6 +41,18 @@ export function useWhatsAppGroupsByFilial(eventId: string | null, filialId: stri
     enabled: !!eventId && !!filialId,
   });
 }
+
+/** Sede de cada grupo do evento, para dizer quantos cada uma tem */
+export const useGroupBranchIds = (eventId: string) =>
+  useQuery({
+    queryKey: ['whatsapp-groups', eventId],
+    queryFn: async () => {
+      const rows = await fetchAllPages<{ filial_id: string }>((from, to) =>
+        supabase.from('grupos_whatsapp').select('id, filial_id').eq('evento_id', eventId).order('id').range(from, to)
+      );
+      return rows.map(({ filial_id }) => filial_id);
+    },
+  });
 
 /** Resolve o link do grupo para uma modalidade específica (do ponto de vista do atleta) */
 export function findGroupLinkForModality(groups: WhatsAppGroup[], modalidadeId: number): { nome: string; link: string } | null {

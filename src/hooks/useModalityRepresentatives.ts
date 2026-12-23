@@ -1,6 +1,7 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import {
   addRepresentative,
+  fetchEventRepresentations,
   fetchRepresentatives,
   hasAttendanceSessions,
   removeRepresentative,
@@ -14,6 +15,9 @@ export const useRepresentatives = (branchId: string | undefined, eventId: string
     queryFn: () => fetchRepresentatives(branchId!, eventId),
     enabled: !!branchId,
   });
+
+export const useEventRepresentations = (eventId: string) =>
+  useQuery({ queryKey: ['representatives', 'event', eventId], queryFn: () => fetchEventRepresentations(eventId) });
 
 export const useHasAttendanceSessions = (representativeId: string) =>
   useQuery({
