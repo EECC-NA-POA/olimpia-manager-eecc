@@ -50,7 +50,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
           options={targets.map(target => ({
             value: String(target.modalityId),
             label: target.name,
-            hint: isReady(target) ? 'Já tem regras' : 'Falta configurar',
+            hint: isReady(target) ? 'Já tem regras' : 'Falta responder',
           }))}
         />
         <div className="sticky -bottom-6 space-y-3 bg-background py-3">
