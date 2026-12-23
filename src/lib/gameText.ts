@@ -44,7 +44,8 @@ export function describeProgress(rules: GameRules, { index, points, wins }: Live
   // A puxada do cabo não tem pontos: conta quantas cada um ganhou
   const [a, b] = rules.sport.unit === rules.sport.part ? wins : points;
   const part = getPartLabel(rules, index);
-  return `${capitalize(part)}: ${names[0]} ${a}, ${names[1]} ${b}`;
+  // O número não cai sozinho na linha de baixo
+  return `${capitalize(part)}: ${names[0]}\u00A0${a}, ${names[1]}\u00A0${b}`;
 }
 
 const ENDINGS = { missed: 'por W.O.', gaveUp: 'por desistência', disqualified: 'por desclassificação' };
