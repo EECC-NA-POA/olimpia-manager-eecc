@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { MoreButton } from '@/components/ui/row-box';
 import { countText, matchesSearch, normalizeText } from '@/lib/text';
 import { SearchInput } from './SearchInput';
 
@@ -102,9 +103,7 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
             </ul>
             {hiddenCount > 0 && (
               <div className="border-t p-3">
-                <Button type="button" variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
-                  Mostrar mais ({hiddenCount})
-                </Button>
+                <MoreButton hiddenCount={hiddenCount} onClick={() => setVisibleCount(visibleCount + STEP)} />
               </div>
             )}
           </div>

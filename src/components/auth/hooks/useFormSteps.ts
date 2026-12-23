@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { getDialogEntries, goBackScreens } from '@/hooks/useBackButton';
 
 interface StepLocationState {
   formStep?: number;
@@ -33,7 +34,8 @@ export function useFormSteps(restoredStep = 0) {
     navigate(
       { pathname: location.pathname, search: location.search, hash: location.hash },
       {
-        replace,
+        // Uma pergunta aberta por cima, como "Termina no dia seguinte?", dá o lugar dela ao próximo passo
+        replace: replace || getDialogEntries() > 0,
         state: { ...location.state, formStep: target, formDepth: replace ? depth : depth + 1, formCorrecting: correcting },
       }
     );
@@ -50,13 +52,13 @@ export function useFormSteps(restoredStep = 0) {
     furthestStep,
     /** Resposta que está sendo corrigida, ou null no caminho normal */
     correctingFrom,
-    goBack: () => navigate(-1),
+    goBack: () => goBackScreens(),
     goNext: (target: number) => goTo(target),
     correct: (target: number) => goTo(target, { correcting: target }),
     /** A correção abriu mais uma pergunta: ela entra no lugar desta, e o fim continua sendo voltar para a revisão */
     continueCorrection: (target: number) => goTo(target, { correcting: correctingFrom, replace: true }),
-    finishCorrection: () => navigate(-1),
+    finishCorrection: () => goBackScreens(),
     /** Volta à primeira entrada, para o "voltar" seguinte já sair do formulário */
-    rewind: () => { if (depth > 0) navigate(-depth); },
+    rewind: () => { if (depth > 0) goBackScreens(depth); },
   };
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
+import { RowBox } from '@/components/ui/row-box';
+import { AnswerRow } from '@/components/ui/row-list';
 import { formatDateOnly } from '@/lib/dates';
 import { formatPhone } from '@/lib/masks';
 import { getPixCodeAmount } from '@/lib/pix';
@@ -66,7 +67,7 @@ function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
       </div>
       {fee && !fee.isento && (
         <div className="border-t [&_ul]:rounded-none [&_ul]:border-0">
-          <AnswerRows>
+          <RowBox>
             <AnswerRow label="Chave PIX" value={fee.pix_key} onEdit={() => setQuestionId('pix')} />
             <AnswerRow
               label="Quem responde"
@@ -75,7 +76,7 @@ function FeeCard({ eventId, profile }: { eventId: string; profile: Profile }) {
             />
             <AnswerRow label="Link do comprovante" value={fee.link_formulario} onEdit={() => setQuestionId('form')} />
             <AnswerRow label="Pagar até" value={formatDateOnly(fee.data_limite_inscricao) || 'Sem prazo'} onEdit={() => setQuestionId('deadline')} />
-          </AnswerRows>
+          </RowBox>
         </div>
       )}
       {questionId && (

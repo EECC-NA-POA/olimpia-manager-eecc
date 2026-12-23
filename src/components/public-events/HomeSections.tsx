@@ -6,18 +6,19 @@ import novaAcropoleLogo from '@/assets/brand/nova-acropole.webp';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { EventVideo } from './EventVideo';
+import { TorchArt } from './HomeTop';
 import { PAGE_WIDTH } from './pageWidth';
 
 /** Uma raia por passo. A linha de saída avança de uma para a outra, como na largada em curva. */
 const STEPS = [
   {
     title: 'Escolha o evento da sua sede',
-    text: 'Toque em “Ver e se inscrever” para conferir data, local e prazo.',
+    text: 'Abra o evento e confira data, lugar e prazo.',
     lane: 'grid-cols-[4rem_minmax(0,1fr)] lg:grid-cols-[6rem_minmax(0,1fr)]',
   },
   {
     title: 'Crie a sua conta ou entre',
-    text: 'São perguntas curtas, pelo celular mesmo.',
+    text: 'São perguntas curtas.',
     lane: 'grid-cols-[4.75rem_minmax(0,1fr)] lg:grid-cols-[8rem_minmax(0,1fr)]',
   },
   {
@@ -34,19 +35,19 @@ const CreateAccount = ({ className }: { className: string }) => (
 );
 
 export const HowItWorks = () => (
-  <section className="overflow-hidden bg-olimpics-orange-primary text-foreground">
+  <section className="overflow-hidden bg-olimpics-cream">
     <div className={cn(PAGE_WIDTH, 'py-7 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:py-14')}>
       <div className="lg:flex lg:flex-col lg:items-start lg:justify-between">
-        <h2 className="mb-4 font-display text-4xl/none font-bold lg:max-w-[16rem] lg:text-[4rem]/[0.92]">Como se inscrever</h2>
+        <h2 className="mb-4 font-display text-4xl/none font-bold text-olimpics-green-deep lg:max-w-[16rem] lg:text-[4rem]/[0.92]">Como se inscrever</h2>
         <CreateAccount className="hidden lg:inline-flex" />
       </div>
-      <ol className="-mx-4 border-t-[3px] border-white lg:mx-0 lg:w-screen">
+      <ol className="-mx-4 border-t-2 border-olimpics-orange-primary lg:mx-0 lg:w-screen">
         {STEPS.map(({ title, text, lane }, index) => (
-          <li key={title} className={cn('grid min-h-[5.25rem] border-b-[3px] border-white lg:min-h-[5.75rem]', lane)}>
-            <span aria-hidden className="flex items-center justify-end border-r-[6px] border-white pr-3 font-display text-[3.75rem]/none font-bold text-olimpics-green-deep lg:pr-5 lg:text-[4.5rem]/none">{index + 1}</span>
+          <li key={title} className={cn('grid min-h-[5.25rem] border-b-2 border-olimpics-orange-primary lg:min-h-[5.75rem]', lane)}>
+            <span aria-hidden className="flex items-center justify-end border-r-2 border-olimpics-orange-primary pr-3 font-display text-[3.75rem]/none font-bold text-primary lg:pr-5 lg:text-[4.5rem]/none">{index + 1}</span>
             <div className="self-center py-2 pl-3.5 pr-4 lg:max-w-[34rem] lg:pl-6">
               <h3 className="text-lg/snug font-semibold lg:font-display lg:text-[1.625rem]/[1.1]">{title}</h3>
-              <p className="leading-snug">{text}</p>
+              <p className="leading-snug text-foreground/85">{text}</p>
             </div>
           </li>
         ))}
@@ -59,7 +60,7 @@ export const HowItWorks = () => (
 const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: 'Como inscrevo uma criança?',
-    answer: 'Quem tem até 12 anos é inscrito por um adulto. Crie a sua conta, com os seus dados, e inscreva-se no evento. Depois, no seu perfil, toque em “Cadastrar dependente”. Se o evento não aceitar, fale com a organização.',
+    answer: 'Quem tem até 12 anos é inscrito por um adulto. Crie a sua conta, com os seus dados, e inscreva-se no evento. Depois, dentro do evento, toque em “Inscrever uma criança”. Se o evento não aceitar, fale com a organização.',
   },
   {
     question: 'Quanto custa?',
@@ -93,13 +94,18 @@ export const HomeQuestions = () => (
   </section>
 );
 
-export const SchoolClosing = () => (
+/** Quem é a escola. Com a ilustração, quando o topo da página não tem espaço para ela no celular. */
+export const SchoolClosing = ({ hasArt }: { hasArt: boolean }) => (
   <section className="bg-olimpics-green-deep text-white">
+    {hasArt && <TorchArt loading="lazy" className="aspect-[19/10] max-h-[80vh] w-full lg:hidden" />}
     <div className={cn(PAGE_WIDTH, 'grid items-center gap-5 py-7 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:py-16')}>
-      <p className="text-balance font-display text-[2.75rem]/[0.95] font-bold lg:text-7xl/[0.92]">
-        Mais rápido, mais alto, mais forte. <span className="text-olimpics-orange-primary">Estamos unidos!</span>
-      </p>
-      <EventVideo />
+      <div>
+        <p className="mb-4 leading-snug lg:mb-6 lg:max-w-[27rem] lg:text-lg/snug">A Escola do Esporte com Coração é da Nova Acrópole e faz eventos esportivos para as sedes.</p>
+        <p className="text-balance font-display text-[2.75rem]/[0.95] font-bold lg:text-7xl/[0.92]">
+          Mais rápido, mais alto, mais forte. <span className="text-olimpics-orange-primary">Estamos unidos!</span>
+        </p>
+      </div>
+      <EventVideo id="BwFoRPHYEhg" title="Escola do Esporte com Coração" label="Ver a escola em vídeo" />
     </div>
   </section>
 );

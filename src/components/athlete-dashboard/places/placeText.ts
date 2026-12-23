@@ -20,9 +20,11 @@ export const getNextActivity = (schedules: ModalityScheduleItem[], modalityId: n
     .sort((a, b) => `${a.dia}${a.horario_inicio}`.localeCompare(`${b.dia}${b.horario_inicio}`))
     .at(0);
 
-/** "Sábado, 10 de abril, 09:30". A hora da vez, quando a organização marcou, vale mais do que a da atividade. */
-export const describeWhen = ({ plan, place }: MyPlace, activity?: ModalityScheduleItem) =>
-  toSentence([
+/** "Sábado, 10 de abril, 09:30". A hora da vez, quando a organização marcou, vale mais do que a da atividade: nos jogos, essa é só a do primeiro. */
+export function describeWhen({ kind, plan, place }: MyPlace, activity?: ModalityScheduleItem) {
+  const start = activity?.horario_inicio?.slice(0, 5);
+  return toSentence([
     formatDateOnly(activity?.dia, "EEEE, d 'de' MMMM"),
-    plan.times?.[place.heat] ?? activity?.horario_inicio?.slice(0, 5),
+    plan.times?.[place.heat] ?? (start && kind === 'games' ? `a partir das ${start}` : start),
   ].filter(Boolean).join(', '));
+}

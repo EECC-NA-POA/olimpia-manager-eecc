@@ -18,7 +18,8 @@ const WINS = { one: 'vitória', many: 'vitórias' };
 function describeScore({ sport }: GameRules, game: PlayedGame, id: string): string {
   const { winner, score, penalties, move, reason } = game.ids[0] === id ? game : flipOutcome(game);
   if (reason === 'missed') return 'W.O.';
-  if (sport.moves && move) return winner === 0 ? move : `Perdeu por ${move}`;
+  // O sinal que ninguém vê, depois do traço, não deixa "Waza-ari" se partir em duas linhas
+  if (sport.moves && move) return `${winner === 0 ? '' : 'Perdeu por '}${move.replace('-', '-\u2060')}`;
   return `${score.join(' x ')}${penalties ? ` (${penalties.join(' x ')})` : ''}`;
 }
 

@@ -43,7 +43,7 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
         <p className="py-4 text-center font-display text-7xl font-bold tabular-nums">{formatLeft(left)}</p>
         <Footer>
           <div className="grid grid-cols-2 gap-2">
-            {[[60, '+ 1 minuto'], [-60, '- 1 minuto'], [10, '+ 10 segundos'], [-10, '- 10 segundos']].map(([seconds, label]) => <Second key={label} onClick={() => add(Number(seconds))}>{label}</Second>)}
+            {[[60, '+ 1 minuto'], [-60, '- 1 minuto'], [10, '+ 10 segundos'], [-10, '- 10 segundos']].map(([seconds, label]) => <Second key={label} className="px-1" onClick={() => add(Number(seconds))}>{label}</Second>)}
           </div>
           <Main onClick={launch.back}>Pronto</Main>
         </Footer>

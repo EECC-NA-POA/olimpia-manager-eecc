@@ -1,20 +1,21 @@
 import { useRef, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
-import { CourtBoard } from '@/components/venue/CourtBoard';
+import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { ScoreFlips } from '@/components/venue/ScoreFlips';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useWakeLock } from '@/hooks/useWakeLock';
-import { describeTouch, endSentence, formatPair, getPartLabel } from '@/lib/gameText';
+import { capitalize, describeProgress, describeTouch, endSentence, formatPair, getPartLabel } from '@/lib/gameText';
 import type { Tournament, TournamentGame } from '@/lib/games';
 import { addTouch, getLiveGame, type Touch } from '@/lib/liveGame';
 import { getGoal, getPart, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
-import { Finished } from './Finished';
+import { Finished, markWinner } from './Finished';
 import { GameClock, getPeriodMs, getSpent } from './GameClock';
-import { type Clock, type GameDraft, STOPPED, writeDraft } from './gameDraft';
+import { type Clock, type GameDraft, isDraftSaved, STOPPED, writeDraft } from './gameDraft';
 import { getTouchUnit, LiveBoard } from './LiveBoard';
 import { MoreOptions } from './MoreOptions';
 import { describeGame } from './NextGame';
-import { Footer, Main, Screen, Second, Third, UndoButton } from './parts';
+import { Footer, Main, Screen, Second, Strip, Third, UndoButton } from './parts';
 import { SetBoxes } from './SetBoxes';
 import { TypeScore } from './TypeScore';
 import type { GameLaunch, Ids } from './useGameLaunch';
@@ -118,26 +119,31 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
     const winner: Side | null = live.step === 'break' && lastSet ? lastSet[0] > lastSet[1] ? 0 : 1 : null;
     const nextPart = getPartLabel(rules, live.index + 1);
     const begin = `${rules.format.tempos || live.step === 'break' ? 'começar' : 'continuar'} ${live.step === 'switch' ? 'o jogo' : `${getPart(rules).isMasculine ? 'o' : 'a'} ${nextPart}`}`;
+    const hint = live.step === 'tied' ? sport.tie === 'golden' ? 'Ganha quem queimar primeiro.' : 'Este jogo não pode acabar empatado. Vai para a prorrogação.'
+      : live.step === 'break' && `${isPull ? `Puxadas: ${formatPair(live.wins, live.left)}. ` : ''}${live.isSwitchDue ? 'Agora trocam de lado.' : 'Agora ninguém troca de lado.'}`;
     const question = live.step === 'tied' ? `Empate, ${formatPair(live.points)}`
       : live.step === 'switch' ? 'Hora de virar de lado'
       : winner !== null ? `${names[winner]} ganhou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`
       : `Acabou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`;
     return (
       <Screen id={screen} title={title} question={question}>
-        {format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.step === 'switch' ? live.index : live.index + 1} names={names} />}
+        {format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.step === 'switch' ? live.index : live.index + 1} pieces={pieces} />}
         <CourtBoard
-          venue={rules.venue} label={question} className="game-board" pulledTo={isPull && winner !== null ? (order[0] === winner ? 0 : 1) : undefined}
-          sides={[0, 1].map(index => ({ ...pieces[order[index]], result: String((isPull ? live.wins : live.points)[order[index]]) })) as never}
-        />
-        <p className="text-base">{live.step === 'tied' ? sport.tie === 'golden' ? 'Ganha quem queimar primeiro.' : 'Este jogo não pode acabar empatado. Vai para a prorrogação.' : live.isSwitchDue ? 'As equipes trocam de lado agora.' : 'Ninguém troca de lado agora.'}</p>
+          venue={rules.venue} label={describeProgress(rules, live, names)} className="game-board" pulledTo={isPull && winner !== null ? (order[0] === winner ? 0 : 1) : undefined}
+          sides={order.map(side => side === winner ? markWinner(pieces[side]) : pieces[side]) as [CourtSide, CourtSide]}
+        >
+          {/* No cabo, a fita no meio mostra quem puxou */}
+          {!isPull && <ScoreFlips score={live.points} left={live.left} />}
+        </CourtBoard>
+        {hint && <p className="text-base">{hint}</p>}
         <Footer>
           {live.step === 'tied' ? <Main onClick={() => resume(false)}>Continuar o jogo</Main> : live.isSwitchDue ? (
             <>
-              <Main onClick={() => resume(true)}><ArrowLeftRight />Viraram de lado: {begin}</Main>
+              <Main onClick={() => resume(true)}><ArrowLeftRight /><span>Viraram de lado:<br />{begin}</span></Main>
               <Second onClick={() => resume(false)}>Não viraram: {begin}</Second>
             </>
-          ) : <Main onClick={() => resume(false)}><span className="first-letter:uppercase">{begin}</span></Main>}
-          <Third onClick={undo}>{last?.type === 'close' ? `Não acabou: voltar ao ${part}` : 'Não acabou: tirar o último ponto'}</Third>
+          ) : <Main onClick={() => resume(false)}>{capitalize(begin)}</Main>}
+          <Third onClick={undo}>{last?.type === 'close' ? `Não acabou: voltar ${getPart(rules).isMasculine ? 'ao' : 'à'} ${part}` : `Não acabou: tirar ${getTouchUnit(rules, live.index).isMasculine ? 'o último' : 'a última'} ${getTouchUnit(rules, live.index).one}`}</Third>
         </Footer>
       </Screen>
     );
@@ -146,9 +152,10 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
   const goal = format.tempos ? null : getGoal(rules, live.index);
   const closes = !goal?.to;
   return (
-    <Screen id={screen} title={title} question={`${part}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back}>
+    <Screen id={screen} title={title} question={`${capitalize(part)}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back}>
+      {!isDraftSaved(desk.judgeId, desk.modality.id, game.number) && <Strip isWarning>Este celular não deixa guardar: não feche a página até acabar.</Strip>}
       {format.tempos ? <GameClock clock={clock} length={getPeriodMs(format, live.index)} onChange={onClock} />
-        : format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.index} names={names} />}
+        : format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.index} pieces={pieces} />}
       <LiveBoard rules={rules} pieces={pieces} live={live} onPoint={score} />
       {live.server !== null && <p className="h-6 shrink-0 truncate text-center text-base leading-6">Saca: <strong>{names[live.server]}</strong></p>}
       <p className="sr-only" role="status">{last?.type === 'point' && `${endSentence(describeTouch(rules, last, names, getTouchUnit(rules, live.index)))} ${names[0]} ${live.points[0]}, ${names[1]} ${live.points[1]}.`}</p>

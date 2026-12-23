@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ChevronDown, ExternalLink } from 'lucide-react';
@@ -38,6 +38,10 @@ const readChapters = (text: string) => {
 
 function RegulationText({ text }: { text: string }) {
   const { html, chapters } = useMemo(() => readChapters(text), [text]);
+
+  // O texto chega depois da página: sem isto, recarregar no capítulo 4 volta para o começo
+  useEffect(() => { document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, []);
+
   const reading = <div className="rich-text max-w-prose" dangerouslySetInnerHTML={{ __html: html }} />;
 
   if (chapters.length < MIN_CHAPTERS) return reading;
@@ -102,11 +106,11 @@ function Regulation({ eventId }: { eventId: string }) {
     <div className="space-y-5">
       <div className="max-w-prose space-y-1">
         {/* Muitos se chamam só "Regulamento", que já é o título da página */}
-        {titulo.trim().toLowerCase() !== 'regulamento' && (
+        {titulo && titulo.trim().toLowerCase() !== 'regulamento' && (
           <h2 className="break-words font-display text-[1.75rem] font-semibold leading-tight">{titulo}</h2>
         )}
         <p className="text-sm text-muted-foreground">
-          Versão {versao}, de {format(parseTimestamp(atualizado_em ?? criado_em), 'dd/MM/yyyy')}
+          {versao && `Versão ${versao}, de `}{format(parseTimestamp(atualizado_em ?? criado_em), 'dd/MM/yyyy')}
         </p>
       </div>
 

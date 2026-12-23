@@ -13,7 +13,7 @@ import { countEntrants, countNoun, getPlanText } from '@/lib/planText';
 import { getSavedStart } from '@/lib/raceStart';
 import { getTeamSize, isOrderMissing } from '@/lib/relay';
 import { getRulesKind } from '@/lib/scoringTemplates';
-import { matchesSearch } from '@/lib/text';
+import { keepNumbersTogether, matchesSearch } from '@/lib/text';
 import { OrganizerLink } from './OrganizerLink';
 import { getPlanPath, type PlanLinkState } from './planLinks';
 import { getPlanner } from './planners';
@@ -33,7 +33,7 @@ export function PlanList({ items, teams }: { items: PlanItem[]; teams: Team[] })
     <div className="space-y-4">
       {rows.length === 0 && <EmptyState title="Nenhuma prova para montar" description="As provas aparecem aqui quando o evento tiver modalidades." />}
       {rows.length > 0 && waitingCount > 0 && (
-        <OrganizerLink section="enrollments" variant="secondary" className="w-full justify-start px-3 font-normal sm:w-auto">
+        <OrganizerLink section="enrollments" variant="secondary" className="h-auto w-full justify-start whitespace-normal px-3 text-left font-normal sm:w-auto">
           <ListChecks className="text-muted-foreground" aria-hidden />
           {countNoun(waitingCount, { one: 'inscrição', many: 'inscrições' })} esperando aprovação
           <ChevronRight className="ml-auto text-muted-foreground sm:ml-2" aria-hidden />
@@ -104,7 +104,7 @@ function describe(item: PlanItem, teams: Team[]): PlanRowData {
 
 const PlanRow = ({ item, text, notes }: PlanRowData) => (
   <ModalityRow modality={item.modality} fields={item.fields} to={getPlanPath(item.modalityId)} state={{ fromList: true } satisfies PlanLinkState} isCompact>
-    {text}
-    {notes.map(note => <span key={note} className="block font-medium text-olimpics-orange-strong">{note}</span>)}
+    {keepNumbersTogether(text)}
+    {notes.map(note => <span key={note} className="block font-medium text-olimpics-orange-strong">{keepNumbersTogether(note)}</span>)}
   </ModalityRow>
 );

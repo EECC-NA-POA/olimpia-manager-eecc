@@ -37,7 +37,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
   const replaced = chosen.filter(isReady);
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Copiar regras</DialogTitle>

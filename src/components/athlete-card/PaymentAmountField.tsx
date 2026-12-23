@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBackButton } from '@/hooks/useBackButton';
+import { useClosingTap } from '@/hooks/useSingleTap';
 import { formatMoneyInput, parseMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { formatToCurrency } from '@/utils/formatters';
@@ -22,6 +23,7 @@ export function PaymentAmountField({ amount, isSaving, onSave, onClose }: Paymen
   const typedAmount = parseMoney(text);
   const isInvalid = typedAmount === null;
   useBackButton(1, () => { if (!isSaving) onClose(); });
+  useClosingTap();
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

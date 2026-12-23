@@ -13,7 +13,8 @@ export function GamesScreen(props: PlannerProps) {
   const { rules, noun, plan } = games;
   const [isRedrawing, setIsRedrawing] = useState(false);
 
-  if (plan && !isRedrawing) return <GamesBoard {...{ games, modality, entrants, canEdit, onBack }} onRedraw={() => setIsRedrawing(true)} />;
+  // Se um resultado chega durante as perguntas, já não dá para sortear de novo
+  if (plan && (!isRedrawing || games.hasStarted)) return <GamesBoard {...{ games, modality, entrants, canEdit, onBack }} onRedraw={() => setIsRedrawing(true)} />;
   return (
     <div className="space-y-3">
       <PlanHeader modality={modality} onBack={onBack} />

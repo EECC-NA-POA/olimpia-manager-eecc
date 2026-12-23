@@ -1,6 +1,8 @@
 import { CheckCheck, ChevronRight, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { clearSavedNotices } from './clearSavedNotices';
 import type { ReadScore } from './readScore';
+import { ResultText, RowContent } from './RowContent';
 
 /** Uma pessoa ou equipe na lista do juiz */
 export interface ListedEntry {
@@ -26,8 +28,6 @@ export interface ListedEntry {
   onOpen?: () => void;
 }
 
-const GRID = 'grid min-h-16 w-full items-center gap-3 px-3 py-2 text-left';
-
 interface ScoreRowProps {
   entry: ListedEntry;
   hasNumbers: boolean;
@@ -37,15 +37,21 @@ interface ScoreRowProps {
 
 export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
   const { name, number, details, score, isMine, isConfirmed, isWaiting, note, news, onOpen } = entry;
-  const columns = hasNumbers ? 'grid-cols-[minmax(2.75rem,auto)_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]';
-  const large = score && !score.situation ? score.main : null;
-  const small = score && !large ? score.situation : null;
+  const result = score && (score.situation ?? score.main);
   // Regra sem um resultado claro: tudo o que foi lançado, embaixo do nome
-  const lines = [...details, ...(score && !large && !small ? [score.rest] : [])].filter(Boolean);
+  const lines = [...details, ...(score && !result ? [score.rest] : [])].filter(Boolean);
   const content = (
     <>
-      {hasNumbers && <span className="font-display text-2xl font-bold leading-none tabular-nums text-olimpics-green-deep">{number}</span>}
-      <span className="min-w-0">
+      <RowContent
+        hasNumbers={hasNumbers}
+        number={number}
+        result={score && (
+          <span className="flex items-center gap-1.5 text-right">
+            {isConfirmed && <><CheckCheck aria-hidden className="h-4 w-4 shrink-0 text-green-800" /><span className="sr-only">Conferido: </span></>}
+            {result && <ResultText {...score} />}
+          </span>
+        )}
+      >
         <span className="block break-words font-semibold leading-snug">{name}</span>
         <span className="grid text-sm leading-snug">
           <span className={cn('col-start-1 row-start-1 min-w-0 text-muted-foreground', news && 'invisible')}>
@@ -59,28 +65,23 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
             <span className="min-w-0 break-words">{isWaiting ? 'Falta enviar' : note}</span>
           </span>
         )}
-      </span>
-      {score ? (
-        <span className="flex max-w-[8rem] items-center justify-end gap-1.5 text-right">
-          {isConfirmed && <><CheckCheck aria-hidden className="h-4 w-4 shrink-0 text-green-800" /><span className="sr-only">Conferido: </span></>}
-          {large && <span className="font-display text-2xl font-bold leading-none tabular-nums">{large}</span>}
-          {small && <span className="max-w-[6.5rem] text-sm font-medium leading-tight">{small}</span>}
-        </span>
-      ) : onOpen && <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted-foreground" />}
+      </RowContent>
+      {!score && onOpen && <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted-foreground" />}
     </>
   );
 
-  if (!onOpen) return <li><div className={cn(GRID, columns)}>{content}</div></li>;
+  const row = 'flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left';
+  if (!onOpen) return <li><div className={row}>{content}</div></li>;
   return (
     <li>
       <button
         type="button"
         aria-label={[
-          `${!canEdit ? 'Ver a nota' : isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, large ?? small,
+          `${!canEdit ? 'Ver a nota' : isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, result,
           isConfirmed && 'conferido', isWaiting ? 'falta enviar' : news ?? note,
         ].filter(Boolean).join(', ')}
-        className={cn(GRID, columns, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
-        onClick={onOpen}
+        className={cn(row, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
+        onClick={() => { clearSavedNotices(); onOpen(); }}
       >
         {content}
       </button>

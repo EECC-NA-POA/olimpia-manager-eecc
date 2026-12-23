@@ -32,7 +32,7 @@ export function NotificationDetailDialog({ notification, userId, isOpen, onClose
   const { titulo, mensagem, autor_nome, tipo_autor, criado_em } = notification;
 
   return (
-    <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open={isOpen} inHistory onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent
         className="max-w-xl"
         onOpenAutoFocus={event => {

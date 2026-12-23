@@ -1,13 +1,13 @@
+import { useState } from 'react';
 import { UseFormReturn } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useStepPanel } from '../hooks/useStepPanel';
 import { PrivacyPolicySectionModal } from '../modal-sections/PrivacyPolicySectionModal';
 
 /** A linha inteira marca o aceite. Ler a política é outro botão. */
 export const PrivacyPolicySection = ({ form }: { form: UseFormReturn<any> }) => {
-  const { isOpen, open, close } = useStepPanel();
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
     <div>
@@ -28,10 +28,10 @@ export const PrivacyPolicySection = ({ form }: { form: UseFormReturn<any> }) => 
           </FormItem>
         )}
       />
-      <Button type="button" variant="link" className="min-h-12 px-0 text-base underline" onClick={open}>
+      <Button type="button" variant="link" className="min-h-12 px-0 text-base underline" onClick={() => setIsOpen(true)}>
         Ler a política de privacidade
       </Button>
-      {isOpen && <PrivacyPolicySectionModal onClose={close} />}
+      {isOpen && <PrivacyPolicySectionModal onClose={() => setIsOpen(false)} />}
     </div>
   );
 };

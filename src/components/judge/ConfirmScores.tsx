@@ -11,7 +11,9 @@ import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { clearSavedNotices } from './clearSavedNotices';
 import { readScore } from './readScore';
+import { ResultText, RowContent } from './RowContent';
 
 export interface ConfirmableEntry {
   id: string;
@@ -93,9 +95,9 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
         {pending.length > 0 && (
           <Button
             variant={isAllScored && waitingCount === 0 ? 'default' : 'outline'}
-            className={cn('h-12 text-base', progress && !isAllScored ? 'shrink-0' : 'w-full sm:w-auto')}
+            className={cn('min-h-12 text-base', progress && !isAllScored ? 'shrink-0' : 'h-auto w-full whitespace-normal sm:w-auto')}
             disabled={waitingCount > 0}
-            onClick={() => panel.open(id)}
+            onClick={() => { clearSavedNotices(); panel.open(id); }}
           >
             <CheckCheck aria-hidden className="mr-2 h-5 w-5" />
             {progress && !isAllScored ? `Conferir ${pending.length}` : count}
@@ -142,7 +144,7 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open inHistory onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent
         className={cn('flex max-w-lg flex-col gap-0 overflow-hidden p-0', FULL_SCREEN_ON_PHONE, 'max-sm:p-0')}
         // Sem isto o foco vai para a primeira caixa e um toque no teclado marcaria alguém
@@ -165,6 +167,7 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
                   // Atleta que entrou depois na equipe pode ter outro valor: os dois aparecem
                   const parts = [...new Map(scores.map(({ values }) => [summarizeScore(fields, values), readScore(fields, values, modelFields)])).values()];
                   const rest = parts.map(part => part.rest).filter(Boolean).join(' / ');
+                  const results = new Map(parts.map(part => [part.situation ?? part.main, part]));
                   return (
                     <li key={id}>
                       <button
@@ -173,26 +176,21 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
                         aria-checked={isOn}
                         onClick={() => toggle(mark)}
                         className={cn(
-                          'grid min-h-14 w-full items-center gap-x-2.5 px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none',
-                          hasNumbers ? 'grid-cols-[1.75rem_minmax(2.5rem,auto)_minmax(0,1fr)_auto]' : 'grid-cols-[1.75rem_minmax(0,1fr)_auto]',
+                          'flex min-h-14 w-full items-center gap-2.5 px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none',
                           isOn && 'bg-primary/10',
                         )}
                       >
-                        <span aria-hidden className={cn('flex h-7 w-7 items-center justify-center rounded-md border-2', isOn ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-white')}>
+                        <span aria-hidden className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2', isOn ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-white')}>
                           {isOn && <Check className="h-5 w-5" />}
                         </span>
-                        {hasNumbers && <span className="font-display text-2xl font-bold leading-none tabular-nums text-olimpics-green-deep">{number}</span>}
-                        <span className="min-w-0">
+                        <RowContent
+                          hasNumbers={hasNumbers}
+                          number={number}
+                          result={!renderScore && <span className="space-y-1 text-right">{[...results].map(([text, part]) => text && <ResultText key={text} {...part} />)}</span>}
+                        >
                           <span className="block break-words leading-snug">{name}</span>
                           {renderScore ? renderScore(scores.at(-1)!.values) : rest && <span className="block break-words text-sm text-muted-foreground">{rest}</span>}
-                        </span>
-                        {!renderScore && (
-                          <span className="text-right">
-                            {parts.map(({ situation, main }) => situation ?? main).filter(Boolean).map(text => (
-                              <span key={text} className={cn('block', parts.some(({ main }) => main === text) ? 'font-display text-2xl font-bold leading-none tabular-nums' : 'ml-auto max-w-[6.5rem] text-sm font-medium leading-tight')}>{text}</span>
-                            ))}
-                          </span>
-                        )}
+                        </RowContent>
                       </button>
                     </li>
                   );
@@ -214,7 +212,7 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
           ) : (
             <>
               <p className="mb-2 text-center text-sm">{selected.length} de {rows.length} {rows.length === 1 ? 'marcado' : 'marcados'}. Depois de confirmar, o atleta vê como oficial.</p>
-              <Button className="h-12 w-full text-base" disabled={selected.length === 0 || confirm.isPending} onClick={send}>
+              <Button className="h-auto min-h-12 w-full whitespace-normal text-base" disabled={selected.length === 0 || confirm.isPending} onClick={send}>
                 {confirm.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {selected.length === 0 ? 'Marque os que estão certos' : `Confirmar ${selected.length}`}
               </Button>

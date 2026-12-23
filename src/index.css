@@ -222,6 +222,6 @@
   :root select,
   :root button[role="combobox"],
   :root [contenteditable="true"] {
-    font-size: 16px;
+    font-size: max(16px, 1rem);
   }
 }

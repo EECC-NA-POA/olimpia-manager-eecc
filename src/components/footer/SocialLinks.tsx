@@ -20,7 +20,7 @@ export const socialLinks = [
   {
     icon: <Mail className="w-4 h-4" />,
     href: "mailto:olimarbjunior@gmail.com",
-    label: "Email",
+    label: "E-mail",
   },
   {
     icon: <MessageCircle className="w-4 h-4" />,
@@ -40,6 +40,7 @@ const SocialLinks = () => {
           rel="noopener noreferrer"
           className="flex min-h-[var(--tap)] min-w-[var(--tap)] items-center justify-center text-gray-500 hover:text-olimpics-green-primary transition-colors"
           title={link.label}
+          aria-label={link.label}
         >
           {link.icon}
         </a>

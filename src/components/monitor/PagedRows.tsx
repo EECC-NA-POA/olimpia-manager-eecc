@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { RowBox } from '@/components/ui/row-box';
+import { MoreButton, RowBox } from '@/components/ui/row-box';
 
 interface PagedRowsProps<T> {
   items: T[];
@@ -8,9 +7,6 @@ interface PagedRowsProps<T> {
   /** Devolve o `<li>` com a chave */
   children: (item: T) => ReactNode;
 }
-
-export const MoreButton = ({ hiddenCount, onClick }: { hiddenCount: number; onClick: () => void }) =>
-  hiddenCount > 0 ? <Button variant="outline" className="w-full text-base" onClick={onClick}>Mostrar mais ({hiddenCount})</Button> : null;
 
 /** Linhas aos poucos: com centenas de pessoas, a tela continua curta e leve */
 export function PagedRows<T>({ items, step, children }: PagedRowsProps<T>) {

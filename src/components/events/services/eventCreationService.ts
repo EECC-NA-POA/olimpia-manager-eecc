@@ -138,6 +138,15 @@ async function waitForProfiles(eventId: string): Promise<ProfileIds> {
   throw lastError ?? new Error('Os perfis do evento não foram criados');
 }
 
+/** Sem resposta do banco, o evento pode ter sido criado: procura por ele antes de dizer que não foi */
+async function insertEvent(id: string, data: EventFormValues): Promise<Event> {
+  const { data: event, error } = await supabase.from('eventos').insert({ id, ...toEventRow(data) }).select().single();
+  if (!error) return event as Event;
+  const { data: saved } = await supabase.from('eventos').select().eq('id', id).maybeSingle();
+  if (!saved) throw error;
+  return saved as Event;
+}
+
 async function saveFee(eventId: string, profileId: number | undefined, data: EventFormValues, key: FeeKey) {
   if (!profileId) throw new Error('Perfil não encontrado');
   const { error } = await supabase
@@ -188,11 +197,9 @@ export interface CreatedEvent {
   missing: string[];
 }
 
-export async function createEventWithProfiles(data: EventFormValues, userId: string): Promise<CreatedEvent> {
+export async function createEventWithProfiles(eventId: string, data: EventFormValues, userId: string): Promise<CreatedEvent> {
   await ensureUserExistsInUsuarios(userId);
-
-  const { data: event, error } = await supabase.from('eventos').insert(toEventRow(data)).select().single();
-  if (error) throw error;
+  const event = await insertEvent(eventId, data);
 
   const missing: string[] = [];
   const attempt = async <T>(what: string, step: () => Promise<T>): Promise<T | undefined> => {
@@ -212,5 +219,5 @@ export async function createEventWithProfiles(data: EventFormValues, userId: str
     await attempt(CREATION_STEPS.creatorRoles, () => assignCreatorRoles(event.id, userId, profiles));
     await attempt(CREATION_STEPS.creatorEnrollment, () => enrollCreator(event.id, userId, profiles.ATL!));
   }
-  return { event: event as Event, missing };
+  return { event, missing };
 }

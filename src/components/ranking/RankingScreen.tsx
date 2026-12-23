@@ -48,12 +48,15 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
   );
 }
 
+/** "Porto Alegre - Centro", "Revezamento A": o traço não começa linha, e a letra do fim não fica sozinha em uma */
+const holdTogether = (text: string) => text.replace(/ (?=- |\S$)/g, '\u00a0');
+
 function RankingContent({ item: { modality, fields }, entrants, scores }: Pick<RankingScreenProps, 'item'> & { entrants: Entrant[]; scores: Score[] }) {
   const ranking = useMemo(() => getRanking({ modality, fields, entrants, scores }), [modality, fields, entrants, scores]);
   if (!ranking.hasResults) return <EmptyState title="Nenhum resultado lançado ainda" description="A classificação aparece aqui conforme os juízes lançam." />;
 
   const { ranked, groups, doubts, missing, out, situations } = ranking;
-  const people = new Map(entrants.map(entrant => [entrant.id, entrant]));
+  const people = new Map(entrants.map(entrant => [entrant.id, { ...entrant, name: holdTogether(entrant.name), branchName: holdTogether(entrant.branchName) }]));
   const named = listNamed(ranked);
   const hasPodium = ranked.some(({ place }) => place <= 3);
   return (

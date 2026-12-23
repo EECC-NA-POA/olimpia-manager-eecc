@@ -3,14 +3,13 @@ import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
-import { RowBox } from '@/components/ui/row-box';
+import { MoreButton, RowBox } from '@/components/ui/row-box';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import type { Representation } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { searchPeople } from '@/lib/text';
 import { getRepresentationLabel, hasManyBranches } from '@/components/attendance/representation';
 import { groupByBranch } from './groupByBranch';
-import { MoreButton } from './PagedRows';
 
 const SEARCH_FROM = 8;
 const STEP = 50;

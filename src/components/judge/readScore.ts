@@ -20,11 +20,14 @@ export interface ReadScore {
   rest: string;
 }
 
+/** Uma tentativa não se parte no fim da linha: "4ª" em cima e "54" embaixo confundem quem confere */
+const keepTogether = (text: string) => text.replace(/ /g, '\u00a0');
+
 /** Na folha a coluna já diz "tentativa" e "série", e a soma de cada série é o que se compara */
 function describePart({ key, label, text }: { key: string; label: string; text: string }, values: Values) {
   const ordinal = label.match(/^\d+ª/)?.[0];
-  if (ordinal) return `${ordinal} ${/^[\dXM]+( [\dXM]+)+$/.test(text) ? values[key].value : text}`;
-  return parseHeightKey(key) ? `${label} ${text}` : `${label}: ${text}`;
+  if (ordinal) return keepTogether(`${ordinal} ${/^[\dXM]+( [\dXM]+)+$/.test(text) ? values[key].value : text}`);
+  return parseHeightKey(key) ? keepTogether(`${label} ${text}`) : `${label}: ${text}`;
 }
 
 /** `modelFields`: com as regras de colocação, para saber qual campo é o resultado */

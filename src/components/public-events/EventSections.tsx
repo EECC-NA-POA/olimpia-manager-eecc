@@ -1,7 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Map as MapIcon, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,8 +12,11 @@ import { onlyDigits } from '@/lib/masks';
 import { hasVacancy, isListedModality } from '@/lib/modalityEligibility';
 import { describeBranches, getEventCity, type PublicBranch } from '@/lib/publicEvents';
 import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
+import { getYouTubeId, splitLinks } from '@/lib/textLinks';
 import type { Event } from '@/lib/types/database';
-import { getWhatsAppUrl } from '@/lib/whatsapp';
+import { findPhone, getWhatsAppUrl } from '@/lib/whatsapp';
+import { EventVideo } from './EventVideo';
+import { focusNextItem } from './focusNextItem';
 
 export const PageSection = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="border-t border-border py-6 first:border-t-0 lg:py-9">
@@ -23,16 +25,32 @@ export const PageSection = ({ title, children }: { title: string; children: Reac
   </section>
 );
 
+/** Altura mínima, não fixa: com letra grande, o texto quebra em duas linhas */
+const BUTTON = 'h-auto min-h-12 whitespace-normal px-4 py-2 text-center text-base text-primary sm:px-8';
+const OUTLINE_BUTTON = `${BUTTON} w-full border-primary sm:w-auto`;
+
 const LONG_TEXT = 420;
 
-export function AboutEvent({ text }: { text: string }) {
+/** O texto da organização. Endereço vira link, e vídeo do YouTube aparece logo abaixo. */
+export function AboutEvent({ eventName, text }: { eventName: string; text: string }) {
   const isLong = text.length > LONG_TEXT;
   const [isOpen, setIsOpen] = useState(!isLong);
+  const parts = splitLinks(text);
+  const videos = new Set(parts.map(({ href }) => href && getYouTubeId(href)).filter(Boolean) as string[]);
   return (
     <PageSection title="Sobre o evento">
-      <p className={`max-w-prose whitespace-pre-line break-words text-lg leading-relaxed ${isOpen ? '' : 'line-clamp-6'}`}>{text}</p>
+      <p className={`max-w-prose whitespace-pre-line break-words text-lg leading-relaxed ${isOpen ? '' : 'line-clamp-6'}`}>
+        {parts.map((part, index) => part.href
+          ? <a key={index} href={part.href} target="_blank" rel="noopener noreferrer" className="tap-area font-medium text-primary underline underline-offset-4">{part.text}</a>
+          : part.text)}
+      </p>
       {isLong && (
         <Button variant="link" className="mt-1 px-0 text-base underline" onClick={() => setIsOpen(!isOpen)}>{isOpen ? 'Mostrar menos' : 'Ler tudo'}</Button>
+      )}
+      {videos.size > 0 && (
+        <div className="mt-5 grid max-w-prose gap-4">
+          {[...videos].map(id => <EventVideo key={id} id={id} title={`Vídeo do evento ${eventName}`} label="Ver o vídeo" />)}
+        </div>
       )}
     </PageSection>
   );
@@ -55,14 +73,14 @@ export function EventLocation({ event, info }: { event: Event; info: EventInfo }
       </address>
       {!hasExactPlace && <p className="mt-2 text-base text-foreground/80">O endereço exato ainda não foi informado.</p>}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <Button asChild size="lg" variant="outline" className="h-12 border-primary text-base text-primary">
+        <Button asChild size="lg" variant="outline" className={OUTLINE_BUTTON}>
           <a href={`https://www.google.com/maps/search/?api=1&query=${search}`} target="_blank" rel="noopener noreferrer">
             <MapPin />
             {hasExactPlace ? 'Abrir no mapa' : 'Ver a cidade no mapa'}
           </a>
         </Button>
         {!showMap && (
-          <Button size="lg" variant="ghost" className="h-12 text-base text-primary" onClick={() => setShowMap(true)}>
+          <Button size="lg" variant="ghost" className={BUTTON} onClick={() => setShowMap(true)}>
             <MapIcon />
             Ver o mapa aqui
           </Button>
@@ -96,7 +114,7 @@ interface EventModalitiesProps {
   /** Quem não entrou pode receber lista vazia só por não ter acesso: a tela não pode dizer que não há modalidades */
   isLoggedIn: boolean;
   onSignIn: () => void;
-  /** Quando competir é pago */
+  /** Quando competir é pago e ainda dá para se inscrever */
   hasFee: boolean;
 }
 
@@ -115,7 +133,7 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn, hasFee }: Event
       return (
         <PageSection title="Modalidades">
           <p className="mb-4 text-lg">Entre na sua conta para ver as modalidades.</p>
-          <Button size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={onSignIn}>Entrar</Button>
+          <Button size="lg" variant="outline" className={OUTLINE_BUTTON} onClick={onSignIn}>Entrar</Button>
         </PageSection>
       );
     }
@@ -143,7 +161,7 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn, hasFee }: Event
               <h3 className="font-semibold text-foreground/75">{title}</h3>
               <ul className="md:columns-2 md:gap-x-10">
                 {shown.map(modality => (
-                  <li key={modality.id} className="break-inside-avoid break-words border-b border-border py-2 font-display text-[1.75rem]/[1.12] font-semibold text-olimpics-green-deep">
+                  <li key={modality.id} tabIndex={-1} className="break-inside-avoid break-words border-b border-border py-2 font-display outline-none text-[1.75rem]/[1.12] font-semibold text-olimpics-green-deep">
                     {modality.nome} <span className="font-sans text-base font-normal text-foreground/75">{describe(modality)}</span>
                   </li>
                 ))}
@@ -153,7 +171,7 @@ export function EventModalities({ eventId, isLoggedIn, onSignIn, hasFee }: Event
         })}
       </div>
       {!showAll && ordered.length > FIRST_MODALITIES && (
-        <Button size="lg" variant="outline" className="mt-5 h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={() => setShowAll(true)}>
+        <Button size="lg" variant="outline" className={`mt-5 ${OUTLINE_BUTTON}`} onClick={({ currentTarget }) => { focusNextItem(currentTarget.closest('section')!, 'li'); setShowAll(true); }}>
           Ver todas as {ordered.length} modalidades
         </Button>
       )}
@@ -169,35 +187,38 @@ interface EventBranchesProps {
   hostBranch: string;
   /** A sede da pessoa, quando dá para dizer se ela participa */
   own?: { name: string; participates: boolean };
+  /** Depois do prazo, a página não fala mais como se desse para se inscrever */
+  canStillEnroll: boolean;
   isLoggedIn: boolean;
   isLoading: boolean;
 }
 
-/** Quem pode se inscrever: a lista inteira de sedes, para a pessoa achar a dela antes de entrar */
-export function EventBranches({ allBranches, participating, hostBranch, own, isLoggedIn, isLoading }: EventBranchesProps) {
+/** A lista inteira de sedes, para a pessoa achar a dela antes de entrar */
+export function EventBranches({ allBranches, participating, hostBranch, own, canStillEnroll, isLoggedIn, isLoading }: EventBranchesProps) {
   const names = participating?.map(({ nome }) => nome) ?? [];
   const isEveryone = names.length === allBranches.length;
+  if (!isLoading && !canStillEnroll && names.length === 0 && !hostBranch) return null;
+
   return (
-    <PageSection title="Quem pode se inscrever">
+    <PageSection title={canStillEnroll ? 'Quem pode se inscrever' : 'Sedes que participam'}>
       {isLoading ? <Skeleton className="h-24" /> : (
         <div className="space-y-2 break-words text-lg/snug">
           {names.length > 0 && <p className="font-semibold">{describeBranches(participating!, allBranches)}</p>}
-          {names.length > 2 && !isEveryone && <p>{names.join(', ')}</p>}
-          <p>
-            Cada pessoa se inscreve pela sede que frequenta.
-            {!participating && !isLoggedIn && ' Depois de entrar, você vê se a sua participa.'}
-          </p>
+          {names.length > 3 && !isEveryone && <p>{names.join(', ')}</p>}
+          {canStillEnroll && (
+            <p>
+              Cada pessoa se inscreve pela sede que frequenta.
+              {!participating && !isLoggedIn && ' Depois de entrar, você vê se a sua participa.'}
+            </p>
+          )}
           {own && !isEveryone && <p>A sua sede, <strong>{own.name}</strong>, {own.participates ? 'participa.' : 'não participa deste evento.'}</p>}
-          {own && !own.participates && <p><Link to="/events" className="tap-area font-semibold text-primary underline underline-offset-4">Ver outros eventos</Link></p>}
-          {hostBranch && <p>Organizado pela sede <strong>{hostBranch}</strong>.</p>}
+          {hostBranch && hostBranch !== names.join() && <p>Organizado pela sede <strong>{hostBranch}</strong>.</p>}
         </div>
       )}
     </PageSection>
   );
 }
 
-/** Telefone com DDD no meio do texto que a organização escreveu */
-const PHONE = /\(?\d{2}\)?[\s-]*9?\d{4}[\s-]?\d{4}/;
 const MOBILE_DIGITS = 11;
 
 interface EventContactProps {
@@ -208,7 +229,7 @@ interface EventContactProps {
 }
 
 export function EventContact({ eventName, text, person }: EventContactProps) {
-  const phone = onlyDigits(person?.phone ?? text.match(PHONE)?.[0]);
+  const phone = person ? onlyDigits(person.phone) : findPhone(text);
   const isMobile = !!person || phone.length === MOBILE_DIGITS;
   if (!text && !phone) return null;
 
@@ -216,7 +237,7 @@ export function EventContact({ eventName, text, person }: EventContactProps) {
     <PageSection title="Fale com a organização">
       {text && <p className="break-words text-lg">{text}</p>}
       {phone && (
-        <Button asChild size="lg" variant="outline" className="mt-4 h-12 w-full border-primary text-base text-primary sm:w-auto lg:w-full">
+        <Button asChild size="lg" variant="outline" className={`mt-4 lg:w-full ${OUTLINE_BUTTON}`}>
           <a
             href={isMobile ? getWhatsAppUrl(phone, `Olá! Tenho uma dúvida sobre o evento ${eventName}.`) : `tel:+55${phone}`}
             {...(isMobile && { target: '_blank', rel: 'noopener noreferrer' })}
@@ -245,9 +266,9 @@ export function EventRegulationSection({ eventId, isLoggedIn }: { eventId: strin
   return (
     <PageSection title="Regulamento">
       {text ? (
-        <Button size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto" onClick={() => setIsOpen(true)}>Ler o regulamento</Button>
+        <Button size="lg" variant="outline" className={OUTLINE_BUTTON} onClick={() => setIsOpen(true)}>Ler o regulamento</Button>
       ) : (
-        <Button asChild size="lg" variant="outline" className="h-12 w-full border-primary text-base text-primary sm:w-auto">
+        <Button asChild size="lg" variant="outline" className={OUTLINE_BUTTON}>
           <a href={link!} target="_blank" rel="noopener noreferrer"><ExternalLink />Abrir o regulamento</a>
         </Button>
       )}

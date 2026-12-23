@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { FlipWord, ScoreFlips } from '@/components/venue/ScoreFlips';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { describeResult, describeSets, endSentence, formatTouchTime, getGameLabel } from '@/lib/gameText';
 import type { PlayedGame, Tournament, TournamentGame } from '@/lib/games';
-import type { GameRules, Side } from '@/lib/sports';
+import type { Side } from '@/lib/sports';
 import { useSendStatus } from '../LastSaved';
 import { QueueNotice } from '../QueueNotice';
 import { writeDraft } from './gameDraft';
@@ -13,11 +14,9 @@ import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch } from './useGameLaunch';
 import { type Desk, getVersions } from './useGames';
 
-/** O que vai na placa de cada um */
-export function getPlateResult({ sport }: GameRules, { winner, score, reason }: PlayedGame, side: Side): string {
-  if (reason === 'missed' || sport.moves) return winner === side ? reason === 'missed' ? 'W.O.' : '✓' : '';
-  return String(score[side]);
-}
+/** Quem faltou sai do desenho, e quem ganhou fica em destaque */
+export const markMissing = (piece: CourtSide | null) => piece && { ...piece, tone: 'muted' as const, detail: 'Não veio' };
+export const markWinner = (piece: CourtSide | null) => piece && { ...piece, result: '✓' };
 
 interface FinishedProps {
   desk: Desk;
@@ -41,7 +40,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
   const { shown, others } = getVersions(game, judgeId, isMine);
   if (!shown) return null;
 
-  const { ids, sets, isConfirmed, time, reason } = shown;
+  const { ids, winner, score, sets, isConfirmed, time, reason } = shown;
   const names = desk.getNames(ids);
   const pieces = desk.getPieces(ids);
   const order: Side[] = left === 0 ? [0, 1] : [1, 0];
@@ -57,12 +56,16 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
     launch.open({ view: { name: 'again', number, ids } });
   };
 
+  const question = describeResult(rules, shown, names);
+  const isMissed = reason === 'missed';
   return (
-    <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={describeResult(rules, shown, names)} onBack={onBack}>
+    <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={question} onBack={onBack}>
       <CourtBoard
-        venue={rules.venue} label={names.join(' contra ')} className="game-board"
-        sides={order.map(side => pieces[side] && { ...pieces[side], result: getPlateResult(rules, shown, side) }) as [CourtSide, CourtSide]}
-      />
+        venue={rules.venue} label={question} className="game-board"
+        sides={order.map(side => side === winner ? markWinner(pieces[side]) : isMissed ? markMissing(pieces[side]) : pieces[side]) as [CourtSide, CourtSide]}
+      >
+        {isMissed ? <FlipWord>W.O.</FlipWord> : !rules.sport.moves && <ScoreFlips score={score} left={left} />}
+      </CourtBoard>
       <div className="min-h-0 space-y-1.5 overflow-y-auto text-base">
         {sets && <p className="font-semibold">{describeSets(sets, left)}</p>}
         <p>{isConfirmed ? `Conferido às ${formatTouchTime(time)}. Já é o resultado oficial.` : 'Mostre para os dois. Os atletas já veem, com o aviso de que falta conferir.'} <strong className="whitespace-nowrap">{status}</strong></p>

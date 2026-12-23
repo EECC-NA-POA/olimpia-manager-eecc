@@ -4,8 +4,10 @@ import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useScoreCounts } from '@/hooks/useScoring';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { ignoreSecondTap } from '@/lib/doubleTap';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesOverview } from './RulesOverview';
 import { ScoringRulesDialog } from './ScoringRulesDialog';
@@ -27,12 +29,12 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
   /** Quantas perguntas há antes desta no histórico */
   const depth: number = state?.formDepth ?? 0;
   // Quem abriu direto por este endereço não tem a lista antes no histórico
-  const leave = () => linkState.fromList ? navigate(-1 - depth) : navigate({ search: getScoringListSearch() }, { replace: true });
+  const leave = () => linkState.fromList ? goBackScreens(1 + depth) : navigate({ search: getScoringListSearch() }, { replace: true });
 
   // Depois de salvar, as perguntas saem do histórico: o "voltar" do celular não cai nelas de novo
   useEffect(() => {
     if (!isSaved || dialog.value) return;
-    if (depth > 0) navigate(-depth);
+    if (depth > 0) goBackScreens(depth);
     else if (questions.value) questions.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSaved, dialog.value, depth, questions.value]);
@@ -67,10 +69,10 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
                   rules={rules}
                   others={others}
                   isSaved={isSaved}
-                  onAnswer={() => questions.open('1')}
+                  onAnswer={() => { ignoreSecondTap(); questions.open('1'); }}
                   onCopy={() => dialog.open('copiar')}
                   onAdjust={() => dialog.open('ajustar')}
-                  onNext={next => navigate({ search: getSetupSearch(next) }, { replace: true, state: linkState })}
+                  onNext={next => { ignoreSecondTap(); navigate({ search: getSetupSearch(next) }, { replace: true, state: linkState }); }}
                   onLeave={leave}
                 />
               )}

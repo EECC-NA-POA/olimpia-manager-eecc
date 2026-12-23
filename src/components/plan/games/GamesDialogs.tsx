@@ -2,12 +2,14 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getMaxCourts } from '@/lib/games';
 import { countNoun, toSentence } from '@/lib/planText';
 import { cn } from '@/lib/utils';
 import { askCourts, CourtsPicker } from './CourtsPicker';
+import { describeNote } from './gamePages';
 import { Standings } from './Standings';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot, describeResult } from './words';
+import { describeOpenSlot, toText } from './words';
 
 interface GamesDialogProps {
   games: GamesPlan;
@@ -16,10 +18,10 @@ interface GamesDialogProps {
 
 const GamesDialog = ({ title, description, onClose, children }: { title: string; description: string; onClose: () => void; children: ReactNode }) => (
   <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className="max-w-lg">
+    <DialogContent className="max-w-lg p-4 sm:p-6">
       <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle className="text-balance leading-6">{title}</DialogTitle>
+        <DialogDescription className="text-balance">{description}</DialogDescription>
       </DialogHeader>
       {children}
     </DialogContent>
@@ -31,7 +33,8 @@ export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { cou
   const { rules, plan, noun, hasStarted, setCourts } = games;
   const { place } = rules.sport;
   const current = plan!.size / 2;
-  const [courts, setValue] = useState(current);
+  // Quem saiu pode deixar mesas demais
+  const [courts, setValue] = useState(Math.min(current, getMaxCourts(rules, count)));
   const all = noun.isMasculine ? 'Os' : 'As';
   return (
     <GamesDialog
@@ -75,14 +78,15 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
     <GamesDialog title={title} description="Só a organização e os juízes veem esta tabela." onClose={onClose}>
       <Standings games={games} group={group} title="Tabela" isReadOnly onUndoChoice={onClose} />
       <ol className="divide-y rounded-lg border bg-white">
-        {own.map(({ number, sides, result }) => {
+        {own.map(game => {
+          const { number, sides, result } = game;
           const names = sides.map(({ id, slot }) => getLabel(id ?? slot));
-          const score = !result || rules.sport.moves ? 'x' : result.score.join(' x ');
-          const note = result && describeResult(rules, result);
+          const score = !result || rules.sport.moves ? 'x' : toText(result.score);
+          const note = describeNote(games, game);
           return (
-            <li key={number} className="px-3 py-2">
+            <li key={number} className="px-2 py-2 sm:px-3">
               <span className="block text-xs text-gray-600">{toSentence(noun.one)} {number}{!result && ', falta'}</span>
-              <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2">
+              <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-1.5">
                 {names.map((name, index) => (
                   <span key={index} className={cn('break-words leading-5', index === 0 ? 'order-1 text-right' : 'order-3', result?.winner === index && 'font-bold')}>{name}</span>
                 ))}

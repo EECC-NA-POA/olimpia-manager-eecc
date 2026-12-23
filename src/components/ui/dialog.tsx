@@ -3,10 +3,21 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
+import { useBackButton } from "@/hooks/useBackButton"
 import { useReturnFocus } from "@/hooks/useReturnFocus"
+import { DOUBLE_TAP_MS, useClosingTap } from "@/hooks/useSingleTap"
 import { cn } from "@/lib/utils"
 
-const Dialog = DialogPrimitive.Root
+interface DialogProps extends DialogPrimitive.DialogProps {
+  /** Já tem entrada própria no histórico: `useUrlPanel`, passos ou `QuestionDialog` */
+  inHistory?: boolean
+}
+
+/** O voltar do celular fecha a janela, em vez de sair da tela */
+const Dialog = ({ inHistory, ...props }: DialogProps) => {
+  useBackButton(props.open && !inHistory ? 1 : 0, () => props.onOpenChange?.(false))
+  return <DialogPrimitive.Root {...props} />
+}
 
 const DialogTrigger = DialogPrimitive.Trigger
 
@@ -17,20 +28,22 @@ const DialogClose = DialogPrimitive.Close
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    className={cn(
-      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className
-    )}
-    {...props}
-  />
-))
+>(({ className, ...props }, ref) => {
+  useClosingTap()
+  return (
+    <DialogPrimitive.Overlay
+      ref={ref}
+      className={cn(
+        "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        className
+      )}
+      {...props}
+    />
+  )
+})
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 /** Quem toca duas vezes no botão que abre a janela não pode fechar nem confirmar com o segundo toque */
-export const DOUBLE_TAP_MS = 400
 let lastOpenedAt = 0
 
 const DialogContent = React.forwardRef<

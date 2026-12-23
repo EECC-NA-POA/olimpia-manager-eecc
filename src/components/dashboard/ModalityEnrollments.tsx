@@ -68,13 +68,15 @@ export function ModalityEnrollments({ enrollments }: { enrollments: EnrolledUser
 }
 
 function PersonLine({ person }: { person: EnrolledUser }) {
+  const [mailbox, domain] = (person.email ?? '').split('@');
   return (
     <li className="flex min-h-14 items-center gap-2 py-1.5 pl-4 pr-2">
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_minmax(0,1.1fr)] lg:items-center lg:gap-4">
         <p className="break-words font-medium leading-snug">{person.nome_atleta}</p>
         <p className="text-sm text-muted-foreground lg:text-foreground">{formatDocument(person.tipo_documento, person.numero_documento)}</p>
         <p className="hidden whitespace-nowrap text-sm lg:block">{formatPhone(person.telefone)}</p>
-        <p className="hidden text-sm [overflow-wrap:anywhere] lg:block">{person.email}</p>
+        {/* Sem espaço para a linha toda, o e-mail quebra depois do @ */}
+        <p className="hidden text-sm [overflow-wrap:anywhere] lg:block">{mailbox}{domain && <>@<wbr />{domain}</>}</p>
       </div>
       {person.telefone && <WhatsAppLink phone={person.telefone} name={person.nome_atleta} />}
     </li>

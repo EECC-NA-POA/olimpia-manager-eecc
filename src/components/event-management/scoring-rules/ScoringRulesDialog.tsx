@@ -84,7 +84,7 @@ export function ScoringRulesDialog({ rules, onClose, onSaved = onClose }: Scorin
 
   return (
     <>
-      <Dialog open onOpenChange={open => { if (!open) handleClose(); }}>
+      <Dialog open inHistory onOpenChange={open => { if (!open) handleClose(); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="break-words">{rules.name}</DialogTitle>

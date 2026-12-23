@@ -7,7 +7,7 @@ import { type GameRules, getPart, type Noun, type Pair, type Side } from './spor
 /** Do primeiro e do segundo do jogo */
 export type Names = [string, string];
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 /** "Ana L." e "W.O." já trazem o ponto */
 export const endSentence = (text: string) => text.endsWith('.') ? text : `${text}.`;
 

@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBranchData } from '@/hooks/dashboard/useBranchData';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 
 export default function CreateEvent() {
@@ -23,7 +24,7 @@ export default function CreateEvent() {
   const [attempt, setAttempt] = useState(0);
 
   // Quem abriu direto por este endereço não tem para onde voltar
-  const leave = () => key === 'default' ? navigate(EVENT_SELECTION_ROUTE, { replace: true }) : navigate(-1);
+  const leave = () => key === 'default' ? navigate(EVENT_SELECTION_ROUTE, { replace: true }) : goBackScreens();
   const exitButton = (
     <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={leave}>
       <ArrowLeft className="mr-2 h-4 w-4" />

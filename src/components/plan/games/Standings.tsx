@@ -31,15 +31,15 @@ export function Standings({ games, group, title, isReadOnly, onUndoChoice }: Sta
       {rows.map(({ id, position, points: total, played, scored, reason, isOut }) => {
         const { name, color, drag, onPick, tone, action } = toEntrantPiece(id);
         const isPassing = passers.includes(id);
-        const second = toSentence([isPassing && 'passa', isOut && 'não veio', reason && `na frente ${reason}`].filter(Boolean).join(', '));
+        const second = toSentence([isPassing && 'passa', isOut && 'não veio', played > 0 && reason && `na frente ${reason}`].filter(Boolean).join(', '));
         const cells = (
           <>
             {hasGames && <i>{position}º</i>}
-            <span className="min-w-0"><strong>{name}</strong>{second && <small>{second}</small>}{action && <span className="sr-only">, {action}</span>}</span>
+            <span className="min-w-0"><strong>{name}</strong>{second && <small>{second}</small>}{action && !isReadOnly && <span className="sr-only">, {action}</span>}</span>
             {[total, played, describeScored(scored)].map((value, index) => <b key={index}><span className="sr-only">{headers[index]}: </span>{value}</b>)}
           </>
         );
-        const look = { className: `games-standing ${isPassing ? 'is-passing' : ''} ${!isReadOnly && tone ? `is-${tone}` : ''}`, style: paint(color) };
+        const look = { className: `games-standing ${isPassing ? 'is-passing' : ''} ${tone && (!isReadOnly || tone === 'muted') ? `is-${tone}` : ''}`, style: paint(color) };
         return drag && !isReadOnly
           ? <DragRow key={id} seat={drag} onClick={onPick} aria-pressed={tone === 'selected'} {...look}>{cells}</DragRow>
           : <div key={id} {...look}>{cells}</div>;

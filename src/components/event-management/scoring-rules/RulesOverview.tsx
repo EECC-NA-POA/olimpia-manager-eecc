@@ -5,6 +5,7 @@ import { getPlanner } from '@/components/plan/planners';
 import { Button } from '@/components/ui/button';
 import { DoneTitle } from '@/components/ui/done-title';
 import { VenueMini } from '@/components/venue/VenueMini';
+import { ignoreSecondTap } from '@/lib/doubleTap';
 import { getModalityVenue, readAnswers } from '@/lib/scoringTemplates';
 import { RulesArt } from './RulesArt';
 import { RulesSummary } from './RulesSummary';
@@ -41,14 +42,14 @@ export function RulesOverview({ rules, others, isSaved, onAnswer, onCopy, onAdju
       )}
       <div className="grid gap-4 lg:grid-cols-[6fr_5fr] lg:items-start lg:gap-8">
         {answers ? <RulesArt answers={answers} rules={rules} others={others} isLarge />
-          : venue && <VenueMini venue={venue} isWide className="h-40 w-full rounded-xl" />}
+          : venue && <VenueMini venue={venue} className="h-auto w-full max-w-sm rounded-xl max-lg:mx-auto" />}
         <div className="space-y-4">
           <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
           <div className="grid gap-3">
             {next && <Button size="lg" className={ACTION} onClick={() => onNext(next.modalityId)}>Configurar {next.name}</Button>}
             {getPlanner(rules.fields) && (
               <Button asChild size="lg" variant={next ? 'outline' : 'default'} className={ACTION}>
-                <Link to={getPlanPath(rules.modalityId)}><Users />Dizer quem vai em cada lugar</Link>
+                <Link to={getPlanPath(rules.modalityId)} onClick={ignoreSecondTap}><Users />Dizer quem vai em cada lugar</Link>
               </Button>
             )}
             {!isSaved && <Button size="lg" variant="outline" className={ACTION} onClick={onAnswer}><ListChecks />{answers ? 'Mudar as respostas' : 'Responder as perguntas'}</Button>}

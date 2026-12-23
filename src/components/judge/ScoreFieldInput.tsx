@@ -24,12 +24,14 @@ const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
   distancia: 'Em metros. Exemplo: 5,32',
   pontos: 'Exemplo: 8,5',
 };
+/** Vitória, ponto e gol de jogo não têm vírgula */
+const GAME_HINT = 'Exemplo: 3';
 
 export function ScoreFieldInput({ field, value, onChange, error, preview, isPart, isFirst, startsWithMinutes }: ScoreFieldInputProps) {
   const id = useId();
   const format = getFieldFormat(field);
-  const { min, max, placeholder } = field.metadados ?? {};
-  const hint = placeholder || (!isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
+  const { min, max, placeholder, decide } = field.metadados ?? {};
+  const hint = placeholder || (decide ? GAME_HINT : !isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
   const described = { 'aria-invalid': !!error, 'aria-describedby': `${id}-help` };
   const label = (
     <>
@@ -40,7 +42,7 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
   const help = (
     <div id={`${id}-help`} className="text-sm">
       {error ? <p role="alert" className="text-red-700">{error}</p>
-        : preview && (format === 'tempo' || format === 'distancia') ? <p>Vai ficar <strong>{preview}</strong></p>
+        : preview && (format === 'tempo' || format === 'distancia') ? <p>Vai ficar <strong className="whitespace-nowrap">{preview}</strong></p>
         : hint && <p className="text-muted-foreground">{hint}</p>}
     </div>
   );

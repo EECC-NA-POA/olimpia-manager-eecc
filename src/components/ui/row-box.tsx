@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
+import { Button } from "./button"
 
 interface RowBoxProps {
   /** Um `<li>` por linha. Botão que ocupa a linha usa `focus-visible:ring-inset`, senão o foco é cortado. */
@@ -22,3 +23,15 @@ export const RowBox = ({ children, twoColumns, label }: RowBoxProps) => (
     {children}
   </ul>
 )
+
+interface MoreButtonProps {
+  hiddenCount: number
+  onClick: () => void
+  className?: string
+}
+
+/** A lista comprida abre aos poucos */
+export const MoreButton = ({ hiddenCount, onClick, className }: MoreButtonProps) =>
+  hiddenCount > 0 ? (
+    <Button type="button" variant="outline" className={cn("w-full text-base", className)} onClick={onClick}>Mostrar mais ({hiddenCount})</Button>
+  ) : null

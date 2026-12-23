@@ -1,10 +1,23 @@
+/* A pergunta de cada tela: uma linha grande ou, com nome comprido, duas menores */
+.game-question { height: 44px; padding-top: 2px; overflow: hidden; font: 700 28px/36px 'Barlow Condensed', sans-serif; text-wrap: balance; }
+.game-question.is-long { padding-top: 0; font-size: 22px; line-height: 22px; }
+@media (max-width: 359px) { .game-question:not(.is-long) { font-size: 24px; } }
+
 /* As telas do juiz nos jogos. A quadra encolhe em tela baixa, e os botões ficam do mesmo tamanho. */
 .game-board.court { flex: 0 1 auto; min-height: 112px; }
 .game-board .court-side .board-spot { left: 7%; width: 91%; }
 .game-board .court-side.is-right .board-spot { left: 2%; }
 /* A quadra que encolheu corta quem está na ponta */
 .game-board .court-players { overflow: hidden; }
-.game-board:is(.is-pulled-0, .is-pulled-1) .court-players { overflow: visible; }
+/* Puxada, a equipe passa da linha do meio, mas não sai da quadra */
+.game-board:is(.is-pulled-0, .is-pulled-1) .court-players { overflow: visible; clip-path: inset(0 -40px 0 0); }
+.game-board:is(.is-pulled-0, .is-pulled-1) .is-right .court-players { clip-path: inset(0 0 0 -40px); }
+.game-board :is(.score-flips, .flip-word) { top: 36%; }
+/* O que já se sabe e o que se pergunta de cada lado ficam em um selo na quina de fora, sem roubar lugar do nome */
+.game-board .board-seal, .game-board .board-result { position: absolute; z-index: 2; top: -16px; left: -16px; right: auto; min-width: 32px; width: auto; height: 32px; padding: 0 7px; border-radius: 16px; font: 700 21px/32px 'Barlow Condensed', sans-serif; text-align: center; }
+.game-board .is-right .board-seal, .game-board .is-right .board-result { left: auto; right: -16px; }
+.game-board .board-result { background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 3px 0 2px #082516; }
+.game-board .is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
 .game-swap { position: absolute; z-index: 4; left: calc(50% - 28px); top: calc(50% - 44px); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 4px 0 2px #0A2718; }
 .game-swap:active { translate: 0 2px; }
 .game-swap svg { width: 26px; height: 26px; stroke-width: 2.6; }
@@ -16,23 +29,24 @@
 .live-side { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 8px; border-radius: 14px; text-align: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
 .live-side:focus-visible { outline: 3px solid #12402A; outline-offset: 3px; }
 .live-name { display: flex; align-items: center; height: 44px; padding: 0 8px; border-radius: 9px; border-left: 8px solid var(--front); background: #FFFDF6; color: #15241C; box-shadow: 0 3px 0 #CDBE9F, 0 0 0 1px #15241c1f; font-size: 16px; line-height: 19px; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .live-name.is-long { font-size: 13px; line-height: 14px; } }
 .live-half { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 /* A meia quadra encosta na linha do meio */
 .live-half .court-players { inset: 0 -4px auto 0; width: calc(100% + 4px); height: auto; aspect-ratio: 164 / 184; }
 .is-right .live-half .court-players { inset: 0 0 auto -4px; }
-.live-flip { --w: 38px; position: absolute; right: 6px; bottom: 9px; }
-.live-flip.is-long { --w: 30px; }
-.live-flip, .live-flip .board-digit { font-size: calc(var(--w) * 1.58); }
-.live-flip .board-digit { width: var(--w); height: calc(var(--w) * 1.63); line-height: calc(var(--w) * 1.63); }
-.is-right .live-flip { right: auto; left: 6px; }
+.live-half .score-flip { position: absolute; right: 6px; bottom: 9px; }
+.is-right .live-half .score-flip { right: auto; left: 6px; }
 .serve-ball { position: absolute; z-index: 1; bottom: 28px; left: 10px; width: 34px; height: 34px; filter: drop-shadow(0 2px 1px #0006); animation: board-land .18s ease-out; }
 .is-right .serve-ball { right: 10px; left: auto; }
-.live-plus { display: grid; place-items: center; height: 72px; padding: 0 4px 4px; border-radius: 14px; background: hsl(var(--primary)); color: #fff; box-shadow: inset 0 -6px 0 #0003; font: 700 28px/30px 'Barlow Condensed', sans-serif; }
-.live-side:active .live-plus, .live-plus:active { box-shadow: inset 0 0 0 #0003; padding-top: 4px; filter: brightness(.9); }
+/* A borda de baixo tem a cor de quem ganha o ponto, como a placa do nome */
+.live-plus { display: grid; place-items: center; height: 72px; padding: 0 4px 6px; border-radius: 14px; background: hsl(var(--primary)); color: #fff; box-shadow: inset 0 -7px 0 var(--front), inset 0 -9px 0 #FFFDF6; font: 700 28px/30px 'Barlow Condensed', sans-serif; }
+.live-side:active .live-plus, .live-plus:active { translate: 0 2px; filter: brightness(.9); }
+/* "Ganhou a puxada" vai em duas linhas */
+.live-plus.is-pull { font-size: 24px; line-height: 25px; }
 .live-plus:focus-visible { outline: 3px solid #12402A; outline-offset: 2px; }
-@media (max-height: 600px) { .live-flip { --w: 30px; padding: 4px 6px 4px 4px; } }
-@media (min-height: 720px) { .live-flip:not(.is-long) { --w: 54px; } }
-@media (max-width: 340px) { .live-plus { font-size: 25px; } .live-flip.is-long { --w: 26px; } }
+@media (max-height: 600px) { .live .score-flip, .game-board .score-flip { --w: 30px; padding: 4px 6px 4px 4px; } }
+@media (min-height: 720px) { .live .score-flip:not(.is-long) { --w: 54px; } }
+@media (max-width: 340px) { .live-plus:not(.is-pull) { font-size: 25px; } .live .score-flip.is-long { --w: 26px; } }
 
 /* A grade dos pontos de quem perdeu */
 .score-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }

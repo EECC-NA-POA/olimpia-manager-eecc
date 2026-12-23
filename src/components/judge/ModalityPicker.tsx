@@ -81,9 +81,10 @@ const ModalityList = ({ rows, onChoose }: { rows: ModalityItem[]; onChoose: (mod
   </RowBox>
 );
 
-function Progress({ isTeam, scored = 0, total, isRunning }: Partial<ModalityProgress> & { isTeam: boolean }) {
+function Progress({ isTeam, scored = 0, total, isRunning, noun }: Partial<ModalityProgress> & { isTeam: boolean }) {
   const isPartial = !isRunning && scored > 0 && total !== undefined && scored < total;
-  const count = isRunning ? 'Já começou' : isPartial ? `${scored} de ${total} com nota` : scored > 0 && `${scored} com nota`;
+  const what = !noun ? 'com nota' : scored === 1 && !isPartial ? noun.one : noun.many;
+  const count = isRunning ? 'Já começou' : isPartial ? `${scored} de ${total} ${what}` : scored > 0 && `${scored} ${what}`;
   return (
     <>
       {(isTeam || count) && <span className="block text-sm">{[isTeam && 'Em equipe', count].filter(Boolean).join(', ')}</span>}
