@@ -132,7 +132,10 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-standing strong { font-size: 15px; }
 }
 /* "Vasconcellos" não cabe em uma linha da placa: melhor menor do que partido no meio */
-@media (max-width: 480px) { .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; } }
+@media (max-width: 480px) {
+  .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; }
+  .is-courts .court-side.has-long-name .board-piece .board-name { font-size: 13px; line-height: 14px; -webkit-line-clamp: 3; }
+}
 @media (min-width: 1024px) {
   .board-tabs.is-games button { flex: 0 1 200px; }
   .games-hall { padding: 10px 6px 20px; }
