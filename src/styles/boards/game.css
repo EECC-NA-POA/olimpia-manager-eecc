@@ -14,8 +14,8 @@
 .game-board:is(.is-pulled-0, .is-pulled-1) .is-right .court-players { clip-path: inset(0 0 0 -40px); }
 .game-board :is(.score-flips, .flip-word) { top: 36%; }
 /* O que já se sabe e o que se pergunta de cada lado ficam em um selo na quina de fora, sem roubar lugar do nome */
-.game-board .board-seal, .game-board .board-result { position: absolute; z-index: 2; top: -16px; left: -16px; right: auto; min-width: 32px; width: auto; height: 32px; padding: 0 7px; border-radius: 16px; font: 700 21px/32px 'Barlow Condensed', sans-serif; text-align: center; }
-.game-board .is-right .board-seal, .game-board .is-right .board-result { left: auto; right: -16px; }
+.game-board .board-seal, .game-board .board-result { position: absolute; z-index: 2; top: -16px; left: auto; right: calc(100% - 13px); min-width: 32px; width: auto; height: 32px; padding: 0 4px; border-radius: 16px; font: 700 21px/32px 'Barlow Condensed', sans-serif; text-align: center; }
+.game-board .is-right .board-seal, .game-board .is-right .board-result { left: calc(100% - 13px); right: auto; }
 .game-board .board-result { background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 3px 0 2px #082516; }
 .game-board .is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
 .game-swap { position: absolute; z-index: 4; left: calc(50% - 28px); top: calc(50% - 44px); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #FFFDF6; color: #12402A; box-shadow: 0 0 0 2px #12402A, 0 4px 0 2px #0A2718; }
