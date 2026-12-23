@@ -5,7 +5,7 @@ import type { PieceData } from '@/components/venue/Piece';
 import { type Game, getGroupLetter, listPhases, listWaves, type TournamentGame } from '@/lib/games';
 import { joinNames } from '@/lib/names';
 import { countNoun, toSentence } from '@/lib/planText';
-import type { Noun } from '@/lib/sports';
+import type { GameRules, Noun } from '@/lib/sports';
 import { Standings } from './Standings';
 import type { GamesPlan } from './useGamesPlan';
 import { describeGame, describeResult } from './words';
@@ -77,6 +77,10 @@ function GroupSeats({ games, group, onOpen }: { games: GamesPlan; group: number;
   );
 }
 
+/** Embaixo do jogo, o que as placas não dizem */
+const describeNote = (rules: GameRules, { result, sides }: TournamentGame) =>
+  (result ? describeResult(rules, result) : sides.some(({ isProvisional }) => isProvisional) && 'Falta conferir quem passou') || undefined;
+
 /** Um jogo em cima da faixa da mesa */
 function MatchGame({ games: { rules, toSidePieces }, game, hint }: { games: GamesPlan; game: TournamentGame; hint?: string }) {
   const [first, second] = toSidePieces(game);
@@ -86,7 +90,7 @@ function MatchGame({ games: { rules, toSidePieces }, game, hint }: { games: Game
       label={describeGame(rules, game)}
       hint={hint}
       sides={[{ ...first, id: game.slots[0] }, { ...second, id: game.slots[1] }]}
-      note={(game.result && describeResult(rules, game.result)) || undefined}
+      note={describeNote(rules, game)}
     />
   );
 }
@@ -95,7 +99,7 @@ function MatchGame({ games: { rules, toSidePieces }, game, hint }: { games: Game
 function CourtGame({ games: { rules, plan, toSidePieces, describeGroup }, game }: { games: GamesPlan; game: TournamentGame }) {
   const label = describeGame(rules, game);
   const hint = game.phase ?? (plan!.groups!.length > 1 ? toSentence(describeGroup(game.group)) : undefined);
-  const note = game.result && describeResult(rules, game.result);
+  const note = describeNote(rules, game);
   const [first, second] = toSidePieces(game);
   // Quem perdeu também esteve em quadra
   const onCourt = (side: PieceData): PieceData => side.result ? { ...side, tone: undefined } : side;

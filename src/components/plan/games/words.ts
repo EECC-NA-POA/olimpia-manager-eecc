@@ -1,10 +1,6 @@
 import { describeSlot, type DrawOption, type Game, type PlayedGame } from '@/lib/games';
-import { countNoun, toSentence } from '@/lib/planText';
-import { type GameRules, getPart, type Noun, type Pair } from '@/lib/sports';
-
-const GAME: Noun = { one: 'jogo', many: 'jogos', isMasculine: true };
-/** No tatame não há jogo: há luta */
-export const getGameNoun = (rules: GameRules) => rules.sport.family === 'fight' ? getPart(rules) : GAME;
+import { countNoun, getGameNoun, toSentence } from '@/lib/planText';
+import type { GameRules, Pair } from '@/lib/sports';
 
 /** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
 export const describeOpenSlot = (rules: GameRules, slot: string) =>
@@ -29,12 +25,12 @@ export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, 
 
 const toText = (pair: Pair) => pair.join(' x ');
 
+/** Por que o jogo não foi até o fim */
+export const REASONS = { missed: 'W.O.', gaveUp: 'Desistência', disqualified: 'Desclassificação' };
+
 /** O que as placas não dizem: "25 x 18, 20 x 25", "Pênaltis: 4 x 3", "Ippon" ou por que não foi até o fim */
-export function describeResult({ sport }: GameRules, { sets, penalties, move, reason }: PlayedGame) {
-  const why = { missed: 'W.O.', gaveUp: 'Desistência', disqualified: 'Desclassificação' };
-  return [
-    sets && !reason && sets.map(toText).join(', '),
-    penalties && `${sport.tieLabel}: ${toText(penalties)}`,
-    reason ? why[reason] : move,
-  ].filter(Boolean).join('. ');
-}
+export const describeResult = ({ sport }: GameRules, { sets, penalties, move, reason }: PlayedGame) => [
+  sets && !reason && sets.map(toText).join(', '),
+  penalties && `${sport.tieLabel}: ${toText(penalties)}`,
+  reason ? REASONS[reason] : move,
+].filter(Boolean).join('. ');

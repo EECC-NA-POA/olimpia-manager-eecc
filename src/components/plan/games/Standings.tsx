@@ -26,16 +26,16 @@ export function Standings({ games, group, title, isReadOnly, onUndoChoice }: Sta
   const headers = [points[0] === 1 ? 'Vitórias' : 'Pontos', toSentence(noun.many), moves ? 'Golpes' : tempos ? 'Saldo' : toSentence(getPart(rules).many)];
   const describeScored = ([own, other]: Pair) => moves ? own : tempos ? `${own > other ? '+' : ''}${own - other}` : `${own} x ${other}`;
   return (
-    <section className="games-standings" aria-label={title}>
+    <section className={`games-standings ${hasGames ? 'has-position' : ''} ${moves || tempos ? '' : 'has-pairs'}`} aria-label={title}>
       <div className="games-standings-head"><h3>{title}</h3>{headers.map(header => <span key={header}>{header}</span>)}</div>
       {rows.map(({ id, position, points: total, played, scored, reason, isOut }) => {
         const { name, color, drag, onPick, tone, action } = toEntrantPiece(id);
         const isPassing = passers.includes(id);
-        const second = action ?? toSentence([isPassing && 'passa', isOut && 'não veio', reason && `na frente ${reason}`].filter(Boolean).join(', '));
+        const second = toSentence([isPassing && 'passa', isOut && 'não veio', reason && `na frente ${reason}`].filter(Boolean).join(', '));
         const cells = (
           <>
-            <i>{hasGames && `${position}º`}</i>
-            <span className="min-w-0"><strong>{name}</strong>{second && <small>{second}</small>}</span>
+            {hasGames && <i>{position}º</i>}
+            <span className="min-w-0"><strong>{name}</strong>{second && <small>{second}</small>}{action && <span className="sr-only">, {action}</span>}</span>
             {[total, played, describeScored(scored)].map((value, index) => <b key={index}><span className="sr-only">{headers[index]}: </span>{value}</b>)}
           </>
         );

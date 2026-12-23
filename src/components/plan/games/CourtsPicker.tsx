@@ -29,7 +29,7 @@ export function CourtsPicker({ rules, count, courts, onChange, className, childr
   const suits = SUITS[venue];
   return (
     <div className={cn('space-y-4', className)}>
-      <div className="flex h-[13.5rem] items-center">
+      <div className="flex h-[12.25rem] items-center">
         <ul className="mx-auto flex w-full max-w-[22rem] flex-wrap justify-center gap-2" aria-hidden>
           {Array.from({ length: courts }, (_, index) => (
             <li key={index} className="games-place" style={{ width: `calc(${100 / columns}% - 8px)` }}>

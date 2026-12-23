@@ -142,13 +142,13 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
     <PlanAsk
       question={!hand ? null
         : hand.id === undefined ? ['Quem vai para', `o ${games.describeGroup(hand.heat!)}?`]
-        : games.isHandHeld ? [`${games.getLabel(hand.id)} já jogou.`, 'Só troca de lado.']
+        : games.isHandHeld ? ['Já jogou: só troca', `de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${hand.heat}.`]
         : ['Para onde vai', `${games.getLabel(hand.id)}?`]}
       text={editor.lastText ?? (canEdit ? `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.` : undefined)}
       status={editor.status}
       onRetry={editor.retry}
       onCancel={games.drop}
-      onUndo={editor.lastText ? editor.undo : undefined}
+      onUndo={games.undo}
     />
   );
   const summary = [

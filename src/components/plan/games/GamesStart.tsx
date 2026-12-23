@@ -6,11 +6,11 @@ import { ChoiceList } from '@/components/ui/choice-list';
 import { paint } from '@/components/venue/Piece';
 import type { Entrant } from '@/hooks/useEntrants';
 import { type DrawChoice, getMaxCourts, listDraws } from '@/lib/games';
-import { countEntrants, countNoun } from '@/lib/planText';
+import { countEntrants, countNoun, getGameNoun } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 import { askCourts, CourtsPicker } from './CourtsPicker';
 import { DrawArt } from './DrawArt';
-import { describeDraw, getGameNoun } from './words';
+import { describeDraw } from './words';
 
 interface GamesStartProps {
   rules: GameRules;

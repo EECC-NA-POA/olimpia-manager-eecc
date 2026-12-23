@@ -3,16 +3,19 @@ import { getPairColors, SUITS } from '@/components/venue/courts';
 import { getTeamColors, type PieceData } from '@/components/venue/Piece';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
 import {
-  changeCourts, type DrawChoice, drawGames, fillSlot, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, listOpenGroups,
+  changeCourts, type DrawChoice, drawGames, fillSlot, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
 import { isWoman } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
 import { getFirstName, shortenName } from '@/lib/names';
-import { countEntrants, countNoun, toSentence } from '@/lib/planText';
+import { countEntrants, countNoun, getGameNoun, toSentence } from '@/lib/planText';
 import { readGameRules } from '@/lib/sports';
 import type { PlannerProps } from '../board';
-import { describeOpenSlot, getGameNoun } from './words';
+import { describeOpenSlot } from './words';
+
+/** Até aqui o nome cabe inteiro nas duas linhas da placa */
+const TWO_LINES = 14;
 
 /**
  * O lugar na mão. Em um jogo, `heat` é o número dele e `lane` diz o lado. Quem é visto no grupo ou na
@@ -38,6 +41,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const getBranchColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
 
   const hasStarted = !!plan && plan.places.some(({ heat }) => played.has(heat));
+  const describePlayed = (one?: HeatPlan | null) => JSON.stringify(listGames(one?.places ?? []).filter(({ number }) => played.has(number)));
   const placed = new Set(plan ? [...plan.places.map(({ id }) => id), ...(plan.groups ?? []).flat()] : []);
   const isOut = (id: string) => !placed.has(id);
   const unplaced = entrants.filter(({ id }) => isOut(id));
@@ -50,7 +54,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const getLabel = (id: string) => {
     const entrant = byId.get(id);
     if (!entrant) return parseSlot(id) ? describeOpenSlot(rules, id) : 'Saiu da prova';
-    return entrant.members ? getPlayerName(rules, entrant) : shortenName(entrant.name);
+    return entrant.members ? getPlayerName(rules, entrant) : shortenName(entrant.name, TWO_LINES);
   };
   /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
   const getCall = (id: string) => {
@@ -159,11 +163,11 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     return sides.map((side: GameSide, index): PieceData => {
       const seat: Seat = { id: side.slot, heat: number, lane: court * 2 - 1 + index };
       const look: PieceData = side.id
-        ? { ...getPiece(side.id), color: colors[index], detail: side.isProvisional ? 'Falta conferir' : undefined }
+        ? { ...getPiece(side.id), color: colors[index], detail: undefined }
         : { name: side.isEmpty ? 'Ninguém passou' : describeOpenSlot(rules, side.slot), tone: 'muted' };
       if (!result) return toLivePiece(seat, look);
       const isWinner = result.winner === index;
-      return { ...look, detail: undefined, ...(rules.sport.moves ? isWinner && { result: 'Ganhou' } : { result: String(result.score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
+      return { ...look, ...(rules.sport.moves ? isWinner && { result: 'Ganhou' } : { result: String(result.score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
     }) as [PieceData, PieceData];
   };
 
@@ -192,13 +196,15 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   };
   const draw = (choice: DrawChoice) => save(
     { isDraft: true, ...plan, ...drawGames(rules, entrants, choice) },
-    `Pronto. Toque em uma ${isTeam && family === 'court' ? 'equipe' : 'pessoa'} para mudar.`,
+    `Pronto. Toque em uma ${isTeam ? 'equipe' : 'pessoa'} para mudar.`,
   );
 
   return {
     rules, noun, editor, plan, tournament, played, hand, isTeam, isHandHeld, hasStarted, unplaced, gone, openGroups, byId,
     getName, getLabel, getCall, getColor, describeGroup,
     pick, hold: setPicked, drop: () => setPicked(null),
+    /** Só enquanto não mexe em jogo que, de lá para cá, ganhou resultado */
+    undo: editor.lastText && describePlayed(editor.previous) === describePlayed(plan) ? editor.undo : undefined,
     toEntrantPiece, toSidePieces, getChair, listPassers,
     /** As vagas que a conta não resolveu, com quem empatou */
     ties: tournament.games.flatMap(({ sides }) => sides.flatMap(({ slot, tied }) => tied ? [{ slot, tied }] : [])).sort((a, b) => a.slot.localeCompare(b.slot)),
@@ -217,7 +223,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
       ? () => takeOut(gone, `${toSentence(countEntrants(gone.length, isTeam))} ${gone.length === 1 ? 'saiu' : 'saíram'} dos grupos.`) : undefined,
     fillMissing: canEdit && unplaced.length > 0 && openGroups.length > 0 ? fillMissing : undefined,
     draw,
-    setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), `Agora são ${countNoun(courts, place)}.`),
+    setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), `Agora ${courts === 1 ? 'é' : 'são'} ${countNoun(courts, place)}.`),
     choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} passa em ${describeOpenSlot(rules, slot)}.`),
     undoChoice: canEdit ? ({ slot, id }: { slot: string; id: string }) => save(fillSlot(plan!, id, slot), `Falta escolher quem passa em ${describeOpenSlot(rules, slot)}.`) : undefined,
   };

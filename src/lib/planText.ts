@@ -1,17 +1,12 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { FINAL_HEAT } from './scoring';
 import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
-import { readGameRules } from './sports';
-
-interface Noun {
-  one: string;
-  many: string;
-}
+import { type GameRules, getPart, type Noun, readGameRules } from './sports';
 
 /** Como cada modalidade chama a vez e o lugar de quem compete */
 export interface PlanText {
   /** Quem compete junto: "bateria", "turno", "grupo" */
-  turn: Noun & { isMasculine?: boolean };
+  turn: Noun;
   /** "raia 4", "alvo 3, letra B" */
   getLane: (lane: number) => string;
   /** "o alvo 3", e não "a alvo 3" */
@@ -27,12 +22,16 @@ export const HEAT_TEXT: PlanText = {
 const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: 'onda', many: 'ondas' } };
 const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
 
+const GAME: Noun = { one: 'jogo', many: 'jogos', isMasculine: true };
+/** No tatame não há jogo: há luta */
+export const getGameNoun = (rules: GameRules) => rules.sport.family === 'fight' ? getPart(rules) : GAME;
+
 /** Nos jogos a vez é o jogo, e cada lugar é um lado: 1 e 2 são os dois da quadra 1 */
 function getGameText(fields: CampoModelo[]): PlanText {
   const rules = readGameRules(fields);
   if (!rules) return HEAT_TEXT;
   const { one, isMasculine } = rules.sport.place;
-  return { turn: { one: 'jogo', many: 'jogos', isMasculine: true }, getLane: lane => `${one} ${Math.ceil(lane / 2)}`, isLaneMasculine: isMasculine };
+  return { turn: getGameNoun(rules), getLane: lane => `${one} ${Math.ceil(lane / 2)}`, isLaneMasculine: isMasculine };
 }
 
 /** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
