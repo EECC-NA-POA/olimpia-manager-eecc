@@ -206,6 +206,8 @@ export async function createEventWithProfiles(eventId: string, data: EventFormVa
     try {
       return await step();
     } catch (stepError) {
+      // Repetido: uma tentativa anterior, que ficou sem resposta, já tinha gravado
+      if ((stepError as { code?: string }).code === '23505') return;
       console.error(`Evento criado, faltou: ${what}`, stepError);
       missing.push(what);
     }
