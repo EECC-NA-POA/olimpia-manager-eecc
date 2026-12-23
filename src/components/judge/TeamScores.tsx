@@ -22,7 +22,7 @@ interface TeamScoresProps {
   canEdit: boolean;
   /** Busca e troca "Sem nota / Com nota", quando são muitas */
   hasFilters?: boolean;
-  /** A organização vê o que cada jurado deu */
+  /** A organização vê as notas dos jurados: uma na lista, todas na ficha da equipe */
   seesPanel?: boolean;
 }
 

@@ -68,6 +68,7 @@ export function usePlanEditor(modelId: number, saved: HeatPlan | null) {
       lastReason.current = reason;
       if (error instanceof PlanConflictError) {
         setDraft(null);
+        lastReason.current = null;
         wanted.current = null;
         setPast([]);
         setStatus('idle');
