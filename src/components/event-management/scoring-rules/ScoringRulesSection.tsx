@@ -6,6 +6,7 @@ import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
+import { ModalityMini } from '@/components/venue/ModalityMini';
 import { matchesSearch } from '@/lib/text';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesSummary } from './RulesSummary';
@@ -49,7 +50,16 @@ export function ScoringRulesSection({ eventId }: { eventId: string }) {
                   rows={found}
                   rowKey={({ modalityId }) => String(modalityId)}
                   columns={[
-                    { header: 'Modalidade', isTitle: true, cell: ({ name }) => <span className="font-medium">{name}</span> },
+                    {
+                      header: 'Modalidade',
+                      isTitle: true,
+                      cell: ({ name, modality, fields }) => (
+                        <span className="flex items-center gap-3">
+                          <ModalityMini modality={modality} fields={fields} />
+                          <span className="font-medium">{name}</span>
+                        </span>
+                      ),
+                    },
                     {
                       header: 'Regras',
                       stacked: true,

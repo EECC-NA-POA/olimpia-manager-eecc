@@ -1,6 +1,6 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { FINAL_HEAT } from './scoring';
-import { getRulesKind, type TemplateKind } from './scoringTemplates';
+import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
 
 interface Noun {
   one: string;
@@ -22,8 +22,14 @@ export const HEAT_TEXT: PlanText = {
   getLane: lane => `raia ${lane}`,
 };
 
+/** Na rua, na trilha e na água aberta, a turma que larga junta é uma onda */
+const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: 'onda', many: 'ondas' } };
+const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
+
 /** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
-const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {};
+const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {
+  race: fields => WAVE_VENUES.includes(getSavedVenue(fields) ?? '') ? WAVE_TEXT : HEAT_TEXT,
+};
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {
   const kind = getRulesKind(fields);

@@ -1,4 +1,5 @@
 import type { Team, TeamMember } from '@/lib/api/teams';
+import { isWoman } from '@/lib/gender';
 import { type EventModality, isTeamModality } from './useEventModalities';
 import { useNumberedAthletes } from './useNumberedAthletes';
 import { useTeams } from './useTeams';
@@ -29,7 +30,7 @@ export const toTeamEntrant = ({ id, name, creatorBranchId, members }: Team): Omi
 const addFigure = <T extends object>(people: (T & { isWoman?: boolean })[] | undefined, { categoria }: EventModality) =>
   people?.map((person, index) => ({
     ...person,
-    isWoman: person.isWoman ?? (/^fem/i.test(categoria ?? '') || (!/^masc/i.test(categoria ?? '') && index % 2 === 0)),
+    isWoman: person.isWoman ?? (isWoman(categoria) || (!/^masc/i.test(categoria ?? '') && index % 2 === 0)),
   }));
 
 /** Só quem está confirmado, ou as equipes da modalidade */

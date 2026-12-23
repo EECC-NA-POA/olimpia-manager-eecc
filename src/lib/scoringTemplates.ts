@@ -32,11 +32,11 @@ export interface ModalityHints {
 
 /** Na ordem: "Lançamento de dardo" é lançamento antes de ser tiro, "Tênis de mesa" é jogo */
 const NAME_HINTS: [TemplateKind, RegExp][] = [
-  ['criteria', /poesia|poema|declama|danca|oratoria|music|canto|teatro|ginastica|desenho|foto|kata|literari|redacao|conto|artistic|ornamenta/],
-  ['games', /vol[ei]i|futsal|futebol|basquet|handebol|tenis|ping|xadrez|\bdama|queimada|judo|luta|truco|badminton|peteca|cabo de guerra/],
-  ['rounds', /\barco|\btiro|boliche|argola|alvo/],
+  ['criteria', /poesia|poema|declama|recital|danca|coreografia|oratoria|music|canto|coral|teatro|ginastica|kata\b|literari|redacao|conto|contacao|cronica|desenho|pintura|escultura|foto|artes (plasticas|visuais)|artistic|ornamenta/],
+  ['games', /vol[ei]i|futsal|futebol|basquet|handebol|queimada|cabo de guerra|tenn?is|ping|badminton|peteca|bocha|sinuca|xadrez|\bdama|domino|truco|\bluta|judo|[ck]arate|taekwondo|jiu.?jitsu|wrestling|greco|\bsumo\b/],
+  ['rounds', /\barco|flecha|\btiro|carabina|pistola|boliche|argola|\balvos?\b/],
   ['attempts', /salto|dardo|\bpeso|\bdisco|martelo|pelota|lancamento|arremesso/],
-  ['race', /corrida|natacao|nado|revezamento|maratona|ciclismo|metros|\bkm\b|caminhada|\blivre\b|borboleta|medley|crawl|costas|\bpeito\b/],
+  ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|natacao|nado|travessia|aguas abertas|\blivre\b|borboleta|medley|crawl|costas|\bpeito\b/],
 ];
 const KIND_BY_TYPE: Record<string, TemplateKind> = { tempo: 'race', distancia: 'attempts' };
 const guessKind = (text: string, type: string | null) =>
@@ -50,24 +50,28 @@ export function suggestAnswers({ nome, tipo_pontuacao, faixa_etaria }: ModalityH
   return Object.assign({ kind, venue: guessVenue(text, kind) }, ...Object.values(TEMPLATES).map(({ suggest }) => suggest(hints)));
 }
 
+const getMainField = (fields: CampoModelo[]) => getScoringFields(fields).find(({ metadados }) => metadados?.modelo);
+
 /** O jeito de ganhar pelas regras gravadas, também quando foram montadas campo por campo */
 export function getRulesKind(fields: CampoModelo[]): TemplateKind | null {
   const visible = getScoringFields(fields);
-  const saved = visible.find(({ metadados }) => metadados?.modelo)?.metadados?.modelo;
+  const saved = getMainField(fields)?.metadados?.modelo;
   if (saved) return saved;
   const calculation = getCalculation(visible);
   if (calculation?.type === 'maior' && getFieldFormat(calculation.result) === 'distancia') return 'attempts';
   return getTimeField(fields) ? 'race' : null;
 }
 
+/** O lugar da prova nas regras gravadas. Regra antiga não diz. */
+export const getSavedVenue = (fields: CampoModelo[]) => getMainField(fields)?.metadados?.local as Venue | undefined;
+
 /** As respostas que geraram as regras desta modalidade, ou nulo quando elas foram montadas à mão */
 export function readAnswers(modality: ModalityHints, fields: CampoModelo[]): TemplateAnswers | null {
-  const visible = getScoringFields(fields);
-  const result = visible.find(({ metadados }) => metadados?.modelo);
-  const { modelo: kind, local: venue } = result?.metadados ?? {};
+  const result = getMainField(fields);
+  const kind = result?.metadados?.modelo;
   const suggested = suggestAnswers(modality);
-  const answers = kind && TEMPLATES[kind]?.read({ fields, result: result!, parts: getCalculation(visible)?.parts ?? [] }, suggested);
-  return answers ? { ...suggested, ...answers, kind, venue: (venue as Venue | undefined) ?? guessVenue(modality.nome, kind) } : null;
+  const answers = kind && TEMPLATES[kind]?.read({ fields, result: result!, parts: getCalculation(getScoringFields(fields))?.parts ?? [] }, suggested);
+  return answers ? { ...suggested, ...answers, kind, venue: getSavedVenue(fields) ?? guessVenue(modality.nome, kind) } : null;
 }
 
 /** O lugar da prova, para o desenho: pelas regras gravadas ou, sem elas, pelo nome */

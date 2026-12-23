@@ -20,16 +20,18 @@ interface PlanTabProps {
   isShown: boolean;
   /** Todo mundo já tem resultado */
   isFull: boolean;
+  /** Tocar nela leva quem está na mão */
+  isTarget?: boolean;
   onClick: () => void;
 }
 
 /** Também recebe quem é arrastado até ela */
-export function PlanTab({ id, label, isShown, isFull, onClick }: PlanTabProps) {
+export function PlanTab({ id, label, isShown, isFull, isTarget, onClick }: PlanTabProps) {
   const { setNodeRef, isOver } = useDroppable({ id: `aba:${id}`, data: { onDrop: onClick } });
   const ref = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { if (isShown) ref.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [isShown]);
   return (
-    <button type="button" ref={node => { ref.current = node; setNodeRef(node); }} aria-pressed={isShown} className={isOver ? 'is-over' : ''} onClick={onClick}>
+    <button type="button" ref={node => { ref.current = node; setNodeRef(node); }} aria-pressed={isShown} className={isOver ? 'is-over' : isTarget ? 'is-target' : ''} onClick={onClick}>
       {label}
       {isFull && <Check className="ml-1 inline h-4 w-4" strokeWidth={3} aria-label="com resultado" />}
     </button>

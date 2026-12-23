@@ -1,3 +1,4 @@
+import { isWoman } from '@/lib/gender';
 import { supabase } from '@/lib/supabase';
 import { ActionError } from './actionErrors';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
@@ -10,6 +11,8 @@ export interface TeamMember {
   branchId: string | null;
   branchName: string;
   number?: string;
+  /** Sem resposta no cadastro, não existe */
+  isWoman?: boolean;
 }
 
 export interface Team {
@@ -28,7 +31,7 @@ export async function fetchTeams(eventId: string): Promise<Team[]> {
   const rows = await fetchAllPages<any>((from, to) =>
     supabase
       .from('equipes')
-      .select('id, nome, modalidade_id, created_by, atletas_equipes(id, atleta_id, usuarios(nome_completo, filial_id, filiais(nome)))')
+      .select('id, nome, modalidade_id, created_by, atletas_equipes(id, atleta_id, usuarios(nome_completo, genero, filial_id, filiais(nome)))')
       .eq('evento_id', eventId)
       .order('id')
       .range(from, to)
@@ -65,6 +68,7 @@ export async function fetchTeams(eventId: string): Promise<Team[]> {
           branchId: person?.filial_id ?? null,
           branchName: person?.filiais?.nome ?? '',
           number: numbers.get(atleta_id) || undefined,
+          isWoman: isWoman(person?.genero),
         }))
         .sort(compareNames),
     }))

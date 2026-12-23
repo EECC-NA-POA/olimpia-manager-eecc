@@ -66,7 +66,7 @@ export function FinalPicker({ modality, fields, entrants, runners, size, onPick,
             onChange={setSelected}
           />
         )}
-        <div className="sticky -bottom-4 -mb-4 bg-background py-3 sm:-bottom-6 sm:-mb-6">
+        <div className="sticky -bottom-6 -mx-6 -mb-6 border-t bg-background px-6 pb-6 pt-3">
           <Button
             size="lg"
             className="w-full text-base"

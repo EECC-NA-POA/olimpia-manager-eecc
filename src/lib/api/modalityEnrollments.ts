@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
+import { isWoman } from '@/lib/gender';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
 import { updateModalityStatus } from './modalities';
 
@@ -148,7 +149,7 @@ export async function fetchConfirmedAthletes(eventId: string, modalityId: number
     name: person.nome_completo,
     branchId: person.filial_id,
     branchName: person.filiais?.nome ?? '',
-    isWoman: person.genero ? /^fem/i.test(person.genero) : undefined,
+    isWoman: isWoman(person.genero),
   }]));
   return [...athletes.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 }

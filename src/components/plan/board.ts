@@ -3,7 +3,7 @@ import type { PieceData, Pose } from '@/components/venue/Piece';
 import type { Entrant } from '@/hooks/useEntrants';
 import type { EventModality } from '@/hooks/useEventModalities';
 import type { Score } from '@/lib/api/scores';
-import type { FillOptions, Place, Runner } from '@/lib/heats';
+import type { FillOptions, HeatPlan, Place, Runner } from '@/lib/heats';
 import type { PlanText } from '@/lib/planText';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -21,6 +21,8 @@ export interface PlannerProps {
 }
 
 export interface SeatPiece extends PieceData {
+  /** De quem compete */
+  number?: string;
   /** Nulo quando não há lugar marcado */
   lane: number | null;
 }
@@ -41,6 +43,19 @@ export interface SheetsProps {
   runners: Runner[];
   entrants: Entrant[];
   size: number;
+  /** Com a ordem do revezamento e as horas. Nulo quando as notas saíram sem ninguém montar. */
+  plan: HeatPlan | null;
+}
+
+export interface BelowProps {
+  eventId: string;
+  plan: HeatPlan | null;
+  entrants: Entrant[];
+  /** Quem está na mão */
+  handId?: string;
+  canEdit: boolean;
+  /** Salva sozinho. O texto diz o que mudou: "Ana faz a largada." */
+  onChange: (plan: HeatPlan, message: string) => void;
 }
 
 export interface FinalPickerProps {
@@ -90,6 +105,10 @@ export interface PlanBoard {
   Board: ComponentType<BoardProps>;
   Preview: ComponentType<{ size: number }>;
   Sheets: ComponentType<SheetsProps>;
+  /** Embaixo do desenho, o que mais se monta nesta prova: a ordem do revezamento, a hora de cada turno */
+  Below?: ComponentType<BelowProps>;
+  /** Embaixo do nome, no lugar do número e da sede */
+  getDetail?: (entrant: Entrant, plan: HeatPlan | null) => string | undefined;
   /**
    * Fila, em que sempre cabe mais um no fim. `numbered`: cada um fica com o seu número, e quem sai
    * deixa o dele livre. `closed`: a fila anda para fechar o buraco, e depois da primeira nota só

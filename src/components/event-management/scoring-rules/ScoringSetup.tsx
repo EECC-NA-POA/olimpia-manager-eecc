@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Copy } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Copy, Users } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { getPlanPath } from '@/components/plan/planLinks';
+import { PLANNERS } from '@/components/plan/planners';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useScoreCounts } from '@/hooks/useScoring';
-import { readAnswers } from '@/lib/scoringTemplates';
+import { getRulesKind, readAnswers } from '@/lib/scoringTemplates';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesArt } from './RulesArt';
 import { RulesSummary } from './RulesSummary';
@@ -97,6 +99,7 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
   useEffect(() => titleRef.current?.focus(), []);
 
   const answers = readAnswers(rules.modality, rules.fields);
+  const kind = getRulesKind(rules.fields);
   const missing = others.filter(item => !isReady(item));
   const [next] = missing;
 
@@ -116,6 +119,14 @@ function SetupDone({ rules, others, onNext, onLeave }: SetupDoneProps) {
         {next && (
           <Button size="lg" className="h-auto min-h-[var(--tap-field)] whitespace-normal py-2 text-base" onClick={() => onNext(next.modalityId)}>
             Configurar {next.name}
+          </Button>
+        )}
+        {kind && PLANNERS[kind] && (
+          <Button asChild size="lg" variant="outline" className="text-base">
+            <Link to={getPlanPath(rules.modalityId)}>
+              <Users className="mr-2 h-4 w-4 shrink-0" />
+              Dizer quem vai em cada lugar
+            </Link>
           </Button>
         )}
         {others.length > 0 && (

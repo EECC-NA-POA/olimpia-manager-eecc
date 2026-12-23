@@ -10,6 +10,7 @@ import type { Team } from '@/lib/api/teams';
 import { isActiveEnrollment, isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { getHeatNumbers, getRunners, getUnplaced, readHeatPlan } from '@/lib/heats';
 import { countEntrants, countNoun, getPlanText } from '@/lib/planText';
+import { getHeatSettings } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { getPlanPath, type PlanLinkState } from './planLinks';
@@ -79,12 +80,14 @@ function describe(item: PlanItem, teams: Team[]): PlanCardData {
   const runners = getRunners(plan, [], ids);
   const missing = getUnplaced(ids.map(id => ({ id })), runners).length;
   const turns = getHeatNumbers(runners).length;
+  /** Todos largam juntos: não há o que montar */
+  const isTogether = kind === 'race' && !getHeatSettings(fields).enabled;
   const count = ids.length > 0 ? countEntrants(ids.length, isTeam) : isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda';
   return {
     item,
     name: getModalityLabel(modality),
-    group: !kind ? 'noRules' : !PLANNERS[kind] ? null : turns > 0 ? 'ready' : 'missing',
-    text: turns > 1 ? `${count}, ${countNoun(turns, getPlanText(fields).turn)}` : count,
+    group: !kind ? 'noRules' : !PLANNERS[kind] ? null : turns > 0 || isTogether ? 'ready' : 'missing',
+    text: isTogether && ids.length > 1 ? `${count} largam juntas` : turns > 1 ? `${count}, ${countNoun(turns, getPlanText(fields).turn)}` : count,
     notes: [
       kind && turns > 0 && missing > 0 && `${countEntrants(missing, isTeam)} sem lugar`,
       kind && turns > 0 && plan!.isDraft && 'Os atletas ainda não veem',
