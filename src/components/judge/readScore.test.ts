@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Score } from '@/lib/api/scores';
 import { SITUATION_KEY } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
-import { hasTwoAnswers, joinScores, readScore } from './readScore';
+import { describeConflict, hasTwoAnswers, joinScores, readScore } from './readScore';
 
 const field = (key: string, label: string, metadados: CampoModelo['metadados']): CampoModelo =>
   ({ id: 1, modelo_id: 1, chave_campo: key, rotulo_campo: label, tipo_input: 'text', obrigatorio: false, ordem_exibicao: 1, metadados });
@@ -46,4 +46,14 @@ describe('hasTwoAnswers', () => {
     expect(hasTwoAnswers(race, [...answers('00:12.5'), score({ [SITUATION_KEY]: { value: 0, text: 'Não compareceu' } }, 'outro')])).toBe(true));
   it('não acusa quem marcou tentativas diferentes da mesma pessoa', () =>
     expect(hasTwoAnswers(jump, [score({ tentativa_1: meters(4) }), score({ tentativa_2: meters(4.2) }, 'outro')])).toBe(false));
+});
+
+describe('describeConflict', () => {
+  it('mostra os resultados de cada juiz, sem repetir', () =>
+    expect(describeConflict(race, [score({ resultado: time(12500, '00:12.5') }), score({ resultado: time(12500, '00:12.500') }, 'b'), score({ resultado: time(12600, '00:12.6') }, 'c')]))
+      .toBe('12,5 s e 12,6 s'));
+  it('com o mesmo melhor, mostra a tentativa que não bate', () => {
+    const best = { tentativa_2: meters(5), resultado: meters(5) };
+    expect(describeConflict(jump, [score({ tentativa_1: meters(4.1), ...best }), score({ tentativa_1: meters(4.2), ...best }, 'outro')])).toBe('1ª tentativa, 4,10 m e 4,20 m');
+  });
 });
