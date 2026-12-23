@@ -1,4 +1,4 @@
-import { Undo2 } from 'lucide-react';
+import { Pencil, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 
@@ -6,10 +6,12 @@ interface LastSavedProps {
   name: string;
   text: string;
   onUndo?: () => void;
+  /** Abre de novo para trocar uma parte, no lugar de desfazer tudo */
+  onFix?: () => void;
 }
 
 /** A última marca. Sempre da mesma altura: se o teclado mudasse de lugar, o juiz erraria a tecla. */
-export function LastSaved({ name, text, onUndo }: LastSavedProps) {
+export function LastSaved({ name, text, onUndo, onFix }: LastSavedProps) {
   const { waiting, refused, isOffline, isStored } = useScoreQueue();
   const status = waiting.length === 0 ? 'Enviado'
     : refused || !isStored ? 'Falta enviar'
@@ -25,6 +27,12 @@ export function LastSaved({ name, text, onUndo }: LastSavedProps) {
         <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={onUndo}>
           <Undo2 className="mr-1 h-4 w-4" />
           Desfazer
+        </Button>
+      )}
+      {onFix && (
+        <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={onFix}>
+          <Pencil className="mr-1 h-4 w-4" />
+          Corrigir
         </Button>
       )}
     </div>

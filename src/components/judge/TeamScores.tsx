@@ -1,6 +1,7 @@
 import { isScoreOf, type Score } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
 import { getPlacementRule, getPlacements, isConfirmed, summarizeScore } from '@/lib/scoring';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
 import { ScoreCard } from './ScoreCard';
@@ -38,7 +39,9 @@ const getWarning = (team: Team, mine: Score[], fields: ScoringContext['fields'])
 };
 
 function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, modelFields, fields, scores }: TeamScoresProps & ScoringContext) {
-  const teamScores = scores.filter(({ teamId }) => teamId !== null);
+  // Na banca, um jurado não vê a nota do outro nem a colocação
+  const isPanel = getRulesKind(modelFields) === 'criteria';
+  const teamScores = scores.filter(({ teamId, judgeId: owner }) => teamId !== null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: teamScores, canEdit });
   const context = heatLabel ? `Nota da equipe, ${heatLabel}` : 'Nota da equipe';
 
@@ -51,7 +54,7 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, canEdit, modelId, 
   });
   const rule = getPlacementRule(modelFields);
   // Com duas notas para a mesma equipe não há como saber qual vale
-  const placements = rule && entries.every(({ all }) => all.length <= 1)
+  const placements = rule && !isPanel && entries.every(({ all }) => all.length <= 1)
     ? getPlacements(entries.map(({ team, all }) => ({ id: team.id.toString(), saved: all[0]?.values[rule.key] })), rule)
     : null;
 

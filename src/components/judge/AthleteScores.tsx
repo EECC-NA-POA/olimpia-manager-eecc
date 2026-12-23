@@ -11,6 +11,7 @@ import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { isScoreOf } from '@/lib/api/scores';
 import { hasConflict, mergeJudges, rankAttempts } from '@/lib/attempts';
 import { getCalculation, getFieldFormat, getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { AttemptLauncher } from './AttemptLauncher';
 import { ConfirmScores } from './ConfirmScores';
@@ -71,7 +72,9 @@ function AthleteScoreList({
     setParams(rest, { replace: true });
   };
 
-  const athleteScores = scores.filter(({ teamId }) => teamId === null);
+  // Na banca, um jurado não vê a nota do outro nem a colocação
+  const isPanel = getRulesKind(modelFields) === 'criteria';
+  const athleteScores = scores.filter(({ teamId, judgeId: owner }) => teamId === null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({
     modelFields,
     scores: athleteScores,
@@ -89,7 +92,7 @@ function AthleteScoreList({
   const usesAttempts = calculation?.type === 'maior' && getFieldFormat(calculation.result) === 'distancia';
   const canMergeJudges = usesAttempts && !entries.some(({ all }) => hasConflict(all, calculation.parts));
   const placements = canMergeJudges ? rankAttempts(entries.map(({ athlete, all }) => ({ id: athlete.id, values: mergeJudges(all, {}) })), calculation)
-    : rule && !hasTwoJudges ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule)
+    : rule && !hasTwoJudges && !isPanel ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule)
     : null;
   const scoredCount = entries.filter(({ all }) => all.length > 0).length;
   const found = entries.filter(({ athlete, all }) =>
