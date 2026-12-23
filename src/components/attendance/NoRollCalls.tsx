@@ -1,7 +1,7 @@
-import { getRepresentationLabel } from '@/components/attendance/representation';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { Button } from '@/components/ui/button';
 import type { Representation } from '@/lib/api/attendance';
+import { getRepresentationLabel } from './representation';
 
 interface NoRollCallsProps {
   mine: Representation[];
@@ -9,7 +9,7 @@ interface NoRollCallsProps {
   onCreate: (representationId: string) => void;
 }
 
-/** Frequência antes da primeira chamada: o botão já leva a fazer uma */
+/** Frequência do monitor antes da primeira chamada: o botão já leva a fazer uma */
 export function NoRollCalls({ mine, canEdit, onCreate }: NoRollCallsProps) {
   return (
     <EmptyState

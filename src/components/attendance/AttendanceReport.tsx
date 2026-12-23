@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAttendanceReport } from '@/hooks/useAttendance';
 import type { MarkedPerson, RollCall, RollCallMark } from '@/lib/api/attendance';
 import { getAthleteAttendance, getRollCallPoints, getWeekPoints, groupBy, summarizeMarks } from '@/lib/attendanceReport';
-import { countText } from '@/lib/text';
+import { countText, joinNames } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import { type AttendancePerson, MissedStreaksCard, PeopleCard } from './AttendancePeople';
 import { RollCallRates } from './RollCallRates';
@@ -155,7 +155,7 @@ function ModalityRates({ modalities, onSelect }: ModalityRatesProps) {
   const lowest = rows.filter(({ rate }) => rate === rows[0].rate).map(({ label }) => label);
   const title = rows[0].rate === 100 ? 'Ninguém faltou em nenhuma modalidade'
     : lowest.length === 1 ? `${lowest[0]} tem a menor presença`
-    : lowest.length === 2 ? `${lowest.join(' e ')} têm a menor presença`
+    : lowest.length === 2 ? `${joinNames(lowest)} têm a menor presença`
     : `${lowest.length} modalidades têm a menor presença`;
 
   return (

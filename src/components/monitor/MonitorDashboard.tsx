@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, CalendarDays, ClipboardList, LayoutGrid, TrendingUp } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AttendanceReport } from '@/components/attendance/AttendanceReport';
+import { NoRollCalls } from '@/components/attendance/NoRollCalls';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
@@ -13,7 +14,6 @@ import { useRollCalls } from '@/hooks/useAttendance';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { MonitorModalities } from './MonitorModalities';
 import { MonitorNotifications } from './MonitorNotifications';
-import { NoRollCalls } from './NoRollCalls';
 import { RollCallList } from './RollCallList';
 import { RollCallScreen } from './RollCallScreen';
 

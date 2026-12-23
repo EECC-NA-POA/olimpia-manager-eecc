@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { joinNames } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import { QuerySection, type QuerySectionProps } from '../components/QuerySection';
 
@@ -28,8 +29,7 @@ export function NameList({ label, names, max }: { label?: ReactNode; names: stri
   return (
     <p className="mt-2 break-words">
       {label && <strong className="font-semibold">{label} </strong>}
-      {names.slice(0, max).join(', ')}
-      {hiddenCount > 0 && <> e mais&nbsp;{hiddenCount}</>}
+      {hiddenCount > 0 ? <>{names.slice(0, max).join(', ')} e mais&nbsp;{hiddenCount}</> : joinNames(names)}
     </p>
   );
 }
