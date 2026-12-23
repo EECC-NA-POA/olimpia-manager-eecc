@@ -17,7 +17,7 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 | **Atleta** | Inscrição no evento, modalidades, pagamento, cronograma, ver resultado | Nenhum (auto-serviço) |
 | **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, estatísticas | Papel ADM/ORG já atribuído |
 | **Juiz** | Dar nota aos atletas e às equipes, ver a colocação | Papel **atribuído** por ADM/ORG |
-| **Rep. de Delegação** | Escopo por filial, inscrição em lote, representantes | Papel + delegação configurada |
+| **Rep. de Delegação** | Atletas das sedes da delegação, inscrição em lote, representantes | Papel + delegação configurada |
 | **Filósofo Monitor** | Criar chamada, registrar presença, histórico | Ser **representante de modalidade** |
 
 > ⚠️ **Importante:** os papéis **Juiz**, **Rep. de Delegação** e **Filósofo Monitor** **não são auto-serviço**. O participante não consegue "virar juiz" sozinho — um **Organizador/Admin precisa atribuir** o papel antes (ver Setup). Juiz e Monitor entram pelo **Menu**, não pela tela de seleção de perfil.

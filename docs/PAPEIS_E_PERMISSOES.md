@@ -10,9 +10,9 @@ const isAdmin = user?.papeis?.some(r => r.codigo === 'ADM');
 
 | Código | Papel | O que faz |
 |--------|-------|-----------|
-| **ADM** | Administrador | Acesso total ao evento: configuração, perfis, filiais, delegações. |
+| **ADM** | Administrador | Acesso total ao evento: configuração, taxas, sedes, delegações. |
 | **ORG** | Organizador | Gestão geral do evento pelo dashboard `/organizador` (atletas, inscrições, estatísticas, chamadas). `ORE` é uma variante legada do mesmo papel. |
-| **RDD** | Representante de Delegação | Gerencia apenas atletas das filiais da **sua** delegação, pelo dashboard `/delegacao`. Escopo resolvido pela RPC `get_user_delegacao_filiais`. |
+| **RDD** | Representante de Delegação | Gerencia apenas atletas das sedes da **sua** delegação, pelo dashboard `/delegacao`. Escopo resolvido pela RPC `get_user_delegacao_filiais`. |
 | **ATL** | Atleta | Inscreve-se em modalidades, vê o próprio cronograma e status de pagamento. |
 | **PGR** | Responsável / Guardião | Usuário que cadastra e gerencia dependentes (menores). |
 | **JUZ** | Juiz | Lança pontuações nas modalidades de competição. |
@@ -42,8 +42,8 @@ O menu não mostra o nome do papel: mostra tarefas (Atletas, Inscrições, Prova
 
 Marcar um atleta como **isento** (zera o valor do pagamento) é ação exclusiva de **ADM**, **ORG** e **RDD**:
 
-- **ADM / ORG** — podem isentar qualquer atleta do evento.
-- **RDD** — só pode isentar atletas das filiais da sua delegação.
-- **Atleta** — **não** pode se autoisentar.
+- **ADM / ORG**: podem isentar qualquer atleta do evento.
+- **RDD**: só pode isentar atletas das sedes da sua delegação.
+- **Atleta**: **não** pode se autoisentar.
 
 A concessão exige **justificativa** e registra **quem concedeu** (`pagamentos.isento_por`, `isento_justificativa`, `isento_em`), com trilha em `pagamentos_audit_log`. Toda a lógica e a checagem de permissão ficam na RPC `conceder_isencao` (`SECURITY DEFINER`), que valida o papel do chamador via `auth.uid()` — o gating no frontend é apenas de UX.
