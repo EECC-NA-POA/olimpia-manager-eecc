@@ -28,6 +28,8 @@ const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
 };
 /** O teclado de números do celular não tem o X. No computador ele se digita, e o Tab vai direto para a próxima tentativa. */
 const MISSES = [{ text: FOUL.text, label: 'Queimou' }, { text: PASS.text, label: 'Passou a vez' }];
+/** O número digitado é o que se compara com o papel, em pé e no sol. O exemplo dentro do campo continua pequeno. */
+const NUMBER = '!text-xl font-semibold placeholder:text-base placeholder:font-normal';
 /** Vitória, ponto e gol de jogo não têm vírgula */
 const GAME_HINT = 'Exemplo: 3';
 
@@ -38,6 +40,7 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
   const hint = placeholder || (decide ? GAME_HINT : !isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
   /** O tempo e a distância mostram embaixo como vão ficar. O lugar já existe, para nada pular na primeira tecla. */
   const hasPreview = format === 'tempo' || format === 'distancia';
+  const canMiss = isPart && format === 'distancia';
   const missed = MISSES.find(({ text }) => text === value.trim().toUpperCase());
   const described = { 'aria-invalid': !!error, 'aria-describedby': `${id}-help` };
   const label = (
@@ -65,12 +68,13 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label htmlFor={`${id}-minutes`} className="font-normal">Minutos</Label>
-            <Input id={`${id}-minutes`} data-start={isFirst && startsWithMinutes || undefined} inputMode="numeric" autoComplete="off" value={minutes} onChange={event => change(event.target.value.replace(/\D/g, ''), seconds)} {...described} />
+            <Input id={`${id}-minutes`} className={NUMBER} data-start={isFirst && startsWithMinutes || undefined} inputMode="numeric" autoComplete="off" value={minutes} onChange={event => change(event.target.value.replace(/\D/g, ''), seconds)} {...described} />
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-seconds`} className="font-normal">Segundos</Label>
             <Input
               id={`${id}-seconds`}
+              className={NUMBER}
               data-start={isFirst && !startsWithMinutes || undefined}
               inputMode="decimal"
               autoComplete="off"
@@ -108,12 +112,12 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
             // Só o teclado comum tem o sinal de menos
             inputMode={format === 'text' || (field.metadados?.min ?? 0) < 0 ? 'text' : format === 'integer' ? 'numeric' : 'decimal'}
             autoComplete="off"
-            className="flex-[1_1_4rem]"
+            className={cn('flex-[1_1_4rem]', format !== 'text' && NUMBER, canMiss && 'px-2')}
             value={value}
             onChange={event => onChange(event.target.value)}
             {...described}
           />
-          {isPart && format === 'distancia' && MISSES.map(miss => (
+          {canMiss && MISSES.map(miss => (
             <Button
               key={miss.text}
               type="button"
