@@ -40,7 +40,7 @@ export async function saveEventBranches(eventId: string, changes: BranchChanges)
   }
 }
 
-export type NewBranch = Pick<Branch, 'nome' | 'cidade' | 'estado'>;
+type NewBranch = Pick<Branch, 'nome' | 'cidade' | 'estado'>;
 
 export async function createBranch(branch: NewBranch): Promise<string> {
   const { data, error } = await supabase.from('filiais').insert({ ...branch, pais: 'Brasil' }).select('id').single();

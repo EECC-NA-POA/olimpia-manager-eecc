@@ -8,7 +8,7 @@ import papeisPermissoes from '../../../docs/PAPEIS_E_PERMISSOES.md?raw';
 import modeloPagamento from '../../../docs/MODELO_DE_PAGAMENTO.md?raw';
 import guiaDeTestes from '../../../docs/GUIA_DE_TESTES.md?raw';
 
-export type DocCategory = 'Referência' | 'Atualização' | 'Melhoria' | 'Correção';
+type DocCategory = 'Referência' | 'Atualização' | 'Melhoria' | 'Correção';
 
 export interface DocEntry {
   slug: string;

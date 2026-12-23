@@ -44,7 +44,7 @@ export async function deleteRegulation(id: string) {
   if (!data.length) throw new ActionError(REFUSED_TEXT);
 }
 
-export type RegulationContent = Pick<EventRegulation, 'titulo' | 'versao' | 'regulamento_texto' | 'regulamento_link'>;
+type RegulationContent = Pick<EventRegulation, 'titulo' | 'versao' | 'regulamento_texto' | 'regulamento_link'>;
 
 export async function saveRegulation(
   eventId: string, userId: string, current: EventRegulation | null, content: RegulationContent, isPublished: boolean

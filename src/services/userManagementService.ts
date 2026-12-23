@@ -53,7 +53,7 @@ export async function fetchAccounts(): Promise<Account[]> {
     .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
 }
 
-export interface NewAccount extends SignUpProfile {
+interface NewAccount extends SignUpProfile {
   email: string;
   cadastra_eventos: boolean;
 }
