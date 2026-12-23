@@ -18,7 +18,7 @@ export const PrivacyPolicySection = ({ form }: { form: UseFormReturn<any> }) => 
           <FormItem>
             <div className="flex items-center rounded-lg border border-input pl-3">
               <FormControl>
-                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                <Checkbox className="h-6 w-6" checked={field.value} onCheckedChange={field.onChange} />
               </FormControl>
               <FormLabel className="flex min-h-12 flex-1 cursor-pointer items-center px-3 py-2 font-normal leading-snug">
                 Li e aceito a política de privacidade
