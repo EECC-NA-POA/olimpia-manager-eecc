@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { useModalityMutations } from '@/hooks/useModalityMutations';
+import { getModalityTitle } from '@/lib/modalityEligibility';
 import type { RegisteredModality } from '@/types/modality';
 import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
 import { type ModalityContacts, ModalityDays, RejectedModalities, splitEnrollments } from './ModalityDays';
@@ -33,14 +34,14 @@ export function MyModalitiesSection({ userId, eventId, enrollments, schedules, c
       {cancelled.length > 0 && (
         <Fold title={`Inscrições canceladas (${cancelled.length})`}>
           <ul className="space-y-1 text-base text-muted-foreground">
-            {cancelled.map(({ id, modalidade }) => <li key={id} className="break-words">{modalidade.nome}</li>)}
+            {cancelled.map(({ id, modalidade }) => <li key={id} className="break-words">{getModalityTitle(modalidade)}</li>)}
           </ul>
         </Fold>
       )}
 
       {withdrawing && (
         <WithdrawDialog
-          modalityName={withdrawing.modalidade.nome}
+          modalityName={getModalityTitle(withdrawing.modalidade)}
           isSaving={withdrawMutation.isPending}
           onClose={() => setWithdrawing(null)}
           onConfirm={justificativa => withdrawMutation.mutate(

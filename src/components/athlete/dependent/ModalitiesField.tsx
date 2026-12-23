@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ToggleList } from '@/components/ui/choice-list';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
-import { hasVacancy } from '@/lib/modalityEligibility';
+import { getModalityTitle, hasVacancy } from '@/lib/modalityEligibility';
 import type { useChildrenModalities } from './useChildrenModalities';
 
 export const ALL_FULL = 'As modalidades infantis estão sem vagas. Fale com a organização.';
@@ -50,10 +50,10 @@ export const ModalitiesField = ({ form, eventId, modalities }: ModalitiesFieldPr
         <FormItem>
           <ToggleList
             label="Modalidades infantis"
-            options={open.map(({ id, nome }) => ({
-              value: id.toString(),
-              label: nome,
-              hint: schedules && describeSchedules(getSchedulesForModality(id, schedules)),
+            options={open.map(modality => ({
+              value: modality.id.toString(),
+              label: getModalityTitle(modality),
+              hint: schedules && describeSchedules(getSchedulesForModality(modality.id, schedules)),
             }))}
             selected={field.value}
             onToggle={(id, isOn) => {
@@ -61,7 +61,7 @@ export const ModalitiesField = ({ form, eventId, modalities }: ModalitiesFieldPr
               form.clearErrors('modalidades');
             }}
           />
-          {full.length > 0 && <p className="text-base text-muted-foreground">Sem vagas: {full.map(({ nome }) => nome).join(', ')}.</p>}
+          {full.length > 0 && <p className="text-base text-muted-foreground">Sem vagas: {full.map(getModalityTitle).join(', ')}.</p>}
           <FormMessage />
         </FormItem>
       )}

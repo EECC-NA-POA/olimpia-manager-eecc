@@ -22,6 +22,12 @@ export const isListedModality = ({ status }: Pick<ModalityRules, 'status'>) =>
 export const hasVacancy = ({ status, limite_vagas, vagas_ocupadas }: ModalityRules) =>
   status !== 'Esgotada' && (!limite_vagas || (vagas_ocupadas ?? 0) < limite_vagas);
 
+/** "Vôlei, feminino", para quem compete. O misto é o comum: só se escreve o que separa duas de mesmo nome. */
+export function getModalityTitle({ nome, categoria }: { nome: string; categoria: string | null }): string {
+  const category = categoria?.trim().toLowerCase();
+  return !category || category === 'misto' ? nome : `${nome}, ${category}`;
+}
+
 /** As vagas em palavras, para quem inscreve os outros: a organização também vê a modalidade em análise */
 export function getVacancyText(modality: ModalityRules): string {
   const { status, limite_vagas, vagas_ocupadas } = modality;
