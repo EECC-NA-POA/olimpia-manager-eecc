@@ -72,7 +72,6 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-hall .board-bench { margin: 16px 12px 0; padding: 36px 0 4px; }
 .games-hall .board-bench-floor { inset: 0 -4px -6px; padding: 7px 8px 0; border-radius: 12px; background: #0000001a; color: var(--floor-ink); }
 .games-hall .board-bench.is-empty { margin-bottom: -4px; padding: 40px 0 0; }
-.games-hall .board-out { flex: none; }
 .games-hall .is-empty .board-bench-floor { padding-top: 0; }
 
 /* Quantas quadras: uma de cada, com o número no meio */

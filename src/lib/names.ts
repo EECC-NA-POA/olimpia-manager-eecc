@@ -25,6 +25,9 @@ export function shortenTeam(name: string, teams: { name: string }[], limit: numb
   return name.split(' ').filter(word => !teams.every(team => team.name.split(' ').includes(word))).join(' ') || name;
 }
 
+/** A letra da equipe não fica sozinha na linha de baixo */
+export const keepTeamLetter = (name: string) => name.replace(/ (\S{1,2})$/, '\u00A0$1');
+
 /** O que separa "Vôlei A" de "Vôlei B" está no fim: nome de equipe comprido perde o meio */
 export function trimMiddle(name: string, limit = 26) {
   const [end] = name.match(/\S+( \S{1,3})?$/) ?? [name];

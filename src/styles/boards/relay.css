@@ -31,6 +31,11 @@
 .relay-part svg { width: 44px; height: 30px; box-shadow: 0 0 0 1.5px #ffffff8c; border-radius: 4px; margin-bottom: 2px; }
 .relay-open.board-pool .relay-part { color: #06263A; }
 .relay-open .board-bench { margin-top: 10px; }
+@media (max-width: 340px) {
+  .relay-open { --num: 32px; }
+  .relay-open .board-number { font-size: 25px; }
+  .relay-open .board-lanes .board-plate { padding-right: 4px; }
+}
 
 .relay-preview .board-row { justify-content: space-between; padding-right: 14px; }
 .relay-preview .board-fig { --fig: 40px; }
