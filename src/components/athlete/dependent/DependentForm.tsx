@@ -9,6 +9,7 @@ import { type DependentRegisterFormData, dependentRegisterSchema } from '@/compo
 import { ChoiceList } from '@/components/ui/choice-list';
 import { DraftNotice } from '@/components/ui/draft-notice';
 import { useDraftForm } from '@/hooks/useDraftForm';
+import { cleanDocument } from '@/lib/masks';
 import { getModalityTitle, hasVacancy } from '@/lib/modalityEligibility';
 import { ALL_FULL, ModalitiesField } from './ModalitiesField';
 import { useChildrenModalities } from './useChildrenModalities';
@@ -67,10 +68,11 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
   }
 
   const chosenModalities = modalities.forChild?.filter(({ id }) => values.modalidades.includes(id.toString())) ?? [];
+  const { tipo_documento: type, numero_documento: number } = values;
   const reviewItems: ReviewItem[] = [
     { label: 'Nome', value: values.nome.trim(), step: 0 },
     { label: 'Nascimento', value: formatReviewDate(values.data_nascimento), step: 1 },
-    { label: 'Documento', value: values.numero_documento.trim(), step: 2 },
+    { label: 'Documento', value: type === 'CPF' ? number : cleanDocument(type, number), step: 2 },
     { label: 'Gênero', value: values.genero, step: 3 },
     { label: 'Modalidades', value: chosenModalities.map(getModalityTitle).join('\n'), step: 4 },
   ];
@@ -139,9 +141,9 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
       dropDraft();
       navigation.rewind();
       onRegistered(submitted.nome.trim());
-    } else if (result?.status === 'document_taken') {
+    } else if (result?.status === 'document_refused') {
       form.setError('numero_documento', {
-        type: 'document_taken',
+        type: 'document_refused',
         message: submitted.numero_documento
           ? 'Já existe um cadastro com este documento. Confira o número.'
           : 'Não deu para inscrever sem documento. Digite o CPF ou outro documento da criança.',

@@ -29,7 +29,7 @@ export interface AthleteManagement {
   evento_id: string;
   /** Quando entrou no evento */
   registeredAt?: string;
-  /** Público Geral: só assiste, não escolhe modalidade */
+  /** Público Geral: só assiste, não escolhe modalidade. Sem valor quando o banco não mostra a esta conta */
   isAudience?: boolean;
 }
 

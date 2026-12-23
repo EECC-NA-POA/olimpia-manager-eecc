@@ -98,6 +98,9 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
     >
       {isOpen && (
         <div className="border-t px-3 pb-3 md:px-4 md:pb-4">
+          {undecided.some(({ isAudience }) => isAudience === undefined) && (
+            <p className="pt-3 text-sm text-muted-foreground">Quem só vai assistir também pode aparecer aqui.</p>
+          )}
           <ul className="divide-y">
             {undecided.slice(0, visibleCount).map(({ id, nome_atleta, numero_identificador, filial_nome }) => (
               <li key={id}>
