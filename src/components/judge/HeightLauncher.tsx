@@ -5,10 +5,11 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { BarVenue } from '@/components/venue/BarVenue';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { ScoreChanges } from '@/lib/api/scores';
 import {
   CHANCES, changeJump, CLEARED, describeRow, formatBar, formatShortBar, getCallKey, getCarried, getCurrentBar, getHeightMarks, getJumpers, getMisses, getNextColumn,
-  isOut, listColumns, MISSED, SKIPPED, STOPPED, toJump, toStop,
+  isCleared, isOut, listColumns, listJumps, MISSED, SKIPPED, STOPPED, toJump, toStop,
 } from '@/lib/heights';
 import { DISQUALIFIED, getHeightKey, MISSED as NOT_PRESENT, SITUATION_KEY } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
@@ -16,6 +17,7 @@ import type { HeightVenue } from '@/lib/venues';
 import { BarPicker } from './BarPicker';
 import { Finished, type NextStep } from './Finished';
 import { HeightSheet } from './HeightSheet';
+import { KeyHints } from './KeyHints';
 import { LastSaved } from './LastSaved';
 import { LauncherShell } from './LauncherShell';
 import { getPersonLabel, PersonHeader, TurnLine } from './PersonHeader';
@@ -86,9 +88,12 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   /** A linha da folha: quem está sendo corrigido ou, passando do papel, a próxima pessoa */
   const row = editing ?? (isPaper ? findEntry(chosenId) ?? left[0] : undefined);
   const person = row ?? turn;
-  const isRowOver = !!row && isOut(row.values);
+  const own = person ? getHeightMarks(person.values) : [];
   const columns = listColumns(entries.map(({ values }) => values));
-  const rowBar = !row ? null : column ?? (isRowOver ? null : getNextColumn(row.values, columns, start, step));
+  /** A próxima altura da linha. Nula quando ela acabou. */
+  const nextBar = row && !isOut(row.values) ? getNextColumn(row.values, columns, start, step) : null;
+  // Corrigindo, uma altura nova só entra com o toque do juiz: ela subiria a barra da prova inteira
+  const rowBar = column ?? (editing && own.length > 0 ? null : nextBar);
 
   const open = (update: { chosen?: string | null; editing?: string | null }) => {
     if (update.chosen !== undefined) setChosenId(update.chosen);
@@ -96,11 +101,15 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     setColumn(null);
     setQuestion(null);
   };
-  const save = (entry: MarkEntry, changes: ScoreChanges, text: string) => {
-    if (!marks.save(entry.person.name, text, [{ athleteId: entry.id, changes }])) return;
+  /** Correção aberta daqui de dentro: fechar volta para a chamada */
+  const closeEditing = editing && !firstEditing ? () => open({ editing: null }) : onClose;
+  useBackButton(editing && !firstEditing ? 1 : 0, closeEditing);
+  const save = (entry: MarkEntry, changes: ScoreChanges, text: string, isTyped = false) => {
+    if (!marks.save(entry.person.name, text, [{ athleteId: entry.id, changes }], isTyped)) return;
     barBefore.current = bar;
-    const hasJumped = changes[getHeightKey(bar)];
-    if (!row && hasJumped) changeBar(null);
+    // Só parar não prova que a barra já está aqui
+    const jumped = changes[getHeightKey(bar)]?.text;
+    if (!row && jumped && jumped !== STOPPED) changeBar(null);
     // Na folha, a pessoa fica até a linha dela acabar
     const after = { ...entry.values, ...Object.fromEntries(Object.entries(changes).filter(([, value]) => value)) } as MarkEntry['values'];
     open({ chosen: isPaper && !isOut(after) ? chosenId : null });
@@ -114,12 +123,12 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
 
   const texts = person && !row ? person.values[getHeightKey(bar)]?.text ?? '' : '';
   const jump = (text: string, label: string) => person && save(person, { ...toJump(bar, texts + text), [SITUATION_KEY]: null }, label);
-  const answer = (text: string) => row && rowBar !== null &&
-    save(row, changeJump(row.values, rowBar, text), text ? `${formatShortBar(rowBar)} ${text}` : `apagou ${formatShortBar(rowBar)}`);
-  const stop = () => person && save(person, row
+  const answer = (text: string, isTyped?: boolean) => row && rowBar !== null &&
+    save(row, changeJump(row.values, rowBar, text), text ? `${formatShortBar(rowBar)} ${text}` : `apagou ${formatShortBar(rowBar)}`, isTyped);
+  const stop = (isTyped?: boolean) => person && save(person, row
     ? toJump(getNextColumn(row.values, columns, start, step), STOPPED)
-    : toStop(person.values, bar, bar + step), 'não vai saltar mais');
-  const setSituation = (text: string, label: string) => person && save(person, { [SITUATION_KEY]: { value: 0, text } }, label);
+    : toStop(person.values, bar, bar + step), 'não vai saltar mais', isTyped);
+  const setSituation = (text: string, label: string, isTyped?: boolean) => person && save(person, { [SITUATION_KEY]: { value: 0, text } }, label, isTyped);
   /** A barra estava em outra altura: o que já foi lançado nela vai junto */
   const moveBar = (to: number) => {
     const moved = entries.filter(({ own }) => own[getHeightKey(bar)]);
@@ -136,7 +145,6 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     setQuestion(null);
   };
 
-  const own = person ? getHeightMarks(person.values) : [];
   const misses = person ? row && rowBar !== null ? getCarried(row.values, rowBar) : getMisses(own) : 0;
   const situation = person?.values[SITUATION_KEY]?.text;
   const saved = row && rowBar !== null && row.values[getHeightKey(rowBar)]?.text;
@@ -226,12 +234,14 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   );
   if (row) {
     const passed = entries.length - left.length;
+    const jumps = rowBar === null ? [] : listJumps(getCarried(row.values, rowBar));
+    const clears = jumps.filter(isCleared);
     return (
       <LauncherShell
         title={title}
         description={editing ? 'Toque em uma altura para corrigir' : `Folha: ${passed} de ${entries.length} já ${passed === 1 ? 'passada' : 'passadas'}`}
         screen={`folha ${editing ? 'de uma pessoa' : ''}`}
-        onClose={onClose}
+        onClose={closeEditing}
       >
         <SavedSlot last={marks.last} hint={editing ? 'As alturas de cima saem se não puderem mais ter acontecido.' : 'Copie a linha da folha, uma altura de cada vez.'} onUndo={undo} />
         <PersonHeader entry={row} />
@@ -240,22 +250,36 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
           place={place}
           color={marks.entries.indexOf(row)}
           bar={rowBar}
+          next={nextBar}
           onChooseBar={setColumn}
           onChangeBar={() => setQuestion('bar')}
-          onAnswer={answer}
+          onAnswer={text => answer(text)}
         />
         <div className="mt-auto grid grid-cols-2 gap-2">
           {editing ? (
-            <Button type="button" variant="outline" onClick={() => firstEditing ? onClose() : open({ editing: null })}>Pronto</Button>
-          ) : isRowOver ? (
+            <Button type="button" variant="outline" onClick={closeEditing}>Pronto</Button>
+          ) : nextBar === null ? (
             <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>Voltar à ordem</Button>
           ) : own.length > 0 ? (
-            <Button type="button" variant="ghost" onClick={stop}>Acabou a linha</Button>
+            <Button type="button" variant="ghost" onClick={() => stop()}>Acabou a linha</Button>
           ) : (
             <Button type="button" variant="ghost" onClick={() => setSituation(NOT_PRESENT, 'não compareceu')}>{NOT_PRESENT}</Button>
           )}
           <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
         </div>
+        <KeyHints
+          isPaused={question !== null}
+          hints={[
+            ...(jumps.length === 0 ? [] : [
+              { keys: clears.map((_, index) => String(index + 1)), label: 'em que tentativa passou', onPress: (key: string) => answer(clears[Number(key) - 1], true) },
+              { keys: ['X'], label: 'não passou', onPress: () => answer(jumps[clears.length], true) },
+              { keys: ['-'], label: 'não tentou', onPress: () => answer(SKIPPED, true) },
+            ]),
+            ...(editing || nextBar === null ? [] : own.length > 0
+              ? [{ keys: ['R'], label: 'acabou a linha', onPress: () => stop(true) }]
+              : [{ keys: ['F'], label: 'não compareceu', onPress: () => setSituation(NOT_PRESENT, 'não compareceu', true) }]),
+          ]}
+        />
         {dialogs}
       </LauncherShell>
     );
