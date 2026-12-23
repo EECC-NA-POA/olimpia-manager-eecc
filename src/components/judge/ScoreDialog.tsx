@@ -245,7 +245,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
       {question === 'delete' && (
         <ConfirmDialog
           title="Apagar esta nota?"
-          description={<>A nota que você deu para <strong>{name}</strong> ({context}) será apagada. Não dá para desfazer.</>}
+          description={<>{context}: a nota que você deu para <strong>{name}</strong> será apagada. Não dá para desfazer.</>}
           confirmLabel="Apagar nota"
           destructive
           isSaving={remove.isPending}

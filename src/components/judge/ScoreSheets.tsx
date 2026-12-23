@@ -83,7 +83,8 @@ export function ScoreSheets({
     if (entry.target.athleteIds.length === 0) return 'Sem atletas: peça à organização ou à delegação para montar a equipe';
     if (isSending(entry)) return 'Enviando a nota';
     if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque para terminar';
-    if (isDoubtful) return `Notas diferentes: ${joinNames(listConflict(fields, entry.all, modelFields))}`;
+    // O número não se separa da unidade no fim da linha
+    if (isDoubtful) return `Notas diferentes: ${joinNames(listConflict(fields, entry.all, modelFields))}`.replace(/(\d) /g, '$1\u00a0');
     if (entry.isIncomplete) return 'Falta a nota de quem entrou depois';
     if (!entry.mine && entry.others.length > 0) return 'Nota de outro juiz';
     return entry.otherHeats;
