@@ -223,11 +223,11 @@ export const COURTS: Record<SportVenue, CourtArt> = {
     floor: '#4A5A6B', rim: '#2A3642', hole: '#2A3642', scale: 1.55,
     half: (
       <>
-        <Court color="#5B6E82" /><path d="M164 20H20V164H164" {...EDGE} />
-        {[[20, 20], [20, 164], [92, 20], [92, 164]].map(([x, y]) => <Cone key={`${x} ${y}`} x={x} y={y} />)}
+        <path d="M164 20H20V172H164" {...EDGE} fill="#5B6E82" />
+        {[[20, 20], [20, 172], [92, 20], [92, 172]].map(([x, y]) => <Cone key={`${x} ${y}`} x={x} y={y} />)}
       </>
     ),
-    middle: <><path d="M164 32V152" {...LINE} strokeDasharray="9 8" strokeLinecap="round" /><Cone x={164} y={20} /><Cone x={164} y={164} /></>,
+    middle: <><path d="M164 32V160" {...LINE} strokeDasharray="8 8" strokeLinecap="round" /><Cone x={164} y={20} /><Cone x={164} y={172} /></>,
     players: [[76, 66], [124, 46], [122, 92], [44, 40]], isAnySize: true, drop: 24,
   },
   tug: {

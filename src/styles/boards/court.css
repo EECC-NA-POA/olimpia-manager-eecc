@@ -40,7 +40,8 @@
 /* O placar de virar: um número de cada lado da linha do meio, ou uma palavra */
 .score-flips { position: absolute; z-index: 2; left: 50%; top: 50%; display: flex; gap: 14px; translate: -50% -50%; pointer-events: none; }
 .flip-word { position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; padding: 4px 16px; font-size: 26px; line-height: 32px; white-space: nowrap; pointer-events: none; }
-.score-flip { --w: 38px; }
+/* Com a letra do aparelho maior, o número já é grande e não pode sair da placa dele */
+.score-flip { --w: 38px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .score-flip.is-long { --w: 30px; }
 .score-flip, .score-flip .board-digit { font-size: calc(var(--w) * 1.58); }
 .score-flip .board-digit { width: var(--w); height: calc(var(--w) * 1.63); line-height: calc(var(--w) * 1.63); }
