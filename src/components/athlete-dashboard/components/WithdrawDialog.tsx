@@ -50,7 +50,7 @@ export function WithdrawDialog({ modalityName, isSaving, onConfirm, onClose }: W
           {[...REASONS, OTHER_REASON].map(text => (
             <Label
               key={text}
-              className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 rounded-lg border px-3 text-base font-normal md:text-sm"
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2 text-base font-normal leading-snug"
             >
               <RadioGroupItem value={text} />
               {text}
