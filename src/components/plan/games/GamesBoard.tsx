@@ -16,7 +16,7 @@ import type { Seat } from '@/lib/heats';
 import { countEntrants, countNoun, ofNoun, toSentence } from '@/lib/planText';
 import { matchesSearch } from '@/lib/text';
 import type { PlannerProps } from '../board';
-import { detectVisible } from '../detectVisible';
+import { detectVisible, EDGE_SCROLL } from '../detectVisible';
 import { PlanAsk } from '../PlanAsk';
 import { PlanHeader } from '../PlanHeader';
 import { PlanTab, PlanTabs } from '../PlanTabs';
@@ -240,6 +240,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   return (
     <DndContext
       sensors={sensors}
+      autoScroll={EDGE_SCROLL}
       collisionDetection={detectVisible}
       accessibility={{ announcements: SILENT, screenReaderInstructions: { draggable: '' } }}
       onDragStart={({ active }) => {
