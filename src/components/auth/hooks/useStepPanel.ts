@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 /**
@@ -9,21 +9,31 @@ export function useStepPanel() {
   const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  // Muda na hora do toque, antes de a tela redesenhar: o toque duplo não abre duas vezes nem volta dois passos
+  const isInHistory = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
-    const close = () => setIsOpen(false);
-    window.addEventListener('popstate', close);
-    return () => window.removeEventListener('popstate', close);
+    const handleBack = () => {
+      isInHistory.current = false;
+      setIsOpen(false);
+    };
+    window.addEventListener('popstate', handleBack);
+    return () => window.removeEventListener('popstate', handleBack);
   }, [isOpen]);
 
-  return {
-    isOpen,
-    open: () => {
-      navigate({ pathname, search, hash }, { state });
-      setIsOpen(true);
-    },
-    // No toque duplo a segunda vez já encontra a janela fechada, e não volta mais um passo
-    close: () => { if (isOpen) navigate(-1); },
+  const open = () => {
+    if (isInHistory.current) return;
+    isInHistory.current = true;
+    navigate({ pathname, search, hash }, { state });
+    setIsOpen(true);
   };
+
+  const close = () => {
+    if (!isInHistory.current) return;
+    isInHistory.current = false;
+    navigate(-1);
+  };
+
+  return { isOpen, open, close };
 }
