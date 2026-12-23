@@ -24,7 +24,7 @@ const Person = ({ entrant: { name, number, branchName }, text, isUnchecked, befo
     <div className="min-w-0 flex-1">
       <p className="break-words font-semibold leading-5">{name}</p>
       <p className="text-sm text-gray-700">{[number && `Nº ${number}`, branchName].filter(Boolean).join(', ')}</p>
-      {text && <p className="whitespace-pre-line text-sm">{text}</p>}
+      {text && <p className="whitespace-pre-line text-pretty text-sm">{text}</p>}
       {isUnchecked && (
         <p className="flex items-center gap-1 text-sm font-medium text-olimpics-orange-strong">
           <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden />
