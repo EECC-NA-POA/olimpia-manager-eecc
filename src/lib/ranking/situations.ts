@@ -25,7 +25,7 @@ const listTies = ({ ranked, hasNoTies }: Findings) =>
 
 /** Do mais grave para o mais leve. O primeiro diz se já dá para premiar. */
 export function listSituations(findings: Findings, total: number, isTeam: boolean): Situation[] {
-  const { ranked, doubts, missing, out, progress = listProgress(findings, total), unconfirmed } = findings;
+  const { ranked, doubts, out, progress = listProgress(findings, total), unconfirmed } = findings;
   const unchecked = [...ranked, ...out].filter(({ isConfirmed, isOpen }: { isConfirmed?: boolean; isOpen?: boolean }) => !isConfirmed && !isOpen).length;
   const waiting = unconfirmed ?? (unchecked > 0 ? countNoun(unchecked, { one: 'resultado', many: 'resultados' }) : undefined);
   const ties = listTies(findings);
