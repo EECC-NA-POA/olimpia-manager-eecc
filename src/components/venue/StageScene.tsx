@@ -4,12 +4,9 @@ import { cn } from '@/lib/utils';
 import '@/styles/board.css';
 import '@/styles/boards/stage.css';
 import { JudgesTable } from './JudgesTable';
-import { Figure, paint } from './Piece';
+import { Figure, paint, type PieceData } from './Piece';
 
-interface Performer {
-  color?: number;
-  isWoman?: boolean;
-}
+type Performer = Pick<PieceData, 'color' | 'isWoman'>;
 
 /** Sem pessoa de verdade, e na equipe: uma mulher e um homem, lado a lado */
 export const PAIR: Performer[] = [{ color: 0, isWoman: true }, { color: 2 }];
