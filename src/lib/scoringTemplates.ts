@@ -35,7 +35,7 @@ export interface ModalityHints {
 /** Na ordem: "Lançamento de dardo" é lançamento antes de ser tiro, "Tênis de mesa" é jogo, "Natação damas" é natação */
 const NAME_HINTS: [TemplateKind, RegExp][] = [
   ['chess', /xadrez/],
-  ['criteria', /poesia|poema|declama|recital|danca|coreografia|oratoria|music|canto|coral|teatro|ginastica|kata\b|literari|redacao|conto|contacao|cronica|desenho|pintura|escultura|foto|artes (plasticas|visuais)|artistic|ornamenta/],
+  ['criteria', /poesia|poema|declama|recital|danca|coreografia|oratoria|music|canto|coral|teatro|ginastica|katas?\b|literari|redacao|conto|contacao|cronica|desenho|pintura|escultura|foto|artes (plasticas|visuais)|artistic|ornamenta/],
   ['games', /vol[ei]i|futsal|futebol|basquet|handebol|queimada|cabo de guerra|tenn?is|ping|badminton|peteca|bocha|sinuca|domino|truco|\bluta|judo|[ck]arate|taekwondo|jiu.?jitsu|wrestling|greco|\bsumo\b/],
   ['rounds', /\barco|flecha|\btiro|carabina|pistola|boliche|argola|\balvos?\b/],
   ['height', /\baltura\b|salto.*\bvara\b/],

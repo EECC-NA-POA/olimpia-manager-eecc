@@ -60,12 +60,13 @@ interface ChoiceGridProps<T extends string> {
   label: string
   /** Três por linha, para nome curto */
   isDense?: boolean
+  className?: string
 }
 
 /** Muitas opções que se reconhecem pelo desenho: duas por linha, sem rolar a tela */
-export function ChoiceGrid<T extends string>({ choices, value, onPick, label, isDense }: ChoiceGridProps<T>) {
+export function ChoiceGrid<T extends string>({ choices, value, onPick, label, isDense, className }: ChoiceGridProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn("grid grid-cols-2 gap-2", isDense && "min-[350px]:grid-cols-3")}>
+    <div role="group" aria-label={label} className={cn("grid grid-cols-2 gap-2", isDense && "min-[350px]:grid-cols-3", className)}>
       {choices.map(choice => (
         <button
           key={choice.value}

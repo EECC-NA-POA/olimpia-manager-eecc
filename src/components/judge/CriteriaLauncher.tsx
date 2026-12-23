@@ -199,7 +199,7 @@ export function CriteriaLauncher({ modality, modelId, modelFields, place, entrie
         {...lastAction}
       />
 
-      <button type="button" className="stage-now" onClick={() => setQuestion('people')}>
+      <button type="button" className={`stage-now is-${place ?? 'stage'}`} onClick={() => setQuestion('people')}>
         <StageScene key={id} place={place} cast={toCast(entry, getColor)} queue={following.slice(0, 2).map(person => toCast(person, getColor)[0])} hasDone={doneCount > 0} />
         <StageSign place={place} number={entry.number} name={entry.name} next={reason ? `${describeSituation(reason, isWork)}${canRevive ? '. Se der nota, volta a valer.' : ' por outro jurado.'}` : following[0] ? `Depois: ${describeEntry(following[0])}` : waitingIds.includes(id) ? 'Falta só esta' : 'Você já deu esta nota'} />
         <span className="sr-only">Trocar</span>
