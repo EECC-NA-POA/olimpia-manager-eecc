@@ -35,7 +35,7 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
     const ids = next.sides.map(({ id }) => id) as OpenIds;
     if (isReady(next) && !rules.sport.moves && !desk.getDraft(next) && desk.canSave(ids)) {
       desk.begin(next, ids as Ids, []);
-      launch.open({ mode: 'papel', game: next.number });
+      launch.open({ mode: 'papel', game: { number: next.number, ids: ids as Ids } });
     } else if (kind === 'all') launch.open({ view: { name: 'game', number: next.number } });
   };
 
@@ -59,12 +59,12 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
               <button key={court} type="button" className={cn('court-card', courts === 2 && 'is-wide', courts > 6 && 'is-small', !isOn && 'is-off')} disabled={!next} onClick={() => pick(court, next!)}>
                 <span className="court-card-art">
                   <CourtGround venue={rules.venue} />
-                  {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} /></span>)}
+                  {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} isUnnamed /></span>)}
                 </span>
                 <strong className="font-display text-xl font-bold leading-6">{getPlaceLabel(rules, court)}</strong>
                 {next && isOn ? (
                   <>
-                    <span className="line-clamp-2 text-sm font-semibold leading-[17px]">{desk.getName(ids![0])} x {desk.getName(ids![1])}</span>
+                    <span className="line-clamp-2 text-sm font-semibold leading-[17px]">{desk.getNames(ids!).join(' x ')}</span>
                     <span className="text-xs">{open.includes(next.number) ? 'Em jogo agora' : `${getGameLabel(rules, next.number)}, ${list.indexOf(next) + 1}${noun.isMasculine ? 'º' : 'ª'} de ${list.length}`}</span>
                   </>
                 ) : <span className="text-sm leading-[17px]">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}

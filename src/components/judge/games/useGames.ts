@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 import type { CourtSide } from '@/components/venue/CourtBoard';
 import { getPairColors } from '@/components/venue/courts';
 import { getTeamColors } from '@/components/venue/Piece';
+import type { Entrant } from '@/hooks/useEntrants';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { applyQueued, type Score } from '@/lib/api/scores';
 import type { Names } from '@/lib/gameText';
 import {
-  FIRST_EXTRA, type GameNote, getGameOf, getPlayerName, getTournament, type PlayedGame, readGames, readSeats, toChanges, type Tournament, type TournamentGame,
+  describeSlot, FIRST_EXTRA, type GameNote, getGameOf, getPlayerName, getTournament, type PlayedGame, readGames, readSeats, toChanges, type Tournament, type TournamentGame,
 } from '@/lib/games';
 import { isWomenOnly } from '@/lib/gender';
 import { readHeatPlan } from '@/lib/heats';
@@ -15,7 +16,7 @@ import { getLiveGame, type Touch } from '@/lib/liveGame';
 import { keepTeamLetter, shortenName, trimMiddle } from '@/lib/names';
 import type { GameRules } from '@/lib/sports';
 import type { LauncherProps } from '../launchers';
-import { type GameDraft, isStarted, listDrafts, readDraft, STOPPED, writeDraft } from './gameDraft';
+import { type GameDraft, isStarted, listDrafts, STOPPED, writeDraft } from './gameDraft';
 import type { Ids, OpenIds } from './useGameLaunch';
 
 /** Os jogos como estão agora, já com o que espera na fila deste aparelho, e o que as telas do juiz usam deles */
@@ -35,48 +36,80 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
   const teamFigure = isWomenOnly(modality.categoria);
 
   /** Curto, para as frases. O fim de "Vôlei A" e "Ana L." não cai sozinho na linha de baixo. */
-  const getName = (id: string | null) => {
+  const toShort = (entrant: Entrant) => keepTeamLetter(trimMiddle(getPlayerName(rules, entrant)));
+  /** Na placa cabe mais do que nas frases. Nome e sobrenome compridos já enchem uma linha cada, sem a letra do meio. */
+  const toPlate = (entrant: Entrant) => entrant.members ? keepTeamLetter(trimMiddle(getPlayerName(rules, entrant), 34))
+    : shortenName(entrant.name).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ');
+  const getName = (id: string | null, write = toShort) => {
     const entrant = id && people.get(id);
-    return entrant ? keepTeamLetter(trimMiddle(getPlayerName(rules, entrant))) : 'Fora da lista';
+    return entrant ? write(entrant) : id ? 'Fora da lista' : 'Ninguém ainda';
+  };
+  /** Os dois do jogo, do jeito mais curto em que não ficam iguais: "Ana L.", "Ana Lima" ou, se têm o mesmo nome, "312 Ana Lima" */
+  const nameBoth = (ids: OpenIds, ...ways: ((entrant: Entrant) => string)[]) => {
+    const names = [...ways, toPlate, ({ name }: Entrant) => name, (entrant: Entrant) => `${entrant.number ?? entrant.branchName} ${toPlate(entrant)}`]
+      .map(write => ids.map(id => getName(id, write)) as Names);
+    return names.find(([first, second]) => first !== second) ?? names[0];
   };
 
-  /** O jogo aberto neste aparelho. Se depois trocaram quem joga, não vale mais. */
-  const findDraft = ({ number, sides }: TournamentGame): GameDraft | null => {
-    const draft = readDraft(judgeId, modality.id, { number, ids: sides.map(({ id }) => id) as OpenIds });
-    return draft && sides.every(({ id }) => !id || draft.ids.includes(id)) ? draft : null;
-  };
+  /** O jogo aberto neste aparelho */
+  const findDraft = ({ number, sides }: TournamentGame): GameDraft | null =>
+    listDrafts(judgeId, modality.id).find(open => open.number === number && sides.every(({ id }) => !id || open.draft.ids.includes(id)))?.draft ?? null;
   /** Só se já marcou alguma coisa */
   const getDraft = (game: TournamentGame) => {
     const draft = findDraft(game);
     return draft && isStarted(draft) ? draft : null;
   };
 
+  /** O jogo destes dois. O avulso que ficou pela metade neste aparelho não perde o número para outro. */
+  const getGameBetween = (ids: Ids): TournamentGame => {
+    const game = getGameOf(tournament, ids);
+    if (game.result || game.number < FIRST_EXTRA) return game;
+    const open = listDrafts(judgeId, modality.id).filter(({ number }) => number >= FIRST_EXTRA);
+    const own = open.find(({ draft }) => ids.every(id => draft.ids.includes(id)));
+    return { ...game, number: own?.number ?? Math.max(game.number, ...open.map(({ number }) => number + 1)) };
+  };
+
+  /** O número que o jogo destes dois tem agora. Se a montagem mudou e este ficou para outros, é o jogo que passou a ser deles. */
+  const getCurrentNumber = (number: number, ids: Ids) => {
+    const isTheirs = [...tournament.games, ...tournament.extras].some(game => game.number === number && (
+      // No mata-mata a vaga não diz quem é: vale quem o juiz viu ali
+      (number < FIRST_EXTRA && game.sides.every(({ slot }) => describeSlot(slot) || ids.includes(slot)))
+      || [game.result, ...game.conflicts].some(version => version && ids.every(id => version.ids.includes(id)))));
+    return isTheirs ? number : getGameBetween(ids).number;
+  };
+  // O que já foi marcado vai junto com os dois
+  listDrafts(judgeId, modality.id).forEach(({ number, draft }) => {
+    const current = getCurrentNumber(number, draft.ids);
+    if (current === number) return;
+    writeDraft(judgeId, modality.id, { number: current, ids: draft.ids }, draft);
+    writeDraft(judgeId, modality.id, { number, ids: draft.ids }, null);
+  });
+
   return {
     rules,
     modality,
     judgeId,
     findDraft,
+    getGameBetween,
     getDraft,
     isTeam: isTeamModality(modality),
     entrants,
     tournament,
     /** Quantas quadras foram montadas. Nenhuma quando ninguém montou. */
     courts: plan ? plan.size / 2 : 0,
-    getName,
-    getNames: (ids: OpenIds) => ids.map(getName) as Names,
+    getName: (id: string) => getName(id),
+    getNames: (ids: OpenIds) => nameBoth(ids, toShort),
 
     /** Quem está de cada lado do desenho, na ordem do jogo. Nulo é a vaga que ainda não abriu. */
     getPieces(ids: OpenIds): (CourtSide | null)[] {
       const owners = ids.map(id => id ? people.get(id) : null);
       const colors = getPairColors(rules.venue, [owners[0], owners[1]], getColor);
+      const names = nameBoth(ids);
       return ids.map((id, side) => {
         if (!id) return null;
         const owner = owners[side];
         return {
-          // Nome e sobrenome compridos já enchem uma linha cada, sem a letra do meio. Na placa cabe mais nome de equipe do que nas frases.
-          name: !owner ? getName(id)
-            : owner.members ? keepTeamLetter(trimMiddle(getPlayerName(rules, owner), 34))
-            : shortenName(owner.name).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 '),
+          name: names[side],
           color: colors[side],
           isPair: rules.sport.family !== 'court' && (owner?.members?.length ?? 0) > 1,
           // Equipe mista tem mulheres e homens em quadra
@@ -88,23 +121,16 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     /** Equipe sem ninguém não tem onde guardar a nota. Basta uma das duas ter gente. */
     canSave: (ids: OpenIds) => ids.some(id => id && people.get(id)?.members?.length !== 0),
 
-    /** O jogo deste número. O que não estava marcado se acha também por quem joga. */
-    findGame(number: number, ids?: OpenIds): TournamentGame {
+    /** O jogo deste número ou, com os dois, o jogo deles */
+    findGame(asked: number, ids?: OpenIds): TournamentGame {
+      const number = ids?.every(Boolean) ? getCurrentNumber(asked, ids as Ids) : asked;
       const planned = tournament.games.find(game => game.number === number);
-      if (planned) return !ids || planned.result ? planned : { ...planned, sides: planned.sides.map((side, index) => ({ ...side, id: ids[index] ?? side.id })) as TournamentGame['sides'] };
+      if (planned) return ids ? { ...planned, sides: planned.sides.map((side, index) => ({ ...side, id: ids[index] ?? side.id })) as TournamentGame['sides'] } : planned;
       const own = ids ?? listDrafts(judgeId, modality.id).find(open => open.number === number)?.draft.ids;
       const known = tournament.extras.find(game => game.number === number && (!own || own.every(id => game.sides.some(side => side.id === id))));
       return known ?? { ...getGameOf({ games: [], extras: [], tables: [] }, [own?.[0] ?? '', own?.[1] ?? '']), number };
     },
 
-    /** O jogo destes dois. O avulso que ficou pela metade neste aparelho não perde o número para outro. */
-    getGameBetween(ids: Ids): TournamentGame {
-      const game = getGameOf(tournament, ids);
-      if (game.result || game.number < FIRST_EXTRA) return game;
-      const open = listDrafts(judgeId, modality.id).filter(({ number }) => number >= FIRST_EXTRA);
-      const own = open.find(({ draft }) => ids.every(id => draft.ids.includes(id)));
-      return { ...game, number: own?.number ?? Math.max(game.number, ...open.map(({ number }) => number + 1)) };
-    },
     /** Guarda os toques no aparelho. Se já acabam o jogo, como na luta, o resultado sobe na hora. */
     begin({ number, phase }: TournamentGame, ids: Ids, touches: Touch[]) {
       writeDraft(judgeId, modality.id, { number, ids }, { ids, touches, clock: STOPPED });
@@ -115,7 +141,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     /** Os jogos que ficaram pela metade neste aparelho */
     listOpen(): { game: TournamentGame; draft: GameDraft }[] {
       return listDrafts(judgeId, modality.id).flatMap(({ number, draft: { ids } }) => {
-        const game = this.findGame(number, number < FIRST_EXTRA ? undefined : ids);
+        const game = this.findGame(number, ids);
         const draft = getDraft(game);
         return draft && !game.result ? [{ game, draft }] : [];
       });

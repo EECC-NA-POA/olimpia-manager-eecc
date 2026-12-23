@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { ScoreFlips } from '@/components/venue/ScoreFlips';
@@ -11,7 +11,7 @@ import { getGoal, getPart, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
 import { Finished, markWinner } from './Finished';
 import { GameClock, getPeriodMs, getSpent } from './GameClock';
-import { type Clock, type GameDraft, type GameRef, isDraftSaved, STOPPED, writeDraft } from './gameDraft';
+import { type Clock, followDraft, type GameDraft, type GameRef, isDraftSaved, STOPPED, writeDraft } from './gameDraft';
 import { getTouchUnit, LiveBoard } from './LiveBoard';
 import { MoreOptions } from './MoreOptions';
 import { describeGame } from './NextGame';
@@ -40,6 +40,7 @@ export function OpenGame({ desk, launch, game, onConfirmed }: OpenGameProps) {
   const { ids, touches, clock } = draft;
   const live = getLiveGame(rules, touches, isKnockout);
   usePauseRefresh(live.step !== 'over');
+  useEffect(() => followDraft(judgeId, modality.id, { number, ids }, setDraft), [judgeId, modality.id, number, ids]);
 
   const write = (next: Partial<GameDraft>) => {
     setDraft({ ...draft, ...next });
@@ -100,7 +101,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
   };
   const running = (): Clock => ({ startedAt: format.tempos ? Date.now() : null, spent: 0 });
   const resume = (hasSwitched: boolean) => press({ type: 'resume', hasSwitched }, live.step === 'switch' ? clock : running());
-  const screen = `ao-vivo:${game.number}:${live.step}:${live.index}`;
+  const screen = `ao-vivo:${game.number}:${ids}:${live.step}:${live.index}`;
 
   if (live.step === 'tied' && sport.tie === 'penalties') {
     return (
@@ -122,7 +123,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
     const hint = live.step === 'tied' ? sport.tie === 'golden' ? 'Ganha quem queimar primeiro.' : 'Este jogo não pode acabar empatado. Vai para a prorrogação.'
       : live.step === 'break' && `${isPull ? `Puxadas: ${formatPair(live.wins, live.left)}. ` : ''}${live.isSwitchDue ? 'Agora trocam de lado.' : 'Agora ninguém troca de lado.'}`;
     const question = live.step === 'tied' ? `Empate, ${formatPair(live.points)}`
-      : live.step === 'switch' ? 'Hora de virar de lado'
+      : live.step === 'switch' ? 'Hora de trocar de lado'
       : winner !== null ? `${names[winner]} ganhou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`
       : `Acabou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`;
     return (
@@ -139,8 +140,8 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
         <Footer>
           {live.step === 'tied' ? <Main onClick={() => resume(false)}>Continuar o jogo</Main> : live.isSwitchDue ? (
             <>
-              <Main onClick={() => resume(true)}><ArrowLeftRight /><span>Viraram de lado:<br />{begin}</span></Main>
-              <Second onClick={() => resume(false)}>Não viraram: {begin}</Second>
+              <Main onClick={() => resume(true)}><ArrowLeftRight /><span>Trocaram de lado:<br />{begin}</span></Main>
+              <Second onClick={() => resume(false)}>Não trocaram: {begin}</Second>
             </>
           ) : <Main onClick={() => resume(false)}>{capitalize(begin)}</Main>}
           <Third onClick={undo}>{last?.type === 'close' ? `Não acabou: voltar ${getPart(rules).isMasculine ? 'ao' : 'à'} ${part}` : `Não acabou: tirar ${getTouchUnit(rules, live.index).isMasculine ? 'o último' : 'a última'} ${getTouchUnit(rules, live.index).one}`}</Third>
@@ -165,7 +166,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
           {closes
             ? <Second onClick={() => press({ type: 'close' }, { startedAt: null, spent: getSpent(clock) })}>Terminar {getPart(rules).isMasculine ? 'o' : 'a'} {part}</Second>
             : <Second onClick={() => press({ type: 'swapSides' })}>Trocar lados</Second>}
-          <Second onClick={() => launch.open({ game: game.number, view: { name: 'options' } })}>Mais opções</Second>
+          <Second onClick={() => launch.open({ game: { number: game.number, ids }, view: { name: 'options' } })}>Mais opções</Second>
         </div>
       </div>
     </Screen>

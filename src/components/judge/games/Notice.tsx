@@ -1,4 +1,5 @@
 import { describeResult, endSentence, getGameLabel } from '@/lib/gameText';
+import type { TournamentGame } from '@/lib/games';
 import { useSendStatus } from '../LastSaved';
 import { type GameRef, getDraftMode } from './gameDraft';
 import { Strip } from './parts';
@@ -9,7 +10,7 @@ interface NoticeProps {
   desk: Desk;
   launch: GameLaunch;
   /** O jogo que já está na tela */
-  current?: number;
+  current?: TournamentGame;
   /** O último que este juiz fechou */
   last: GameRef | null;
   /** Sem ela, a tela já diz o que fazer */
@@ -20,16 +21,16 @@ interface NoticeProps {
 export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   const status = useSendStatus();
   const { rules } = desk;
-  const [open] = desk.listOpen().filter(({ game }) => game.number !== current);
+  const [open] = desk.listOpen().filter(({ game, draft }) => game.number !== current?.number || !current.sides.every(({ id }) => !id || draft.ids.includes(id)));
   if (open) {
     const { game: { number }, draft } = open;
-    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: number, ids: draft.ids })}>{getGameLabel(rules, number)} ficou pela metade.</Strip>;
+    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}>{getGameLabel(rules, number)} ficou pela metade.</Strip>;
   }
-  const [unchecked] = desk.listUnchecked().filter(({ number }) => number !== current);
+  const [unchecked] = desk.listUnchecked().filter(({ number }) => number !== current?.number);
   if (unchecked) {
     return <Strip isWarning action="Conferir" onAction={() => launch.open({ view: { name: 'game', number: unchecked.number, ids: unchecked.result!.ids } })}>Falta conferir: {getGameLabel(rules, unchecked.number).toLowerCase()}.</Strip>;
   }
-  const game = last && last.number !== current ? desk.findGame(last.number, last.ids) : null;
+  const game = last && last.number !== current?.number ? desk.findGame(last.number, last.ids) : null;
   if (game?.result) {
     return (
       <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>

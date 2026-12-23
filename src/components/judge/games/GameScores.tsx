@@ -112,6 +112,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
   const { number, court, sides, result, conflicts, phase } = game;
   const ids = sides.map(({ id }) => id) as OpenIds;
   const pieces = desk.getPieces(ids);
+  const names = desk.getNames(ids);
   const Row = onOpen ? 'button' : 'div';
   const [other] = conflicts;
   return (
@@ -124,7 +125,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
         {([0, 1] as Side[]).map(side => (
           <span key={side} className="flex items-center gap-2 leading-6">
             <span aria-hidden className="h-4 w-2 shrink-0 rounded-sm bg-[var(--front)] shadow-[inset_0_0_0_1px_var(--back)]" style={pieces[side] ? paint(pieces[side]!.color) : undefined} />
-            <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? desk.getName(ids[side]) : describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda'}</span>
+            <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? names[side] : describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda'}</span>
             {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{!rules.sport.moves && result.reason !== 'missed' ? result.score[side] : result.winner === side && (result.reason === 'missed' ? 'W.O.' : '✓')}</span>}
           </span>
         ))}
