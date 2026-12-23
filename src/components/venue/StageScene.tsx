@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import '@/styles/board.css';
 import '@/styles/boards/stage.css';
 import { JudgesTable } from './JudgesTable';
-import { Figure, paint, type PieceData } from './Piece';
+import { Figure, paint, type PieceData, type Pose } from './Piece';
 
 type Performer = Pick<PieceData, 'color' | 'isWoman'>;
 
@@ -13,6 +13,8 @@ export const PAIR: Performer[] = [{ color: 0, isWoman: true }, { color: 2 }];
 
 interface SceneArt {
   floor: ReactNode;
+  /** Como está quem se apresenta. Sem isto, de pé. */
+  pose?: Pose;
   /** O que só há com uma pessoa só: o microfone na frente dela */
   prop?: ReactNode;
 }
@@ -40,10 +42,11 @@ const STAGE = (
 );
 
 /** Cada lugar em 328 x 84, como o jurado vê da mesa dele */
-const SCENES: Record<'stage' | 'mic' | 'mat', SceneArt> = {
+const SCENES: Record<Exclude<CriteriaVenue, 'wall' | 'poem'>, SceneArt> = {
   stage: { floor: STAGE },
   mic: { floor: STAGE, prop: <><path d="M191 76V43M183 77H199" stroke="#DCE8EC" strokeWidth="2.400" strokeLinecap="round" /><rect x="187.500" y="32" width="7" height="12" rx="3.500" fill="#DCE8EC" stroke="#12402A" strokeWidth="1" /></> },
   mat: {
+    pose: 'win',
     floor: (
       <>
         <rect width="328" height="84" fill="#12402A" />
@@ -54,6 +57,33 @@ const SCENES: Record<'stage' | 'mic' | 'mat', SceneArt> = {
         <path d="M84 41H244L292 80H36Z" fill="none" stroke="#fff" strokeWidth="2.200" />
         <path d="M66 55.500H262M139 41L121 80M189 41L207 80" stroke="#fff" opacity=".28" strokeWidth="1.400" />
         <ellipse cx="164" cy="75" rx="58" ry="6" fill="#fff" opacity=".32" />
+      </>
+    ),
+  },
+  // O tablado claro no ginásio: a faixa em volta é de onde não se pode sair
+  gym: {
+    pose: 'cartwheel',
+    floor: (
+      <>
+        <rect width="328" height="84" fill="#0B4B57" />
+        <path d="M11 8H328" stroke="#8FC9CE" strokeWidth="10" strokeDasharray="24 2 24 14" />
+        <path d="M76 36H252L312 84H16Z" fill="#1593A3" />
+        <path d="M89 41H239L277 79H51Z" fill="#EAD9B4" stroke="#fff" strokeWidth="2.200" />
+        <ellipse cx="164" cy="76" rx="40" ry="3.500" fill="#1A1206" opacity=".14" />
+      </>
+    ),
+  },
+  // O tatame de placas encaixadas, com os painéis de papel no alto da parede
+  kata: {
+    pose: 'punch',
+    floor: (
+      <>
+        <rect width="328" height="84" fill="#4A3323" />
+        <path d="M0 7H328" stroke="#F3E7C9" strokeWidth="14" />
+        <path d="M0 7H328" stroke="#2B1B10" strokeWidth="14" strokeDasharray="3 18 1 19" /><path d="M0 7H328" stroke="#2B1B10" /><path d="M0 15H328" stroke="#2B1B10" strokeWidth="3" />
+        <path d="M76 36H252L312 84H16Z" fill="#1D4167" />
+        <path d="M100.600 41.700H227.400L258 78.500H70Z" fill="#B93A30" />
+        <path d="M69 41.700H259M60.400 48.500H267.600M50.400 56.500H277.600M38 66.300H290M23 78.500H305M164 36V84M134.700 36L114.700 84M193.300 36L213.300 84M105.300 36L65.300 84M222.700 36L262.700 84" fill="none" stroke="#fff" opacity=".3" strokeWidth="1.300" />
       </>
     ),
   },
@@ -115,13 +145,12 @@ interface StageSceneProps {
 /** O lugar visto da mesa dos jurados, com quem está se apresentando. Só enfeite: o texto ao lado já diz tudo. */
 export function StageScene({ place, cast, queue = [], hasDone = false, className, children }: StageSceneProps) {
   const isWork = place === 'poem' || place === 'wall';
-  const art = SCENES[place === 'mic' || place === 'mat' ? place : 'stage'];
-  const pose = place === 'mat' ? 'win' : 'stand';
+  const { floor, prop, pose = 'stand' } = SCENES[!place || isWork ? 'stage' : place];
   const isPair = cast.length > 1;
   return (
     <div className={cn('stage-scene', `is-${place ?? 'stage'}`, className)} aria-hidden>
       <svg viewBox="0 0 328 84" preserveAspectRatio="xMidYMax slice">
-        {place === 'poem' ? <Desk hasNext={queue.length > 0} hasDone={hasDone} /> : place === 'wall' ? WALL : art.floor}
+        {place === 'poem' ? <Desk hasNext={queue.length > 0} hasDone={hasDone} /> : place === 'wall' ? WALL : floor}
       </svg>
       {!isWork && (
         <>
@@ -129,7 +158,7 @@ export function StageScene({ place, cast, queue = [], hasDone = false, className
           {cast.slice(0, 2).map((person, index) => (
             <span key={index} className={`stage-actor ${isPair ? `is-pair-${index + 1}` : 'is-solo'}`} style={paint(person.color)}><Figure pose={pose} isWoman={person.isWoman} /></span>
           ))}
-          {!isPair && art.prop && <svg viewBox="0 0 328 84" preserveAspectRatio="xMidYMax slice">{art.prop}</svg>}
+          {!isPair && prop && <svg viewBox="0 0 328 84" preserveAspectRatio="xMidYMax slice">{prop}</svg>}
         </>
       )}
       {children}

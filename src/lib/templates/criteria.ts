@@ -30,6 +30,7 @@ const OPTIONS = {
   spoken: ['Interpretação', 'Dicção e voz', 'Expressão e postura', 'Memorização', 'Emoção'],
   music: ['Afinação', 'Ritmo', 'Interpretação', 'Presença de palco', 'Dicção'],
   dance: ['Técnica', 'Criatividade', 'Ritmo e musicalidade', 'Expressão', 'Sincronia', 'Figurino'],
+  gym: ['Execução', 'Dificuldade', 'Ritmo', 'Criatividade', 'Postura', 'Equilíbrio'],
   kata: ['Técnica', 'Força e velocidade', 'Equilíbrio', 'Ritmo', 'Expressão'],
   written: ['Criatividade', 'Linguagem', 'Ritmo', 'Mensagem', 'Correção da língua'],
   art: ['Criatividade', 'Técnica', 'Composição', 'Mensagem', 'Originalidade'],
@@ -38,7 +39,8 @@ const OPTIONS = {
 
 /** `text`: o nome da modalidade, sem acento e em minúsculas */
 export function getCriteriaOptions(text: string, venue: string | null): string[] {
-  if (venue === 'mat') return /kata\b/.test(text) ? OPTIONS.kata : OPTIONS.dance;
+  if (venue === 'mat') return OPTIONS.dance;
+  if (venue === 'gym' || venue === 'kata') return OPTIONS[venue];
   if (venue === 'poem') return OPTIONS.written;
   if (venue === 'wall') return OPTIONS.art;
   if (/\bcant|coral|music/.test(text)) return OPTIONS.music;
