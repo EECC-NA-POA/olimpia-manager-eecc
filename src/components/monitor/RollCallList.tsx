@@ -7,13 +7,12 @@ import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { RowBox } from '@/components/ui/row-box';
+import { MoreButton, RowBox } from '@/components/ui/row-box';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
 import { getDraftTarget, getNewDraftTarget, getRepresentationLabel, hasManyBranches } from '@/components/attendance/representation';
-import { MoreButton } from './PagedRows';
 import { formatTimes, getAuthorship } from './rollCallText';
 
 const STEP = 20;

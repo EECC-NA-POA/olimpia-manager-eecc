@@ -1,10 +1,10 @@
 import { useState } from 'react';
+import { RowBox } from '@/components/ui/row-box';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
 import { useConfirmedAthletes } from '@/hooks/useModalityEnrollments';
 import type { Team } from '@/lib/api/teams';
 import { EmptyState } from '../components/EmptyState';
 import { ListDetail } from '../components/ListDetail';
-import { List } from '../components/ListRow';
 import { NewButton } from '../components/NewButton';
 import { QuerySection } from '../components/QuerySection';
 import { TeamDialog } from './TeamDialog';
@@ -91,7 +91,7 @@ function ModalityTeams({ eventId, modality, teams, filialIds, readOnly }: Omit<M
             ) : (
               <>
                 {newButton}
-                <List>
+                <RowBox>
                   {myTeams.map(team => (
                     <TeamRow
                       key={team.id}
@@ -107,7 +107,7 @@ function ModalityTeams({ eventId, modality, teams, filialIds, readOnly }: Omit<M
                       onAdd={() => setEditing(team)}
                     />
                   ))}
-                </List>
+                </RowBox>
               </>
             )}
 

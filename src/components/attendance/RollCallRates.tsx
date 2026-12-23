@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/row-box';
 import type { RollCall, RollCallMark } from '@/lib/api/attendance';
 import { summarizeMarks } from '@/lib/attendanceReport';
 import { getRepresentationLabel } from './representation';
@@ -46,7 +46,7 @@ export function RollCallRates({ rollCalls, marksByRollCall, showModality }: Roll
           );
         })}
       </ul>
-      {hiddenCount > 0 && <Button variant="outline" className="mt-3 w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>Mostrar mais ({hiddenCount})</Button>}
+      <MoreButton hiddenCount={hiddenCount} className="mt-3" onClick={() => setVisibleCount(visibleCount + STEP)} />
     </>
   );
 }

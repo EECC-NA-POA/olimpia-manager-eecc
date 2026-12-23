@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
+import { RowBox } from '@/components/ui/row-box';
+import { AnswerRow } from '@/components/ui/row-list';
 import type { EventModality } from '@/hooks/useEventModalities';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { AnswerDialog } from '../AnswerDialog';
@@ -49,12 +50,12 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
           <DialogTitle className="break-words">{modality.nome}</DialogTitle>
           <DialogDescription className="text-base">{describeVacancies(modality)}</DialogDescription>
         </DialogHeader>
-        <AnswerRows>
+        <RowBox>
           {QUESTION_IDS.map(id => {
             const { label, describe } = getModalityQuestion(id);
             return <AnswerRow key={id} label={label} value={describe(values)} onEdit={() => setQuestionId(id)} />;
           })}
-        </AnswerRows>
+        </RowBox>
         <div className="space-y-2">
           <Button asChild variant={hasScoring ? 'outline' : 'default'} className="w-full">
             <Link to={{ search: getSetupSearch(modality.id) }}>{hasScoring ? 'Ver a pontuação' : 'Configurar a pontuação'}</Link>

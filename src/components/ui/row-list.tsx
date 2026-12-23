@@ -3,11 +3,10 @@ import { ChevronRight } from "lucide-react"
 
 import { Pager } from "@/components/dashboard/components/Pager"
 import { cn } from "@/lib/utils"
+import { RowBox } from "./row-box"
 
 const rowClass =
   "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-
-const listClass = "divide-y overflow-hidden rounded-xl border bg-card"
 
 interface RowListProps<T> {
   /** A primeira é o título da linha. No celular, as outras ficam embaixo dele. */
@@ -42,7 +41,7 @@ export function RowList<T>({ columns, gridClassName, rows, rowKey, onPick, label
         <div aria-hidden className={cn("grid gap-4 pb-2 pl-4 pr-12 text-sm font-medium text-muted-foreground", gridClassName, "max-md:hidden")}>
           {columns.map(({ header }) => <span key={header}>{header}</span>)}
         </div>
-        <ul aria-label={label} className={listClass}>
+        <RowBox label={label}>
           {rows.slice((page - 1) * pageSize, page * pageSize).map(row => (
             <li key={rowKey(row)}>
               <button type="button" onClick={() => onPick(row)} className={cn(rowClass, "min-h-16")}>
@@ -60,14 +59,12 @@ export function RowList<T>({ columns, gridClassName, rows, rowKey, onPick, label
               </button>
             </li>
           ))}
-        </ul>
+        </RowBox>
       </div>
       <Pager page={page} totalPages={totalPages} onChange={goToPage} />
     </div>
   )
 }
-
-export const AnswerRows = ({ children }: { children: ReactNode }) => <ul className={listClass}>{children}</ul>
 
 interface AnswerRowProps {
   label: string

@@ -1,13 +1,10 @@
-import { type HTMLAttributes, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const ROW = 'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60';
 
-export const List = ({ className, ...props }: HTMLAttributes<HTMLUListElement>) => (
-  <ul className={cn('divide-y overflow-hidden rounded-xl border bg-card', className)} {...props} />
-);
-
+/** As linhas ficam dentro de um `RowBox` */
 interface RowTextProps {
   title: string;
   /** Linha menor, embaixo: como está */

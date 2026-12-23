@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/row-box';
 import { goBackScreens } from '@/hooks/useBackButton';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
@@ -186,11 +187,7 @@ function AthleteScoreList({
           })}
         </ul>
       )}
-      {hiddenCount > 0 && (
-        <Button variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
-          Mostrar mais ({hiddenCount})
-        </Button>
-      )}
+      <MoreButton hiddenCount={hiddenCount} onClick={() => setVisibleCount(visibleCount + STEP)} />
     </div>
   );
 }

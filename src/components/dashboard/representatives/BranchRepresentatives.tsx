@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { RowBox } from '@/components/ui/row-box';
 import type { BranchOption } from '@/hooks/useBranchOptions';
 import { type EventModality, getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
 import { useHasAttendanceSessions, useRemoveRepresentative, useRepresentatives } from '@/hooks/useModalityRepresentatives';
@@ -11,7 +12,7 @@ import { joinNames } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { EmptyState } from '../components/EmptyState';
-import { ExpandableRow, List, ListRow } from '../components/ListRow';
+import { ExpandableRow, ListRow } from '../components/ListRow';
 import { QuerySection } from '../components/QuerySection';
 import { ChooseRepresentativeDialog } from './ChooseRepresentativeDialog';
 
@@ -49,18 +50,18 @@ export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepres
             {missing.length > 0 && (
               <section className="min-w-0 space-y-2">
                 <h3 className="font-semibold text-amber-800">Faltam ({missing.length})</h3>
-                <List>
+                <RowBox>
                   {missing.map(modality => canEdit
                     ? <ListRow key={modality.id} title={getModalityLabel(modality)} action="Escolher" onClick={() => setChoosingFor(modality)} />
                     : <li key={modality.id} className="flex min-h-12 items-center break-words px-4 py-2 font-semibold leading-snug">{getModalityLabel(modality)}</li>
                   )}
-                </List>
+                </RowBox>
               </section>
             )}
             {covered.length > 0 && (
               <section className="min-w-0 space-y-2">
                 <h3 className="font-semibold">Com representante ({covered.length})</h3>
-                <List>
+                <RowBox>
                   {covered.map(modality => {
                     const people = getRepresentatives(modality.id);
                     return (
@@ -85,7 +86,7 @@ export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepres
                       </ExpandableRow>
                     );
                   })}
-                </List>
+                </RowBox>
               </section>
             )}
 
