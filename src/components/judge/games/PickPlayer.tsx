@@ -3,7 +3,9 @@ import { describeResult, getGameLabel, getGameNoun, getGameVerb } from '@/lib/ga
 import { getPendingGames, type TournamentGame } from '@/lib/games';
 import { PersonPicker } from '../PersonPicker';
 import { SCROLL_AREA } from '../LauncherShell';
+import type { GameRef } from './gameDraft';
 import { describeGame, describeWait } from './NextGame';
+import { Notice } from './Notice';
 import { Screen } from './parts';
 import type { GameLaunch, OpenIds } from './useGameLaunch';
 import type { Desk } from './useGames';
@@ -12,7 +14,7 @@ const listPeople = ({ entrants }: Desk, describe: (id: string) => string) =>
   entrants.map(({ id, name, number }) => ({ id, label: name, number, hint: describe(id) }));
 
 /** Os dois, um de cada vez, e abre o jogo deles. Se não estava marcado, vira um jogo extra. */
-export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
+export function PickPair({ desk, launch, last = null }: { desk: Desk; launch: GameLaunch; last?: GameRef | null }) {
   const [first, setFirst] = useState<string | null>(null);
   const { rules, tournament, courts } = desk;
   const noun = getGameNoun(rules);
@@ -47,6 +49,8 @@ export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
       question={first ? 'Contra quem?' : `Quem vai ${getGameVerb(rules)}r?`}
       onBack={first ? () => setFirst(null) : launch.view ? launch.back : undefined}
     >
+      {/* Sem montagem, esta é a primeira tela: só aqui se volta para o que ficou pela metade */}
+      {!first && !launch.view && <Notice desk={desk} launch={launch} last={last} />}
       <div className={SCROLL_AREA}>
         <PersonPicker key={first} people={first ? listRivals() : listPeople(desk, describePerson)} onPick={first ? open : setFirst} />
       </div>

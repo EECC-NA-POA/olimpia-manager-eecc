@@ -6,7 +6,7 @@ import { type GameNote, getPendingGames, isReady, type Tournament, type Tourname
 import { getLiveGame } from '@/lib/liveGame';
 import type { Side } from '@/lib/sports';
 import { markMissing, markWinner } from './Finished';
-import { writeDraft } from './gameDraft';
+import { type GameRef, writeDraft } from './gameDraft';
 import { describeGame } from './NextGame';
 import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch, Ids } from './useGameLaunch';
@@ -17,7 +17,7 @@ interface MissingProps {
   launch: GameLaunch;
   game: TournamentGame;
   ids: Ids;
-  onConfirmed: (number: number, after: Tournament) => void;
+  onConfirmed: (done: GameRef, after: Tournament) => void;
 }
 
 /** Quem não veio perde por W.O. Sobe já conferido: não há placar para mostrar aos dois. */
@@ -33,8 +33,8 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
     ({ ...note, outcome: getLiveGame(rules, [{ type: 'finish', winner, reason: 'missed' }], false).outcome, isConfirmed: true });
   const save = (notes: GameNote[]) => {
     const after = desk.save(...notes);
-    notes.forEach(note => writeDraft(desk.judgeId, desk.modality.id, note.number, null));
-    onConfirmed(number, after);
+    notes.forEach(note => writeDraft(desk.judgeId, desk.modality.id, note, null));
+    onConfirmed({ number, ids }, after);
   };
 
   if (missing === null) {

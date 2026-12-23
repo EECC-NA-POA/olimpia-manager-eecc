@@ -3,7 +3,7 @@ import type { Tint } from '@/components/venue/Piece';
 import { FlipWord, ScoreFlips } from '@/components/venue/ScoreFlips';
 import { describeSets } from '@/lib/gameText';
 import { isWomenOnly } from '@/lib/gender';
-import { describeOwnGame, type OwnGame, readOwnGames } from '@/lib/ownGames';
+import { describeOwnGame, getOwnKey, type OwnGame, readOwnGames } from '@/lib/ownGames';
 import { type GameRules, readGameRules } from '@/lib/sports';
 import '@/styles/boards/game-result.css';
 import type { ResultArtProps } from './resultArt';
@@ -39,7 +39,7 @@ export function GameResult({ modality, fields, scores, isWoman, isFinished }: Re
         const isTeam = game.team !== undefined;
         const rival = game.rival || 'adversário';
         return (
-          <li key={game.number} className="space-y-2">
+          <li key={getOwnKey(game)} className="space-y-2">
             <Scoreboard rules={rules} game={game} isTeam={isTeam} isWoman={isTeam ? category : isWoman} rivalIsWoman={category} />
             <div>
               <p className="font-display text-2xl font-bold leading-7 text-olimpics-green-deep">{describeOwnGame(rules, game)}</p>

@@ -3,7 +3,7 @@ import { getGameLabel, getGameNoun, getOtherLabel, getPlaceLabel } from '@/lib/g
 import { getNextOnCourt, isPending, isReady, type TournamentGame } from '@/lib/games';
 import { cn } from '@/lib/utils';
 import { SCROLL_AREA } from '../LauncherShell';
-import { ALL_COURTS } from './gameDraft';
+import { ALL_COURTS, type GameRef } from './gameDraft';
 import { describeWait } from './NextGame';
 import { Notice } from './Notice';
 import { Footer, Main, Screen, Second } from './parts';
@@ -13,7 +13,7 @@ import type { Desk } from './useGames';
 interface CourtPickerProps {
   desk: Desk;
   launch: GameLaunch;
-  last: number | null;
+  last: GameRef | null;
   /** A quadra do juiz, a da folha que ele vai passar ou, para quem marca todas sozinho, a que acabou agora */
   kind: 'own' | 'sheet' | 'all';
   onPick: (court: number) => void;
