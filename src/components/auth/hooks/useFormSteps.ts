@@ -58,7 +58,10 @@ export function useFormSteps(restoredStep = 0) {
     /** A correção abriu mais uma pergunta: ela entra no lugar desta, e o fim continua sendo voltar para a revisão */
     continueCorrection: (target: number) => goTo(target, { correcting: correctingFrom, replace: true }),
     finishCorrection: () => goBackScreens(),
-    /** Volta à primeira entrada, para o "voltar" seguinte já sair do formulário */
-    rewind: () => { if (depth > 0) goBackScreens(depth); },
+    /** Volta à primeira entrada, para o "voltar" seguinte já sair do formulário. Lida na hora: quem voltou enquanto gravava já está mais perto dela. */
+    rewind: () => {
+      const { formDepth = 0 }: StepLocationState = window.history.state?.usr ?? {};
+      if (formDepth > 0) goBackScreens(formDepth);
+    },
   };
 }
