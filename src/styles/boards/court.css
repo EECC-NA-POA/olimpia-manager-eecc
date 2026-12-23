@@ -28,7 +28,10 @@
 .court-side .board-name { overflow-wrap: anywhere; }
 .court-side .board-name:only-child { text-wrap: balance; }
 .court-side.is-muted .board-name:not(:only-child) { font-size: 14px; }
-@media (max-width: 480px) { .court-side.has-long-name .board-name:only-child { font-size: 13px; line-height: 14px; -webkit-line-clamp: 3; } }
+@media (max-width: 480px) {
+  .court-side.has-long-name .board-name:only-child { font-size: 13px; line-height: 14px; -webkit-line-clamp: 3; }
+  .is-mini .court-side.has-long-name .board-name:only-child { -webkit-line-clamp: 2; }
+}
 .court-side.is-done .board-piece .board-plate { margin: 0; padding: 0 9px 0 15px; }
 /* O selo fica do lado de fora, para não encostar na placa vizinha */
 .court-side .board-seal { right: auto; left: -17px; }

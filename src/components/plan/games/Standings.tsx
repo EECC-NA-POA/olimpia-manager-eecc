@@ -1,3 +1,4 @@
+import { isLongName } from '@/components/venue/CourtBoard';
 import { DragRow } from '@/components/venue/DragRow';
 import { paint } from '@/components/venue/Piece';
 import { toSentence } from '@/lib/planText';
@@ -34,7 +35,7 @@ export function Standings({ games, group, title, isReadOnly, onAsk }: StandingsP
         const cells = (
           <>
             {hasGames && <i>{position}º</i>}
-            <span className="min-w-0"><strong>{name}</strong>{second && <small>{second}</small>}{action && !isReadOnly && <span className="sr-only">, {action}</span>}</span>
+            <span className="min-w-0"><strong className={isLongName(name) ? 'is-long' : ''}>{name}</strong>{second && <small>{second}</small>}{action && !isReadOnly && <span className="sr-only">, {action}</span>}</span>
             {[total, played, describeScored(scored)].map((value, column) => <b key={column}><span className="sr-only">{headers[column]}: </span>{value}</b>)}
           </>
         );

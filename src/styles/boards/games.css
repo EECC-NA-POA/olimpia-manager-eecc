@@ -24,7 +24,7 @@
 
 /* Uma mesa: o título no chão, a faixa vista de cima e as cadeiras */
 .games-title { display: flex; width: 100%; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 8px; font: 700 21px/24px 'Barlow Condensed', sans-serif; }
-button.games-title { min-height: 44px; margin-bottom: -4px; }
+button.games-title { min-height: 44px; margin-bottom: -4px; padding-block: 4px; text-wrap: balance; }
 .games-title small { display: inline-flex; flex: none; align-items: center; font: 500 14px/18px Inter, sans-serif; }
 .games-title svg { width: 18px; height: 18px; margin-right: -4px; }
 .games-band { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: center; height: 92px; padding: 0 14px; border-radius: 12px; box-shadow: 0 4px 0 var(--rim); }
@@ -132,8 +132,10 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-standing > b { font-size: 20px; }
   .games-standing strong { font-size: 15px; }
 }
-/* "Vasconcellos" não cabe em uma linha da placa: melhor menor do que partido no meio */
-@media (max-width: 480px) { .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; } }
+/* Do lado das três contas, a dupla caía em quatro linhas */
+@media (max-width: 380px) { .games-standing .is-long { font-size: 13px; line-height: 16px; } }
+/* "Vasconcellos" não cabe em uma linha da placa, nem a dupla em duas: melhor menor do que cortado. Com duas mesas por linha, a placa é estreita como no celular. */
+@media (max-width: 480px), (min-width: 1024px) and (max-width: 1199px) { .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; -webkit-line-clamp: 3; } }
 @media (min-width: 1024px) {
   .board-tabs.is-games button { flex: 0 1 200px; }
   .games-hall { padding: 10px 6px 20px; }
