@@ -17,10 +17,12 @@ interface PlaceFrameProps extends PlaceCardProps {
   phrase: string;
   /** O desenho do lugar */
   children?: ReactNode;
+  /** No lugar do aviso de que pode mudar */
+  note?: string;
 }
 
 /** O que o cartão de toda modalidade tem igual: de quem é, qual é a prova, quando, e o aviso */
-export function PlaceFrame({ item, activity, phrase, children }: PlaceFrameProps) {
+export function PlaceFrame({ item, activity, phrase, children, note }: PlaceFrameProps) {
   const { childName, modality, team, fields, kind } = item;
   const when = describeWhen(item, activity);
   return (
@@ -38,7 +40,7 @@ export function PlaceFrame({ item, activity, phrase, children }: PlaceFrameProps
       <div className="space-y-1">
         {when && <p className="flex gap-2"><CalendarDays aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{when}</p>}
         {activity?.local && <p className="flex gap-2"><MapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{activity.local}</p>}
-        <p className="pt-1 text-sm text-muted-foreground">Pode mudar até {kind === 'race' ? 'a largada' : 'a hora da prova'}. Escute a chamada.</p>
+        <p className="pt-1 text-sm text-muted-foreground">{note ?? `Pode mudar até ${kind === 'race' ? 'a largada' : 'a hora da prova'}. Escute a chamada.`}</p>
       </div>
     </article>
   );

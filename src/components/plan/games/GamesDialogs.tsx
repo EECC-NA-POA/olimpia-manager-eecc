@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { askCourts, CourtsPicker } from './CourtsPicker';
 import { Standings } from './Standings';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot } from './words';
+import { describeOpenSlot, describeResult } from './words';
 
 interface GamesDialogProps {
   games: GamesPlan;
@@ -73,11 +73,12 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
   const own = tournament.games.filter(game => game.group === group);
   return (
     <GamesDialog title={title} description="Só a organização e os juízes veem esta tabela." onClose={onClose}>
-      <Standings games={games} group={group} title={toSentence(games.describeGroup(group))} isReadOnly />
+      <Standings games={games} group={group} title="Tabela" isReadOnly />
       <ol className="divide-y rounded-lg border bg-white">
         {own.map(({ number, sides, result }) => {
           const names = sides.map(({ id, slot }) => getLabel(id ?? slot));
-          const score = !result ? 'x' : rules.sport.moves ? 'x' : result.score.join(' x ');
+          const score = !result || rules.sport.moves ? 'x' : result.score.join(' x ');
+          const note = result && describeResult(rules, result);
           return (
             <li key={number} className="px-3 py-2">
               <span className="block text-xs text-gray-600">{toSentence(noun.one)} {number}{!result && ', falta'}</span>
@@ -87,6 +88,7 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
                 ))}
                 <span className="order-2 font-display text-lg font-bold leading-5">{score}</span>
               </span>
+              {note && <span className="block text-center text-sm text-gray-700">{note}</span>}
             </li>
           );
         })}

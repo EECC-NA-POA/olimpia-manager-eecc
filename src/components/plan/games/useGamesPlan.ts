@@ -6,6 +6,7 @@ import {
   changeCourts, type DrawChoice, drawGames, fillSlot, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
+import { isWoman } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
 import { getFirstName, shortenName } from '@/lib/names';
 import { countEntrants, countNoun, toSentence } from '@/lib/planText';
@@ -28,8 +29,6 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const { family, place } = rules.sport;
   const isTeam = entrants.some(({ members }) => members);
   const noun = getGameNoun(rules);
-  /** Equipe mista: o desenho põe mulheres e homens em quadra */
-  const isMixedTeam = isTeam && !/^(fem|masc)/i.test(modality.categoria ?? '');
 
   const { tournament, played } = useMemo(() => {
     const games = readGames(rules, scores, entrants);
@@ -146,7 +145,8 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     name: getLabel(id),
     detail: isTeam ? undefined : byId.get(id)?.branchName,
     color: getColor(id),
-    isWoman: isMixedTeam ? undefined : byId.get(id)?.isWoman,
+    // Na equipe mista fica vazio, e o desenho põe mulheres e homens em quadra
+    isWoman: isTeam ? isWoman(modality.categoria) : byId.get(id)?.isWoman,
     ...(!byId.has(id) && { tone: 'muted' }),
   });
   /** A pessoa ou a equipe, fora de um jogo: no grupo ou na espera */

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CourtBoard } from '@/components/venue/CourtBoard';
 import { type GameSeat, GroupTable, MatchTable } from '@/components/venue/GroupTable';
+import type { PieceData } from '@/components/venue/Piece';
 import { type Game, getGroupLetter, listPhases, listWaves, type TournamentGame } from '@/lib/games';
 import { joinNames } from '@/lib/names';
 import { countNoun, toSentence } from '@/lib/planText';
@@ -37,7 +38,7 @@ const pack = <T,>(items: T[], getSize: (item: T) => number, limit: number): T[][
 
 /** "Jogos 3 e 4 de 10", "Grupos A a C de 13" */
 const describeRange = ({ one, many }: Noun, items: (string | number)[], total: number) =>
-  `${toSentence(items.length === 1 ? one : many)} ${items.length <= 2 ? items.join(' e ') : `${items[0]} a ${items.at(-1)}`} de ${total}`;
+  `${toSentence(items.length === 1 ? one : many)} ${items.length <= 2 ? items.join(' e ') : `${items[0]} a ${items.at(-1)}`}${items.length < total ? ` de ${total}` : ''}`;
 
 const VICTORY: Noun = { one: 'vitória', many: 'vitórias' };
 const GROUP: Noun = { one: 'grupo', many: 'grupos', isMasculine: true };
@@ -95,10 +96,13 @@ function CourtGame({ games: { rules, plan, toSidePieces, describeGroup }, game }
   const label = describeGame(rules, game);
   const hint = game.phase ?? (plan!.groups!.length > 1 ? toSentence(describeGroup(game.group)) : undefined);
   const note = game.result && describeResult(rules, game.result);
+  const [first, second] = toSidePieces(game);
+  // Quem perdeu também esteve em quadra
+  const onCourt = (side: PieceData): PieceData => side.result ? { ...side, tone: undefined } : side;
   return (
     <section aria-label={label}>
       <div className="games-title"><span>{label}</span>{hint && <small>{hint}</small>}</div>
-      <CourtBoard venue={rules.venue} sides={toSidePieces(game)} label={label} pulledTo={game.result?.winner ?? undefined} />
+      <CourtBoard venue={rules.venue} sides={[onCourt(first), onCourt(second)]} label={label} pulledTo={game.result?.winner ?? undefined} />
       {note && <p className="games-note pt-3">{note}</p>}
     </section>
   );
@@ -119,7 +123,8 @@ export function listTabs(games: GamesPlan, isWide: boolean, onOpenGroup: (group:
 
   if (rules.sport.family === 'court') {
     const waves = listWaves(plan!).map(open);
-    const pages = isWide ? pack(waves, wave => wave.length, 6).map(page => page.flat()) : waves.flatMap(wave => chunk(wave, 2));
+    // No celular, duas quadras por vez: as de uma leva grande se dividem, e os jogos sozinhos se juntam
+    const pages = pack(isWide ? waves : waves.flatMap(wave => chunk(wave, 2)), wave => wave.length, isWide ? 6 : 2).map(page => page.flat());
     const toCourts = (own: TournamentGame[]) => <div className="games-list is-courts">{own.map(game => <CourtGame key={game.number} games={games} game={game} />)}</div>;
     const list: GameTab = { id: 'games', label: toSentence(noun.many), pages: pages.map(own => toPage(describeRange(noun, own.map(({ number }) => number), tournament.games.length), own, () => toCourts(own))) };
     if (groups.length === 0) return [list];
