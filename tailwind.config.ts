@@ -19,7 +19,7 @@ export default {
     },
     extend: {
       // Títulos e datas das páginas públicas
-      fontFamily: { display: ["'Barlow Condensed'", "Inter", "sans-serif"] },
+      fontFamily: { display: ["'Barlow Condensed'", "'Barlow Reserva'", "Inter", "sans-serif"] },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

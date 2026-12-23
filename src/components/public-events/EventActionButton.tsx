@@ -1,39 +1,29 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import type { EventAction } from '@/lib/publicEventAction';
-import { getEventUrl, getShareMessage } from '@/lib/publicEvents';
-import type { Event } from '@/lib/types/database';
-import { getWhatsAppShareUrl } from '@/lib/whatsapp';
+import type { EventAction, EventActionKind } from '@/lib/publicEventAction';
+import { cn } from '@/lib/utils';
 
 interface EventActionButtonProps {
-  event: Event;
   action: EventAction;
-  onOpen: () => void;
-  onEnroll: () => void;
-  onSignIn: () => void;
-  onChooseBranch: () => void;
+  /** Na barra fixa, sobre o branco: verde e menor */
+  isInBar?: boolean;
+  handlers: Record<Exclude<EventActionKind, 'my-events' | 'all-events'>, () => void>;
 }
 
-const BUTTON_CLASS = 'h-14 w-full text-lg font-semibold';
-
 /** O botão principal da página do evento */
-export function EventActionButton({ event, action: { action, label }, onOpen, onEnroll, onSignIn, onChooseBranch }: EventActionButtonProps) {
-  switch (action) {
-    case undefined: return null;
-    case 'share':
-      return (
-        <Button asChild size="lg" className={BUTTON_CLASS}>
-          <a href={getWhatsAppShareUrl(getShareMessage(event, getEventUrl(event)))} target="_blank" rel="noopener noreferrer">{label}</a>
-        </Button>
-      );
-    case 'my-events':
-    case 'all-events':
-      return (
-        <Button asChild size="lg" variant="outline" className={`${BUTTON_CLASS} border-primary text-primary`}>
-          <Link to={action === 'my-events' ? '/event-selection' : '/events'}>{label}</Link>
-        </Button>
-      );
+export function EventActionButton({ action: { action, label }, isInBar, handlers }: EventActionButtonProps) {
+  if (!action) return null;
+  const size = isInBar ? 'h-12 shrink-0 px-5 text-base font-semibold' : 'h-14 w-full px-8 text-lg font-semibold md:w-auto';
+  if (action === 'my-events' || action === 'all-events') {
+    return (
+      <Button asChild size="lg" variant="outline" className={cn(size, isInBar ? 'border-primary text-primary' : 'border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white')}>
+        <Link to={action === 'my-events' ? '/event-selection' : '/events'}>{label}</Link>
+      </Button>
+    );
   }
-  const onClick = { open: onOpen, enroll: onEnroll, 'sign-in': onSignIn, 'choose-branch': onChooseBranch }[action];
-  return <Button size="lg" className={BUTTON_CLASS} onClick={onClick}>{label}</Button>;
+  return (
+    <Button size="lg" className={cn(size, !isInBar && 'bg-olimpics-orange-primary text-foreground hover:bg-olimpics-orange-primary/90')} onClick={handlers[action]}>
+      {label}
+    </Button>
+  );
 }

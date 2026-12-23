@@ -39,7 +39,7 @@ export function JudgesDialog({ modality, fields, entrant, panel: score, color, o
   const seats = Array.from({ length: Math.max(panel ?? 0, votes.length) }, (_, index) => {
     const vote = votes[index];
     if (!vote) return { name: 'Falta' };
-    const judge = names.data?.get(vote.judgeId ?? '');
+    const judge = names.data?.get(vote.judgeId ?? '')?.name;
     return { mark: vote.total.text, name: vote.sheet === OWN_SHEET ? judge && getFirstName(judge) : `Folha ${vote.sheet}` };
   });
 

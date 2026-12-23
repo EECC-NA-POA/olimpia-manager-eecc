@@ -28,22 +28,33 @@ export function Paper({ isLandscape, children }: { isLandscape?: boolean; childr
   useEffect(() => { window.print(); }, []);
   return createPortal(
     <div className="hidden print:block">
-      <style>{`@media print { #root { display: none } @page { margin: 1.5cm; size: A4 ${isLandscape ? 'landscape' : 'portrait'} } }`}</style>
+      {/* O fundo cinza do site gastaria tinta */}
+      <style>{`@media print { #root { display: none } body { background: white !important } @page { margin: 1.2cm; size: A4 ${isLandscape ? 'landscape' : 'portrait'} } }`}</style>
       {children}
     </div>,
     document.body,
   );
 }
 
-/** Uma folha, com o nome da prova, o que ela traz e a hora em que saiu */
-export const PaperPage = ({ title, heading, printedAt, children }: { title: string; heading: string; printedAt: Date; children: ReactNode }) => (
-  <section className="text-black" style={{ breakAfter: 'page' }}>
+interface PaperPageProps {
+  title: string;
+  heading: string;
+  /** Como preencher */
+  hint?: string;
+  printedAt: Date;
+  children: ReactNode;
+}
+
+/** Uma folha, com o nome da prova, o que ela traz e a hora em que saiu. O `px-px` guarda a borda da tabela, que a margem cortaria. */
+export const PaperPage = ({ title, heading, hint, printedAt, children }: PaperPageProps) => (
+  <section className="px-px text-black" style={{ breakAfter: 'page' }}>
     <h1 className="text-2xl font-bold">{title}</h1>
-    <p className="mb-4 flex justify-between text-lg">
+    <p className="flex justify-between gap-4 text-lg">
       <strong>{heading}</strong>
-      <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
+      <span className="shrink-0 text-base">Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
     </p>
-    {children}
+    {hint && <p>{hint}</p>}
+    <div className="mt-3">{children}</div>
   </section>
 );
 

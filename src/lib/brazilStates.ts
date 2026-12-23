@@ -8,8 +8,11 @@ export const STATES: Record<string, string> = {
 };
 
 /** O estado é digitado à mão no evento e na sede: "RS", "rs" e "Rio Grande do Sul" são o mesmo */
-export function getStateName(text: string | null | undefined): string {
+const findState = (text: string | null | undefined) => {
   const typed = normalizeText(text);
-  const known = Object.entries(STATES).find(([code, name]) => typed === code.toLowerCase() || typed === normalizeText(name));
-  return known?.[1] ?? text?.trim() ?? '';
-}
+  return Object.entries(STATES).find(([code, name]) => typed === code.toLowerCase() || typed === normalizeText(name));
+};
+
+export const getStateName = (text: string | null | undefined): string => findState(text)?.[1] ?? text?.trim() ?? '';
+
+export const getStateCode = (text: string | null | undefined): string => findState(text)?.[0] ?? text?.trim() ?? '';
