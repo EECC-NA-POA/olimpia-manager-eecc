@@ -1,6 +1,7 @@
 import type { EventModality } from '@/hooks/useEventModalities';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { isWoman } from '@/lib/gender';
+import { isGameKey } from '@/lib/gameKeys';
 import { closeGaps, getRunners, type HeatPlan, isDone, type Place, readHeatPlan, toPlaces } from '@/lib/heats';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
 import { supabase } from '@/lib/supabase';
@@ -56,11 +57,16 @@ export function advanceQueue(plan: HeatPlan, enrollments: EnrollmentRow[]): Heat
   };
 }
 
+/** No xadrez, a mesa de cada rodada está na nota: aparece também sem montagem mostrada e para quem chegou depois */
+const NO_PLAN: HeatPlan = { size: 0, places: [], isDraft: false };
+
 /** Quem já tem nota na fase não precisa mais saber o lugar. Nos jogos há um lugar por jogo: quem sabe os que faltam é o cartão deles. */
-const findPlace = (kind: TemplateKind | null, plan: HeatPlan, scores: Score[], id: string): Place | undefined =>
-  kind === 'games'
-    ? plan.places.find(place => place.id === id)
-    : toPlaces(getRunners(plan, scores, [id]).filter(runner => !isDone(runner))).at(-1);
+function findPlace(kind: TemplateKind | null, plan: HeatPlan, scores: Score[], id: string): Place | undefined {
+  const own = plan.places.find(place => place.id === id);
+  if (kind === 'games') return own;
+  if (kind === 'chess') return scores.some(({ values }) => Object.keys(values).some(isGameKey)) ? own ?? { id, heat: 1, lane: null } : scores.length === 0 ? own : undefined;
+  return toPlaces(getRunners(plan, scores, [id]).filter(runner => !isDone(runner))).at(-1);
+}
 
 /** As modalidades confirmadas de cada pessoa que já foram montadas e mostradas aos atletas */
 export async function fetchMyPlaces(eventId: string, people: { id: string; childName?: string }[]): Promise<MyPlace[]> {
@@ -81,8 +87,10 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
 
   const models = await fetchModels([...new Set<number>(enrollments.map(({ modalidades: { id } }) => id))]);
   const mounted = [...models].flatMap(([modalityId, { fields }]) => {
-    const plan = readHeatPlan(fields);
-    return plan && !plan.isDraft ? [{ modalityId, fields, plan, kind: getRulesKind(fields) }] : [];
+    const kind = getRulesKind(fields);
+    const saved = readHeatPlan(fields);
+    const plan = saved && !saved.isDraft ? saved : kind === 'chess' && NO_PLAN;
+    return plan ? [{ modalityId, fields, plan, kind }] : [];
   });
   if (mounted.length === 0) return [];
 

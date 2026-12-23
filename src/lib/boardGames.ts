@@ -233,7 +233,7 @@ type GameScore = Pick<Score, 'athleteId' | 'judgeId' | 'values'>;
 interface Mark {
   judgeId: string;
   athleteId: string;
-  /** O número da cadeira e "Mesa 3, brancas" */
+  /** O número da cadeira e "Rodada 1 de 5, mesa 3, brancas" */
   seat: FieldValue | null;
   points: number | null;
   situation: FieldValue | null;
@@ -574,6 +574,8 @@ const toFreeSide = ({ situation }: FreePoint): Side => ({ points: 1, situation: 
 
 interface PublishOptions {
   boards: number;
+  /** Quantas vão ser, pela conta de agora: o atleta lê "Rodada 3 de 6, mesa 5, pretas" */
+  rounds: number;
   /** O número de inscrição (zero sem ele) e "Bruno T.": é o que o adversário vê */
   getPerson: (id: string) => FieldValue;
   /** Quem mostra */
@@ -590,7 +592,7 @@ interface PublishOptions {
 const reopen = (closedKey: string | undefined): ScoreChanges => closedKey ? { [closedKey]: null, conferida: { value: 0, text: 'Não' } } : {};
 
 /** "Mostrar a rodada": o lugar e o adversário de cada um. Quem saiu dos pares deste juiz perde o lugar. */
-export function toPublishedChanges(round: number, { games, free }: Round, { boards, getPerson, judgeId, now, previous, closedKey }: PublishOptions): AthleteChanges[] {
+export function toPublishedChanges(round: number, { games, free }: Round, { boards, rounds, getPerson, judgeId, now, previous, closedKey }: PublishOptions): AthleteChanges[] {
   const hasTurns = games.some(({ board }) => board > boards);
   const isBack = { ...CAME, ...reopen(closedKey) };
   const time = getTouchTime(previous?.time, now);
@@ -601,7 +603,7 @@ export function toPublishedChanges(round: number, { games, free }: Round, { boar
       const seat = board * 2 - 1 + side;
       return { athleteId, changes: {
         ...toGameChanges(round, {
-          seat: { value: seat, text: describeSeat(seat, boards, hasTurns) },
+          seat: { value: seat, text: `Rodada ${round} de ${rounds}, ${describeSeat(seat, boards, hasTurns).toLowerCase()}` },
           opponent: getPerson(side === 0 ? black : white),
           side: null,
           time,
@@ -738,7 +740,7 @@ export function rankPlayers({ rounds, players }: Tournament, isRoundRobin: boole
 
 export interface OwnRound {
   round: number;
-  /** "Mesa 3, brancas". Nulo na folga. */
+  /** "Rodada 1 de 5, mesa 3, brancas". Nulo na folga. */
   place: string | null;
   /** Mesa contada direto de um turno para o outro, para o desenho */
   board: number | null;

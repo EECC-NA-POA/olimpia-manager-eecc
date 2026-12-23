@@ -10,7 +10,8 @@ import { type ModalityResults, useAthleteResults } from '@/hooks/useAthleteResul
 import { useDependents } from '@/hooks/useDependents';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
-import { isConfirmed } from '@/lib/scoring';
+import { isFinished as isTournamentOver } from '@/lib/boardGames';
+import { getPlacementRule, isConfirmed } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 
 const FINISHED = ['encerrado', 'encerrado_oculto'];
@@ -19,6 +20,11 @@ const getResultArt = ({ fields }: ModalityResults) => {
   const kind = getRulesKind(fields);
   return kind ? RESULT_ART[kind] : undefined;
 };
+
+/** No xadrez, a nota de quem só ajudou a lançar fica sem conferir: vale a disputa encerrada */
+const isOfficial = ({ fields, scores }: ModalityResults) =>
+  scores.every(({ values }) => isConfirmed(values))
+  || (getRulesKind(fields) === 'chess' && isTournamentOver(scores, getPlacementRule(fields)?.key ?? 'resultado'));
 
 export default function Scores() {
   const { user, currentEventId } = useAuth();
@@ -52,7 +58,7 @@ export default function Scores() {
             );
           }
           const isProvisional = !isFinished && data.some(({ modalities }) =>
-            modalities.some(({ scores }) => scores.some(({ values }) => !isConfirmed(values)))
+            modalities.some(item => !isOfficial(item))
           );
           return (
             <div className="space-y-6">

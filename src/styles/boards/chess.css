@@ -38,6 +38,11 @@
 .chess-table .is-done .board-piece .board-plate { margin-left: -6px; padding: 0 7px 0 9px; }
 .chess-table .can-move .board-piece:not(.is-hole) .board-plate::after { display: none; }
 
+/* A seta de trocar não cobre o fim do nome */
+.chess-table .is-target .board-plate { padding-right: 16px; }
+/* Em celular baixo, três fileiras de mesas e os botões cabem sem rolar */
+@media (max-height: 700px) { .chess-tables { gap: 12px 8px; } .chess-table { --lane: 49px; } .chess-table .board-name { line-height: 16px; } }
+
 /* Quem ganhou vira a placa escura, quem perdeu fica clara, e o número fica sempre à direita */
 .chess-table .is-done.is-muted .board-plate { --face: #ECE7DB; color: var(--ink); box-shadow: 0 3px 0 var(--side), 0 5px 0 var(--shade); }
 .board-chess .board-bench-floor, .board-chess .board-more { color: #fff; }
@@ -115,3 +120,10 @@
 .chess-trail .is-lost .board-fig { rotate: 90deg; opacity: .75; }
 .chess-trail strong { position: absolute; bottom: 3px; min-width: 24px; border-radius: 5px; background: #12402A; color: #fff; font: 700 18px/21px 'Barlow Condensed', sans-serif; text-align: center; }
 .chess-trail .is-lost strong { background: #FFFDF6; color: #1A1206; }
+
+/* Atleta: uma placa por rodada nas Pontuações */
+.chess-own { --fig: 34px; display: grid; gap: 7px; }
+.chess-own li { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 6px 12px 6px 6px; border-radius: 8px; background: #FFFDF6; box-shadow: 0 3px 0 #CDBE9F; color: #1A1206; }
+.chess-own-piece { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 5px; background: #E2B97C; }
+.chess-own-piece .board-fig { margin: 0; }
+.chess-own b { font: 700 32px/36px 'Barlow Condensed', sans-serif; }

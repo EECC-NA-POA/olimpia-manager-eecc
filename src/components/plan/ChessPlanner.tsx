@@ -19,7 +19,10 @@ const PAGE_SIZE = 12;
 /** Duas cadeiras em cada mesa */
 function toTables(seats: SeatPiece[]): ChessTable[] {
   const find = (table: number, color: Color) => seats.find(({ lane }) => getBoard(lane!) === table && getColor(lane!) === color)!;
-  return [...new Set(seats.map(({ lane }) => getBoard(lane!)))].map(number => ({ number, black: find(number, 'black'), white: find(number, 'white') }));
+  return [...new Set(seats.map(({ lane }) => getBoard(lane!)))].map(number => {
+    const [black, white] = [find(number, 'black'), find(number, 'white')];
+    return { number, black, white, isWide: [black, white].some(({ name, detail }) => !name && !!detail) };
+  });
 }
 
 // Fora da tela: criados de novo a cada toque, o salão piscaria inteiro
