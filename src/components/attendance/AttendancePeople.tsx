@@ -98,7 +98,7 @@ export function PeopleCard({ athletes, className }: { athletes: AttendancePerson
     <StatCard title="Ver uma pessoa" className={className}>
       {athletes.length > SEARCH_FROM && <div className="mt-3"><SearchInput label="Nome ou número" value={search} onChange={setSearch} /></div>}
       {!search.trim() && !showsAll ? (
-        <Button variant="outline" className="mt-3 w-full" onClick={() => setShowsAll(true)}>Ver as {athletes.length} pessoas</Button>
+        <Button variant="outline" className="mt-3 w-full" aria-expanded={false} onClick={() => setShowsAll(true)}>Ver as {athletes.length} pessoas</Button>
       ) : found.length === 0 ? (
         <p className="py-6 text-center text-muted-foreground">Ninguém encontrado com este nome ou número.</p>
       ) : (
