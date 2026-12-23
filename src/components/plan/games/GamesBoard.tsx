@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
-import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import { AlertTriangle, ChevronLeft, ChevronRight, Printer, Search, Shuffle, UserMinus, X } from 'lucide-react';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
@@ -16,6 +16,7 @@ import type { Seat } from '@/lib/heats';
 import { countEntrants, countNoun, ofNoun, toSentence } from '@/lib/planText';
 import { matchesSearch } from '@/lib/text';
 import type { PlannerProps } from '../board';
+import { detectVisible } from '../detectVisible';
 import { PlanAsk } from '../PlanAsk';
 import { PlanHeader } from '../PlanHeader';
 import { PlanTab, PlanTabs } from '../PlanTabs';
@@ -227,7 +228,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={detectVisible}
       accessibility={{ announcements: SILENT, screenReaderInstructions: { draggable: '' } }}
       onDragStart={({ active }) => {
         const seat = active.data.current as Seat;
@@ -284,7 +285,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
         </div>
       )}
 
-      <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
+      <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]} style={{ pointerEvents: 'none' }}>
         {dragged?.id !== undefined && (
           <div className="board-drag games-drag is-selected">
             <Piece name={toSentence(games.getCall(dragged.id))} color={games.getColor(dragged.id)} figure={<Figure pose="stand" isWoman={games.byId.get(dragged.id)?.isWoman} />} hole={null} />
