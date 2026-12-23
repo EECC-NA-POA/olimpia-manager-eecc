@@ -39,12 +39,14 @@ interface StageBoardProps {
   label: string;
   /** Equipe se apresenta junta */
   isTeam: boolean;
+  /** Entre o lugar e a fila: "Escreva este número no trabalho, sem o nome" */
+  note?: string;
   /** Quem espera um número, na beira. Sem lugar nenhum, sobra só a beira. */
   children?: ReactNode;
 }
 
 /** O lugar em cima e a fila embaixo: cada linha é um número da ordem */
-export function StageBoard({ place, seats, label, isTeam, children }: StageBoardProps) {
+export function StageBoard({ place, seats, label, isTeam, note, children }: StageBoardProps) {
   const isWork = isWorkVenue(place);
   const people = seats.filter(({ name }) => name);
   const next = people.filter(({ result, tone }) => !result && tone !== 'muted');
@@ -56,10 +58,11 @@ export function StageBoard({ place, seats, label, isTeam, children }: StageBoard
       {seats.length > 0 && (
         <>
           <StageScene place={place} cast={!current ? [] : isTeam ? PAIR.map(person => ({ ...person, color: current.color })) : [current]} queue={queue} hasDone={people.length > next.length} />
+          {note && <p className="stage-note">{note}</p>}
           <ol className="board-lanes" aria-label={label}>
             {seats.map(({ number, ...person }) => (
               <li key={number} className="board-lane">
-                <Spot {...person} figure={draw(isTeam ? number % 2 === 1 : person.isWoman)} hole={draw(false, true)}>
+                <Spot {...person} className={person.drag ? '' : 'is-fixed'} figure={draw(isTeam ? number % 2 === 1 : person.isWoman)} hole={draw(false, true)}>
                   <span className="board-number"><span className="sr-only">{isWork ? 'Trabalho ' : 'Vez '}</span>{number}</span>
                 </Spot>
               </li>

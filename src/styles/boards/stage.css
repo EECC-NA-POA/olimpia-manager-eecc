@@ -48,5 +48,13 @@
 .board-stage .stage-scene { border-radius: 8px 8px 0 0; }
 .board-stage:not(.is-wall) .board-bench-floor { color: #fff; }
 .board-stage.is-wall .board-number { color: #4A3B2A; }
+/* Quem já tem nota abre com um toque, mas não sai do lugar */
+.board-stage .is-fixed .board-plate::after { display: none; }
+.stage-note { position: relative; padding: 5px 12px 6px; text-align: center; font-size: 14px; line-height: 18px; font-weight: 600; background: #FFE9A8; color: #3F2A05; }
+
+.board-tabs.is-stage button { background: #F0D9DC; color: #5E0F1B; } .board-tabs.is-stage button[aria-pressed=true] { background: #9B1C2E; color: #fff; }
+.board-tabs.is-mat button { background: #CFE0D3; color: #12402A; } .board-tabs.is-mat button[aria-pressed=true] { background: #12402A; color: #fff; }
+.board-tabs.is-poem button { background: #EADBC8; color: #4A2C10; } .board-tabs.is-poem button[aria-pressed=true] { background: #6E451D; color: #fff; }
+.board-tabs.is-wall button { background: #F1EADD; color: #4A3B2A; } .board-tabs.is-wall button[aria-pressed=true] { background: #D9CBB2; color: #2F2519; }
 
 @media (prefers-reduced-motion: reduce) { .stage-actor, .judge-plate { animation: none; } }

@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { FINAL_HEAT } from './scoring';
 import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
+import { isWorkVenue } from './venues/criteria';
 
 interface Noun {
   one: string;
@@ -26,9 +27,15 @@ export const HEAT_TEXT: PlanText = {
 const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: 'onda', many: 'ondas' } };
 const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
 
+/** Diante dos jurados: a ordem de quem se apresenta, ou o número escrito em cada trabalho */
+const TURN_TEXT: PlanText = { turn: { one: 'ordem', many: 'ordens' }, getLane: number => `vez ${number}` };
+const WORK_TEXT: PlanText = { ...TURN_TEXT, getLane: number => `trabalho ${number}`, isLaneMasculine: true };
+export const getOrderText = (venue: string | null | undefined) => isWorkVenue(venue) ? WORK_TEXT : TURN_TEXT;
+
 /** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
 const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {
   race: fields => WAVE_VENUES.includes(getSavedVenue(fields) ?? '') ? WAVE_TEXT : HEAT_TEXT,
+  criteria: fields => getOrderText(getSavedVenue(fields)),
 };
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {
