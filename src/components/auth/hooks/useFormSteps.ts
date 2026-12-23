@@ -49,7 +49,11 @@ export function useFormSteps(restoredStep = 0) {
 
   useEffect(() => {
     // Sem ter como seguir de onde parou, recomeça na primeira entrada: senão o "voltar" passaria pelas outras sem mudar nada
+<<<<<<< HEAD
     if (furthestStep === 0 && getDepth() > 0) goBackScreens(getDepth());
+=======
+    if (furthestStep === 0 && depth > 0) goBackScreens(depth);
+>>>>>>> 135b171b4a44935077e275e67a115386ee46e345
     else if (requestedStep > furthestStep) goTo(furthestStep, { replace: true });
     // Só ao abrir o formulário
     // eslint-disable-next-line react-hooks/exhaustive-deps
