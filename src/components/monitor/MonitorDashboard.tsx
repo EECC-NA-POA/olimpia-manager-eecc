@@ -100,7 +100,7 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                     action={!isReadOnly && (
                       <div className="flex flex-col gap-2">
                         {mine.map(representation => (
-                          <Button key={representation.id} className="h-auto whitespace-normal py-3" onClick={() => setParams({ [NEW_PARAM]: representation.id })}>
+                          <Button key={representation.id} variant={mine.length === 1 ? 'default' : 'outline'} className="h-auto whitespace-normal py-3" onClick={() => setParams({ [NEW_PARAM]: representation.id })}>
                             {mine.length === 1 ? 'Fazer nova chamada' : `Fazer chamada de ${getRepresentationLabel(representation)}`}
                           </Button>
                         ))}

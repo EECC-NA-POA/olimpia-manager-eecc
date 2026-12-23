@@ -131,7 +131,7 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
     >
       <p>
         <strong className="font-semibold">
-          {byWeek ? `Na última semana vieram ${last.rate}%` : `Na última chamada vieram ${last.presente + last.atrasado} de ${last.total} (${last.rate}%)`}
+          {byWeek ? `Na última semana de chamadas vieram ${last.rate}%` : `Na última chamada vieram ${last.presente + last.atrasado} de ${last.total} (${last.rate}%)`}
         </strong>
         {previousRate === null ? '.' : previousRate === last.rate ? ', igual à anterior.' : `, contra ${previousRate}% na anterior.`}
       </p>

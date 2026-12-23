@@ -6,7 +6,7 @@ import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import type { AttendanceStatus } from '@/lib/api/attendance';
 import { type AthleteAttendance, getMissedStreak } from '@/lib/attendanceReport';
-import { countText, matchesPerson } from '@/lib/text';
+import { countText, searchPeople } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import { getRepresentationLabel } from './representation';
 
@@ -91,11 +91,11 @@ export function PeopleCard({ athletes, className }: { athletes: AttendancePerson
   // Na tela larga o cartão tem uma coluna só para ele, e a lista já vem aberta
   const [isWide] = useState(() => window.matchMedia('(min-width: 1536px)').matches);
   const [showsAll, setShowsAll] = useState(isWide || athletes.length <= SEARCH_FROM);
-  const found = athletes.filter(athlete => matchesPerson(athlete, search));
+  const found = searchPeople(athletes, search);
 
   return (
     <StatCard title="Ver uma pessoa" className={className}>
-      {athletes.length > SEARCH_FROM && <div className="mt-3"><SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} /></div>}
+      {athletes.length > SEARCH_FROM && <div className="mt-3"><SearchInput label="Nome ou número" value={search} onChange={setSearch} /></div>}
       {!search.trim() && !showsAll ? (
         <Button variant="outline" className="mt-3 w-full" onClick={() => setShowsAll(true)}>Ver as {athletes.length} pessoas</Button>
       ) : found.length === 0 ? (
@@ -116,7 +116,7 @@ interface PersonListProps {
   firstCount?: number;
 }
 
-/** Tocar no nome abre as chamadas da pessoa, da mais nova para a mais antiga */
+/** Tocar no nome abre as chamadas da pessoa, da mais nova para a mais antiga. Em cartão largo, a lista vira duas colunas. */
 function PersonList({ rows, firstCount = FIRST_COUNT }: PersonListProps) {
   const [visibleCount, setVisibleCount] = useState(firstCount);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -124,11 +124,11 @@ function PersonList({ rows, firstCount = FIRST_COUNT }: PersonListProps) {
 
   return (
     <>
-      <ul className="mt-2 divide-y">
+      <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-x-8">
         {rows.slice(0, visibleCount).map(({ athlete, details, aside }) => {
           const isOpen = openId === athlete.id;
           return (
-            <li key={athlete.id}>
+            <li key={athlete.id} className="min-w-0 border-t">
               <button
                 type="button"
                 aria-expanded={isOpen}

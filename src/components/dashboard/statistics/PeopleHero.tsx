@@ -5,7 +5,7 @@ import type { Event } from '@/lib/types/database';
 import type { AthleteManagement } from '@/types/api';
 import { Columns } from '../charts/Columns';
 import { HeroCard } from '../charts/StatCard';
-import { getDeadlineText, isCollecting } from './EventNumbers';
+import { getDeadlineText, isCollecting } from './deadline';
 
 interface PeopleHeroProps {
   people: AthleteManagement[];

@@ -75,7 +75,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
   const undecided = people
     .filter(({ isAudience, status_pagamento, modalidades }) =>
       !isAudience && status_pagamento !== 'cancelado' && !modalidades.some(({ status }) => isActiveEnrollment(status)))
-    .sort((a, b) => a.nome_atleta.localeCompare(b.nome_atleta, 'pt-BR'));
+    .sort((a, b) => (a.nome_atleta ?? '').localeCompare(b.nome_atleta ?? '', 'pt-BR'));
   const hiddenCount = undecided.length - visibleCount;
   if (undecided.length === 0) return null;
 
