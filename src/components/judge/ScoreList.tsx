@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { joinNames, searchPeople } from '@/lib/text';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { clearSavedNotices } from './clearSavedNotices';
 import { type ConfirmableEntry, ConfirmScores } from './ConfirmScores';
 import { describeScore } from './readScore';
 import { type ListedEntry, ScoreRow } from './ScoreRow';
@@ -50,9 +51,20 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
   const isLong = entries.length > SEARCH_FROM;
   const hasSides = hasFilters && (!isTeam || isLong);
   const isSearching = hasFilters && isLong && !!search.trim();
+  const found = searchPeople(entries, search);
   const scored = entries.filter(({ score }) => score);
   const missingCount = entries.length - scored.length;
   const progress = { scored: scored.length, total: entries.length, place, isConfirmed: scored.every(({ isConfirmed }) => isConfirmed) };
+  /** Quem passa a folha no computador digita o número e dá Enter, sem mouse. Na volta a busca está vazia para o próximo. */
+  const openFound = (event: FormEvent) => {
+    event.preventDefault();
+    const exact = found.filter(({ number }) => number === search.trim());
+    const [match, ...others] = exact.length > 0 ? exact : found;
+    if (!match?.onOpen || others.length > 0) return;
+    clearSavedNotices();
+    match.onOpen();
+    setSearch('');
+  };
   const correctHint = canEdit && `Toque na ${isTeam ? 'equipe' : 'pessoa'} para corrigir.`;
 
   return (
@@ -74,14 +86,14 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
           </Tabs>
         )}
         {hasFilters && isLong && (
-          <div className="lg:order-2 lg:w-full xl:order-1 xl:w-auto xl:min-w-72 xl:flex-1">
+          <form className="lg:order-2 lg:w-full xl:order-1 xl:w-auto xl:min-w-72 xl:flex-1" onSubmit={openFound}>
             <SearchInput label={isTeam ? 'Buscar equipe' : 'Buscar por nome ou número'} value={search} onChange={setSearch} />
-          </div>
+          </form>
         )}
       </div>
 
       {isSearching ? (
-        <Rows key={search} entries={searchPeople(entries, search)} canEdit={canEdit} emptyText={isTeam ? 'Nenhuma equipe com este nome.' : 'Ninguém com este nome ou número.'} />
+        <Rows key={search} entries={found} canEdit={canEdit} emptyText={isTeam ? 'Nenhuma equipe com este nome.' : 'Ninguém com este nome ou número.'} />
       ) : !hasSides ? (
         <>
           {scored.length > 0 && correctHint && <p className="text-sm text-muted-foreground">{correctHint}</p>}
