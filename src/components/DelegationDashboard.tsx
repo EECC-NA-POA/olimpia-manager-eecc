@@ -131,7 +131,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
       );
 
     case "representatives":
-      return hasRole(user, 'delegacao', 'organizador', 'admin') && (
+      return (
         <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
           {data => <RepresentativesTab eventId={currentEventId} branches={data} canEdit={hasRole(user, 'admin', 'delegacao')} />}
         </QuerySection>
