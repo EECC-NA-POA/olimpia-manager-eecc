@@ -40,7 +40,7 @@ export const toJump = (bar: number, text: string): ScoreChanges =>
   ({ [getHeightKey(bar)]: text ? { value: isCleared(text) ? bar / 100 : 0, text } : null });
 
 export const isCleared = (text: string) => text.endsWith(CLEARED);
-const countMisses = (marks: HeightMark[]) => marks.reduce((sum, { text }) => sum + text.split(MISSED).length - 1, 0);
+export const countMisses = (marks: HeightMark[]) => marks.reduce((sum, { text }) => sum + text.split(MISSED).length - 1, 0);
 
 /** Erros seguidos, também de uma altura para a outra. Passar zera, deixar para a próxima não. */
 export const getMisses = (marks: HeightMark[]) =>
