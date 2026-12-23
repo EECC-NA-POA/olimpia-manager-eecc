@@ -1,6 +1,6 @@
 import {
-  Bell, BookOpen, Building2, CalendarCheck, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
-  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Settings2, Shirt,
+  Bell, BookOpen, Building2, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
+  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Percent, Settings2, Shirt,
   SlidersHorizontal, Ticket, Trophy, UserCheck, UserCog, UserPlus, Users,
 } from 'lucide-react';
 import { AREAS, type RestrictedArea } from '@/lib/access/roles';
@@ -97,7 +97,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
         places: [wholeEvent('teams'), myDelegation('teams')],
       },
       {
-        id: 'frequencia', label: 'Frequência', icon: CalendarCheck, hint: 'Quantos vieram às chamadas e quem anda faltando.',
+        id: 'frequencia', label: 'Frequência', icon: Percent, hint: 'Quantos vieram às chamadas e quem anda faltando.',
         places: [wholeEvent('attendance-report'), myModalities('relatorios')],
       },
     ],
