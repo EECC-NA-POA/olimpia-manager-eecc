@@ -19,7 +19,7 @@ interface ListDetailProps {
   param: string;
   options: ListDetailOption[];
   searchLabel: string;
-  changeLabel: string;
+  changeLabel: ReactNode;
   children: (id: string) => ReactNode;
 }
 

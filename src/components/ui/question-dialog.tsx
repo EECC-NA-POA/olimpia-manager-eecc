@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 
 import { useBackButton } from "@/hooks/useBackButton"
@@ -65,6 +65,14 @@ export function QuestionDialog({
     scrollToFirstError(formRef.current)
   }
 
+  // "Buscar" no teclado do celular só fecha o teclado: não é a resposta da pergunta
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    const field = event.target as HTMLElement
+    if (event.key !== "Enter" || !field.matches("[type=search]")) return
+    event.preventDefault()
+    field.blur()
+  }
+
   return (
     <>
       <Dialog open onOpenChange={open => { if (!open) leave() }}>
@@ -74,7 +82,7 @@ export function QuestionDialog({
             <DialogDescription className={cn("break-words", !description && "sr-only")}>{description ?? "Responda e continue."}</DialogDescription>
           </DialogHeader>
 
-          <form ref={formRef} noValidate onSubmit={handleSubmit} className="min-w-0 space-y-5">
+          <form ref={formRef} noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="min-w-0 space-y-5">
             {children}
             <DialogFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 border-t bg-background px-6 pb-6 pt-3">
               <Button type="button" variant="outline" disabled={isSaving} onClick={goBack}>{closeLabel}</Button>

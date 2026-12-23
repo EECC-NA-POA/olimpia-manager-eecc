@@ -1,5 +1,5 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query';
-import { addTeamMembers, createTeam, deleteTeam, fetchTeams, removeTeamMember, type Team, type TeamMember } from '@/lib/api/teams';
+import { addTeamMembers, createTeam, deleteTeam, fetchTeams, removeTeamMember, type Team, type TeamKey, type TeamMember } from '@/lib/api/teams';
 import { useSaveMutation } from './useSaveMutation';
 
 export const useTeams = (eventId: string) =>
@@ -19,10 +19,10 @@ export const useCreateTeam = () =>
     refresh,
   });
 
-export const useAddTeamMembers = (team: Team, eventId: string) =>
+export const useAddTeamMembers = (eventId: string) =>
   useSaveMutation({
-    save: (athleteIds: string[]) => addTeamMembers(team, eventId, athleteIds),
-    getSuccessText: ({ length }) => `${length === 1 ? '1 pessoa entrou' : `${length} pessoas entraram`} na equipe ${team.name}`,
+    save: ({ team, athleteIds }: { team: TeamKey; athleteIds: string[] }) => addTeamMembers(team, eventId, athleteIds),
+    getSuccessText: ({ team, athleteIds: { length } }) => `${length === 1 ? '1 pessoa entrou' : `${length} pessoas entraram`} na equipe ${team.name}`,
     errorText: 'Ninguém entrou na equipe',
     refresh,
   });

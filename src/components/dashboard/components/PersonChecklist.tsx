@@ -85,7 +85,7 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
           </ul>
           {hiddenCount > 0 && (
             <div className="border-t p-3">
-              <Button variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
+              <Button type="button" variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
                 Mostrar mais ({hiddenCount})
               </Button>
             </div>

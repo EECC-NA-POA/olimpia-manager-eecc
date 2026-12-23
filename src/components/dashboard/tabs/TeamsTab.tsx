@@ -23,17 +23,19 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
   const teams = useTeams(eventId);
 
   const query = {
-    data: modalities.data && teams.data && { modalities: modalities.data.filter(isTeamModality), teams: teams.data },
+    data: modalities.data && teams.data && {
+      // Modalidade cancelada só aparece se já tem equipe
+      modalities: modalities.data.filter(modality =>
+        isTeamModality(modality) && (modality.status === 'Ativa' || teams.data.some(({ modalityId }) => modalityId === modality.id))
+      ),
+      teams: teams.data,
+    },
     isError: modalities.isError || teams.isError,
     refetch: () => { modalities.refetch(); teams.refetch(); },
   };
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Equipes</h2>
-        <p className="text-muted-foreground">Monte as equipes das modalidades coletivas com quem tem inscrição confirmada.</p>
-      </div>
+    <div className="space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
 
       <QuerySection query={query} errorMessage="Não foi possível carregar as equipes">

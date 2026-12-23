@@ -1,13 +1,20 @@
-import { useId, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { TeamScores } from '@/components/judge/TeamScores';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
+import { useScoringModel } from '@/hooks/useScoring';
 import type { Team } from '@/lib/api/teams';
+import { getScoringFields } from '@/lib/scoring';
 import { matchesSearch } from '@/lib/text';
+import { EmptyState } from '../components/EmptyState';
+import { ExpandableRow, List } from '../components/ListRow';
 import { SearchInput } from '../components/SearchInput';
-import { getMemberCount } from './TeamCard';
+import { TeamPeople } from './TeamPeople';
+import { getTeamCount, getTeamDetail } from './teamText';
+
+const ALL = 'all';
 
 interface AllTeamsProps {
   eventId: string;
@@ -18,85 +25,133 @@ interface AllTeamsProps {
 }
 
 export function AllTeams({ eventId, modalities, teams, canScore }: AllTeamsProps) {
-  const id = useId();
   const { user } = useAuth();
   const [search, setSearch] = useState('');
-  const [modalityId, setModalityId] = useState('all');
-  const [branchId, setBranchId] = useState('all');
+  const [modalityId, setModalityId] = useState(ALL);
+  const [branchId, setBranchId] = useState(ALL);
 
   const branches = useMemo(() => {
     const names = new Map(teams.flatMap(({ members }) => members).filter(member => member.branchId).map(member => [member.branchId!, member.branchName]));
-    return [...names].sort(([, a], [, b]) => a.localeCompare(b, 'pt-BR'));
+    return [...names].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   }, [teams]);
 
+  const hasAthlete = (team: Team) => !!search.trim() && team.members.some(({ name }) => matchesSearch(name, search));
   const found = teams.filter(team =>
-    (matchesSearch(team.name, search) || team.members.some(({ name }) => matchesSearch(name, search))) &&
-    (branchId === 'all' || team.members.some(member => member.branchId === branchId))
+    (matchesSearch(team.name, search) || hasAthlete(team)) &&
+    (branchId === ALL || team.members.some(member => member.branchId === branchId))
   );
   const groups = modalities
-    .filter(modality => modalityId === 'all' || modality.id.toString() === modalityId)
+    .filter(modality => modalityId === ALL || modality.id.toString() === modalityId)
     .map(modality => ({ modality, teams: found.filter(team => team.modalityId === modality.id) }))
     .filter(group => group.teams.length > 0);
 
-  if (teams.length === 0) return <p className="py-8 text-center text-muted-foreground">Nenhuma equipe no evento ainda.</p>;
+  if (teams.length === 0) {
+    return <EmptyState title="Nenhuma equipe ainda" description={`Monte a primeira em ${canScore ? 'Montar equipes' : 'Minhas equipes'}.`} />;
+  }
+
+  const clearFilters = () => {
+    setSearch('');
+    setModalityId(ALL);
+    setBranchId(ALL);
+  };
+  const modalityOptions = modalities.map(modality => ({ value: modality.id.toString(), label: getModalityLabel(modality) }));
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-3 md:items-end">
+    <div className="space-y-5">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
         <SearchInput label="Buscar equipe ou atleta" value={search} onChange={setSearch} />
-        <div className="space-y-2">
-          <Label htmlFor={`${id}-modality`}>Modalidade</Label>
-          <Select value={modalityId} onValueChange={setModalityId}>
-            <SelectTrigger id={`${id}-modality`}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas</SelectItem>
-              {modalities.map(modality => (
-                <SelectItem key={modality.id} value={modality.id.toString()}>{getModalityLabel(modality)}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${id}-branch`}>Sede</Label>
-          <Select value={branchId} onValueChange={setBranchId}>
-            <SelectTrigger id={`${id}-branch`}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas</SelectItem>
-              {branches.map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+        <div className="grid auto-cols-fr grid-flow-col gap-3 lg:auto-cols-[16rem]">
+          <Filter label="Modalidade" closedText="Modalidades" allText="Todas as modalidades" options={modalityOptions} value={modalityId} onChange={setModalityId} />
+          <Filter label="Sede" closedText="Sedes" allText="Todas as sedes" options={branches} value={branchId} onChange={setBranchId} />
         </div>
       </div>
 
-      {groups.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhuma equipe encontrada com estes filtros.</p>}
-      {groups.map(({ modality, teams: modalityTeams }) => (
-        <section key={modality.id} className="space-y-3">
-          <h3 className="text-base font-semibold">
-            {getModalityLabel(modality)}
-            <span className="font-normal text-muted-foreground">: {modalityTeams.length === 1 ? '1 equipe' : `${modalityTeams.length} equipes`}</span>
-          </h3>
-          {canScore && user ? (
-            <TeamScores eventId={eventId} judgeId={user.id} modalityId={modality.id} teams={modalityTeams} canEdit />
-          ) : (
-            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {modalityTeams.map(team => (
-                <li key={team.id} className="space-y-2 rounded-xl border bg-card p-4">
-                  <h4 className="break-words font-semibold">{team.name}</h4>
-                  <p className="text-sm text-muted-foreground">{getMemberCount(team)}</p>
-                  <ul className="space-y-1">
-                    {team.members.map(member => (
-                      <li key={member.id} className="break-words">
-                        {member.name}
-                        {member.branchName && <span className="text-sm text-muted-foreground"> ({member.branchName})</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+      {groups.length === 0 && (
+        <EmptyState title="Nenhuma equipe encontrada" action={<Button variant="outline" onClick={clearFilters}>Limpar filtros</Button>} />
+      )}
+      {groups.map(({ modality, teams: shownTeams }) => {
+        const rows = (
+          <List>
+            {shownTeams.map(team => (
+              // Achada por um atleta, a equipe já vem aberta
+              <ExpandableRow
+                key={`${team.id}-${hasAthlete(team)}`}
+                title={team.name}
+                detail={getTeamDetail(team)}
+                isPending={team.members.length === 0}
+                startsOpen={hasAthlete(team)}
+              >
+                <TeamPeople team={team} />
+              </ExpandableRow>
+            ))}
+          </List>
+        );
+        return (
+          <section key={modality.id} className="space-y-2">
+            <h2 className="break-words font-semibold">
+              {getModalityLabel(modality)}
+              <span className="font-normal text-muted-foreground">: {getTeamCount(shownTeams.length)}</span>
+            </h2>
+            {canScore && user ? (
+              <ScoredTeams
+                eventId={eventId}
+                judgeId={user.id}
+                modalityId={modality.id}
+                teams={teams.filter(team => team.modalityId === modality.id)}
+                shownIds={shownTeams.map(({ id }) => id)}
+              >
+                {rows}
+              </ScoredTeams>
+            ) : rows}
+          </section>
+        );
+      })}
     </div>
+  );
+}
+
+interface FilterProps {
+  label: string;
+  /** O que o campo diz quando nada foi escolhido */
+  closedText: string;
+  allText: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** Com uma opção só não há o que filtrar */
+const Filter = ({ label, closedText, allText, options, value, onChange }: FilterProps) => options.length < 2 ? null : (
+  <Select value={value} onValueChange={onChange}>
+    <SelectTrigger aria-label={label} className="min-w-0">
+      <SelectValue>{value === ALL ? closedText : undefined}</SelectValue>
+    </SelectTrigger>
+    <SelectContent>
+      <SelectItem value={ALL}>{allText}</SelectItem>
+      {options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+    </SelectContent>
+  </Select>
+);
+
+interface ScoredTeamsProps {
+  eventId: string;
+  judgeId: string;
+  modalityId: number;
+  teams: Team[];
+  shownIds: number[];
+  /** As equipes sem a nota, para a modalidade que ainda não tem regra de pontuação */
+  children: ReactNode;
+}
+
+function ScoredTeams({ children, ...props }: ScoredTeamsProps) {
+  const { data: model } = useScoringModel(props.modalityId);
+  const hasRule = model === undefined || getScoringFields(model?.fields ?? []).length > 0;
+  if (hasRule) return <TeamScores {...props} canEdit />;
+
+  return (
+    <>
+      <p className="text-sm font-medium text-amber-800">Falta a regra de pontuação desta modalidade. Ela fica em Administração, Regras de Pontuação.</p>
+      {children}
+    </>
   );
 }

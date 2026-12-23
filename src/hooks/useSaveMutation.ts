@@ -2,8 +2,8 @@ import { onlineManager, type QueryClient, useMutation, useQueryClient } from '@t
 import { toast } from 'sonner';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 
-interface SaveOptions<T> {
-  save: (variables: T) => Promise<unknown>;
+interface SaveOptions<T, Result> {
+  save: (variables: T) => Promise<Result>;
   getSuccessText: (variables: T) => string;
   errorText: string;
   refresh: (queryClient: QueryClient) => Promise<unknown>;
@@ -22,7 +22,7 @@ const refreshWithin = (refresh: () => Promise<unknown>) => {
  * Grava, avisa e só termina depois que a tela mostra como ficou. Na falha também
  * relê: o motivo costuma ser alguém ter mudado o mesmo registro antes.
  */
-export function useSaveMutation<T = void>({ save, getSuccessText, errorText, refresh }: SaveOptions<T>) {
+export function useSaveMutation<T = void, Result = unknown>({ save, getSuccessText, errorText, refresh }: SaveOptions<T, Result>) {
   const queryClient = useQueryClient();
 
   return useMutation({

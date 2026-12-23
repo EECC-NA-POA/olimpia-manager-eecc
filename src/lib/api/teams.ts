@@ -21,6 +21,9 @@ export interface Team {
   members: TeamMember[];
 }
 
+/** O bastante para colocar gente nela */
+export type TeamKey = Pick<Team, 'id' | 'name' | 'modalityId'>;
+
 const compareNames = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
 
 /** Todas as equipes do evento, com quem está em cada uma */
@@ -71,15 +74,18 @@ export async function fetchTeams(eventId: string): Promise<Team[]> {
     .sort(compareNames);
 }
 
-export async function createTeam(team: { name: string; eventId: string; modalityId: number; userId: string }) {
-  const { error } = await supabase
+export async function createTeam({ name, eventId, modalityId, userId }: { name: string; eventId: string; modalityId: number; userId: string }): Promise<TeamKey> {
+  const { data, error } = await supabase
     .from('equipes')
-    .insert({ nome: team.name, evento_id: team.eventId, modalidade_id: team.modalityId, created_by: team.userId });
+    .insert({ nome: name, evento_id: eventId, modalidade_id: modalityId, created_by: userId })
+    .select('id')
+    .single();
   if (error) throw error;
+  return { id: data.id, name, modalityId };
 }
 
 /** Cada pessoa fica em uma equipe só por modalidade: confere na hora, porque a lista da tela pode estar velha */
-export async function addTeamMembers(team: Team, eventId: string, athleteIds: string[]) {
+export async function addTeamMembers(team: TeamKey, eventId: string, athleteIds: string[]) {
   const memberships = await fetchByIds<any>(athleteIds, (ids, from, to) =>
     supabase
       .from('atletas_equipes')
