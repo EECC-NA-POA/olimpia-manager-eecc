@@ -30,13 +30,13 @@ function RankingContent() {
   const goBack = () => (state as RankingLinkState | null)?.isFromApp ? goBackScreens() : navigate(RANKING_PATH, { replace: true });
 
   return (
-    <QuerySection query={plans} errorMessage="Não foi possível carregar as provas">
+    <QuerySection query={plans} errorMessage="Não foi possível carregar as modalidades">
       {items => {
         if (!modalityId) return <RankingList eventId={currentEventId!} items={items} />;
         const item = items.find(candidate => String(candidate.modalityId) === modalityId);
         return item
           ? <RankingScreen key={modalityId} eventId={currentEventId!} item={item} onBack={goBack} />
-          : <EmptyState title="Prova não encontrada" description="Ela pode ter sido apagada, ou é de outro evento." action={<Button size="lg" onClick={goBack}>Ver todas as provas</Button>} />;
+          : <EmptyState title="Modalidade não encontrada" description="Ela pode ter sido apagada, ou é de outro evento." action={<Button size="lg" onClick={goBack}>Ver todas as modalidades</Button>} />;
       }}
     </QuerySection>
   );
