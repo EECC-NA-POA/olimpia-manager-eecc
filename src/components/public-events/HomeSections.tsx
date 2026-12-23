@@ -41,11 +41,12 @@ export const HowItWorks = () => (
         <h2 className="mb-4 font-display text-4xl/none font-bold text-olimpics-green-deep lg:max-w-[16rem] lg:text-[4rem]/[0.92]">Como se inscrever</h2>
         <CreateAccount className="hidden lg:inline-flex" />
       </div>
-      <ol className="-mx-4 border-t-2 border-olimpics-orange-primary lg:mx-0 lg:w-screen">
+      {/* No computador as raias saem pela direita da tela, e o texto fica na largura da página */}
+      <ol className="-mx-4 lg:mx-0">
         {STEPS.map(({ title, text, lane }, index) => (
-          <li key={title} className={cn('grid min-h-[5.25rem] border-b-2 border-olimpics-orange-primary lg:min-h-[5.75rem]', lane)}>
+          <li key={title} className={cn('grid min-h-[5.25rem] border-b-2 border-olimpics-orange-primary first:border-t-2 lg:-mr-[50vw] lg:min-h-[5.75rem] lg:pr-[50vw]', lane)}>
             <span aria-hidden className="flex items-center justify-end border-r-2 border-olimpics-orange-primary pr-3 font-display text-[3.75rem]/none font-bold text-primary lg:pr-5 lg:text-[4.5rem]/none">{index + 1}</span>
-            <div className="self-center py-2 pl-3.5 pr-4 lg:max-w-[34rem] lg:pl-6">
+            <div className="self-center py-2 pl-3.5 pr-4 lg:pl-6 lg:pr-0">
               <h3 className="text-lg/snug font-semibold lg:font-display lg:text-[1.625rem]/[1.1]">{title}</h3>
               <p className="leading-snug text-foreground/85">{text}</p>
             </div>
