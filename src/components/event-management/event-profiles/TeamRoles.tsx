@@ -34,7 +34,7 @@ export function TeamRoles({ eventId, profiles, teamProfiles }: TeamRolesProps) {
         ))}
       </ul>
       {canAccessArea(user, 'master') ? (
-        <Link to="/master?secao=papeis" className="tap-area inline-block py-2 font-medium text-primary underline">
+        <Link to="/master" className="tap-area inline-block py-2 font-medium text-primary underline">
           Dar um papel a alguém
         </Link>
       ) : (

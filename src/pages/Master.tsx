@@ -33,11 +33,11 @@ function MasterContent() {
   }
 
   const sections: Section[] = [
-    { value: 'papeis', label: 'Papéis no evento', icon: Shield, content: <EventRolesSection eventId={currentEventId!} /> },
-    { value: 'contas', label: 'Contas', icon: UserPlus, content: <AccountsSection /> },
+    { value: 'user-profiles', label: 'Papéis no evento', icon: Shield, content: <EventRolesSection eventId={currentEventId!} /> },
+    { value: 'user-management', label: 'Contas', icon: UserPlus, content: <AccountsSection /> },
   ];
   const requestedSection = params.get(SECTION_PARAM);
-  const activeSection = sections.some(({ value }) => value === requestedSection) ? requestedSection! : 'papeis';
+  const activeSection = sections.some(({ value }) => value === requestedSection) ? requestedSection! : 'user-profiles';
 
   return (
     <div className="mx-auto w-full max-w-[1040px] space-y-4 md:pb-6">

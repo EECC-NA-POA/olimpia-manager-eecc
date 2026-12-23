@@ -62,7 +62,7 @@ interface CreatedAccount {
   phone: string;
 }
 
-const LIST_LINK = '?secao=contas';
+const LIST_LINK = '?secao=user-management';
 
 /** Conta para outra pessoa, com uma pergunta por tela */
 export function CreateAccountForm({ onRestart }: { onRestart: () => void }) {

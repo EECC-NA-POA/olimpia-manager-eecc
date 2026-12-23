@@ -14,7 +14,7 @@ import { type Account, fetchAccounts, getAccountProblem } from '@/services/userM
 import { AccountDialog } from './AccountDialog';
 
 /** Na URL, como a seção: o "voltar" do celular sai do cadastro e volta para a lista */
-export const NEW_ACCOUNT_PARAM = 'conta';
+export const NEW_ACCOUNT_PARAM = 'nova';
 
 const matchesAccount = ({ name, email, branchName, documentNumber }: Account, search: string) => {
   const digits = onlyDigits(search);
@@ -45,7 +45,7 @@ function AccountList({ accounts }: { accounts: Account[] }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-base"><strong>{accounts.length}</strong> {accounts.length === 1 ? 'conta' : 'contas'}</p>
-        <Button onClick={() => setParams({ [SECTION_PARAM]: 'contas', [NEW_ACCOUNT_PARAM]: 'nova' })}>
+        <Button onClick={() => setParams({ [SECTION_PARAM]: 'user-management', [NEW_ACCOUNT_PARAM]: '1' })}>
           <UserPlus />
           Criar conta
         </Button>
