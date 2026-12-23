@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { Score } from '@/lib/api/scores';
 import { getHeatNumbers, getHeatRunners, isDone, isFinal, placeFinalists, suggestFinal } from '@/lib/heats';
 import { joinNames } from '@/lib/names';
-import { describePlace, HEAT_TEXT } from '@/lib/planText';
+import { describePlace, getPlanText } from '@/lib/planText';
 import { getHeatSettings, getResultText, getTimeField, parseTime } from '@/lib/scoring';
 import { isSwimming } from '@/lib/templates/race';
 import type { FinalPickerProps } from './board';
@@ -60,7 +60,7 @@ export function FinalPicker({ modality, fields, entrants, runners, size, onPick,
             people={candidates.map(({ runner }) => ({
               id: runner.id,
               name: getName(runner.id),
-              badge: <span className="block"><strong>{getResultText(fields, runner.score!.values)}</strong>, {describePlace(HEAT_TEXT, runner, 2)}</span>,
+              badge: <span className="block"><strong>{getResultText(fields, runner.score!.values)}</strong>, {describePlace(getPlanText(fields), runner, 2)}</span>,
             }))}
             selectedIds={selected}
             onChange={setSelected}
