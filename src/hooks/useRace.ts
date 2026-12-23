@@ -3,7 +3,7 @@ import type { LanePlace } from '@/components/venue/LaneBoard';
 import { getTeamColors } from '@/components/venue/Piece';
 import { applyQueued, type Score } from '@/lib/api/scores';
 import { getRaceScores, getRunners, isDone, isFinal, readHeatPlan } from '@/lib/heats';
-import { getFirstName, shortenName } from '@/lib/names';
+import { getFirstName, shortenName, shortenTeam } from '@/lib/names';
 import { describePlace, describeTurn, getPlanText } from '@/lib/planText';
 import { type Mark, type RacePerson, readMark, roundTime, toChanges, toOfficial } from '@/lib/race';
 import { describeTime, FINAL_HEAT, getHeatSettings, getResultText, getTimeField, SITUATION_KEY } from '@/lib/scoring';
@@ -34,9 +34,6 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   const text = getPlanText(fields);
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const getName = (id: string) => byId.get(id)?.name ?? 'Nome não carregado';
-  /** As palavras que todas as equipes têm não dizem qual é qual */
-  const teamWords = entrants.map(({ name }) => name.split(' '));
-  const isShared = (word: string) => teamWords.every(words => words.includes(word));
   const describeScore = ({ values }: Score) => getResultText(fields, values) ?? values[SITUATION_KEY]?.text ?? '';
   /** "bateria 2" ou "final". Nulo é nota antiga, lançada sem bateria. */
   const describeHeat = (heat: number | null) => heat === null ? 'sem bateria' : describeTurn(text, heat);
@@ -53,12 +50,8 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     getEntrant: (id: string) => byId.get(id),
     getColor: (id: string) => getColor(byId.get(id)?.branchName ?? ''),
     describeHeat,
-    /** Para caber em uma linha: "Caxias Revezamento B" vira "Caxias B" */
-    getShortName: (id: string) => {
-      const name = getName(id);
-      if (!isTeam) return shortenName(name);
-      return (name.length > MAX_TEAM_NAME && name.split(' ').filter(word => !isShared(word)).join(' ')) || name;
-    },
+    /** Para caber em uma linha */
+    getShortName: (id: string) => isTeam ? shortenTeam(getName(id), entrants, MAX_TEAM_NAME) : shortenName(getName(id)),
     /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
     getCall: (id: string) => {
       const name = getName(id);
