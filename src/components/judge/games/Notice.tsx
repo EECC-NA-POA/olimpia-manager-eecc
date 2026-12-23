@@ -32,10 +32,12 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   }
   const game = last && last.number !== current?.number ? desk.findGame(last.number, last.ids) : null;
   if (game?.result) {
+    // Só cabem duas linhas: dos pênaltis, basta quem ganhou
+    const text = describeResult(rules, game.result, desk.getNames(game.result.ids)).replace(/,.* (?=nos pênaltis)/, ' ');
     return (
       <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>
-        {/* Nome comprido passa de duas linhas: se foi enviado vem antes, e o placar não quebra no meio */}
-        <strong className="whitespace-nowrap">{endSentence(status)}</strong> {endSentence(describeResult(rules, game.result, desk.getNames(game.result.ids))).replace(/ x /g, '\u00A0x\u00A0')}
+        {/* Se foi enviado vem antes, e o placar não quebra no meio */}
+        <strong className="whitespace-nowrap">{endSentence(status)}</strong> {endSentence(text).replace(/ x /g, '\u00A0x\u00A0')}
       </Strip>
     );
   }

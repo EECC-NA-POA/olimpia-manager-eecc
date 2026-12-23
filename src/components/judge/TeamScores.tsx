@@ -32,7 +32,7 @@ export function TeamScores(props: TeamScoresProps) {
   );
 }
 
-/** A nota da equipe é gravada em cada atleta dela: quem entrou depois fica sem, até salvar de novo */
+/** A nota da equipe é gravada em cada atleta dela: quem entrou depois, ou perdeu o envio, fica sem até salvar de novo */
 const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick<ScoringContext, 'fields' | 'modelFields'>) => {
   if (scores.length === 0) return false;
   const signatures = team.members.map(({ athleteId }) => {
@@ -64,7 +64,8 @@ function TeamScoreList({
     // A mais nova de cada atleta: em registro antigo pode haver mais de uma
     const own = [...new Map(current.filter(score => score.judgeId === judgeId).map(score => [score.athleteId, score])).values()];
     const count = team.members.length;
-    const isRepeated = names.filter(name => name === normalizeText(team.name)).length > 1;
+    const name = normalizeText(team.name);
+    const isRepeated = names.filter(other => other === name).length > 1;
     return {
       id: String(team.id),
       // Duas delegações podem ter escolhido o mesmo nome: o primeiro atleta diz qual é qual

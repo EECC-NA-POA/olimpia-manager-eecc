@@ -16,7 +16,7 @@ import type { Seat } from '@/lib/heats';
 import { countEntrants, countNoun, ofNoun, toSentence } from '@/lib/planText';
 import { matchesSearch } from '@/lib/text';
 import type { PlannerProps } from '../board';
-import { detectVisible } from '../detectVisible';
+import { detectVisible, EDGE_SCROLL } from '../detectVisible';
 import { PlanAsk } from '../PlanAsk';
 import { PlanHeader } from '../PlanHeader';
 import { PlanTab, PlanTabs } from '../PlanTabs';
@@ -51,7 +51,7 @@ type TabId = GameTab['id'];
 /** A primeira página em que ainda falta jogar. Com tudo jogado, a final, ou o primeiro grupo. */
 function getOpenPage({ id, pages }: GameTab) {
   const index = pages.findIndex(({ isDone }) => !isDone);
-  return index >= 0 ? index : id === 'games' || id === 'knockout' ? pages.length - 1 : 0;
+  return index >= 0 ? index : id === 'groups' ? 0 : pages.length - 1;
 }
 
 /** Os jogos em cima do desenho: tocar em quem joga e no lugar, ou arrastar. Cada mudança se salva sozinha. */
@@ -158,7 +158,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
     countEntrants(entrants.length - unplaced.length, isTeam),
     isGrouped && plan.groups!.length > 1 && countNoun(plan.groups!.length, { one: 'grupo', many: 'grupos' }),
     `${countNoun(tournament.games.length, noun)} em ${countNoun(plan.size / 2, place)}`,
-  ].filter(Boolean).join(', ');
+  ].filter(Boolean).join(', ').replace(/(\d) /g, '$1\u00a0');
   const advice = games.hasGone && !games.takeOutGone
     ? unplaced.length > 0 ? 'Toque em quem chegou e depois em quem saiu da prova. Um entra no lugar do outro, e nada mais muda.'
       : hasStarted ? `Quem saiu da prova perde por W.O. o que falta. O juiz marca na hora ${ofNoun(noun)}.`
@@ -240,6 +240,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   return (
     <DndContext
       sensors={sensors}
+      autoScroll={EDGE_SCROLL}
       collisionDetection={detectVisible}
       accessibility={{ announcements: SILENT, screenReaderInstructions: { draggable: '' } }}
       onDragStart={({ active }) => {

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { RowBox } from '@/components/ui/row-box';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import { useConfirmScores } from '@/hooks/useScoring';
+import { useConfirmScores, useIsConfirming } from '@/hooks/useScoring';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
@@ -113,6 +113,7 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
   /** Dois toques muito rápidos chegam antes de o botão travar */
   const isSending = useRef(false);
   const confirm = useConfirmScores();
+  const isConfirming = useIsConfirming();
 
   const rows = entries.map(entry => ({ ...entry, mark: JSON.stringify([context, entry.id, entry.scores.map(({ values }) => summarizeScore(fields, values))]) }));
   const selected = rows.filter(({ mark }) => marked.includes(mark));
@@ -198,8 +199,8 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
           ) : (
             <>
               <p className="mb-2 text-center text-sm">{selected.length} de {rows.length} {rows.length === 1 ? 'marcado' : 'marcados'}. Depois de confirmar, o atleta vê como oficial.</p>
-              <Button className="h-auto min-h-12 w-full whitespace-normal text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={selected.length === 0 || confirm.isPending} onClick={send}>
-                {confirm.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button className="h-auto min-h-12 w-full whitespace-normal text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={selected.length === 0 || isConfirming} onClick={send}>
+                {isConfirming && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {selected.length === 0 ? 'Marque os que estão certos' : `Confirmar ${selected.length}`}
               </Button>
             </>

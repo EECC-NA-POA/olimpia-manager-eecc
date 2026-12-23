@@ -102,11 +102,13 @@ export interface CourtBoardProps {
 /** O lugar do jogo com um lado para cada um. A metade inteira é o botão. */
 export function CourtBoard({ venue, sides, label, pulledTo, className = '', children }: CourtBoardProps) {
   const { rim, hole, players } = COURTS[venue];
+  // No cabo de guerra as equipes chegam até o meio: abrem lugar para o placar
+  const isApart = venue === 'tug' && !!children;
   return (
     <div
       role="group"
       aria-label={label}
-      className={`board court ${players.length === 1 ? 'is-solo' : ''} ${pulledTo === undefined ? '' : `is-pulled-${pulledTo}`} ${className}`}
+      className={`board court ${players.length === 1 ? 'is-solo' : ''} ${isApart ? 'is-apart' : ''} ${pulledTo === undefined ? '' : `is-pulled-${pulledTo}`} ${className}`}
       style={{ '--rim': rim, '--hole': hole, '--hole-side': '#0004', '--shade': '#0000003d' } as CSSProperties}
     >
       <CourtGround venue={venue} />

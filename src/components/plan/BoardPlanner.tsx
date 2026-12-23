@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from 'react';
-import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import { AlertTriangle, ArrowDownToLine, Check, Plus, Printer, Search, Shuffle, X } from 'lucide-react';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
@@ -21,6 +21,7 @@ import { countEntrants, describePlace, describeTurn, toSentence } from '@/lib/pl
 import { FINAL_HEAT, getHeatSettings, getResultText, SITUATION_KEY } from '@/lib/scoring';
 import { joinNames, matchesSearch } from '@/lib/text';
 import type { PlanBoard, PlannerProps, SeatPiece } from './board';
+import { detectVisible, EDGE_SCROLL } from './detectVisible';
 import { PlanAsk } from './PlanAsk';
 import { PlanHeader } from './PlanHeader';
 import { PlanStart } from './PlanStart';
@@ -412,7 +413,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      autoScroll={EDGE_SCROLL}
+      collisionDetection={detectVisible}
       accessibility={{ announcements: SILENT, screenReaderInstructions: { draggable: '' } }}
       onDragStart={({ active }) => {
         const seat = active.data.current as Seat;
@@ -500,7 +502,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         </div>
       )}
 
-      <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
+      <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]} style={{ pointerEvents: 'none' }}>
         {dragged?.id !== undefined && (
           <div className="board-drag is-selected">
             <Piece

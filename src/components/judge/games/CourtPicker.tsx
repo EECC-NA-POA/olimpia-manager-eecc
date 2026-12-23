@@ -48,7 +48,7 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
     >
       <Notice desk={desk} launch={launch} last={last} hint={count === 0 ? 'Todos os resultados já foram lançados.' : `${count === 1 ? 'Falta' : 'Faltam'} ${count} ${count === 1 ? noun.one : noun.many}. Toque ${isMasculine ? 'no' : 'na'} ${one}.`} />
       <div className={SCROLL_AREA}>
-        <div className={cn('grid gap-2', courts > 6 ? 'grid-cols-3' : courts > 2 && 'grid-cols-2')}>
+        <div className={cn('grid gap-3', courts > 6 ? 'grid-cols-3' : courts > 2 && 'grid-cols-2')}>
           {Array.from({ length: courts }, (_, index) => index + 1).map(court => {
             const list = games.filter(game => game.court === court);
             const next = getNextOnCourt({ games, extras: [], tables: [] }, court);
@@ -56,18 +56,18 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
             const ids = next?.sides.map(({ id }) => id) as OpenIds | undefined;
             const pieces = isOn ? desk.getPieces(ids!) : [];
             return (
-              <button key={court} type="button" className={cn('court-card', courts === 2 && 'is-wide', courts > 6 && 'is-small', !isOn && 'is-off')} disabled={!next} onClick={() => pick(court, next!)}>
+              <button key={court} type="button" className={cn('court-card', !isOn && 'is-off')} disabled={!next} onClick={() => pick(court, next!)}>
                 <span className="court-card-art">
                   <CourtGround venue={rules.venue} />
-                  {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} isUnnamed /></span>)}
+                  {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} /></span>)}
                 </span>
                 <strong className="font-display text-xl font-bold leading-6">{getPlaceLabel(rules, court)}</strong>
                 {next && isOn ? (
                   <>
-                    <span className="line-clamp-2 text-sm font-semibold leading-[17px]">{desk.getNames(ids!).join(' x ')}</span>
+                    <span className="line-clamp-2 text-sm font-semibold leading-tight">{desk.getNames(ids!).join(' x ')}</span>
                     <span className="text-xs">{open.includes(next.number) ? 'Em jogo agora' : `${getGameLabel(rules, next.number)}, ${list.indexOf(next) + 1}${noun.isMasculine ? 'º' : 'ª'} de ${list.length}`}</span>
                   </>
-                ) : <span className="text-sm leading-[17px]">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}
+                ) : <span className="text-sm leading-tight">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}
               </button>
             );
           })}

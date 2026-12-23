@@ -1,4 +1,4 @@
-import { CourtMini } from '@/components/venue/CourtMini';
+import { CourtMini, ONE_LINE } from '@/components/venue/CourtMini';
 import { SUITS } from '@/components/venue/courts';
 import { isWomenOnly } from '@/lib/gender';
 import { shortenTeam } from '@/lib/names';
@@ -6,9 +6,6 @@ import { getGameNoun, ofNoun } from '@/lib/planText';
 import { readGameRules } from '@/lib/sports';
 import { describeMyGames } from './gamesPlaceText';
 import { PlaceCard, PlaceFrame, type PlaceCardProps } from './PlaceCard';
-
-/** Na placa pequena o nome da equipe tem uma linha só. Inteiro, ele vem escrito embaixo. */
-const ONE_LINE = 13;
 
 /** Jogos e lutas: o próximo em letra grande, com o lado da pessoa na quadra. O que já foi jogado sai do cartão. */
 export function GamesPlaceCard(props: PlaceCardProps) {
