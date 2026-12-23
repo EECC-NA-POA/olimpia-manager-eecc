@@ -117,7 +117,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
         return {
           name: names[side],
           color: colors[side],
-          isPair: rules.sport.family !== 'court' && (owner?.members?.length ?? 0) > 1,
+          people: owner?.members?.length || 1,
           // Equipe mista tem mulheres e homens em quadra
           isWoman: owner?.members ? teamFigure : owner?.isWoman,
         };

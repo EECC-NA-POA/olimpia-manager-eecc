@@ -8,7 +8,7 @@ import { describeProgress, describeTouch, endSentence, formatPair, getPartLabel,
 import type { Tournament, TournamentGame } from '@/lib/games';
 import { addTouch, getLiveGame, type LiveGame, type Touch } from '@/lib/liveGame';
 import { getGameNoun, toSentence } from '@/lib/planText';
-import { type GameRules, getGoal, type Side } from '@/lib/sports';
+import { type GameRules, getGoal, getPart, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
 import { Finished, markWinner } from './Finished';
 import { GameClock, getPeriodMs, getSpent } from './GameClock';
@@ -129,7 +129,8 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
     const winner: Side | null = live.step === 'break' && lastSet ? lastSet[0] > lastSet[1] ? 0 : 1 : null;
     const begin = `${rules.format.tempos || live.step === 'break' ? 'começar' : 'continuar'} ${live.step === 'switch' ? 'o jogo' : namePart(rules, live.index + 1)}`;
     const hint = live.step === 'tied' ? sport.tie === 'golden' ? 'Ganha quem queimar primeiro.' : 'Este jogo não pode acabar empatado. Vai para a prorrogação.'
-      : live.step === 'break' && `${isPull ? `Puxadas: ${formatPair(live.wins, live.left)}. ` : ''}${live.isSwitchDue ? 'Agora trocam de lado.' : 'Agora ninguém troca de lado.'}`;
+      // Na mesa ninguém muda de cadeira: nem precisa dizer
+      : live.step === 'break' && [isPull && `${toSentence(getPart(rules).many)}: ${formatPair(live.wins, live.left)}.`, live.isSwitchDue ? 'Agora trocam de lado.' : !isPull && 'Agora ninguém troca de lado.'].filter(Boolean).join(' ');
     const question = live.step === 'tied' ? `Empate, ${formatPair(live.points)}`
       : live.step === 'switch' ? 'Hora de trocar de lado'
       : winner !== null ? `${names[winner]} ${desk.getPairs(ids)[winner] ? 'ganharam' : 'ganhou'} ${part}`
@@ -138,7 +139,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
       <Screen id={screen} title={title} question={question}>
         {format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.step === 'switch' ? live.index : live.index + 1} pieces={pieces} />}
         <CourtBoard
-          venue={rules.venue} label={describeProgress(rules, live, names)} className="game-board" pulledTo={isPull && winner !== null ? (order[0] === winner ? 0 : 1) : undefined}
+          venue={rules.venue} label={describeProgress(rules, live, names)} className="game-board" pulledTo={rules.venue === 'tug' && winner !== null ? (order[0] === winner ? 0 : 1) : undefined}
           sides={order.map(side => side === winner ? markWinner(pieces[side]) : pieces[side]) as [CourtSide, CourtSide]}
         >
           {/* No cabo, a fita no meio mostra quem puxou */}

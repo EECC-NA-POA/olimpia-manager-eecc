@@ -26,7 +26,7 @@ export function SetBoxes({ rules, sets, left = 0, current, pieces, onPick }: Set
         const set = sets[index];
         const isDone = index < sets.length;
         const owner = isPull && set ? pieces[set[0] > set[1] ? 0 : 1]! : null;
-        const text = !isDone ? index === current && 'agora' : set ? formatPair(set, left) : 'feito';
+        const text = !isDone ? index === current && 'agora' : set ? formatPair(set, left) : getPart(rules).isMasculine ? 'feito' : 'feita';
         const canPick = !!onPick && isDone;
         const Box = canPick ? 'button' : 'div';
         return (

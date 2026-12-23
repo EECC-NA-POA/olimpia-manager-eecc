@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { CourtBoard, type CourtSide, isLongName } from '@/components/venue/CourtBoard';
 import { FlipWord, ScoreFlips } from '@/components/venue/ScoreFlips';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { describeSets, endSentence, formatTouchTime, getGameLabel } from '@/lib/gameText';
+import { describeSets, endSentence, formatTouchTime, getGameLabel, toFinalScore } from '@/lib/gameText';
 import type { PlayedGame, Tournament, TournamentGame } from '@/lib/games';
 import type { Side } from '@/lib/sports';
 import { useSendStatus } from '../LastSaved';
@@ -40,7 +40,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, undo, o
   const { shown, others } = getVersions(game, judgeId, isMine);
   if (!shown) return null;
 
-  const { ids, winner, score, sets, isConfirmed, time, reason } = shown;
+  const { ids, winner, score, sets, isConfirmed, time, reason } = toFinalScore(rules, shown);
   const pieces = desk.getPieces(ids);
   const order: Side[] = left === 0 ? [0, 1] : [1, 0];
   const save = (outcome: PlayedGame | null) => {
