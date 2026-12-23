@@ -118,6 +118,16 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-sheet-page div { display: flex; justify-content: center; gap: min(5px, calc(24px / var(--shots))); flex: 0 1 26px; min-height: 0; animation: board-land .18s ease-out; }
 .range-sheet-page span { flex: 0 1 26px; border-radius: 5px; background: #fff; box-shadow: inset 0 0 0 1.5px #12402A8C; animation: board-land .18s ease-out; }
 
+/* O placar do boliche: partidas ou, com o juiz contando, as rodadas */
+.range-score { display: grid; flex: 1; min-width: 0; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: minmax(0, 52px); align-content: center; gap: 6px; padding: 8px; background: #1D2420; }
+.range-score div { display: flex; min-width: 0; align-items: center; justify-content: space-between; padding: 0 8px; border-radius: 6px; background: #FFFDF6; color: #12402A; animation: board-land .18s ease-out; }
+.range-score span { font-size: 14px; line-height: 16px; }
+.range-score b { font: 700 26px/1 'Barlow Condensed', sans-serif; }
+.range-score.is-counted { grid-auto-rows: minmax(0, 66px); gap: 4px; padding: 6px; }
+.range-score.is-counted div { flex-direction: column; justify-content: flex-start; gap: 1px; padding: 3px 0 0; }
+.range-score.is-counted i { align-self: stretch; min-height: 19px; background: #12402A1F; text-align: center; font: 700 17px/19px 'Barlow Condensed', sans-serif; }
+.range-score.is-counted b { font-size: 20px; }
+
 /* ---- O juiz lançando ---- */
 
 /* Quem está na linha: a letra e a soma da série */
