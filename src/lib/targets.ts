@@ -136,6 +136,10 @@ export function getStations({ venue, targets, perTarget, shots }: TargetRules): 
   });
 }
 
+/** A cor das abas acompanha o chão */
+const SURFACES: Record<RoundVenue, string> = { target: 'track', pegs: 'track', range: 'gallery', bowling: 'alley' };
+export const getRangeSurface = (venue: RoundVenue | null) => SURFACES[venue ?? 'target'];
+
 export const getTargetText = (rules: TargetRules): PlanText => ({
   turn: { one: 'turno', many: 'turnos', isMasculine: true },
   getLane: lane => describeTargetLane(rules, lane),

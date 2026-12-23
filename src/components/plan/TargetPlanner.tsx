@@ -3,16 +3,13 @@ import { type RangeRules, RangePreview, TargetRange } from '@/components/venue/T
 import { isTeamModality } from '@/hooks/useEventModalities';
 import { countNoun } from '@/lib/planText';
 import { getModalityVenue } from '@/lib/scoringTemplates';
-import { fillTargets, getTargetText, getTargetWords, joinTargetScores, listFillLanes, listTargetLanes, readTargetRules, type TargetRules } from '@/lib/targets';
+import { fillTargets, getRangeSurface, getTargetText, getTargetWords, joinTargetScores, listFillLanes, listTargetLanes, readTargetRules, type TargetRules } from '@/lib/targets';
 import type { RoundVenue } from '@/lib/venues';
 import { readHeatPlan } from '@/lib/heats';
 import type { PlanBoard, PlannerProps } from './board';
 import { BoardPlanner } from './BoardPlanner';
 import { TargetSheets } from './TargetSheets';
 import { TurnTimes } from './TurnTimes';
-
-/** A cor das abas acompanha o chão */
-const SURFACES: Record<RoundVenue, string> = { target: 'track', pegs: 'track', range: 'gallery', bowling: 'alley' };
 
 function createBoard(rules: TargetRules, isTeam: boolean, fields: PlannerProps['fields']): PlanBoard {
   const text = getTargetText(rules);
@@ -30,7 +27,7 @@ function createBoard(rules: TargetRules, isTeam: boolean, fields: PlannerProps['
       takeOut: `Tirar d${article} ${place.one}`,
       draw: `Sortear ${article}s ${place.many}`,
     },
-    surface: SURFACES[rules.venue ?? 'target'],
+    surface: getRangeSurface(rules.venue),
     pose: 'stand',
     size: { initial: lanes.length },
     getLanes: () => lanes,
