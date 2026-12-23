@@ -2,6 +2,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { PlanList } from '@/components/plan/PlanList';
 import type { PlanLinkState } from '@/components/plan/planLinks';
 import { PlanScreen } from '@/components/plan/PlanScreen';
@@ -32,15 +33,16 @@ function PlanContent() {
   const goBack = () => (state as PlanLinkState | null)?.fromList ? navigate(-1) : navigate(AREAS.provas.path, { replace: true });
 
   if (modalityId) {
+    const item = plans.data?.find(candidate => String(candidate.modalityId) === modalityId);
     return (
-      <QuerySection query={plans} errorMessage="Não foi possível carregar esta prova">
-        {items => {
-          const item = items.find(candidate => String(candidate.modalityId) === modalityId);
-          return item
+      <>
+        {!item && <DetailHeader onBack={goBack} />}
+        <QuerySection query={plans} errorMessage="Não foi possível carregar esta prova">
+          {() => item
             ? <PlanScreen key={modalityId} eventId={currentEventId!} item={item} onBack={goBack} />
-            : <EmptyState title="Prova não encontrada" description="Ela pode ter sido apagada, ou é de outro evento." action={<Button size="lg" onClick={goBack}>Ver todas as provas</Button>} />;
-        }}
-      </QuerySection>
+            : <EmptyState title="Prova não encontrada" description="Ela pode ter sido apagada, ou é de outro evento." action={<Button size="lg" onClick={goBack}>Ver todas as provas</Button>} />}
+        </QuerySection>
+      </>
     );
   }
 
