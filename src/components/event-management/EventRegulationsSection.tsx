@@ -4,6 +4,8 @@ import { MoreHorizontal, Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { PageActions } from '@/components/navigation/PageHeader';
+import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -15,7 +17,6 @@ import {
   deleteRegulation, fetchRegulations, getShownRegulation, publishRegulation, refreshRegulations, unpublishRegulation,
 } from './regulation/regulationApi';
 import { RegulationForm } from './regulation/RegulationForm';
-import { SECTION_PARAM } from './scoring-rules/setupLink';
 
 const LIST_SEARCH = `?${SECTION_PARAM}=regulations`;
 /** Na URL: o "voltar" do celular sai do formulário e volta para a lista */
@@ -94,9 +95,9 @@ function RegulationList({ eventId, regulations }: { eventId: string; regulations
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button variant="outline" className="w-full md:w-auto" onClick={() => open(NEW_REGULATION)}><Plus />Novo regulamento</Button>
-      </div>
+      <PageActions>
+        <Button size="lg" variant="outline" onClick={() => open(NEW_REGULATION)}><Plus />Novo regulamento</Button>
+      </PageActions>
       <ul className="space-y-3">
         {sorted.map(regulation => {
           const isShown = regulation.id === shown?.id;

@@ -5,13 +5,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import remarkGfm from 'remark-gfm';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { Button } from '@/components/ui/button';
 import { formatDateOnly } from '@/lib/dates';
 import { markdownComponents } from '@/lib/docs/markdownComponents';
 import { DOCS } from '@/lib/docs/registry';
 import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
-import { SECTION_PARAM } from './scoring-rules/setupLink';
 
 const LIST_SEARCH = `?${SECTION_PARAM}=documentations`;
 /** Na URL: no celular o documento é uma tela própria, e o "voltar" volta para a lista */
@@ -32,7 +32,7 @@ export function EventDocumentationsSection() {
 
   return (
     <div className="items-start gap-6 md:grid md:grid-cols-[280px_minmax(0,720px)]">
-      <nav aria-label="Documentos" className={cn('space-y-3 md:sticky md:top-20', openSlug && 'hidden md:block')}>
+      <nav aria-label="Documentos" className={cn('space-y-3 md:sticky md:top-[calc(var(--shell-top,3.5rem)+1rem)]', openSlug && 'hidden md:block')}>
         {sortedDocs.length >= SEARCH_FROM && <SearchInput label="Buscar documento" value={search} onChange={setSearch} />}
         {found.length === 0 && <EmptyState title="Nenhum documento com esse nome" />}
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">

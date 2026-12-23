@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { PageActions } from '@/components/navigation/PageHeader';
+import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
 import { matchesSearch } from '@/lib/text';
 import { CreateModalityForm } from './modalities/CreateModalityForm';
 import { ModalityDialog } from './modalities/ModalityDialog';
 import { describeModality, describeVacancies } from './modalities/modalityQuestions';
-import { SECTION_PARAM } from './scoring-rules/setupLink';
 import { isReady, type ModalityRules, useModalityRules } from './scoring-rules/useModalityRules';
 
 const LIST_SEARCH = `?${SECTION_PARAM}=modalities`;
@@ -48,11 +48,9 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <p className="text-base"><strong>{modalities.length}</strong> {modalities.length === 1 ? 'modalidade' : 'modalidades'}</p>
-        <Button className="hidden md:inline-flex" onClick={create}><Plus />Nova modalidade</Button>
-      </div>
+    <div className="space-y-4">
+      <PageActions><Button size="lg" onClick={create}><Plus />Nova modalidade</Button></PageActions>
+      <p className="text-base"><strong>{modalities.length}</strong> {modalities.length === 1 ? 'modalidade' : 'modalidades'}</p>
       {modalities.length >= SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
       {found.length === 0 ? (
         <EmptyState title="Nenhuma modalidade com este nome" />
@@ -89,9 +87,6 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
           ]}
         />
       )}
-      <div className="contents md:hidden">
-        <ActionBar><Button className="w-full" onClick={create}><Plus />Nova modalidade</Button></ActionBar>
-      </div>
       {openRules && (
         <ModalityDialog eventId={eventId} modality={openRules.modality} hasScoring={isReady(openRules)} onClose={() => setOpenId(null)} />
       )}

@@ -89,7 +89,7 @@ const STATUSES: Choice<EventFormValues['status_evento']>[] = [
 type Publishing = 'now' | 'later';
 const PUBLISHING: Choice<Publishing>[] = [
   { value: 'now', label: 'Sim, já pode divulgar', hint: 'Aparece na página principal e qualquer pessoa abre o link' },
-  { value: 'later', label: 'Ainda não', hint: 'Fica guardado até você ligar a página em Administração' },
+  { value: 'later', label: 'Ainda não', hint: 'Fica guardado até você ligar a página em Dados do evento' },
 ];
 
 const FEATURES = [

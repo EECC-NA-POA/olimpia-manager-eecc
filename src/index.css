@@ -37,16 +37,6 @@
 
     --radius: 0.625rem;
 
-    /* Sidebar — deep brand green */
-    --sidebar-background: 142 72% 22%;
-    --sidebar-foreground: 0 0% 96%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 142 72% 22%;
-    --sidebar-accent: 142 60% 28%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 142 50% 18%;
-    --sidebar-ring: 142 60% 50%;
-
     /* success/warning/info/neutral: foreground é cor ESCURA (usado como texto sobre background claro) */
     --success: 142 76% 32%;
     --success-foreground: 142 72% 18%;
@@ -93,15 +83,6 @@
     --border: 220 16% 20%;
     --input: 220 16% 20%;
     --ring: 142 70% 42%;
-
-    --sidebar-background: 222 30% 10%;
-    --sidebar-foreground: 210 30% 90%;
-    --sidebar-primary: 142 70% 42%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 20% 16%;
-    --sidebar-accent-foreground: 210 30% 90%;
-    --sidebar-border: 220 16% 16%;
-    --sidebar-ring: 142 60% 50%;
 
     --success: 142 64% 42%;
     --success-foreground: 0 0% 100%;

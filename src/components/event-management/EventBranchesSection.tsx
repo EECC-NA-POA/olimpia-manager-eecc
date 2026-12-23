@@ -5,6 +5,7 @@ import { BranchChecklist } from '@/components/BranchChecklist';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
@@ -64,14 +65,14 @@ function EventBranchPicker({ eventId, branches, linkedIds }: { eventId: string; 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 text-base" aria-live="polite">
-          {selectedIds.length === 0
-            ? <span className="font-medium text-olimpics-orange-strong">Nenhuma sede marcada: ninguém consegue se inscrever.</span>
-            : <><strong>{selectedIds.length} de {branches.length}</strong> sedes participam</>}
-        </p>
-        <Button variant="outline" onClick={() => setIsCreating(true)}><Plus />Nova sede</Button>
-      </div>
+      <PageActions>
+        <Button size="lg" variant="outline" onClick={() => setIsCreating(true)}><Plus />Nova sede</Button>
+      </PageActions>
+      <p className="text-base" aria-live="polite">
+        {selectedIds.length === 0
+          ? <span className="font-medium text-olimpics-orange-strong">Nenhuma sede marcada: ninguém consegue se inscrever.</span>
+          : <><strong>{selectedIds.length} de {branches.length}</strong> sedes participam</>}
+      </p>
 
       {branches.length === 0
         ? <EmptyState title="Nenhuma sede cadastrada" description="Crie a primeira em Nova sede." />

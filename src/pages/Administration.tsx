@@ -1,9 +1,6 @@
-
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { RequireArea } from '@/components/auth/RequireArea';
-import { SectionTabs, type Section } from '@/components/ui/section-tabs';
-import { Calendar, FileText, Users, BookOpen, Settings, UserCheck, CalendarIcon, Library } from 'lucide-react';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useEventData } from '@/hooks/useEventData';
@@ -14,9 +11,11 @@ import { EventModalitiesSection, NEW_MODALITY_PARAM, NewModality } from '@/compo
 import { EventRegulationsSection, REGULATION_PARAM, RegulationEditor } from '@/components/event-management/EventRegulationsSection';
 import { ScoringRulesSection } from '@/components/event-management/scoring-rules/ScoringRulesSection';
 import { ScoringSetup } from '@/components/event-management/scoring-rules/ScoringSetup';
-import { MODALITY_PARAM, SCORING_SECTION, SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
+import { MODALITY_PARAM, SCORING_SECTION } from '@/components/event-management/scoring-rules/setupLink';
 import { EventProfilesSection } from '@/components/event-management/event-profiles/EventProfilesSection';
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
+import { useSection } from '@/components/navigation/useSection';
+import type { Event } from '@/lib/types/database';
 
 export default function Administration() {
   return (
@@ -28,49 +27,40 @@ export default function Administration() {
 
 function AdministrationContent() {
   const { currentEventId } = useAuth();
-  // Na URL: recarregar ou voltar não perde a seção
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const setupModalityId = Number(params.get(MODALITY_PARAM));
-  const { data: eventData, isLoading: isLoadingEvent, refetch } = useEventData(currentEventId);
-  
-  if (isLoadingEvent) return <LoadingState />;
-  if (!eventData) return <ErrorState message="Não foi possível carregar o evento" onRetry={() => refetch()} />;
+  const { data: event, isLoading, refetch } = useEventData(currentEventId);
 
-  // Perguntas em tela cheia, sem o menu das seções em cima
-  if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={eventData.id} modalityId={setupModalityId} />;
-  if (params.has(NEW_MODALITY_PARAM)) return <NewModality eventId={eventData.id} />;
-  if (params.has(REGULATION_PARAM)) return <RegulationEditor eventId={eventData.id} />;
+  if (isLoading) return <LoadingState />;
+  if (!event) return <ErrorState message="Não foi possível carregar o evento" onRetry={() => refetch()} />;
 
-  const sections: Section[] = [
-    { value: 'basic-info', label: 'Informações do evento', icon: FileText, content: <EventBasicInfo eventData={eventData} /> },
-    { value: 'profiles', label: 'Taxas e papéis', icon: UserCheck, content: <EventProfilesSection eventId={eventData.id} /> },
-    { value: 'branches', label: 'Sedes que participam', icon: Users, content: <EventBranchesSection eventId={eventData.id} /> },
-    { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={eventData.id} /> },
-    { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <ScheduleSection eventId={eventData.id} canEdit /> },
-    { value: 'modalities', label: 'Modalidades', icon: Calendar, content: <EventModalitiesSection eventId={eventData.id} /> },
-    { value: SCORING_SECTION, label: 'Regras de pontuação', icon: Settings, content: <ScoringRulesSection eventId={eventData.id} /> },
-    { value: 'documentations', label: 'Documentações', icon: Library, content: <EventDocumentationsSection /> },
-  ];
-
-  const isClosed = ['encerrado', 'encerrado_oculto'].includes(eventData.status_evento);
-  const requestedSection = params.get(SECTION_PARAM);
-  const activeTab = sections.some(({ value }) => value === requestedSection) ? requestedSection! : 'basic-info';
+  // Perguntas em tela cheia
+  if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={event.id} modalityId={setupModalityId} />;
+  if (params.has(NEW_MODALITY_PARAM)) return <NewModality eventId={event.id} />;
+  if (params.has(REGULATION_PARAM)) return <RegulationEditor eventId={event.id} />;
 
   return (
-    <div className="mx-auto w-full max-w-[1040px] space-y-4 md:pb-6">
-      <h1 className="font-display text-3xl font-bold">Administração</h1>
-      {isClosed && (
+    <div className="space-y-4">
+      {['encerrado', 'encerrado_oculto'].includes(event.status_evento) && (
         <p className="rounded-lg bg-amber-100 p-3 text-base text-amber-950">
           Este evento está encerrado. O que você mudar aqui ainda aparece para os atletas.
         </p>
       )}
-      <SectionTabs
-        sections={sections}
-        value={activeTab}
-        onValueChange={section => setParams({ [SECTION_PARAM]: section }, { replace: true })}
-        listClassName="mb-2 grid w-full grid-cols-4"
-        triggerClassName="gap-1"
-      />
+      <ActiveSection event={event} />
     </div>
   );
+}
+
+function ActiveSection({ event }: { event: Event }) {
+  switch (useSection()) {
+    case 'basic-info': return <EventBasicInfo eventData={event} />;
+    case 'profiles': return <EventProfilesSection eventId={event.id} />;
+    case 'branches': return <EventBranchesSection eventId={event.id} />;
+    case 'regulations': return <EventRegulationsSection eventId={event.id} />;
+    case 'schedule': return <ScheduleSection eventId={event.id} canEdit />;
+    case 'modalities': return <EventModalitiesSection eventId={event.id} />;
+    case SCORING_SECTION: return <ScoringRulesSection eventId={event.id} />;
+    case 'documentations': return <EventDocumentationsSection />;
+    default: return null;
+  }
 }

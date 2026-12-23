@@ -5,7 +5,8 @@ import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
-import { SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
+import { PageActions } from '@/components/navigation/PageHeader';
+import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
 import { formatPhone, onlyDigits } from '@/lib/masks';
@@ -43,13 +44,13 @@ function AccountList({ accounts }: { accounts: Account[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-base"><strong>{accounts.length}</strong> {accounts.length === 1 ? 'conta' : 'contas'}</p>
-        <Button onClick={() => setParams({ [SECTION_PARAM]: 'user-management', [NEW_ACCOUNT_PARAM]: '1' })}>
+      <PageActions>
+        <Button size="lg" onClick={() => setParams({ [SECTION_PARAM]: 'user-management', [NEW_ACCOUNT_PARAM]: '1' })}>
           <UserPlus />
           Criar conta
         </Button>
-      </div>
+      </PageActions>
+      <p className="text-base"><strong>{accounts.length}</strong> {accounts.length === 1 ? 'conta' : 'contas'}</p>
       <SearchInput value={search} onChange={setSearch} label="Nome, e-mail, CPF ou sede" />
       {withProblem.length > 0 && (
         <Button

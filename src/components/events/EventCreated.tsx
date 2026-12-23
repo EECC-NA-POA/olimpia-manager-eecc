@@ -30,14 +30,14 @@ export function EventCreated({ created: { event, missing } }: { created: Created
           <p className="font-semibold">O evento existe, mas isto não foi gravado:</p>
           <ul className="list-disc pl-5">{missing.map(item => <li key={item}>{item}</li>)}</ul>
           <p>{canManage
-            ? 'Não crie outro. Complete em Administração antes de divulgar.'
+            ? 'Não crie outro. Complete antes de divulgar.'
             : 'Não crie outro. Peça para quem administra o sistema completar este.'}</p>
         </div>
       )}
 
       <div className="space-y-3">
         {canManage && (blockingSection ? (
-          <Button size="lg" className="w-full text-base" onClick={() => openSection(blockingSection)}>Completar em Administração</Button>
+          <Button size="lg" className="w-full text-base" onClick={() => openSection(blockingSection)}>Completar agora</Button>
         ) : (
           <>
             <p className="text-base"><strong>Falta criar as modalidades.</strong> Sem elas ninguém consegue competir.</p>
@@ -46,7 +46,7 @@ export function EventCreated({ created: { event, missing } }: { created: Created
         ))}
         {canShare && (event.visibilidade_publica
           ? <EventShareButtons event={event} />
-          : <p className="text-base">A página está desligada. Ligue em Administração, Informações do evento, quando quiser divulgar.</p>)}
+          : <p className="text-base">A página está desligada. Ligue em Dados do evento quando quiser divulgar.</p>)}
         <Button
           size="lg"
           variant={canManage ? 'ghost' : 'default'}

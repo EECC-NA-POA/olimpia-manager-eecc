@@ -5,13 +5,13 @@ import { useSearchParams } from 'react-router-dom';
 import { eventSchema } from '@/components/events/EventFormSchema';
 import { type EventQuestionId, getEventQuestion } from '@/components/events/eventQuestions';
 import { fromEventRow } from '@/components/events/eventRow';
+import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
 import { useBranchData } from '@/hooks/dashboard/useBranchData';
 import { supabase } from '@/lib/supabase';
 import type { Event } from '@/lib/types/database';
 import { EventAnswerDialog } from './EventAnswerDialog';
 import { EventPublicPage } from './EventPublicPage';
-import { SECTION_PARAM } from './scoring-rules/setupLink';
 
 const GROUPS: { title: string; questions: EventQuestionId[] }[] = [
   { title: 'Divulgação', questions: ['publishing', 'status', 'photo'] },

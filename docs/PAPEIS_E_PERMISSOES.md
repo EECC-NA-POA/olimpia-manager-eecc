@@ -32,6 +32,10 @@ const isAdmin = user?.papeis?.some(r => r.codigo === 'ADM');
 
 As demais telas (painel, cronograma, regulamento, notificações, perfil) abrem para qualquer pessoa logada. A lista usada pelo sistema fica em `src/lib/access/roles.ts`.
 
+O menu não mostra o nome do papel: mostra tarefas (Atletas, Inscrições, Dar notas, Chamadas), em grupos. Cada tarefa abre a seção certa da tela da tabela acima. O cadastro das tarefas fica em `src/components/navigation/tasks.ts`.
+
+**Tela inicial depois de entrar:** ORG e ADM abrem em Visão geral, juiz em Dar notas, RDD em Visão geral (só das sedes dele), monitor em Chamadas, atleta e responsável em Início.
+
 **Inatividade:** ADM, ORG e Master saem da conta após 30 minutos sem uso, com aviso 2 minutos antes. Os demais papéis continuam logados.
 
 ## Permissão de isenção de pagamento
