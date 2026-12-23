@@ -37,6 +37,8 @@ export interface HeatDraft {
   isClosed: boolean;
   /** "Deixar quem falta para depois" */
   leavesRest: boolean;
+  /** Quem correu por cada equipe, quando o juiz disse */
+  ran?: Record<string, string[]>;
 }
 
 /** Terminou a prova, mas ninguém tomou o tempo */

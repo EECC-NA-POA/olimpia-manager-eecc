@@ -6,6 +6,7 @@ import type { Race, RaceResult } from '@/hooks/useRace';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { listLanes } from '@/lib/heats';
+import { shortenName } from '@/lib/names';
 import { countEntrants, toSentence } from '@/lib/planText';
 import {
   addArrival, addTap, close, closeSingle, depart, dropTap, getDrift, getElapsed, getMark, getMissing, getPending, getStep, getTimed, getValidTaps,
@@ -76,8 +77,6 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const [question, setQuestion] = useState<Question | null>(null);
   /** As equipes que ainda não têm onde guardar o tempo. Nulo antes de enviar. */
   const [sent, setSent] = useState<string[] | null>(null);
-  /** Quem correu por cada equipe, quando o juiz disse */
-  const [ran, setRan] = useState<Record<string, string[]>>({});
 
   // O rascunho só sai do aparelho quando a fila já guardou os tempos nele, ou já os enviou
   const isSafe = queue.isStored || queue.waiting.every(({ modalityId }) => modalityId !== race.modality.id);
@@ -85,7 +84,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     if (sent && isSafe) change(current => sent.length > 0 ? keepOnly(current, sent) : null);
   }, [sent, isSafe, change]);
 
-  const { people } = draft;
+  const { people, ran = {} } = draft;
   const isSingle = lane !== null;
   const heatName = race.describeHeat(heat);
   const taps = getValidTaps(draft);
@@ -182,11 +181,16 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
         members={race.getEntrant(id)?.members ?? []}
         size={race.teamSize}
         ran={ran[id] ?? race.getRan(id, heat) ?? []}
-        onSave={ids => { setRan({ ...ran, [id]: ids }); back(); }}
+        onSave={ids => answer(current => ({ ...current, ran: { ...current.ran, [id]: ids } }))}
         onBack={onBack}
       />
     ),
   });
+
+  /** Quem o juiz disse vale mais que a ordem da organização */
+  const describeRan = (id: string) => ran[id]
+    ? race.getEntrant(id)?.members?.filter(({ athleteId }) => ran[id].includes(athleteId)).map(({ name }) => shortenName(name, 0)).join(', ')
+    : race.describeTeam(id);
 
   const nameArrival = (id: string) => {
     if (pending > 0) answer(current => addArrival(current, id));
@@ -273,7 +277,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     return {
       ...choose(`pessoa:${id}`, race.getName(id), options.map(({ label, hint }) => ({ value: label, label, hint })), value => options.find(({ label }) => label === value)!.onPick()),
       line: [place.lane !== null && `Raia ${place.lane}`, mark && race.describeMark(mark)].filter(Boolean).join(', ') || undefined,
-      hint: race.describeTeam(id) || undefined,
+      hint: describeRan(id) || undefined,
     };
   };
 
@@ -284,7 +288,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       <>
         {drawBoard(({ id }) => {
           const mark = draft.manual[id];
-          return { onPick: () => setQuestion({ kind: 'person', id }), ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
+          return { onPick: () => setQuestion({ kind: 'person', id }), ...(ran[id] && { detail: describeRan(id) }), ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
         }, number => setQuestion({ kind: 'lane', lane: number }))}
         {draft.previousStart && <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => change(resume)}>Foi engano: voltar ao relógio</Button>}
         <InstantButton
