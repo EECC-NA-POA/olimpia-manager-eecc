@@ -1,103 +1,87 @@
-import { type Dispatch, type SetStateAction, useId } from 'react';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { ChoiceList } from '@/components/ui/choice-list';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { type EventModality, getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
 import { useModalityEnrollments } from '@/hooks/useModalityEnrollments';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
-import { hasVacancy } from '@/lib/modalityEligibility';
 import type { AthleteManagement } from '@/types/api';
 import { EnrollList } from '../bulk/EnrollList';
 import { UnenrollList } from '../bulk/UnenrollList';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
-
-interface BulkChoice {
-  modalityId: number | null;
-  athleteIds: string[];
-}
-
-export const NO_BULK_CHOICE: BulkChoice = { modalityId: null, athleteIds: [] };
+import { VacancyHint } from '../components/VacancyHint';
 
 interface BulkEnrollTabProps {
   eventId: string;
   athletes: AthleteManagement[];
   enrollmentType: EnrollmentType;
   /** Fica no painel: trocar de modalidade ou de seção não desmarca ninguém */
-  choice: BulkChoice;
-  onChoiceChange: Dispatch<SetStateAction<BulkChoice>>;
+  chosenIds: string[];
+  onChosenIdsChange: (ids: string[]) => void;
 }
 
-const getOptionText = (modality: EventModality) => {
-  const label = getModalityLabel(modality);
-  if (modality.status === 'Em análise') return `${label}: em análise, ainda não abriu`;
-  if (!hasVacancy(modality)) return `${label}: sem vagas`;
-  if (!modality.limite_vagas) return label;
-  const freeSpots = modality.limite_vagas - (modality.vagas_ocupadas ?? 0);
-  return `${label}: ${freeSpots === 1 ? 'resta 1 vaga' : `restam ${freeSpots} vagas`}`;
-};
-
-export function BulkEnrollTab({ eventId, athletes, enrollmentType, choice, onChoiceChange }: BulkEnrollTabProps) {
-  const id = useId();
+/** Primeiro a modalidade, depois as pessoas */
+export function BulkEnrollTab(props: BulkEnrollTabProps) {
   const { user } = useAuth();
-  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
-  const modalities = useEventModalities(eventId);
+  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, props.eventId);
+  const modalities = useEventModalities(props.eventId);
+  const modalityPanel = useUrlPanel('modalidade');
+
+  if (readOnlyEvent?.isReadOnly) return <ReadOnlyNotice />;
+
+  const chooseModality = (id: string) => {
+    modalityPanel.open(id);
+    window.scrollTo(0, 0);
+  };
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Inscrição em lote</h2>
-        <p className="text-muted-foreground">Escolha a modalidade e marque as pessoas. A inscrição já entra confirmada.</p>
-      </div>
+    <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">
+      {data => {
+        const options = data.filter(({ status }) => status !== 'Cancelada');
+        if (options.length === 0) return <EmptyState title="Nenhuma modalidade neste evento" />;
 
-      {readOnlyEvent?.isReadOnly ? <ReadOnlyNotice /> : (
-        <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">
-          {data => {
-            const options = data.filter(({ status }) => status !== 'Cancelada');
-            if (options.length === 0) return <EmptyState title="Nenhuma modalidade neste evento" />;
-            const modality = options.find(option => option.id === choice.modalityId);
-            return (
-              <div className="space-y-5">
-                <div className="max-w-md space-y-2">
-                  <Label htmlFor={id}>Modalidade</Label>
-                  <Select value={modality?.id.toString() ?? ''} onValueChange={value => onChoiceChange(current => ({ ...current, modalityId: Number(value) }))}>
-                    <SelectTrigger id={id}><SelectValue placeholder="Escolha a modalidade" /></SelectTrigger>
-                    <SelectContent>
-                      {options.map(option => (
-                        <SelectItem key={option.id} value={option.id.toString()}>{getOptionText(option)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {modality && (
-                  <ModalityPeople
-                    key={modality.id}
-                    eventId={eventId}
-                    modality={modality}
-                    athletes={athletes}
-                    enrollmentType={enrollmentType}
-                    choice={choice}
-                    onChoiceChange={onChoiceChange}
-                  />
-                )}
+        const modality = options.find(({ id }) => id.toString() === modalityPanel.value);
+        return modality ? (
+          <div className="max-w-4xl space-y-4">
+            <div className="flex items-center justify-between gap-2 rounded-xl border bg-card py-2 pl-4 pr-2">
+              <div className="min-w-0">
+                <h2 className="break-words font-semibold leading-snug">{getModalityLabel(modality)}</h2>
+                <p className="text-sm text-muted-foreground"><VacancyHint modality={modality} /></p>
               </div>
-            );
-          }}
-        </QuerySection>
-      )}
-    </div>
+              <Button variant="link" className="shrink-0 px-3" onClick={modalityPanel.close}>
+                Trocar<span className="sr-only"> de modalidade</span>
+              </Button>
+            </div>
+            <ModalityPeople key={modality.id} modality={modality} {...props} />
+          </div>
+        ) : (
+          <div className="max-w-4xl space-y-3">
+            <h2 className="text-lg font-semibold leading-snug">Em qual modalidade?</h2>
+            <p className="!mt-0 text-muted-foreground">A inscrição já entra confirmada.</p>
+            <ChoiceList
+              label="Modalidade"
+              className="lg:grid-cols-2"
+              choices={options.map(option => ({
+                value: option.id.toString(),
+                label: getModalityLabel(option),
+                hint: <VacancyHint modality={option} />,
+              }))}
+              value={null}
+              onPick={chooseModality}
+            />
+          </div>
+        );
+      }}
+    </QuerySection>
   );
 }
 
-interface ModalityPeopleProps extends BulkEnrollTabProps {
-  modality: EventModality;
-}
-
-function ModalityPeople({ eventId, modality, athletes, enrollmentType, choice, onChoiceChange }: ModalityPeopleProps) {
+function ModalityPeople({ eventId, modality, athletes, enrollmentType, chosenIds, onChosenIdsChange }: BulkEnrollTabProps & { modality: EventModality }) {
   const enrollments = useModalityEnrollments(eventId, modality.id);
 
   return (
@@ -122,8 +106,8 @@ function ModalityPeople({ eventId, modality, athletes, enrollmentType, choice, o
                 athletes={available}
                 previous={data}
                 enrollmentType={enrollmentType}
-                chosenIds={choice.athleteIds}
-                onChosenIdsChange={athleteIds => onChoiceChange(current => ({ ...current, athleteIds }))}
+                chosenIds={chosenIds}
+                onChosenIdsChange={onChosenIdsChange}
               />
             </TabsContent>
             <TabsContent value="inscritos" forceMount className="data-[state=inactive]:hidden">

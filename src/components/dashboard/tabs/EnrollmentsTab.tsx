@@ -1,11 +1,9 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCancelledEnrollments } from '@/hooks/useCancelledEnrollments';
 import { usePendingEnrollments } from '@/hooks/usePendingEnrollments';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
-import { cn } from '@/lib/utils';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
@@ -34,34 +32,29 @@ export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: Enro
   };
 
   const tabs = [
-    { value: 'pendentes', label: 'Pendentes', count: pending.data?.length, highlight: true },
+    // Pessoas, e não pedidos: é o que a lista mostra
+    { value: 'pendentes', label: 'Para aprovar', count: pending.data && new Set(pending.data.map(({ atleta_id }) => atleta_id)).size },
     { value: 'confirmadas', label: 'Confirmadas', count: confirmed.data?.length },
-    { value: 'canceladas', label: 'Canceladas e reprovadas', count: cancelled.data?.length },
+    { value: 'canceladas', label: 'Canceladas', count: cancelled.data?.length },
   ];
 
   return (
-    <div>
-      <h2 className="mb-4 text-xl font-bold text-olimpics-text md:text-2xl">Inscrições por modalidade</h2>
-      {readOnlyEvent?.isReadOnly && <div className="mb-4"><ReadOnlyNotice /></div>}
+    <div className="space-y-4">
+      {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
       <Tabs defaultValue="pendentes">
         <TabsList className="mb-4 grid h-auto grid-cols-3 sm:inline-grid sm:grid-cols-[repeat(3,auto)]">
-          {tabs.map(({ value, label, count, highlight }) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              className="flex h-full flex-col items-center justify-start gap-1 whitespace-normal px-1 leading-tight sm:flex-row sm:gap-2 sm:px-3"
-            >
-              {label}
-              {!!count && <Badge variant="secondary" className={cn('px-1.5', highlight && 'bg-red-700 text-white hover:bg-red-700')}>{count}</Badge>}
+          {tabs.map(({ value, label, count }) => (
+            <TabsTrigger key={value} value={value} className="h-full whitespace-normal px-1 leading-tight sm:px-3">
+              {label}{!!count && ` (${count})`}
             </TabsTrigger>
           ))}
         </TabsList>
 
         <TabsContent value="pendentes">
-          <QuerySection query={toReview} errorMessage="Não foi possível carregar as inscrições pendentes">
+          <QuerySection query={toReview} errorMessage="Não foi possível carregar as inscrições para aprovar">
             {data => data.enrollments.length === 0
-              ? <EmptyState title="Nenhuma inscrição pendente" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
+              ? <EmptyState title="Nada para aprovar" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
               : <PendingEnrollmentsList {...data} readOnly={!!readOnlyEvent?.isReadOnly} />}
           </QuerySection>
         </TabsContent>

@@ -4,7 +4,7 @@ interface StatusDisplay {
   className: string;
 }
 
-const TONES = {
+export const TONES = {
   success: 'bg-green-100 text-green-800',
   waiting: 'bg-yellow-100 text-yellow-800',
   info: 'bg-blue-100 text-blue-800',
@@ -12,15 +12,22 @@ const TONES = {
   muted: 'bg-muted text-foreground/70',
 } as const;
 
-const PAYMENT_STATUS: Record<string, StatusDisplay> = {
-  confirmado: { label: 'Pago', className: TONES.success },
-  pendente: { label: 'Ainda não confirmado', className: TONES.waiting },
-  isento: { label: 'Isento', className: TONES.info },
-  cancelado: { label: 'Cancelado', className: TONES.danger },
+interface PaymentDisplay extends StatusDisplay {
+  /** Onde o título já diz "Pagamento": coluna e filtro */
+  short: string;
+  /** Solta ao lado do nome da pessoa */
+  tag: string;
+}
+
+const PAYMENT_STATUS: Record<string, PaymentDisplay> = {
+  confirmado: { label: 'Pago', short: 'Pago', tag: 'Pago', className: TONES.success },
+  pendente: { label: 'Ainda não confirmado', short: 'A confirmar', tag: 'Pagamento a confirmar', className: TONES.waiting },
+  isento: { label: 'Isento', short: 'Isento', tag: 'Isento', className: TONES.info },
+  cancelado: { label: 'Cancelado', short: 'Cancelado', tag: 'Pagamento cancelado', className: TONES.danger },
 };
 
-export const getPaymentStatusDisplay = (status: string | null | undefined): StatusDisplay =>
-  PAYMENT_STATUS[status?.toLowerCase() || 'pendente'] ?? { label: status!, className: TONES.muted };
+export const getPaymentStatusDisplay = (status: string | null | undefined): PaymentDisplay =>
+  PAYMENT_STATUS[status?.toLowerCase() || 'pendente'] ?? { label: status!, short: status!, tag: status!, className: TONES.muted };
 
 /** Pagou ou não precisa pagar */
 export const isPaymentSettled = (status: string) => ['confirmado', 'isento'].includes(status);
@@ -39,6 +46,7 @@ export const getModalityStatusDisplay = (status: string): StatusDisplay =>
   MODALITY_STATUS[normalizeStatus(status)] ?? { label: status, className: TONES.muted };
 
 export const isConfirmedEnrollment = (status: string) => normalizeStatus(status) === 'confirmado';
+export const isPendingEnrollment = (status: string) => normalizeStatus(status) === 'pendente';
 export const isCancelledEnrollment = (status: string) => normalizeStatus(status) === 'cancelado';
 
 /** Inscrição que vale: aguardando ou confirmada */

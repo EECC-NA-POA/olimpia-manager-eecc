@@ -9,6 +9,7 @@ import {
   fetchModalityEnrollments,
   removeEnrollments,
 } from '@/lib/api/modalityEnrollments';
+import { countText } from '@/lib/text';
 
 export function useModalityEnrollments(eventId: string, modalityId: number) {
   return useQuery({
@@ -25,10 +26,8 @@ export function useConfirmedAthletes(eventId: string, modalityId: number, filial
   });
 }
 
-const countPeople = (count: number) => count === 1 ? '1 pessoa' : `${count} pessoas`;
-
 const showResult = ({ saved, failures }: BatchResult, action: string, note?: string) => {
-  const savedText = `${countPeople(saved)} ${saved === 1 ? action : `${action}s`}`;
+  const savedText = `${countText(saved, 'pessoa', 'pessoas')} ${saved === 1 ? action : `${action}s`}`;
   if (failures.length === 0) {
     toast.success(saved === 0 ? 'Nada mudou' : savedText, { description: note });
     return;
@@ -53,7 +52,7 @@ export function useEnrollAthletes() {
   return useMutation({
     mutationFn: enrollAthletes,
     onSuccess: ({ alreadyEnrolled, ...result }) =>
-      showResult(result, 'inscrita', alreadyEnrolled > 0 ? `${countPeople(alreadyEnrolled)} já ${alreadyEnrolled === 1 ? 'estava' : 'estavam'} na modalidade.` : undefined),
+      showResult(result, 'inscrita', alreadyEnrolled > 0 ? `${countText(alreadyEnrolled, 'pessoa já estava', 'pessoas já estavam')} na modalidade.` : undefined),
     onError: showFailure,
     onSettled: () => invalidateEnrollments(queryClient),
   });

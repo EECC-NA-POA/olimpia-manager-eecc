@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ChevronDown, MessageCircle, Printer } from 'lucide-react';
+import { ChevronDown, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDocument, formatPhone } from '@/lib/masks';
 import { cn } from '@/lib/utils';
-import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { SearchInput } from './components/SearchInput';
+import { WhatsAppLink } from './components/WhatsAppLink';
 import { PrintableEnrollments } from './enrollments/PrintableEnrollments';
 import type { EnrolledUser } from './types/enrollmentTypes';
 import { countEnrolled, filterEnrollments, groupByModality } from './utils/enrollmentUtils';
@@ -68,19 +68,13 @@ export function ModalityEnrollments({ enrollments }: { enrollments: EnrolledUser
 function PersonLine({ person }: { person: EnrolledUser }) {
   return (
     <li className="flex min-h-14 items-center gap-2 py-1.5 pl-4 pr-2">
-      <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_minmax(0,1.1fr)] md:items-center md:gap-4">
+      <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_minmax(0,1.1fr)] lg:items-center lg:gap-4">
         <p className="break-words font-medium leading-snug">{person.nome_atleta}</p>
-        <p className="text-sm text-muted-foreground md:text-foreground">{formatDocument(person.tipo_documento, person.numero_documento)}</p>
-        <p className="hidden whitespace-nowrap text-sm md:block">{formatPhone(person.telefone)}</p>
-        <p className="hidden text-sm [overflow-wrap:anywhere] md:block">{person.email}</p>
+        <p className="text-sm text-muted-foreground lg:text-foreground">{formatDocument(person.tipo_documento, person.numero_documento)}</p>
+        <p className="hidden whitespace-nowrap text-sm lg:block">{formatPhone(person.telefone)}</p>
+        <p className="hidden text-sm [overflow-wrap:anywhere] lg:block">{person.email}</p>
       </div>
-      {person.telefone && (
-        <Button asChild variant="ghost" size="icon" className="shrink-0 text-primary">
-          <a href={getWhatsAppUrl(person.telefone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp de ${person.nome_atleta}`}>
-            <MessageCircle className="!size-5" />
-          </a>
-        </Button>
-      )}
+      {person.telefone && <WhatsAppLink phone={person.telefone} name={person.nome_atleta} />}
     </li>
   );
 }

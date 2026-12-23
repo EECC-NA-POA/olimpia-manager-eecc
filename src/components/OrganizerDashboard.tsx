@@ -18,7 +18,7 @@ import { getAthleteBranches } from "@/hooks/useBranchOptions";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { hasRole } from "@/lib/access/roles";
 import { EventAttendance } from "./attendance/EventAttendance";
-import { BulkEnrollTab, NO_BULK_CHOICE } from "./dashboard/tabs/BulkEnrollTab";
+import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
 
 export default function OrganizerDashboard() {
@@ -34,7 +34,7 @@ function OrganizerDashboardContent() {
   const [activeTab, setActiveTab] = useState("statistics");
 
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
-  const [bulkChoice, setBulkChoice] = useState(NO_BULK_CHOICE);
+  const [bulkChosenIds, setBulkChosenIds] = useState<string[]>([]);
 
   // Clicar num card de status nas Estatísticas abre a aba Atletas já filtrada
   const handleStatusCardClick = (status: string) => {
@@ -83,8 +83,8 @@ function OrganizerDashboardContent() {
                 eventId={currentEventId}
                 athletes={data}
                 enrollmentType="organizador"
-                choice={bulkChoice}
-                onChoiceChange={setBulkChoice}
+                chosenIds={bulkChosenIds}
+                onChosenIdsChange={setBulkChosenIds}
               />
             )}
           </QuerySection>

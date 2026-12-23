@@ -1,23 +1,36 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import type { PendingEnrollment } from '@/hooks/usePendingEnrollments';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { invalidateEnrollments } from '@/lib/api/enrollmentQueries';
 import { updateModalityStatus } from '@/lib/api/modalities';
+import { countText } from '@/lib/text';
+import { ReviewDialog } from './ReviewDialog';
 
 export type ReviewStatus = 'confirmado' | 'rejeitado';
 
-const getResultText = (status: ReviewStatus, count: number) => {
-  const word = status === 'confirmado' ? 'aprovada' : 'reprovada';
-  return count === 1 ? `1 inscrição ${word}` : `${count} inscrições ${word}s`;
-};
+export interface Review {
+  athleteName: string;
+  /** Pagou ou não precisa pagar */
+  isPaid: boolean;
+  enrollments: Pick<PendingEnrollment, 'id' | 'modalidade_nome'>[];
+  status: ReviewStatus;
+}
+
+const getResultText = (status: ReviewStatus, count: number) => status === 'confirmado'
+  ? countText(count, 'inscrição aprovada', 'inscrições aprovadas')
+  : countText(count, 'inscrição reprovada', 'inscrições reprovadas');
 
 /** Aprova ou reprova uma ou várias inscrições. Cada uma é gravada sozinha: umas podem dar certo e outras não. */
 export function useReviewEnrollments() {
   const queryClient = useQueryClient();
   const [savingIds, setSavingIds] = useState<number[]>([]);
+  const [question, setQuestion] = useState<Review | null>(null);
+  const isSaving = ({ enrollments }: Pick<Review, 'enrollments'>) => enrollments.some(({ id }) => savingIds.includes(id));
 
-  const review = async (ids: number[], status: ReviewStatus, reason = '') => {
+  const save = async ({ enrollments, status }: Review, reason = '') => {
+    const ids = enrollments.map(({ id }) => id);
     setSavingIds(current => [...current, ...ids]);
 
     const results = await Promise.allSettled(ids.map(id => updateModalityStatus(id, status, reason)));
@@ -36,7 +49,21 @@ export function useReviewEnrollments() {
 
     await invalidateEnrollments(queryClient);
     setSavingIds(current => current.filter(id => !ids.includes(id)));
+    // Se nada foi gravado, a pergunta continua aberta com o motivo já escrito
+    if (savedCount > 0) setQuestion(null);
   };
 
-  return { review, savingIds };
+  return {
+    isSaving,
+    // Aprovar quem já pagou é o caminho comum: vai direto. O resto pergunta antes.
+    ask: (review: Review) => review.status === 'confirmado' && review.isPaid ? save(review) : setQuestion(review),
+    questionDialog: question && (
+      <ReviewDialog
+        review={question}
+        isSaving={isSaving(question)}
+        onConfirm={reason => save(question, reason)}
+        onClose={() => setQuestion(null)}
+      />
+    ),
+  };
 }

@@ -1,20 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Loader2, Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { format, isThisYear } from 'date-fns';
+import { getAthleteBranches } from '@/hooks/useBranchOptions';
 import type { PendingEnrollment } from '@/hooks/usePendingEnrollments';
 import { isPaymentSettled } from '@/lib/athleteStatus';
-import { matchesSearch } from '@/lib/text';
-import type { AthleteManagement } from '@/types/api';
+import { countText, matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
+import type { AthleteManagement } from '@/types/api';
 import { Pager } from '../components/Pager';
-import { useReviewEnrollments, type ReviewStatus } from './useReviewEnrollments';
+import { SearchInput } from '../components/SearchInput';
+import { ReviewButtons } from './ReviewButtons';
+import { useReviewEnrollments } from './useReviewEnrollments';
 
-const ATHLETES_PER_PAGE = 10;
+const PEOPLE_PER_PAGE = 10;
 
-interface AthleteGroup {
+interface PendingPerson {
   id: string;
   name: string;
   branch: string;
@@ -22,21 +21,28 @@ interface AthleteGroup {
   enrollments: PendingEnrollment[];
 }
 
-interface Question {
-  group: AthleteGroup;
-  enrollments: PendingEnrollment[];
-  status: ReviewStatus;
-}
+const GROUPS = [
+  { title: 'Pagamento em dia', isPaid: true },
+  { title: 'Falta confirmar o pagamento', isPaid: false },
+];
 
-const groupByAthlete = (enrollments: PendingEnrollment[], paidIds: Set<string>): AthleteGroup[] => {
-  const groups = new Map<string, AthleteGroup>();
+/** Quem está em dia vem primeiro, e as páginas seguem essa ordem */
+const groupByPerson = (enrollments: PendingEnrollment[], paidIds: Set<string>): PendingPerson[] => {
+  const people = new Map<string, PendingPerson>();
   for (const enrollment of enrollments) {
     const { atleta_id: id, nome_atleta: name, filial: branch } = enrollment;
-    const group = groups.get(id) ?? { id, name, branch, isPaid: paidIds.has(id), enrollments: [] };
-    group.enrollments.push(enrollment);
-    groups.set(id, group);
+    const person = people.get(id) ?? { id, name, branch, isPaid: paidIds.has(id), enrollments: [] };
+    person.enrollments.push(enrollment);
+    people.set(id, person);
   }
-  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+  return [...people.values()].sort((a, b) =>
+    Number(b.isPaid) - Number(a.isPaid) || a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+  );
+};
+
+const getRequestText = (value: string) => {
+  const date = new Date(value);
+  return `pedido em ${format(date, isThisYear(date) ? 'dd/MM' : 'dd/MM/yyyy')}`;
 };
 
 interface PendingEnrollmentsListProps {
@@ -50,177 +56,73 @@ export function PendingEnrollmentsList({ enrollments, athletes, readOnly }: Pend
   const listRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
   const [chosenPage, setChosenPage] = useState(1);
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [reason, setReason] = useState('');
-  const { review, savingIds } = useReviewEnrollments();
+  const { ask, isSaving, questionDialog } = useReviewEnrollments();
 
-  const groups = useMemo(() => {
+  const people = useMemo(() => {
     const paid = athletes.filter(({ status_pagamento }) => isPaymentSettled(status_pagamento));
-    return groupByAthlete(enrollments, new Set(paid.map(({ id }) => id)));
+    return groupByPerson(enrollments, new Set(paid.map(({ id }) => id)));
   }, [enrollments, athletes]);
-  const foundGroups = groups.filter(({ name }) => matchesSearch(name, search));
-  const totalPages = Math.max(1, Math.ceil(foundGroups.length / ATHLETES_PER_PAGE));
+  const hasManyBranches = getAthleteBranches(athletes).length > 1;
+
+  const found = people.filter(({ name }) => matchesSearch(name, search));
+  const totalPages = Math.max(1, Math.ceil(found.length / PEOPLE_PER_PAGE));
   const page = Math.min(chosenPage, totalPages);
-
-  const ask = (nextQuestion: Question) => {
-    // Aprovar quem já pagou é o caminho comum: vai direto
-    if (nextQuestion.status === 'confirmado' && nextQuestion.group.isPaid) {
-      review(nextQuestion.enrollments.map(({ id }) => id), 'confirmado');
-      return;
-    }
-    setReason('');
-    setQuestion(nextQuestion);
-  };
-
-  const handleConfirm = () => {
-    if (!question) return;
-    review(question.enrollments.map(({ id }) => id), question.status, question.status === 'rejeitado' ? reason.trim() : '');
-    setQuestion(null);
-  };
+  const pagePeople = found.slice((page - 1) * PEOPLE_PER_PAGE, page * PEOPLE_PER_PAGE);
 
   const goToPage = (newPage: number) => {
     setChosenPage(newPage);
     listRef.current?.scrollIntoView({ block: 'start' });
   };
 
-  const questionModalities = question?.enrollments.map(({ modalidade_nome }) => modalidade_nome).join(', ');
+  const renderButtons = ({ name, isPaid }: PendingPerson, chosen: PendingEnrollment[]) => !readOnly && (
+    <ReviewButtons
+      name={chosen.length === 1 ? `${chosen[0].modalidade_nome} de ${name}` : `todas as ${chosen.length} de ${name}`}
+      count={chosen.length === 1 ? undefined : chosen.length}
+      isSaving={isSaving({ enrollments: chosen })}
+      onReview={status => ask({ athleteName: name, isPaid, enrollments: chosen, status })}
+    />
+  );
 
   return (
     <div ref={listRef} className="scroll-mt-20 space-y-4">
-      {groups.length > ATHLETES_PER_PAGE && (
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Buscar por nome"
-            placeholder="Buscar por nome"
-            value={search}
-            onChange={event => { setSearch(event.target.value); setChosenPage(1); }}
-            className="pl-9"
-          />
-        </div>
+      {people.length > PEOPLE_PER_PAGE && (
+        <SearchInput value={search} onChange={value => { setSearch(value); setChosenPage(1); }} />
       )}
-      <p className="text-sm text-muted-foreground">
-        {foundGroups.length === 1 ? '1 pessoa' : `${foundGroups.length} pessoas`} com inscrição para aprovar
-      </p>
+      {found.length === 0 && <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com esta busca.</p>}
 
-      <ul className="space-y-4">
-        {foundGroups.slice((page - 1) * ATHLETES_PER_PAGE, page * ATHLETES_PER_PAGE).map(group => {
-          const isGroupSaving = group.enrollments.some(({ id }) => savingIds.includes(id));
-          return (
-            <li key={group.id} className={cn('overflow-hidden rounded-xl border bg-card', !group.isPaid && 'border-amber-300')}>
-              <div className={cn('space-y-1 px-4 py-3', group.isPaid ? 'bg-muted/40' : 'bg-amber-50')}>
-                <h3 className="break-words font-semibold">{group.name}</h3>
-                <p className="text-sm text-muted-foreground">{group.branch}</p>
-                {!group.isPaid && (
-                  <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800">
-                    <AlertTriangle className="h-4 w-4 shrink-0" />
-                    Pagamento ainda não confirmado
-                  </p>
-                )}
-              </div>
-
-              <ul className="divide-y border-t">
-                {group.enrollments.map(enrollment => (
-                  <li key={enrollment.id} className="space-y-3 px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:space-y-0">
-                    <div className="min-w-0">
-                      <p className="break-words font-medium">{enrollment.modalidade_nome}</p>
-                      {enrollment.data_inscricao && (
-                        <p className="text-sm text-muted-foreground">
-                          Pedido em {new Date(enrollment.data_inscricao).toLocaleDateString('pt-BR')}
-                        </p>
-                      )}
-                    </div>
-                    {!readOnly && (
-                      <ReviewButtons
-                        name={enrollment.modalidade_nome}
-                        isSaving={savingIds.includes(enrollment.id)}
-                        onReview={status => ask({ group, enrollments: [enrollment], status })}
-                      />
-                    )}
-                  </li>
-                ))}
-              </ul>
-
-              {!readOnly && group.enrollments.length > 1 && (
-                <div className="border-t bg-muted/40 px-4 py-3">
-                  <ReviewButtons
-                    name={`todas as ${group.enrollments.length} de ${group.name}`}
-                    suffix={` as ${group.enrollments.length}`}
-                    isSaving={isGroupSaving}
-                    onReview={status => ask({ group, enrollments: group.enrollments, status })}
-                  />
+      {GROUPS.filter(({ isPaid }) => pagePeople.some(person => person.isPaid === isPaid)).map(({ title, isPaid }) => (
+        <section key={title} className="space-y-2">
+          <h2 className="font-semibold">
+            {title}: {countText(found.filter(person => person.isPaid === isPaid).length, 'pessoa', 'pessoas')}
+          </h2>
+          <ul className={cn('divide-y rounded-xl border bg-card', !isPaid && 'border-amber-300')}>
+            {pagePeople.filter(person => person.isPaid === isPaid).map(person => (
+              <li key={person.id} className="space-y-2 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-4 lg:space-y-0">
+                <div className={cn(!readOnly && 'lg:pt-2')}>
+                  <h3 className="break-words font-semibold leading-snug">{person.name}</h3>
+                  {hasManyBranches && <p className="text-sm text-muted-foreground">{person.branch}</p>}
                 </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                <ul className="space-y-3">
+                  {person.enrollments.map(enrollment => (
+                    <li key={enrollment.id} className="space-y-2 lg:flex lg:items-center lg:justify-between lg:gap-4 lg:space-y-0">
+                      <p className="min-w-0 break-words">
+                        <span className="font-medium">{enrollment.modalidade_nome}</span>{' '}
+                        {enrollment.data_inscricao && (
+                          <span className="whitespace-nowrap text-sm text-muted-foreground">{getRequestText(enrollment.data_inscricao)}</span>
+                        )}
+                      </p>
+                      {renderButtons(person, [enrollment])}
+                    </li>
+                  ))}
+                  {!readOnly && person.enrollments.length > 1 && <li>{renderButtons(person, person.enrollments)}</li>}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       <Pager page={page} totalPages={totalPages} onChange={goToPage} />
-
-      {question?.status === 'confirmado' && (
-        <ConfirmDialog
-          title="Aprovar sem pagamento confirmado?"
-          description={`O pagamento de ${question.group.name} ainda não foi confirmado. Vai aprovar: ${questionModalities}.`}
-          confirmLabel="Aprovar mesmo assim"
-          onConfirm={handleConfirm}
-          onClose={() => setQuestion(null)}
-        />
-      )}
-      {question?.status === 'rejeitado' && (
-        <ConfirmDialog
-          title={question.enrollments.length === 1 ? 'Reprovar a inscrição?' : `Reprovar ${question.enrollments.length} inscrições?`}
-          description={`${question.group.name} não vai participar de: ${questionModalities}.`}
-          confirmLabel="Reprovar"
-          destructive
-          onConfirm={handleConfirm}
-          onClose={() => setQuestion(null)}
-        >
-          <div className="space-y-2">
-            <label htmlFor="rejection-reason" className="text-sm font-medium">Motivo (opcional)</label>
-            <Textarea
-              id="rejection-reason"
-              rows={3}
-              value={reason}
-              onChange={event => setReason(event.target.value)}
-              placeholder="Ex.: idade fora da categoria"
-            />
-          </div>
-        </ConfirmDialog>
-      )}
-    </div>
-  );
-}
-
-interface ReviewButtonsProps {
-  /** O que está sendo aprovado, para o leitor de tela */
-  name: string;
-  suffix?: string;
-  isSaving: boolean;
-  onReview: (status: ReviewStatus) => void;
-}
-
-function ReviewButtons({ name, suffix = '', isSaving, onReview }: ReviewButtonsProps) {
-  return (
-    <div className="flex shrink-0 gap-2">
-      <Button
-        variant="outline"
-        className="flex-1 border-red-600 px-3 text-red-700 hover:bg-red-50 hover:text-red-700 sm:flex-none"
-        disabled={isSaving}
-        aria-label={`Reprovar ${name}`}
-        onClick={() => onReview('rejeitado')}
-      >
-        Reprovar{suffix}
-      </Button>
-      <Button
-        className="flex-1 bg-green-700 px-3 text-white hover:bg-green-800 sm:flex-none"
-        disabled={isSaving}
-        aria-label={`Aprovar ${name}`}
-        onClick={() => onReview('confirmado')}
-      >
-        {isSaving && <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />}
-        Aprovar{suffix}
-      </Button>
+      {questionDialog}
     </div>
   );
 }

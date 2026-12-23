@@ -1,24 +1,20 @@
-import { useId, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { useState } from 'react';
+import { StatusBadge } from '@/components/dashboard/components/StatusBadge';
+import { ReviewButtons } from '@/components/dashboard/enrollments/ReviewButtons';
+import { type ReviewStatus, useReviewEnrollments } from '@/components/dashboard/enrollments/useReviewEnrollments';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import type { AthleteManagement, AthleteModality } from '@/lib/api';
-import { getModalityStatusDisplay, isActiveEnrollment, isPaymentSettled, normalizeStatus } from '@/lib/athleteStatus';
-import { cn } from '@/lib/utils';
+import { getModalityStatusDisplay, isActiveEnrollment, isPaymentSettled, isPendingEnrollment, normalizeStatus } from '@/lib/athleteStatus';
 import { useUpdateModalityStatus } from './hooks/useAthleteUpdates';
+import { ModalityStatusForm } from './ModalityStatusForm';
 
-const STATUSES = ['pendente', 'confirmado', 'rejeitado', 'cancelado'];
-const REQUIRES_REASON = ['pendente', 'cancelado'];
+const ORIGINS: Record<string, string> = { organizador: 'organização', delegacao: 'delegação' };
 
-const ENROLLED_BY: Record<string, string> = { organizador: 'organização', delegacao: 'delegação' };
-
+/** Só quando não foi o próprio atleta que se inscreveu */
 const getEnrolledBy = ({ tipo_inscricao, inscrito_por_nome }: AthleteModality) => {
-  if (!tipo_inscricao) return 'próprio atleta';
-  const origin = ENROLLED_BY[tipo_inscricao] ?? tipo_inscricao;
-  return inscrito_por_nome ? `${inscrito_por_nome} (${origin})` : origin;
+  const origin = tipo_inscricao && ORIGINS[tipo_inscricao];
+  if (!origin) return null;
+  return inscrito_por_nome ? `Inscrita por ${inscrito_por_nome}, da ${origin}` : `Inscrita pela ${origin}`;
 };
 
 interface ModalityStatusItemProps {
@@ -27,106 +23,63 @@ interface ModalityStatusItemProps {
   readOnly: boolean;
 }
 
-/** Uma inscrição em modalidade: escolhe a situação e, quando pede motivo, ele abre ali mesmo */
+/** Uma inscrição: aprovar ou reprovar quem espera, e mudar a situação de quem já teve resposta */
 export function ModalityStatusItem({ athlete, modality, readOnly }: ModalityStatusItemProps) {
-  const reasonId = useId();
-  const [chosenStatus, setChosenStatus] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
-  const [isAskingUnpaid, setIsAskingUnpaid] = useState(false);
+  const [isChanging, setIsChanging] = useState(false);
+  const { ask, isSaving, questionDialog } = useReviewEnrollments();
   const updateStatus = useUpdateModalityStatus();
 
-  const savedStatus = normalizeStatus(modality.status);
-  const display = getModalityStatusDisplay(savedStatus);
-  const isReasonRequired = !!chosenStatus && REQUIRES_REASON.includes(chosenStatus);
+  const status = normalizeStatus(modality.status);
+  const enrolledBy = getEnrolledBy(modality);
+  const enrollments = [{ id: Number(modality.id), modalidade_nome: modality.modalidade }];
+  const review = (newStatus: ReviewStatus) =>
+    ask({ athleteName: athlete.nome_atleta, isPaid: isPaymentSettled(athlete.status_pagamento), enrollments, status: newStatus });
 
-  const close = () => {
-    setChosenStatus(null);
-    setReason('');
-    setIsAskingUnpaid(false);
-  };
-  const save = (status: string, reasonText: string) =>
-    updateStatus.mutate({ id: modality.id, status, reason: reasonText }, { onSuccess: close });
-
-  const handleStatusChange = (status: string) => {
-    if (status === savedStatus) return close();
-    if (status === 'confirmado') {
-      close();
-      if (isPaymentSettled(athlete.status_pagamento)) save(status, '');
-      else setIsAskingUnpaid(true);
-      return;
+  const handleSave = (newStatus: string, reason: string) => {
+    if (newStatus === 'confirmado') {
+      setIsChanging(false);
+      review(newStatus);
+    } else {
+      updateStatus.mutate({ id: modality.id, status: newStatus, reason }, { onSuccess: () => setIsChanging(false) });
     }
-    setChosenStatus(status);
   };
 
   return (
-    <li className="space-y-3 rounded-lg border p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="min-w-0 break-words font-semibold">{modality.modalidade}</h4>
-        <Badge variant="outline" className={cn('border-transparent', display.className)}>{display.label}</Badge>
+    <li className="space-y-1 py-2">
+      <div className="flex min-h-11 flex-wrap items-center gap-x-2">
+        <h4 className="min-w-0 flex-1 basis-32 break-words font-medium leading-snug">{modality.modalidade}</h4>
+        <div className="flex items-center gap-2">
+          <StatusBadge {...getModalityStatusDisplay(status)} />
+          {!readOnly && !isPendingEnrollment(status) && (
+            <Button
+              variant="link"
+              className="px-1"
+              aria-label={`Mudar a situação de ${modality.modalidade}`}
+              aria-expanded={isChanging}
+              onClick={() => setIsChanging(!isChanging)}
+            >
+              Mudar
+            </Button>
+          )}
+        </div>
       </div>
-      <div className="space-y-1 text-sm text-muted-foreground">
-        <p>Inscrição feita por: {getEnrolledBy(modality)}</p>
-        {!isActiveEnrollment(savedStatus) && modality.justificativa_status && (
-          <p className="break-words">Motivo: {modality.justificativa_status}</p>
-        )}
-      </div>
-
-      {!readOnly && (
-        <Select
-          value={(updateStatus.isPending ? updateStatus.variables.status : chosenStatus) ?? savedStatus}
-          onValueChange={handleStatusChange}
-          disabled={updateStatus.isPending}
-        >
-          <SelectTrigger aria-label={`Mudar a situação de ${modality.modalidade}`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUSES.map(status => (
-              <SelectItem key={status} value={status}>{getModalityStatusDisplay(status).label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {enrolledBy && <p className="break-words text-sm text-muted-foreground">{enrolledBy}</p>}
+      {!isActiveEnrollment(status) && modality.justificativa_status && (
+        <p className="break-words text-sm text-muted-foreground">Motivo: {modality.justificativa_status}</p>
       )}
 
-      {isAskingUnpaid && (
-        <ConfirmDialog
-          title="Aprovar sem pagamento confirmado?"
-          description={`O pagamento de ${athlete.nome_atleta} ainda não foi confirmado. Vai aprovar: ${modality.modalidade}.`}
-          confirmLabel="Aprovar mesmo assim"
+      {!readOnly && isPendingEnrollment(status) && (
+        <ReviewButtons name={modality.modalidade} isSaving={isSaving({ enrollments })} onReview={review} />
+      )}
+      {!readOnly && isChanging && (
+        <ModalityStatusForm
+          savedStatus={status}
           isSaving={updateStatus.isPending}
-          onConfirm={() => save('confirmado', '')}
-          onClose={close}
+          onSave={handleSave}
+          onClose={() => setIsChanging(false)}
         />
       )}
-
-      {!readOnly && chosenStatus && (
-        <div className="space-y-2">
-          <label htmlFor={reasonId} className="text-sm font-medium">
-            Motivo {isReasonRequired ? '(obrigatório)' : '(opcional)'}
-          </label>
-          <Textarea
-            id={reasonId}
-            rows={2}
-            value={reason}
-            disabled={updateStatus.isPending}
-            onChange={event => setReason(event.target.value)}
-            placeholder="Escreva o motivo em poucas palavras"
-          />
-          <div className="flex gap-2">
-            <Button variant="outline" className="flex-1 sm:flex-none" disabled={updateStatus.isPending} onClick={close}>
-              Voltar
-            </Button>
-            <Button
-              className="flex-1 sm:flex-none"
-              disabled={updateStatus.isPending || (isReasonRequired && !reason.trim())}
-              onClick={() => save(chosenStatus, reason.trim())}
-            >
-              {updateStatus.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Salvar
-            </Button>
-          </div>
-        </div>
-      )}
+      {questionDialog}
     </li>
   );
 }

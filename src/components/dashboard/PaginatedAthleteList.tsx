@@ -1,24 +1,31 @@
-import { useRef, useState } from 'react';
-import { LayoutGrid, Table2 } from 'lucide-react';
-import { AthleteCard } from '@/components/athlete-card/AthleteCard';
-import { AthleteTable } from '@/components/dashboard/AthleteTable';
-import { Pager } from '@/components/dashboard/components/Pager';
+import { useRef } from 'react';
+import { AthleteRow } from '@/components/athlete-card/AthleteRow';
 import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/hooks/use-mobile';
 import type { AthleteManagement } from '@/lib/api';
+import { countText } from '@/lib/text';
+import { AthleteTable } from './AthleteTable';
+import { Pager } from './components/Pager';
 
-const ITEMS_PER_PAGE = 12;
+const ITEMS_PER_PAGE = 20;
 
 interface PaginatedAthleteListProps {
   athletes: AthleteManagement[];
   currentUserId?: string;
+  showBranch: boolean;
   onSelect: (athleteId: string) => void;
+  /** Só quando há filtro escolhido */
+  onClearFilters?: () => void;
   chosenPage: number;
   onPageChange: (page: number) => void;
 }
 
-export function PaginatedAthleteList({ athletes, currentUserId, onSelect, chosenPage, onPageChange }: PaginatedAthleteListProps) {
+export function PaginatedAthleteList({
+  athletes, currentUserId, showBranch, onSelect, onClearFilters, chosenPage, onPageChange,
+}: PaginatedAthleteListProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  // Com o menu do lado, a tabela só cabe daqui para cima
+  const hasRoomForTable = useMediaQuery('(min-width: 1100px)');
 
   const totalPages = Math.max(1, Math.ceil(athletes.length / ITEMS_PER_PAGE));
   const page = Math.min(chosenPage, totalPages);
@@ -30,46 +37,31 @@ export function PaginatedAthleteList({ athletes, currentUserId, onSelect, chosen
   };
 
   if (athletes.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com estes filtros.</p>;
+    return (
+      <div className="space-y-4 py-8 text-center">
+        <p className="text-muted-foreground">Ninguém encontrado com estes filtros.</p>
+        <Button variant="outline" onClick={onClearFilters}>Limpar filtros</Button>
+      </div>
+    );
   }
 
   return (
-    <div ref={listRef} className="scroll-mt-20 space-y-4">
-      <div className="flex items-center justify-between">
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {athletes.length === 1 ? '1 pessoa' : `${athletes.length} pessoas`}
-        </p>
-        <div className="hidden items-center gap-1 rounded-lg border bg-muted/30 p-1 md:flex">
-          <Button
-            variant={viewMode === 'cards' ? 'default' : 'ghost'}
-            size="sm"
-            aria-label="Ver em cartões"
-            aria-pressed={viewMode === 'cards'}
-            onClick={() => setViewMode('cards')}
-          >
-            <LayoutGrid className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={viewMode === 'table' ? 'default' : 'ghost'}
-            size="sm"
-            aria-label="Ver em tabela"
-            aria-pressed={viewMode === 'table'}
-            onClick={() => setViewMode('table')}
-          >
-            <Table2 className="h-4 w-4" />
-          </Button>
-        </div>
+    <div ref={listRef} className="scroll-mt-20 space-y-3">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <p aria-live="polite" className="text-sm text-muted-foreground">{countText(athletes.length, 'pessoa', 'pessoas')}</p>
+        {onClearFilters && <Button variant="link" className="px-0" onClick={onClearFilters}>Limpar filtros</Button>}
       </div>
 
-      {viewMode === 'table' ? (
-        <AthleteTable athletes={pageAthletes} currentUserId={currentUserId} onSelect={onSelect} />
+      {hasRoomForTable ? (
+        <AthleteTable athletes={pageAthletes} currentUserId={currentUserId} showBranch={showBranch} onSelect={onSelect} />
       ) : (
-        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {pageAthletes.map(athlete => (
-            <AthleteCard
+            <AthleteRow
               key={athlete.id}
               athlete={athlete}
               isCurrentUser={athlete.id === currentUserId}
+              showBranch={showBranch}
               onOpen={() => onSelect(athlete.id)}
             />
           ))}

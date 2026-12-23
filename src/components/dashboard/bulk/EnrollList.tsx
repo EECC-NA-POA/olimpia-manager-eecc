@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Loader2, UserPlus } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,8 +7,9 @@ import { useBirthDates } from '@/hooks/useBirthDates';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
 import { useEnrollAthletes } from '@/hooks/useModalityEnrollments';
 import type { EnrollmentType, ModalityEnrollment } from '@/lib/api/modalityEnrollments';
-import { getPaymentStatusDisplay, isCancelledEnrollment } from '@/lib/athleteStatus';
+import { getPaymentStatusDisplay, isCancelledEnrollment, isPaymentSettled } from '@/lib/athleteStatus';
 import { getModalityMismatch } from '@/lib/modalityEligibility';
+import { countText } from '@/lib/text';
 import type { AthleteManagement } from '@/types/api';
 import { ActionBar } from '../components/ActionBar';
 import { NameList } from '../components/NameList';
@@ -27,8 +27,6 @@ interface EnrollListProps {
   onChosenIdsChange: (ids: string[]) => void;
 }
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 export function EnrollList({
   eventId, modality, athletes, previous, enrollmentType, chosenIds, onChosenIdsChange,
 }: EnrollListProps) {
@@ -42,23 +40,25 @@ export function EnrollList({
   const people = useMemo(() => {
     const previousStatus = new Map(previous.map(({ atleta_id, status }) => [atleta_id, status]));
     return athletes.map(athlete => {
-      const payment = getPaymentStatusDisplay(athlete.status_pagamento);
       const status = previousStatus.get(athlete.id);
       const mismatch = getModalityMismatch(modality, { genero: athlete.genero, data_nascimento: birthDates[athlete.id] });
       const history = status && (isCancelledEnrollment(status) ? 'Tinha cancelado a inscrição' : 'A inscrição tinha sido reprovada');
+      const concern = [mismatch, history].filter(Boolean).join(' · ');
+      const paymentWarning = !isPaymentSettled(athlete.status_pagamento) && getPaymentStatusDisplay(athlete.status_pagamento).tag;
       return {
         id: athlete.id,
         name: athlete.nome_atleta,
         detail: athlete.filial_nome,
-        badge: <Badge variant="secondary" className={payment.className}>Pagamento: {payment.label.toLowerCase()}</Badge>,
-        warning: [mismatch && capitalize(mismatch), history].filter(Boolean).join('. ') || null,
+        warning: [paymentWarning, concern].filter(Boolean).join(' · '),
+        /** Pede confirmação antes de inscrever. O pagamento só avisa. */
+        concern,
       };
     });
   }, [athletes, previous, modality, birthDates]);
 
   // A lista pode mudar com pessoas marcadas: vale só quem continua nela
   const selected = people.filter(({ id }) => chosenIds.includes(id));
-  const withWarning = selected.filter(({ warning }) => warning);
+  const withConcern = selected.filter(({ concern }) => concern);
   const freeSpots = modality.limite_vagas ? Math.max(0, modality.limite_vagas - (modality.vagas_ocupadas ?? 0)) : null;
   const exceedsLimit = freeSpots !== null && selected.length > freeSpots;
 
@@ -74,7 +74,7 @@ export function EnrollList({
     return <p className="py-8 text-center text-muted-foreground">Todos já estão inscritos nesta modalidade.</p>;
   }
 
-  const countText = selected.length === 1 ? '1 pessoa' : `${selected.length} pessoas`;
+  const selectedText = countText(selected.length, 'pessoa', 'pessoas');
 
   return (
     <div className="space-y-4">
@@ -83,12 +83,12 @@ export function EnrollList({
       {selected.length > 0 && (
         <ActionBar>
           <Button
-            className="w-full"
+            className="w-full md:ml-auto md:flex md:w-fit"
             disabled={enroll.isPending}
-            onClick={() => withWarning.length > 0 || exceedsLimit ? setIsAsking(true) : save()}
+            onClick={() => withConcern.length > 0 || exceedsLimit ? setIsAsking(true) : save()}
           >
-            {enroll.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
-            Inscrever {countText}
+            {enroll.isPending ? <Loader2 className="animate-spin" /> : <UserPlus />}
+            Inscrever {selectedText}
           </Button>
         </ActionBar>
       )}
@@ -97,14 +97,14 @@ export function EnrollList({
         <ConfirmDialog
           title="Confira antes de inscrever"
           description={exceedsLimit
-            ? `Você marcou ${countText}, e ${freeSpots === 0 ? 'não há mais vagas' : freeSpots === 1 ? 'só resta 1 vaga' : `só restam ${freeSpots} vagas`} em ${getModalityLabel(modality)}.`
-            : `Você marcou ${countText} em ${getModalityLabel(modality)}.`}
+            ? `Você marcou ${selectedText}, e ${freeSpots === 0 ? 'não há mais vagas' : freeSpots === 1 ? 'só resta 1 vaga' : `só restam ${freeSpots} vagas`} em ${getModalityLabel(modality)}.`
+            : `Você marcou ${selectedText} em ${getModalityLabel(modality)}.`}
           confirmLabel="Inscrever mesmo assim"
           isSaving={enroll.isPending}
           onConfirm={save}
           onClose={() => setIsAsking(false)}
         >
-          {withWarning.length > 0 && <NameList items={withWarning.map(({ name, warning }) => `${name}: ${warning}`)} />}
+          {withConcern.length > 0 && <NameList items={withConcern.map(({ name, concern }) => `${name}: ${concern}`)} />}
         </ConfirmDialog>
       )}
     </div>

@@ -1,76 +1,60 @@
-import { useEffect, useId, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { formatMoneyInput, parseMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import { formatToCurrency } from '@/utils/formatters';
 
 interface PaymentAmountFieldProps {
-  /** Valor gravado; undefined enquanto não carrega ou se não há pagamento */
-  amount?: number;
-  /** Taxa do evento, para apontar quando o valor cobrado é outro */
-  feeAmount?: number;
-  disabled: boolean;
+  /** Valor gravado */
+  amount: number;
   isSaving: boolean;
   onSave: (amount: number) => void;
+  onClose: () => void;
 }
 
-export function PaymentAmountField({ amount, feeAmount, disabled, isSaving, onSave }: PaymentAmountFieldProps) {
+/** Só grava pelo botão (ou Enter): sair do campo nunca pode mudar o valor cobrado */
+export function PaymentAmountField({ amount, isSaving, onSave, onClose }: PaymentAmountFieldProps) {
   const id = useId();
-  const savedText = amount === undefined ? '' : formatMoneyInput(amount);
-  const [text, setText] = useState(savedText);
-
-  useEffect(() => setText(savedText), [savedText]);
-
+  const [text, setText] = useState(formatMoneyInput(amount));
   const typedAmount = parseMoney(text);
-  const isInvalid = amount !== undefined && typedAmount === null;
-  const hasChanged = typedAmount !== null && typedAmount !== amount;
-  const isLocked = disabled || isSaving || amount === undefined;
+  const isInvalid = typedAmount === null;
 
-  // Só grava pelo botão (ou Enter): sair do campo nunca pode mudar o valor cobrado
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (hasChanged && !isLocked) onSave(typedAmount);
+    if (isInvalid || isSaving) return;
+    if (typedAmount === amount) onClose();
+    else onSave(typedAmount);
   };
-
-  const getHint = () => {
-    if (isInvalid) return 'Digite um valor como 149,90.';
-    if (hasChanged) return `Vai ficar ${formatToCurrency(typedAmount)}. Toque em "Salvar valor" para gravar.`;
-    if (!disabled && amount !== undefined && feeAmount && amount !== feeAmount) {
-      return `Diferente da taxa do evento, que é ${formatToCurrency(feeAmount)}.`;
-    }
-    return null;
-  };
-  const hint = getHint();
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-2">
-      <label htmlFor={id} className="block text-left text-sm text-muted-foreground">Valor do pagamento (R$)</label>
-      <div className="flex items-center gap-2">
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <div className="space-y-2">
+        <label htmlFor={id} className="block text-sm font-medium">Valor do pagamento (R$)</label>
         <Input
           id={id}
-          type="text"
+          autoFocus
           inputMode="decimal"
           autoComplete="off"
           value={text}
           onChange={event => setText(event.target.value)}
-          className="min-w-0 flex-1 sm:w-[180px] sm:flex-none"
-          disabled={isLocked}
+          className="sm:w-48"
+          disabled={isSaving}
           aria-invalid={isInvalid}
-          aria-describedby={hint ? `${id}-hint` : undefined}
+          aria-describedby={`${id}-hint`}
         />
-        {!disabled && (
-          <Button type="submit" variant={hasChanged ? 'default' : 'outline'} disabled={!hasChanged || isLocked}>
-            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Salvar valor
-          </Button>
-        )}
-      </div>
-      {hint && (
-        <p id={`${id}-hint`} aria-live="polite" className={isInvalid ? 'text-sm text-destructive' : 'text-sm text-foreground'}>
-          {hint}
+        <p id={`${id}-hint`} aria-live="polite" className={cn('min-h-5 text-sm', isInvalid && 'text-red-700')}>
+          {isInvalid ? 'Digite um valor como 149,90.' : typedAmount !== amount && `Vai ficar ${formatToCurrency(typedAmount)}.`}
         </p>
-      )}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex">
+        <Button type="button" variant="outline" disabled={isSaving} onClick={onClose}>Voltar</Button>
+        <Button type="submit" disabled={isSaving}>
+          {isSaving && <Loader2 className="animate-spin" />}
+          Salvar valor
+        </Button>
+      </div>
     </form>
   );
 }
