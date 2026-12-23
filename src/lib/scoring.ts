@@ -165,7 +165,7 @@ export function describeTime(milliseconds: number, decimals: number): string {
 }
 
 /** Até 12/2026 todo tempo era gravado com 3 casas: ali os zeros do fim não querem dizer precisão */
-const getTimeDecimals = (text: string) => {
+export const getTimeDecimals = (text: string) => {
   const fraction = text.trim().split(/[.,]/)[1] ?? '';
   return fraction.length === 3 ? fraction.replace(/0+$/, '').length : fraction.length;
 };

@@ -138,6 +138,7 @@ button.board-row:active .board-piece { translate: 0 2px; }
 /* Apagada, e a raia de quem está olhando */
 .is-muted .board-piece:not(.is-hole) { --face: #ECE7DB; }
 .is-you .board-piece { --face: #EE7E01; --side: #994F00; --ink-soft: #201400; color: #201400; }
+.is-you .board-second.is-action { color: #201400; }
 
 @keyframes board-land { from { transform: translateY(-9px) scale(1.03); } }
 @keyframes board-call { 50% { transform: translateY(4px); } }

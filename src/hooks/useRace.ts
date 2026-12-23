@@ -6,10 +6,13 @@ import { getRaceScores, getRunners, isDone, isFinal, readHeatPlan } from '@/lib/
 import { getFirstName, shortenName } from '@/lib/names';
 import { describePlace, describeTurn, getPlanText } from '@/lib/planText';
 import { type Mark, type RacePerson, readMark, roundTime, toChanges, toOfficial } from '@/lib/race';
-import { describeTime, getHeatSettings, getResultText, getTimeField, SITUATION_KEY } from '@/lib/scoring';
+import { describeTime, FINAL_HEAT, getHeatSettings, getResultText, getTimeField, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import { getModalityLabel, isTeamModality } from './useEventModalities';
 import { useScoreQueue } from './useScoreQueue';
+
+/** Quantas letras cabem na raia ao lado do tempo */
+const MAX_TEAM_NAME = 14;
 
 /** O que todas as telas de uma prova com raias usam: quem é quem, o que já foi lançado e como guardar */
 export function useRace({ eventId, judgeId, modality, context, entrants }: LauncherProps) {
@@ -31,7 +34,12 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   const text = getPlanText(fields);
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const getName = (id: string) => byId.get(id)?.name ?? 'Nome não carregado';
+  /** As palavras que todas as equipes têm não dizem qual é qual */
+  const teamWords = entrants.map(({ name }) => name.split(' '));
+  const isShared = (word: string) => teamWords.every(words => words.includes(word));
   const describeScore = ({ values }: Score) => getResultText(fields, values) ?? values[SITUATION_KEY]?.text ?? '';
+  /** "bateria 2" ou "final". Nulo é nota antiga, lançada sem bateria. */
+  const describeHeat = (heat: number | null) => heat === null ? 'sem bateria' : describeTurn(text, heat);
   const getColor = getTeamColors(entrants.map(({ branchName }) => branchName));
   /** Em quem a nota é gravada: na prova de equipe, em cada pessoa dela */
   const getTargets = (id: string) => byId.get(id)?.members?.map(({ athleteId }) => ({ athleteId, teamId: Number(id) })) ?? [{ athleteId: id, teamId: null }];
@@ -44,8 +52,13 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     allowsFinal: settings.allowsFinal,
     getEntrant: (id: string) => byId.get(id),
     getColor: (id: string) => getColor(byId.get(id)?.branchName ?? ''),
-    /** "bateria 2" ou "final". Nulo é nota antiga, lançada sem bateria. */
-    describeHeat: (heat: number | null) => heat === null ? 'sem bateria' : describeTurn(text, heat),
+    describeHeat,
+    /** Para caber em uma linha: "Caxias Revezamento B" vira "Caxias B" */
+    getShortName: (id: string) => {
+      const name = getName(id);
+      if (!isTeam) return shortenName(name);
+      return (name.length > MAX_TEAM_NAME && name.split(' ').filter(word => !isShared(word)).join(' ')) || name;
+    },
     /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
     getCall: (id: string) => {
       const name = getName(id);
@@ -62,6 +75,11 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     /** "0,2 s", entre os dois tempos como aparecem na tela */
     describeGap: (from: number, to: number) => describeTime(roundTime(to, decimals) - roundTime(from, decimals), decimals),
     readMark: ({ values }: Score) => readMark(values, timeKey),
+    /** Cada pessoa fica com um tempo só, fora a final: um novo troca o que ela já tem em outra bateria */
+    describeOtherHeat: (id: string, heat: number | null) => {
+      const other = heat !== FINAL_HEAT && runners.find(runner => runner.id === id && !isFinal(runner) && runner.heat !== heat && runner.score);
+      return other ? `Já tem ${describeScore(other.score)}, ${describeHeat(other.heat)}` : undefined;
+    },
     /** Para a busca: primeiro quem ainda não tem resultado */
     listPeople: (without: string[]) => entrants
       .filter(({ id }) => !without.includes(id))
@@ -71,7 +89,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
         return {
           id, number,
           label: number ? `Nº ${number}, ${name}` : name,
-          hint: [branchName, place, runner?.score && describeScore(runner.score)].filter(Boolean).join(', '),
+          hint: [runner?.score && `Já tem ${describeScore(runner.score)}`, place, branchName].filter(Boolean).join(', '),
           isDone: !!runner && isDone(runner),
         };
       })
