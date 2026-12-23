@@ -33,6 +33,7 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
   const modalityPanel = useUrlPanel('modalidade');
 
   if (readOnlyEvent?.isReadOnly) return <ReadOnlyNotice />;
+  if (props.athletes.length === 0) return <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />;
 
   const chooseModality = (id: string) => {
     modalityPanel.open(id);

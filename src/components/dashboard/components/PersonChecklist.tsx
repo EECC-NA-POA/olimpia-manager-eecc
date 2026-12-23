@@ -60,8 +60,7 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
           {/* Fora da lista: grudado na primeira pessoa, um toque errado marcava todo mundo */}
           <div className="flex min-h-11 items-center justify-between gap-3">
             <p aria-live="polite" className="text-sm text-muted-foreground">
-              {countText(found.length, 'pessoa', 'pessoas')}
-              {selectedIds.length > 0 && `, ${countText(selectedIds.length, 'marcada', 'marcadas')}`}
+              {selectedIds.length === 0 ? 'Nenhuma marcada' : countText(selectedIds.length, 'marcada', 'marcadas')}
             </p>
             {found.length > 1 && (
               <Button type="button" variant="link" className="px-0" onClick={toggleAll}>

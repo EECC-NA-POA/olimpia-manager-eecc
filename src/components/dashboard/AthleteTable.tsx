@@ -69,7 +69,7 @@ export function AthleteTable({ athletes, currentUserId, showBranch, onSelect }: 
         rowKey={athlete => athlete.id}
         onRowClick={athlete => onSelect(athlete.id)}
         rowClassName={() => 'hover:bg-muted/40'}
-        tableClassName="table-fixed"
+        tableClassName="table-fixed [&_td]:py-2.5"
         headerClassName="bg-muted/40"
       />
     </div>

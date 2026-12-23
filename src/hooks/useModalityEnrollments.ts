@@ -44,8 +44,6 @@ const showFailure = (error: unknown) => {
   toast.error('Nada foi alterado', { description: getActionErrorDescription(error) });
 };
 
-
-
 /** Inscreve uma ou várias pessoas numa modalidade */
 export function useEnrollAthletes() {
   const queryClient = useQueryClient();

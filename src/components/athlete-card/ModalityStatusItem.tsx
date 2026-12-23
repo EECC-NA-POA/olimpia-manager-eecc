@@ -46,8 +46,8 @@ export function ModalityStatusItem({ athlete, modality, readOnly }: ModalityStat
 
   return (
     <li className="space-y-1 py-2">
-      <div className="flex min-h-11 flex-wrap items-center gap-x-2">
-        <h4 className="min-w-0 flex-1 basis-32 break-words font-medium leading-snug">{modality.modalidade}</h4>
+      <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
+        <h4 className="min-w-0 flex-1 basis-24 break-words font-medium leading-snug">{modality.modalidade}</h4>
         <div className="flex items-center gap-2">
           <StatusBadge {...getModalityStatusDisplay(status)} />
           {!readOnly && !isPendingEnrollment(status) && (
