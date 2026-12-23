@@ -15,7 +15,7 @@ interface SizeDialogProps {
 
 export function SizeDialog({ board: { Preview, size: { question } }, size, describeChange, onPick, onClose }: SizeDialogProps) {
   const [value, setValue] = useState(size);
-  const { title, unit, hint, min, max, step } = question!;
+  const { title, unit, hint, min, max, step, format = String } = question!;
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="max-w-md">
@@ -24,9 +24,9 @@ export function SizeDialog({ board: { Preview, size: { question } }, size, descr
           <DialogDescription>{hint ?? 'Vale só para esta prova.'}</DialogDescription>
         </DialogHeader>
         <div className="flex h-52 flex-col justify-center"><Preview size={value} /></div>
-        <Stepper label={title} unit={unit} min={min} max={max} step={step} value={value} onChange={setValue} />
+        <Stepper label={title} unit={unit} min={min} max={max} step={step} format={format} value={value} onChange={setValue} />
         <p className="min-h-10 text-center text-sm" aria-live="polite">{value !== size && describeChange(value)}</p>
-        <Button size="lg" className="w-full text-base" disabled={value === size} onClick={() => onPick(value)}>Usar {value} {unit}</Button>
+        <Button size="lg" className="w-full text-base" disabled={value === size} onClick={() => onPick(value)}>Usar {format(value)} {unit}</Button>
       </DialogContent>
     </Dialog>
   );

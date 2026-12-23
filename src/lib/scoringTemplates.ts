@@ -53,7 +53,7 @@ export function suggestAnswers({ nome, tipo_pontuacao, faixa_etaria }: ModalityH
   return Object.assign({ kind, venue: guessVenue(text, kind) }, ...Object.values(TEMPLATES).map(({ suggest }) => suggest(hints)));
 }
 
-const getMainField = (fields: CampoModelo[]) => getScoringFields(fields).find(({ metadados }) => metadados?.modelo);
+export const getMainField = (fields: CampoModelo[]) => getScoringFields(fields).find(({ metadados }) => metadados?.modelo);
 
 /** O jeito de ganhar pelas regras gravadas, também quando foram montadas campo por campo */
 export function getRulesKind(fields: CampoModelo[]): TemplateKind | null {

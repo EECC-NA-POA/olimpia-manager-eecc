@@ -24,6 +24,10 @@
 /* Faltou: o nome fica em uma linha para caber o aviso. Livre: quem está sozinho folga. */
 .chess-table .is-muted .board-second { display: block; color: #9B1C1C; }
 .chess-table .is-hole .board-second:not(.is-action) { display: block; color: #fff; }
+.chess-table.is-wide { --lane: 58px; grid-column: 1 / -1; }
+.is-wide .is-hole .board-text { display: flex; align-items: center; gap: 10px; }
+.is-wide .is-hole .board-name { flex: none; }
+.is-wide .is-hole .board-second:not(.is-action) { flex: 1; font-size: 14px; line-height: 16px; white-space: normal; }
 /* Quem mudou de mesa: placa laranja e o nome inteiro. O aviso escrito fica para quem usa leitor de tela. */
 .chess-table .is-you .board-second { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .chess-table .is-muted .board-name:not(:only-child) { -webkit-line-clamp: 1; line-height: 19px; }
@@ -69,16 +73,16 @@
 .won-white .is-bottom .chess-name { border-radius: 0 0 6px 6px; }
 .won-black .is-top .chess-name { border-radius: 6px 6px 0 0; }
 .won-white .is-top .chess-men, .won-black .is-bottom .chess-men { opacity: .35; }
+/* O rei de quem perdeu deita, como na mesa de verdade */
+.chess-men .is-king { transition: rotate .2s; }
+.won-white .is-top .is-king, .won-black .is-bottom .is-king { rotate: 90deg; }
 .won-draw .chess-draw > span { background: #12402A; box-shadow: 0 4px 0 #082516; color: #fff; }
 .chess-draw > span { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 10px; --fig: 32px; background: #FFFDF6; color: #1A1206; font: 700 28px/1 'Barlow Condensed', sans-serif; box-shadow: 0 4px 0 #CDBE9F, 0 6px 0 #0003; }
 
-/* Atleta: a mesa dele entre as vizinhas */
-.chess-mini { display: flex; align-items: center; justify-content: center; gap: 12px; height: 88px; overflow: hidden; }
-.chess-wood { position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 54px; border-radius: 8px; background: #E2B97C; box-shadow: 0 4px 0 #A9793F; color: #1A1206; font: 700 24px/1 'Barlow Condensed', sans-serif; }
-.chess-mini .chess-wood.is-you { display: flex; justify-content: center; width: 172px; height: 54px; padding: 0; --fig: 38px; }
-.chess-wood.is-you::before { content: ""; position: absolute; inset: 7px 10px; background: repeating-conic-gradient(#6D4C2E 0 25%, #F2E3C6 0 50%) 0 0/20px 20px; }
-.chess-wood .board-fig { height: 40px; }
-.chess-mini .chess-wood .board-plate { flex: none; height: 32px; padding: 0 12px; font-size: 24px; }
+/* Atleta: a mesa dele, vista de onde ele senta */
+.chess-seat .chess-table { --lane: 60px; --fig: 38px; width: min(100%, 300px); margin: 0 auto 5px; padding: 0 10px 5px; }
+.chess-seat .chess-strip { height: 32px; margin: 0 -10px; background-size: 32px 32px; }
+.chess-seat .chess-strip strong { font-size: 22px; line-height: 27px; }
 
 /* A altura vem da caixa: 240 px na tela de sortear, 208 na de mudar, 260 na pergunta */
 .chess-preview { display: grid; height: 100%; }

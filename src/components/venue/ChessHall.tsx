@@ -20,8 +20,12 @@ const Side = ({ side, venue, ...person }: PieceData & { side: Color; venue: Ches
   </Spot>
 );
 
+/** Cadeira vazia com o que acontece se ela continuar assim: a frase pede a mesa na linha inteira */
+const isExplained = ({ name, detail }: PieceData) => !name && !!detail;
+
 interface ChessHallProps {
   venue: ChessVenue;
+  label?: string;
   tables: ChessTable[];
   /** Quem não joga nesta rodada, em uma cadeira sem mesa: "Folga" ou "W.O." */
   free?: (PieceData & { id: string; label: string })[];
@@ -29,13 +33,13 @@ interface ChessHallProps {
 }
 
 /** O salão com o nome de cada um: pretas em cima, brancas embaixo */
-export const ChessHall = ({ venue, tables, free = [], children }: ChessHallProps) => (
+export const ChessHall = ({ venue, label = 'Mesas', tables, free = [], children }: ChessHallProps) => (
   <div className="board board-chess">
     {children}
     {tables.length + free.length > 0 && (
-      <ol className="chess-tables" aria-label="Mesas">
+      <ol className="chess-tables" aria-label={label}>
         {tables.map(({ number, black, white, alert }) => (
-          <li key={number} className={`chess-table ${alert ? 'is-alert' : ''}`} aria-label={`Mesa ${number}`}>
+          <li key={number} className={`chess-table ${alert ? 'is-alert' : ''} ${isExplained(black) || isExplained(white) ? 'is-wide' : ''}`} aria-label={`Mesa ${number}`}>
             <Side side="black" venue={venue} {...black} />
             <span className="chess-strip"><strong>{alert ?? `Mesa ${number}`}</strong></span>
             <Side side="white" venue={venue} {...white} />

@@ -22,7 +22,7 @@ export function PlanStart({ board, count, isTeam, size, onResize, onDraw, onManu
     <div className="mx-auto max-w-xl space-y-4">
       <div className="flex h-60 flex-col justify-center"><Preview size={size} /></div>
       {question && (
-        <Stepper label={question.title} unit={question.unit} min={question.min} max={question.max} step={question.step} value={size} onChange={onResize} />
+        <Stepper label={question.title} unit={question.unit} min={question.min} max={question.max} step={question.step} format={question.format} value={size} onChange={onResize} />
       )}
       <p className="text-center text-lg leading-6" aria-live="polite">
         <strong className="block font-display text-2xl">{countEntrants(count, isTeam)}</strong>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { format } from 'date-fns';
 import { createPortal } from 'react-dom';
 import { getHeatNumbers, getHeatRunners, type Runner } from '@/lib/heats';
@@ -21,10 +21,32 @@ interface PlanSheetsProps extends SheetsProps {
   isLandscape?: boolean;
 }
 
-/** Uma folha por vez, para anotar à mão. Só existe no papel: a tela não mostra. */
-export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TEXT, laneHeader, lanes = [], columns, isLandscape }: PlanSheetsProps) {
+/** Já abre a impressão. Só existe no papel: a tela não mostra. */
+export function Paper({ isLandscape, children }: { isLandscape?: boolean; children: ReactNode }) {
   useEffect(() => { window.print(); }, []);
+  return createPortal(
+    <div className="hidden print:block">
+      <style>{`@media print { #root { display: none } @page { margin: 1.5cm; size: A4 ${isLandscape ? 'landscape' : 'portrait'} } }`}</style>
+      {children}
+    </div>,
+    document.body,
+  );
+}
 
+/** Uma folha, com o nome da prova, o que ela traz e a hora em que saiu */
+export const PaperPage = ({ title, heading, printedAt, children }: { title: string; heading: string; printedAt: Date; children: ReactNode }) => (
+  <section className="text-black" style={{ breakAfter: 'page' }}>
+    <h1 className="text-2xl font-bold">{title}</h1>
+    <p className="mb-4 flex justify-between text-lg">
+      <strong>{heading}</strong>
+      <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
+    </p>
+    {children}
+  </section>
+);
+
+/** Uma folha por vez, para anotar à mão */
+export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TEXT, laneHeader, lanes = [], columns, isLandscape }: PlanSheetsProps) {
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const isTeam = entrants.some(({ members }) => members);
   const numbers = getHeatNumbers(runners);
@@ -42,16 +64,15 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
     ];
   };
 
-  return createPortal(
-    <div className="hidden print:block">
-      <style>{`@media print { #root { display: none } @page { margin: 1.5cm; size: A4 ${isLandscape ? 'landscape' : 'portrait'} } }`}</style>
+  return (
+    <Paper isLandscape={isLandscape}>
       {heats.map(heat => (
-        <section key={heat} className="text-black" style={{ breakAfter: 'page' }}>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="mb-4 flex justify-between text-lg">
-            <strong>{toSentence(describeTurn(text, heat))}{heat !== FINAL_HEAT && numbers.length > 1 && ` de ${numbers.length}`}</strong>
-            <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
-          </p>
+        <PaperPage
+          key={heat}
+          title={title}
+          heading={`${toSentence(describeTurn(text, heat))}${heat !== FINAL_HEAT && numbers.length > 1 ? ` de ${numbers.length}` : ''}`}
+          printedAt={printedAt}
+        >
           <table className="w-full border-collapse text-left">
             <thead>
               <tr>{headers.map(header => <th key={header} className="border border-gray-500 px-2 py-1">{header}</th>)}</tr>
@@ -68,9 +89,8 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
               })}
             </tbody>
           </table>
-        </section>
+        </PaperPage>
       ))}
-    </div>,
-    document.body,
+    </Paper>
   );
 }
