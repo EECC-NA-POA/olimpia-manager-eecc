@@ -40,14 +40,14 @@ export const criteriaMinis: Record<CriteriaVenue, Mini> = {
   gym: () => (
     <>
       <Floor color="#0F7485" /><rect x="6" y="6" width="52" height="36" fill="#EAD9B4" stroke="#fff" strokeWidth="1.800" />
-      {drawPair('cartwheel', [{ front: '#CF3430', back: '#8C1C1A', isWoman: true, at: 'translate(1.100 11.200) scale(.67)' }, { front: '#2446A0', back: '#142A66', at: 'translate(62.900 11.200) scale(-.67 .67)' }])}
+      {drawPair('cartwheel', [{ front: '#CF3430', back: '#8C1C1A', isWoman: true, at: 'translate(2.600 11.900) scale(.63)' }, { front: '#2446A0', back: '#142A66', at: 'translate(61.400 11.900) scale(-.63 .63)' }])}
     </>
   ),
   kata: () => (
     <>
       <Floor color="#16324F" /><rect x="9" y="7" width="46" height="34" fill="#C0392B" />
       <path d="M9 0V48M20.500 0V48M32 0V48M43.500 0V48M55 0V48M0 7H64M0 18.300H64M0 29.700H64M0 41H64" stroke="#fff" opacity=".2" />
-      {drawPair('punch', [{ front: '#0B7A37', back: '#05481F', isWoman: true, at: 'translate(.6 9.200) scale(.7)' }, { front: '#F7B500', back: '#A97700', at: 'translate(29.300 9.200) scale(.7)' }])}
+      {drawPair('punch', [{ front: '#0B7A37', back: '#05481F', isWoman: true, at: 'translate(1.900 10) scale(.66)' }, { front: '#F7B500', back: '#A97700', at: 'translate(29.900 10) scale(.66)' }])}
     </>
   ),
   wall: () => <><Floor color="#EFE7DA" /><path d="M25 4H39" stroke="#4A3B2A" strokeWidth="3" /><rect x="12" y="10" width="40" height="31" fill="#CFE6F5" stroke="#4A3B2A" strokeWidth="4.500" /><circle cx="42" cy="18" r="3" fill="#F4C430" /><path d="M14.500 38.500L25 25L32 32L38 27L49.500 38.500Z" fill="#1E7A38" /></>,
