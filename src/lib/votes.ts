@@ -43,8 +43,9 @@ export function getVotes(scores: JudgeScore[], fields: CampoModelo[]): Vote[] {
   const calculation = getCriteria(fields);
   if (!calculation) return [];
   const { parts, result } = calculation;
-  // Na equipe, cada pessoa guarda a mesma nota: basta uma por jurado
-  const byJudge = [...new Map(scores.map(score => [score.judgeId, score])).values()].sort((a, b) => (a.judgeId ?? '').localeCompare(b.judgeId ?? ''));
+  // Na equipe, cada pessoa guarda a mesma nota: vale a mais completa, porque quem entrou depois pode ter só uma parte
+  const fullestLast = [...scores].sort((a, b) => Object.keys(a.values).length - Object.keys(b.values).length);
+  const byJudge = [...new Map(fullestLast.map(score => [score.judgeId, score])).values()].sort((a, b) => (a.judgeId ?? '').localeCompare(b.judgeId ?? ''));
   return byJudge.flatMap(({ judgeId, values }) => SHEETS.flatMap(sheet => {
     if (sheet === OWN_SHEET && values[SITUATION_KEY]) return [];
     const marks = getMarks(values, sheet, parts);
