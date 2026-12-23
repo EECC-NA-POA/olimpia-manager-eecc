@@ -99,7 +99,14 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Tabelas**: `ResponsiveTable` (`src/components/ui/responsive-table.tsx`). As colunas são descritas uma vez; no celular vira um cartão por linha.
 - **Navegação no celular**: `MobileHeader` (evento, trocar, perfil) e a barra de baixo com 4 botões (Início, Cronograma, Notificações, Mais). O resto do menu vem de `useMenuItems` e aparece em "Mais".
 - **Carregando, erro e vazio**: usar os de `src/components/dashboard/components/`. Falha de consulta mostra `ErrorState` com "Tentar novamente", nunca "nenhum registro".
+- **Texto rico** (regulamento, avisos, política de privacidade): classe `.rich-text` (`src/styles/rich-text.css`). HTML passa antes por `sanitizeHtml`. Texto sem formatação, para lista e busca: `toPlainText`.
+- **Consulta parada sem internet** não é erro para o React Query, e a tela ficaria em "Carregando": usar `hasLoadFailed` (`src/lib/api/queryStatus.ts`) para mostrar o `ErrorState`.
 - **Datas sem hora** (`date` no banco): `parseDateOnly` e `formatDateOnly` (`src/lib/dates.ts`). `new Date('2026-12-22')` mostra o dia anterior no Brasil.
+
+## Cronograma e notificações de quem participa (2026-12)
+
+- **Cronograma** (`/cronograma`, `src/pages/Cronograma.tsx`): lê com `useActivities`, a mesma consulta da tela da organização. No celular mostra um dia por vez e abre no dia certo; no computador, um dia ao lado do outro.
+- **Quem recebe uma notificação** é decidido na leitura, em `src/hooks/useNotifications.ts`: aviso com modalidade vale só para quem está inscrito nela (ou cadastrou uma criança que está), e aviso sem modalidade segue a sede do destino.
 
 ## Página principal e página de cada evento (2026-12)
 
@@ -117,11 +124,14 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 
 ## Cadastro, login e inscrição (2026-12)
 
+- **Entrar, criar conta, esqueci a senha e nova senha** usam a mesma moldura: `AuthLayout` e `AuthTitle` (`src/components/auth/AuthLayout.tsx`). O link que chega por e-mail abre `/login`, que lê com `readConfirmation` (`src/lib/access/recoveryLink.ts`) se deu certo ou venceu e avisa acima dos campos. Todo envio de confirmação leva `emailRedirectTo` com `/login`.
+- **Voltar para o evento depois de criar a conta**: o destino fica guardado no aparelho por 24 horas (`src/lib/access/returnTo.ts`), porque o link do e-mail abre outra aba.
+- **Escolher a sede** no cadastro: `LocationSelector`, que usa a lista com busca da página inicial (`BranchPicker`) e grava país, estado e sede de uma vez.
 - **Erros de login, cadastro e senha**: `getAuthErrorKind` e `getAuthErrorMessage` (`src/lib/auth/authErrors.ts`). Os hooks (`useSignIn`, `useSignUp`) devolvem o erro **original**; só a tela traduz. Erro de envio fica fixo na tela (`FormAlert`), não só em aviso que some.
 - **Campos com formato** (data, CPF, telefone): `MaskedInput` (`src/components/ui/masked-input.tsx`) com as funções de `src/lib/masks.ts`. Não usar `react-input-mask`. No banco vão só os números do CPF e do telefone.
 - **Prazo de inscrição**: `getEnrollmentStatus` (`src/lib/eventEnrollment.ts`), em toda tela, com o motivo em `getEnrollmentClosedMessage`. Depois do prazo ninguém entra no evento, nem dependente, seja qual for o papel de quem cadastra. Quem já está no evento ainda escolhe modalidades até `data_fim_evento`. Evento `em_teste` ignora as datas.
 - **Inscrição no evento**: só aparecem os perfis ATL e PGR que têm linha em `taxas_inscricao`. Evento sem taxa configurada mostra "Inscrições indisponíveis". Evento gratuito precisa da taxa cadastrada como isenta ou com valor zero.
-- **Cadastro em passos**: uma pergunta por tela, com `StepForm` e `useFormSteps` (`src/components/auth/`). Usado no cadastro da pessoa (`SignUpForm`, 7 passos) e no da criança (`/cadastrar-dependente`, `DependentForm`, 5 passos com revisão no fim). Cada passo é uma entrada no histórico, então o "voltar" do celular volta uma pergunta. Todos os passos ficam montados. Campo novo entra na lista `steps`, com o nome em `fields` para ser conferido ao continuar. Pergunta de escolher uma opção: `isChoice` com `ChoiceList` (`src/components/ui/choice-list.tsx`), que responde e segue com um toque. Passo que nem sempre se aplica usa `skip`, sem sair da lista, senão o histórico aponta para o passo errado.
+- **Cadastro em passos**: uma pergunta por tela, com `StepForm` e `useFormSteps` (`src/components/auth/`). Usado no cadastro da pessoa (`SignUpForm`, 8 passos) e no da criança (`/cadastrar-dependente`, `DependentForm`, 5 passos com revisão no fim). Cada passo é uma entrada no histórico, então o "voltar" do celular volta uma pergunta. Todos os passos ficam montados. Campo novo entra na lista `steps`, com o nome em `fields` para ser conferido ao continuar. Pergunta de escolher uma opção: `isChoice` com `ChoiceList` (`src/components/ui/choice-list.tsx`), que responde e segue com um toque. Passo que nem sempre se aplica usa `skip`, sem sair da lista, senão o histórico aponta para o passo errado.
 - **Interface nova já nasce assim no celular**: uma pergunta por tela e opção em botão grande, em vez de um formulário comprido de rolar. Vale também para as telas da organização.
 - **Modalidade de criança**: só as com `faixa_etaria` infantil, abertas e que servem para o gênero dela (`useChildrenModalities`).
 - **Formulário longo**: `noValidate`, `shouldFocusError: false` e `scrollToFirstError` no erro.

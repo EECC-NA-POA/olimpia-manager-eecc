@@ -16,7 +16,15 @@ export const PrivacyPolicySectionModal = ({ onClose }: { onClose: () => void }) 
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl" aria-describedby={undefined}>
+      <DialogContent
+        className="max-w-2xl"
+        aria-describedby={undefined}
+        onOpenAutoFocus={event => {
+          // O primeiro foco cairia no botão do fim e rolaria o texto até lá
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
         <DialogHeader className="text-left max-sm:pl-0">
           <DialogTitle className="text-xl">Política de privacidade</DialogTitle>
         </DialogHeader>
