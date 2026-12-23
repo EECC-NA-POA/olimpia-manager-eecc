@@ -30,6 +30,7 @@ export function RelayOrder({ plan, entrants, handId, canEdit, onChange, place, l
 
   const hand = entrants.find(({ id }) => id === handId);
   const missing = entrants.filter(team => isOrderMissing(team, plan, legCount));
+  const short = entrants.filter(team => getLegs(team, plan, legCount).includes(null)).length;
   const team = entrants.find(({ id }) => id === queue[0]);
   const next = entrants.find(({ id }) => id === queue[1]);
   return (
@@ -39,7 +40,7 @@ export function RelayOrder({ plan, entrants, handId, canEdit, onChange, place, l
           <ListOrdered className="mr-2 h-5 w-5 shrink-0" />
           {hand ? `Quem corre cada trecho: ${hand.name}` : `Falta a ordem de ${countEntrants(missing.length, true)}`}
         </Button>
-      ) : <p className="text-center text-sm">Toda equipe tem a ordem. Para mudar, toque nela.</p>}
+      ) : <p className="text-center text-sm">{short > 0 ? `Falta gente em ${countEntrants(short, true)}` : 'Toda equipe tem a ordem'}. Para mudar, toque na equipe.</p>}
       {team && (
         <RelayDialog
           key={team.id}

@@ -3,6 +3,7 @@
 .relay .board-lanes .board-fig { display: none; }
 .relay .board-lanes .board-plate { margin-left: 0; padding: 0 7px; }
 .relay .board-lanes .board-piece:not(.is-hole) .board-second:not(.is-action) { color: inherit; font-size: 13px; line-height: 21px; }
+.relay .can-move .board-plate::after { display: none; }
 .relay .board-track .board-number { font-size: 28px; }
 .relay .board-track .board-lane:nth-child(n)::after { background-position: calc(var(--num) - 6px) 0, 0 0; }
 .relay-head { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 11px; margin: 0 19px 0 37px; font: 700 15px/21px 'Barlow Condensed', sans-serif; }
