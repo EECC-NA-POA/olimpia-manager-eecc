@@ -23,6 +23,9 @@ import { PersonPicker } from './PersonPicker';
 import { SavedSlot } from './SavedSlot';
 import type { MarkEntry, Marks } from './useMarks';
 
+/** Os dois botões da prova. Em celular alto, ainda maiores. */
+const JUMP_CLASS = 'h-[72px] font-display text-[26px] font-bold [@media(min-height:720px)]:h-24 [@media(min-height:720px)]:text-3xl';
+
 type Option = 'correct' | 'bar' | 'skip' | 'skipTwice' | 'leave' | 'missing' | 'disqualify' | 'other' | 'clear' | 'erase' | 'back';
 type Question = 'options' | 'people' | 'bar' | 'disqualify' | 'end' | null;
 
@@ -301,7 +304,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
       <div className="field-slot">
         <BarVenue place={place} bar={bar} isWoman={person.person.isWoman} color={marks.entries.indexOf(person)} onPickBar={() => setQuestion('bar')} />
       </div>
-      <ol className="mt-auto grid grid-cols-3 gap-2" aria-label="Erros seguidos">
+      <ol className="grid grid-cols-3 gap-2" aria-label="Erros seguidos">
         {Array.from({ length: CHANCES }, (_, index) => (
           <li
             key={index}
@@ -313,10 +316,10 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
         ))}
       </ol>
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className="h-[72px] border-2 border-red-700 font-display text-[26px] font-bold text-red-700 hover:bg-red-50 hover:text-red-700" onClick={() => jump(MISSED, misses + 1 === CHANCES ? 'saiu, com 3 erros' : 'derrubou')}>
+        <Button type="button" variant="outline" className={cn(JUMP_CLASS, 'border-2 border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700')} onClick={() => jump(MISSED, misses + 1 === CHANCES ? 'saiu, com 3 erros' : 'derrubou')}>
           DERRUBOU
         </Button>
-        <Button type="button" className="h-[72px] font-display text-[26px] font-bold" onClick={() => jump(CLEARED, `passou ${formatBar(bar)}`)}>PASSOU</Button>
+        <Button type="button" className={JUMP_CLASS} onClick={() => jump(CLEARED, `passou ${formatBar(bar)}`)}>PASSOU</Button>
       </div>
       <Button type="button" variant="outline" className="h-14 shrink-0 text-base" onClick={() => jump(SKIPPED, `deixou ${formatBar(bar)}`)}>Deixa para a próxima altura</Button>
       <div className="grid grid-cols-2 gap-2">

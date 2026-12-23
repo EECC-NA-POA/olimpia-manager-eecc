@@ -24,7 +24,7 @@ export function SavedSlot({ last, hint, onUndo }: SavedSlotProps) {
 function Unsent({ last, onUndo }: Omit<SavedSlotProps, 'hint'>) {
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <div className="relative flex min-h-12 shrink-0 items-center rounded-lg bg-amber-50 text-amber-900">
+    <div role="status" className="relative flex min-h-12 shrink-0 items-center rounded-lg bg-amber-50 text-amber-900">
       <button
         type="button"
         aria-expanded={isOpen}
@@ -32,9 +32,9 @@ function Unsent({ last, onUndo }: Omit<SavedSlotProps, 'hint'>) {
         className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 text-left text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden />
-        <span role="status" className="min-w-0">
+        <span className="min-w-0">
           {last && <span className="flex gap-1"><span className="truncate">{last.name}:</span><strong className="shrink-0">{last.text}</strong></span>}
-          <span className="font-semibold underline">Falta enviar. Ver por quê</span>
+          <span className="block truncate font-semibold underline">Falta enviar. Por quê?</span>
         </span>
       </button>
       {last && (

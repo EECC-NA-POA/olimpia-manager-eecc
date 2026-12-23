@@ -23,7 +23,7 @@
 button.field-plate::after { content: ''; position: absolute; inset: -8px -10px; }
 button.field-plate:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* Na tela do juiz o desenho encolhe para caber na sobra, sem cortar */
-.field-slot { display: grid; flex: 1 1 0; min-height: 72px; max-height: 180px; place-items: center; container-type: size; }
+.field-slot { display: grid; flex: 1 1 0; min-height: 72px; place-items: center; container-type: size; }
 .field-slot .field-bar { width: min(100cqw, (100cqh - 5px) * 2.41); }
 
 /* A régua embaixo do campo */
