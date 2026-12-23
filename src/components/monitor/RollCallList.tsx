@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { format, isThisYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -10,14 +9,17 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from '@/components/ui/label';
 import { RowBox } from '@/components/ui/row-box';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
-import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
+import { getDraftTarget, getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
 import { MoreButton } from './PagedRows';
 import { formatTimes, getAuthorship } from './rollCallText';
 
 const STEP = 20;
 const FILTER_FROM = 8;
+/** No lugar da modalidade, no endereço, enquanto a pessoa escolhe: o voltar do celular fecha só a pergunta */
+const CHOOSING = 'escolher';
 
 /** Fica em `MonitorDashboard`: quem abre uma chamada e volta acha a lista como deixou */
 export interface RollCallView {
@@ -34,12 +36,11 @@ interface RollCallListProps {
   view: RollCallView;
   onViewChange: (view: RollCallView) => void;
   onOpen: (rollCallId: string) => void;
-  onCreate: (representationId: string) => void;
+  /** A chamada nova, pelo id da modalidade em que a pessoa é monitora */
+  newPanel: ReturnType<typeof useUrlPanel>;
 }
 
-export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewChange, onOpen, onCreate }: RollCallListProps) {
-  const [isChoosing, setIsChoosing] = useState(false);
-
+export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewChange, onOpen, newPanel }: RollCallListProps) {
   const modalities = [...new Map(rollCalls.map(({ representation }) => [representation.modalityId.toString(), getRepresentationLabel(representation)]))]
     .sort(([, a], [, b]) => a.localeCompare(b, 'pt-BR'));
   const hasFilter = modalities.length > 1 && rollCalls.length > FILTER_FROM;
@@ -53,7 +54,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
     <div className="space-y-4">
       {canEdit && mine.length > 0 && (
         <PageActions>
-          <Button size="lg" className="h-14 text-base sm:h-11" onClick={() => mine.length === 1 ? onCreate(mine[0].id) : setIsChoosing(true)}>
+          <Button size="lg" className="h-14 px-4 text-base sm:h-11 sm:px-8" onClick={() => newPanel.open(mine.length === 1 ? mine[0].id : CHOOSING)}>
             <Plus />
             Fazer nova chamada
           </Button>
@@ -63,7 +64,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
       {unsaved.map(representation => (
         <div key={representation.id} className="flex max-w-3xl flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <p className="min-w-[12rem] flex-1">Você começou uma chamada de <strong>{getRepresentationLabel(representation)}</strong> e não salvou.</p>
-          <Button variant="outline" className="bg-background" onClick={() => onCreate(representation.id)}>Continuar</Button>
+          <Button variant="outline" className="bg-background" onClick={() => newPanel.open(representation.id)}>Continuar</Button>
         </div>
       ))}
 
@@ -92,7 +93,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
                 <RollCallRow
                   rollCall={rollCall}
                   isOwn={rollCall.createdBy === userId}
-                  hasDraft={canEdit && !!readDraft(userId, rollCall.id)}
+                  hasDraft={canEdit && !!readDraft(userId, getDraftTarget(userId, rollCall))}
                   onOpen={() => onOpen(rollCall.id)}
                 />
               </li>
@@ -102,8 +103,8 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
         </>
       )}
 
-      {isChoosing && (
-        <Dialog open onOpenChange={setIsChoosing}>
+      {canEdit && newPanel.value === CHOOSING && (
+        <Dialog open onOpenChange={newPanel.close}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>Chamada de qual modalidade?</DialogTitle>
@@ -113,7 +114,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
               label="Modalidade da chamada"
               choices={mine.map(representation => ({ value: representation.id, label: getRepresentationLabel(representation), hint: representation.branchName }))}
               value={null}
-              onPick={onCreate}
+              onPick={newPanel.replace}
             />
           </DialogContent>
         </Dialog>

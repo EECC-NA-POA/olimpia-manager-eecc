@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
+import { useSearchParams } from 'react-router-dom';
 import { Columns } from '@/components/dashboard/charts/Columns';
 import { RankedBars } from '@/components/dashboard/charts/RankedBars';
 import { HeroCard, StatCard, StatLabel } from '@/components/dashboard/charts/StatCard';
@@ -19,6 +20,8 @@ import { getRepresentationLabel } from './representation';
 
 const ALL = 'all';
 const SELECT_ID = 'report-modality';
+/** Na URL: o voltar do celular desfaz a escolha, em vez de sair da Frequência */
+const MODALITY_PARAM = 'frequencia';
 
 interface AttendanceReportProps {
   eventId: string;
@@ -44,18 +47,31 @@ interface ReportProps {
 }
 
 function Report({ rollCalls, marks, people, numbers }: ReportProps) {
-  const [modalityId, setModalityId] = useState(ALL);
+  const [params, setParams] = useSearchParams();
   const marksByRollCall = groupBy(marks, ({ rollCallId }) => rollCallId);
   const getMarks = (ofCalls: RollCall[]) => ofCalls.flatMap(({ id }) => marksByRollCall.get(id) ?? []);
   const modalities = [...groupBy(rollCalls, ({ representation }) => representation.modalityId.toString())]
-    .map(([id, calls]) => ({ id, calls, label: getRepresentationLabel(calls[0].representation), rate: summarizeMarks(getMarks(calls)).rate }))
+    .map(([id, calls]) => ({
+      id,
+      calls,
+      markedCalls: calls.filter(call => marksByRollCall.has(call.id)),
+      label: getRepresentationLabel(calls[0].representation),
+      rate: summarizeMarks(getMarks(calls)).rate,
+    }))
     .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
-  const calls = modalities.find(({ id }) => id === modalityId)?.calls ?? rollCalls;
-  const showsAll = modalityId === ALL && modalities.length > 1;
+  const chosen = modalities.find(({ id }) => id === params.get(MODALITY_PARAM));
+  const modalityId = chosen?.id ?? ALL;
+  const calls = chosen?.calls ?? rollCalls;
+  const showsAll = !chosen && modalities.length > 1;
 
   const athletes: AttendancePerson[] = getAthleteAttendance(calls, getMarks(calls))
     .map(athlete => ({ ...athlete, name: people.get(athlete.id)?.name ?? 'Pessoa sem cadastro visível', number: numbers.get(athlete.id) }))
     .sort((a, b) => b.ausente - a.ausente || a.name.localeCompare(b.name, 'pt-BR'));
+
+  const setModalityId = (id: string) => {
+    const { [MODALITY_PARAM]: _previous, ...rest } = Object.fromEntries(params);
+    setParams(id === ALL ? rest : { ...rest, [MODALITY_PARAM]: id });
+  };
 
   // O cartão tocado some da tela: quem usa teclado continua na caixa que acabou de mudar
   const openModality = (id: string) => {
@@ -118,7 +134,7 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
       label={`vieram, em ${countText(markedCount, 'chamada', 'chamadas')}`}
       note="Quem chegou atrasado conta como quem veio."
       action={calls.length > 1 && (
-        <Button variant="outline" className="w-full md:w-auto" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
+        <Button variant="outline" className="w-full px-2 md:w-auto md:px-4" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
           Ver todas as chamadas
           <ChevronDown className={cn('ml-2 h-5 w-5 transition-transform', isListOpen && 'rotate-180')} />
         </Button>
@@ -145,7 +161,7 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
 }
 
 interface ModalityRatesProps {
-  modalities: { id: string; label: string; calls: RollCall[]; rate: number | null }[];
+  modalities: { id: string; label: string; calls: RollCall[]; markedCalls: RollCall[]; rate: number | null }[];
   onSelect: (modalityId: string) => void;
 }
 
@@ -164,12 +180,14 @@ function ModalityRates({ modalities, onSelect }: ModalityRatesProps) {
       <RankedBars
         max={100}
         initialCount={5}
-        items={rows.map(({ id, label, calls, rate }) => ({
+        items={rows.map(({ id, label, calls, markedCalls, rate }) => ({
           id,
           name: label,
           value: rate,
           label: rate === null ? 'Sem marcações' : `${rate}%`,
-          detail: `${countText(calls.length, 'chamada', 'chamadas')}, a última em ${format(new Date(calls[0].start), 'dd/MM')}`,
+          detail: rate === null
+            ? countText(calls.length, 'chamada', 'chamadas')
+            : `${countText(markedCalls.length, 'chamada', 'chamadas')}, a última em ${format(new Date(markedCalls[0].start), 'dd/MM')}`,
           onSelect: () => onSelect(id),
         }))}
       />
