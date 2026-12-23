@@ -1,29 +1,17 @@
-import { RESULT_ART } from '@/components/athlete-dashboard/results/resultArt';
-import { ResultStatus } from '@/components/athlete-dashboard/results/ResultStatus';
+import { Check } from 'lucide-react';
 import { CARD, Section } from '@/components/athlete-dashboard/components/Section';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
-import { ModalityMini } from '@/components/venue/ModalityMini';
 import { useAuth } from '@/contexts/AuthContext';
 import { type AthleteResult, type ModalityResults, useAthleteResults } from '@/hooks/useAthleteResults';
 import { useDependents } from '@/hooks/useDependents';
-import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { hasRole } from '@/lib/access/roles';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
-import { readOwnGames } from '@/lib/ownGames';
 import { SITUATION_KEY } from '@/lib/scoring';
-import { getRulesKind } from '@/lib/scoringTemplates';
 import { cn } from '@/lib/utils';
 
 const FINISHED = ['encerrado', 'encerrado_oculto'];
-
-const getResultArt = ({ fields, scores }: ModalityResults) => {
-  const kind = getRulesKind(fields);
-  // Nota de jogo antes de a regra ter o formato: só diz quem ganhou, na lista de valores
-  if (!kind || (kind === 'games' && readOwnGames(fields, scores).length === 0)) return undefined;
-  return RESULT_ART[kind];
-};
 
 /** O resultado de cada prova, da pessoa e das crianças dela. A colocação não aparece aqui de propósito. */
 export default function Scores() {
@@ -36,7 +24,7 @@ export default function Scores() {
 
   const query = {
     data: people && results.data && people.flatMap(person => {
-      const modalities = (results.data.get(person.id) ?? []).filter(item => getResultArt(item) || item.resultados.length > 0);
+      const modalities = results.data.get(person.id) ?? [];
       return modalities.length > 0 ? [{ ...person, modalities }] : [];
     }),
     isError: [dependents, results].some(query => query.isError || hasLoadFailed(query)),
@@ -65,47 +53,45 @@ export default function Scores() {
 }
 
 const ResultList = ({ modalities, isFinished }: { modalities: ModalityResults[]; isFinished: boolean }) => (
-  <ul className="grid items-start gap-4 sm:grid-cols-2">
-    {modalities.map(item => {
-      const { modality, fields, resultados } = item;
-      const ResultArt = getResultArt(item);
-      return (
-        <li key={modality.id} className={cn(CARD, 'p-4 text-base')}>
-          <h3 className="mb-4 flex items-center gap-3 text-lg font-semibold leading-snug">
-            <ModalityMini modality={modality} fields={fields} />
-            <span className="min-w-0 break-words">{getModalityLabel(modality)}</span>
-          </h3>
-          {ResultArt ? <ResultArt {...item} isFinished={isFinished} /> : (
-            <ul className="divide-y">
-              {resultados.map(result => <PlainResult key={result.id} result={result} isFinished={isFinished} />)}
-            </ul>
-          )}
-        </li>
-      );
-    })}
+  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    {modalities.flatMap(({ nome, resultados }) => resultados.map(result => (
+      <ResultCard key={result.id} modalityName={nome} result={result} isFinished={isFinished} />
+    )))}
   </ul>
 );
 
-/** Modalidade sem desenho próprio */
-function PlainResult({ result: { lugar, conferido, valores }, isFinished }: { result: AthleteResult; isFinished: boolean }) {
+interface ResultCardProps {
+  modalityName: string;
+  result: AthleteResult;
+  isFinished: boolean;
+}
+
+const ResultCard = ({ modalityName, result: { bateria, conferido, valores }, isFinished }: ResultCardProps) => {
   const situation = valores.find(({ chave }) => chave === SITUATION_KEY);
   const main = situation ?? valores[0];
   const others = valores.filter(value => value !== main);
 
   return (
-    <li className="space-y-2 break-words py-4 text-muted-foreground first:pt-0 last:pb-0">
-      {lugar && <p className="font-semibold text-foreground">{lugar}</p>}
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className={cn('min-w-0 font-display font-bold leading-none text-olimpics-green-deep', situation ? 'text-[1.75rem]' : 'text-[2.75rem]')}>{main.valor}</span>
+    <li className={cn(CARD, 'break-words p-4 text-base')}>
+      <h3 className="font-semibold leading-snug">{modalityName}</h3>
+      <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-muted-foreground">
+        <span className={cn('min-w-0 font-display font-bold leading-none text-olimpics-green-deep', situation ? 'text-[1.75rem]' : 'text-[2.75rem]')}>
+          {main.valor}
+        </span>
         {!situation && main.rotulo}
       </p>
+      {bateria && <p className="mt-1 text-muted-foreground">{bateria}</p>}
       {others.length > 0 && (
-        <p>
+        <p className="mt-1 text-muted-foreground">
           {/* A linha quebra entre um e outro, e não entre o número e o "m" */}
           {others.map(({ chave, rotulo, valor }) => <span key={chave} className="mr-4 inline-block">{rotulo}: {valor}</span>)}
         </p>
       )}
-      <ResultStatus isConfirmed={conferido} isFinished={isFinished} />
+      {conferido ? (
+        <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-green-800"><Check aria-hidden className="h-4 w-4" />Oficial</p>
+      ) : !isFinished && (
+        <p className="mt-2 text-sm font-semibold text-olimpics-orange-strong">Ainda pode mudar: falta o juiz conferir</p>
+      )}
     </li>
   );
-}
+};

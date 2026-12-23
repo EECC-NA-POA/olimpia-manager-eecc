@@ -21,9 +21,6 @@ const getMarks = (values: Values, parts: CampoModelo[]) =>
     .map(({ value }) => Math.round(value * 100))
     .sort((a, b) => b - a);
 
-/** Em metros, da maior para a menor. Sem o que queimou ou passou. */
-export const listMarks = (values: Values, parts: CampoModelo[]) => getMarks(values, parts).map(centimeters => centimeters / 100);
-
 /** Empatou na melhor marca, vale a segunda, e assim por diante. Quem não tem a próxima fica atrás. */
 function compareMarks(a: number[], b: number[]): number {
   for (let index = 0; index < Math.max(a.length, b.length); index += 1) {

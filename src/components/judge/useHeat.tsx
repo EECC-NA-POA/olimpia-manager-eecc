@@ -1,7 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import type { Score } from '@/lib/api/scores';
-import { describeTurn, getPlanText } from '@/lib/planText';
-import { FINAL_HEAT, getHeatSettings } from '@/lib/scoring';
+import { FINAL_HEAT, getHeatLabel, getHeatSettings } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { HeatPicker } from './HeatPicker';
 
@@ -15,7 +14,6 @@ interface HeatOptions {
 /** Bateria escolhida na tela, para pessoas e para equipes */
 export function useHeat({ modelFields, scores, canEdit, onChange }: HeatOptions) {
   const settings = getHeatSettings(modelFields);
-  const text = getPlanText(modelFields);
   const scoredHeats = new Set(scores.map(({ heat }) => heat));
   // Desligar as baterias no modelo não pode esconder nota já lançada em uma delas
   const usesHeats = settings.enabled || [...scoredHeats].some(heat => heat !== null);
@@ -33,12 +31,11 @@ export function useHeat({ modelFields, scores, canEdit, onChange }: HeatOptions)
   const getOtherHeats = (ownScores: Score[]) => {
     const heats = [...new Set(ownScores.map(score => score.heat))].filter(current => current !== heat);
     if (heats.length === 0) return null;
-    return `Já tem nota: ${heats.sort((a, b) => (a ?? 0) - (b ?? 0)).map(current => current === null ? `sem ${text.turn.one}` : describeTurn(text, current)).join(', ')}`;
+    return `Já tem nota: ${heats.sort((a, b) => (a ?? 0) - (b ?? 0)).map(current => current === null ? 'sem bateria' : getHeatLabel(current)).join(', ')}`;
   };
 
   const picker: ReactNode = usesHeats && (
     <HeatPicker
-      text={text}
       scoredHeats={scoredHeats}
       allowsFinal={settings.allowsFinal}
       lanes={settings.lanes}
@@ -48,5 +45,5 @@ export function useHeat({ modelFields, scores, canEdit, onChange }: HeatOptions)
     />
   );
 
-  return { heat, heatLabel: heat === null ? null : describeTurn(text, heat), heatKey: settings.key, getOtherHeats, picker };
+  return { heat, heatLabel: heat === null ? null : getHeatLabel(heat).toLowerCase(), heatKey: settings.key, getOtherHeats, picker };
 }

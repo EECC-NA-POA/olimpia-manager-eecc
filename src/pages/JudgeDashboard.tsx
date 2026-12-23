@@ -1,23 +1,18 @@
 import { RequireArea } from '@/components/auth/RequireArea';
+import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
-import { DefaultScores, type DefaultScoresProps } from '@/components/judge/DefaultScores';
-import { FinishNotice } from '@/components/judge/finish/FinishNotice';
-import { LAUNCHERS } from '@/components/judge/launchers';
+import { AthleteScores } from '@/components/judge/AthleteScores';
 import { ModalityPicker } from '@/components/judge/ModalityPicker';
 import { QueueNotice } from '@/components/judge/QueueNotice';
-import { RunningNotice } from '@/components/judge/race/RunningNotice';
-import { ScoringData } from '@/components/judge/ScoringData';
+import { TeamScores } from '@/components/judge/TeamScores';
 import { DetailHeader } from '@/components/navigation/PageHeader';
 import { useAuth } from '@/contexts/AuthContext';
-import { RefreshPauseContext, useAutoRefresh } from '@/hooks/useAutoRefresh';
-import { useEntrants } from '@/hooks/useEntrants';
-import { getModalityLabel, isTeamModality, useEventModalities } from '@/hooks/useEventModalities';
+import { type EventModality, getModalityLabel, isTeamModality, useEventModalities } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { ScoreQueueProvider } from '@/hooks/useScoreQueue';
-import { useScores, useScoringModel } from '@/hooks/useScoring';
+import { useTeams } from '@/hooks/useTeams';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
-import { getRulesKind } from '@/lib/scoringTemplates';
 
 export default function JudgeDashboard() {
   return (
@@ -46,18 +41,22 @@ function JudgeDashboardContent() {
           {data => {
             const modality = data.find(({ id }) => id.toString() === modalityPanel.value);
             if (!modality) {
-              return (
-                <>
-                  <RunningNotice eventId={currentEventId} judgeId={user.id} modalities={data} />
-                  <FinishNotice judgeId={user.id} modalities={data} />
-                  <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => modalityPanel.open(id.toString())} />
-                </>
-              );
+              return <ModalityPicker eventId={currentEventId} modalities={data} onChoose={id => modalityPanel.open(id.toString())} />;
             }
             return (
               <section key={modality.id} className="space-y-4">
                 <DetailHeader title={getModalityLabel(modality)} />
-                <ModalityScores eventId={currentEventId} judgeId={user.id} modality={modality} canEdit={canEdit} />
+                {isTeamModality(modality) ? (
+                  <ModalityTeams eventId={currentEventId} judgeId={user.id} modality={modality} canEdit={canEdit} />
+                ) : (
+                  <AthleteScores
+                    eventId={currentEventId}
+                    judgeId={user.id}
+                    modalityId={modality.id}
+                    modalityName={getModalityLabel(modality)}
+                    canEdit={canEdit}
+                  />
+                )}
               </section>
             );
           }}
@@ -67,29 +66,19 @@ function JudgeDashboardContent() {
   );
 }
 
-/** A tela própria do jeito de ganhar desta modalidade ou, sem uma, a que serve para todas */
-function ModalityScores(props: DefaultScoresProps) {
-  const { eventId, modality } = props;
-  // Outro juiz lança e a organização muda a montagem com esta tela aberta
-  const { refetchInterval, setPauses } = useAutoRefresh();
-  const model = useScoringModel(modality.id, refetchInterval);
-  useScores(eventId, modality.id, refetchInterval);
-  const entrants = useEntrants(eventId, modality, refetchInterval);
-  const kind = model.data && getRulesKind(model.data.fields);
-  const Launcher = kind && LAUNCHERS[kind];
+function ModalityTeams({ eventId, judgeId, modality, canEdit }: { eventId: string; judgeId: string; modality: EventModality; canEdit: boolean }) {
+  const teams = useTeams(eventId);
 
   return (
-    <RefreshPauseContext.Provider value={setPauses}>
-      {/* Sem ninguém para lançar, a tela de todas já diz o que falta */}
-      {!Launcher || entrants.data?.length === 0 ? <DefaultScores {...props} /> : (
-        <QuerySection query={entrants} errorMessage={isTeamModality(modality) ? 'Não foi possível carregar as equipes' : 'Não foi possível carregar os atletas'}>
-          {people => (
-            <ScoringData eventId={eventId} modalityId={modality.id}>
-              {context => <Launcher {...props} context={context} entrants={people} />}
-            </ScoringData>
-          )}
-        </QuerySection>
-      )}
-    </RefreshPauseContext.Provider>
+    <QuerySection query={teams} errorMessage="Não foi possível carregar as equipes">
+      {data => {
+        const modalityTeams = data.filter(team => team.modalityId === modality.id);
+        return modalityTeams.length === 0 ? (
+          <EmptyState title="Nenhuma equipe nesta modalidade" description="A organização ou a delegação precisa montar as equipes antes." />
+        ) : (
+          <TeamScores eventId={eventId} judgeId={judgeId} modalityId={modality.id} teams={modalityTeams} canEdit={canEdit} />
+        );
+      }}
+    </QuerySection>
   );
 }

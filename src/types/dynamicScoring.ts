@@ -29,41 +29,18 @@ export interface CampoModelo {
     permite_final?: boolean;
     max_baterias?: number;
     allows_final?: boolean;
-    /** Quantas pessoas em cada alvo ou pista de boliche */
-    por_raia?: number;
-    /** Outras modalidades que largam junto com esta */
-    larga_com?: number[];
-    /** Quantos correm em cada equipe do revezamento */
-    por_equipe?: number;
     // Modelo pronto. No resultado: qual modelo e como o sistema calcula
-    modelo?: 'race' | 'attempts' | 'height' | 'rounds' | 'criteria' | 'games' | 'chess';
-    /** Onde a prova acontece, para o desenho (`Venue`, em `src/lib/venues.ts`) */
-    local?: string;
+    modelo?: 'race' | 'attempts' | 'rounds' | 'criteria' | 'games';
     calculo?: 'maior' | 'soma' | 'media';
     tiros?: number;
     decide?: 'wins' | 'points' | 'match';
-    /** Formato dos jogos: sets, minutos, mesas */
-    jogo?: Record<string, string | number>;
-    /** Salto em altura, em centímetros */
-    barra?: { inicio: number; sobe: number };
-    jurados?: number;
-    /** O jurado vê só o número do trabalho */
-    sem_nome?: boolean;
-    /** Quanto pode valer cada jogada */
-    valores?: number[];
     // Nos campos que entram na conta
     parte?: boolean;
     peso?: number;
     final?: boolean;
-    // No campo `sorteio`: quem compete em cada vez e em que lugar (`src/lib/heats.ts`)
+    // No campo `sorteio`: quem corre em cada bateria (`src/lib/heats.ts`)
     por_bateria?: number;
     rascunho?: boolean;
     lugares?: { id: string; bateria: number; raia: number | null }[];
-    /** Revezamento: a ordem das pessoas de cada equipe */
-    ordem?: Record<string, (string | null)[]>;
-    /** Jogos: as equipes de cada grupo */
-    grupos?: string[][];
-    /** A hora em que cada vez começa */
-    horas?: Record<string, string>;
   } | null;
 }

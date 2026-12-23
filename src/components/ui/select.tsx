@@ -3,6 +3,7 @@ import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown, ChevronUp } from "lucide-react"
 
+import { ClosingTap } from "@/hooks/useSingleTap"
 import { cn } from "@/lib/utils"
 
 const Select = SelectPrimitive.Root
@@ -82,6 +83,7 @@ const SelectContent = React.forwardRef<
       position={position}
       {...props}
     >
+      <ClosingTap />
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
         className={cn(

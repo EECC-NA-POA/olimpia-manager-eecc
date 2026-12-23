@@ -5,9 +5,7 @@ import { ToggleList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCopyScoringModel } from '@/hooks/useScoringModels';
 import { toCopiedRows } from '@/lib/scoringModelForm';
-import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
 import { normalizeText } from '@/lib/text';
-import { guessVenue, VENUES } from '@/lib/venues';
 import { isReady, type ModalityRules } from './useModalityRules';
 
 interface CopyRulesDialogProps {
@@ -16,28 +14,18 @@ interface CopyRulesDialogProps {
   onClose: () => void;
 }
 
-const isSameName = (source: ModalityRules, target: ModalityRules) =>
-  normalizeText(source.modality.nome) === normalizeText(target.modality.nome);
-
-/** O lugar que a outra já tem, o que o nome dela diz ou, com o mesmo nome, o desta */
-function getTargetVenue(source: ModalityRules, target: ModalityRules) {
-  const kind = getRulesKind(source.fields);
-  const saved = getSavedVenue(target.fields);
-  if (kind && VENUES[kind].some(({ venue }) => venue === saved)) return saved!;
-  return guessVenue(target.modality.nome, kind) ?? (isSameName(source, target) ? getSavedVenue(source.fields) ?? null : null);
-}
+/** A mesma prova no masculino e no feminino quase sempre tem a mesma regra */
+const isSibling = (source: ModalityRules, target: ModalityRules) =>
+  normalizeText(source.modality.nome) === normalizeText(target.modality.nome) && !isReady(target);
 
 export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogProps) {
-  const [selected, setSelected] = useState(() =>
-    // A mesma prova no masculino e no feminino quase sempre tem a mesma regra
-    targets.filter(target => isSameName(source, target) && !isReady(target)).map(({ modalityId }) => String(modalityId))
-  );
+  const [selected, setSelected] = useState(() => targets.filter(target => isSibling(source, target)).map(({ modalityId }) => String(modalityId)));
   const copy = useCopyScoringModel();
   const chosen = targets.filter(({ modalityId }) => selected.includes(String(modalityId)));
   const replaced = chosen.filter(isReady);
 
   return (
-    <Dialog open inHistory onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
+    <Dialog open onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Copiar regras</DialogTitle>
@@ -50,7 +38,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
           options={targets.map(target => ({
             value: String(target.modalityId),
             label: target.name,
-            hint: isReady(target) ? 'Já tem regras' : 'Falta responder',
+            hint: isReady(target) ? 'Já tem regras' : 'Falta configurar',
           }))}
         />
         <div className="sticky -bottom-6 space-y-3 bg-background py-3">
@@ -63,11 +51,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
             <Button variant="outline" onClick={onClose} disabled={copy.isPending}>Voltar</Button>
             <Button
               disabled={chosen.length === 0 || copy.isPending}
-              onClick={() => copy.mutate({
-                targets: chosen.map(target => ({
-                  modelId: target.modelId, modalityId: target.modalityId, name: target.name, rows: toCopiedRows(source.fields, getTargetVenue(source, target)),
-                })),
-              }, { onSuccess: onClose })}
+              onClick={() => copy.mutate({ rows: toCopiedRows(source.fields), targets: chosen }, { onSuccess: onClose })}
             >
               {copy.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Copiar{chosen.length > 0 && ` para ${chosen.length}`}

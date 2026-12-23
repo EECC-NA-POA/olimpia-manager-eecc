@@ -51,7 +51,7 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** O mesmo em toda tentativa, para tentar de novo não criar outro evento */
-  const [eventId] = useState(createId);
+  const [eventId] = useState(() => draft?.eventId ?? createId());
   /** Criado ou abandonado: não guarda mais nada */
   const isDoneRef = useRef(false);
 
@@ -63,7 +63,7 @@ export function CreateEventForm({ userId, branches, ownBranch, exitButton, onRes
   const values = form.watch();
 
   useEffect(() => {
-    if (furthestStep > 0 && !isDoneRef.current) saveEventDraft({ userId, furthestStep, values });
+    if (furthestStep > 0 && !isDoneRef.current) saveEventDraft({ userId, eventId, furthestStep, values });
   });
 
   const fromQuestion = (id: CreationQuestionId, skip = false): FormStep<EventFormValues> => {

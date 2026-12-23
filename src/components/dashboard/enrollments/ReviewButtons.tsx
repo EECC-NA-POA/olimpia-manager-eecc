@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useSingleTap } from '@/hooks/useSingleTap';
+import { useClosingTap, useSingleTap } from '@/hooks/useSingleTap';
 import type { ReviewStatus } from './useReviewEnrollments';
 
 interface ReviewButtonsProps {
@@ -15,6 +15,8 @@ interface ReviewButtonsProps {
 export function ReviewButtons({ name, count, isSaving, onReview }: ReviewButtonsProps) {
   const suffix = count ? ` as ${count}` : '';
   const tapOnce = useSingleTap();
+  // Aprovada, a linha sai e a de baixo sobe: o segundo toque aprovaria a inscrição seguinte
+  useClosingTap();
 
   return (
     <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:justify-end">

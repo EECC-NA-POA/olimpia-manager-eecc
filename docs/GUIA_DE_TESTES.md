@@ -144,6 +144,6 @@ Durante o teste, **todo mundo registra**: não basta falar em voz alta.
 
 | Papel | Fluxo / Tela | O que fez | O que esperava | O que aconteceu | Tipo | Severidade | Print |
 |---|---|---|---|---|---|---|---|
-| Juiz | Pontuações → Corrida 100m | Salvei a nota | Ver a nota no cartão | O cartão continuou "Sem nota" | Bug | Média | link |
+| Juiz | Pontuações → Corrida 100m | Salvei a nota | Ver no ranking | Ranking sem posição | Bug | Média | link |
 
 *Tipo:* bug · melhoria · dúvida. *Severidade:* baixa · média · alta · bloqueia.

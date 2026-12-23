@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { describeTurn, type PlanText, toSentence } from '@/lib/planText';
-import { FINAL_HEAT } from '@/lib/scoring';
+import { FINAL_HEAT, getHeatLabel } from '@/lib/scoring';
 
 interface HeatPickerProps {
-  text: PlanText;
   /** Baterias com nota. Nulo = nota lançada sem bateria. */
   scoredHeats: Set<number | null>;
   allowsFinal: boolean;
@@ -16,8 +14,7 @@ interface HeatPickerProps {
 }
 
 /** A bateria só passa a existir com a primeira nota: até lá, fica só nesta tela */
-export function HeatPicker({ text, scoredHeats, allowsFinal, lanes, canCreate, value, onChange }: HeatPickerProps) {
-  const { one, isMasculine } = text.turn;
+export function HeatPicker({ scoredHeats, allowsFinal, lanes, canCreate, value, onChange }: HeatPickerProps) {
   const [newHeats, setNewHeats] = useState<number[]>([]);
   const regular = [...new Set([1, ...newHeats, ...scoredHeats])]
     .filter((heat): heat is number => heat !== null && heat !== FINAL_HEAT)
@@ -35,22 +32,22 @@ export function HeatPicker({ text, scoredHeats, allowsFinal, lanes, canCreate, v
   };
 
   return (
-    <div role="group" aria-label={toSentence(one)} className="space-y-2 rounded-xl border bg-card p-4">
-      <p className="font-medium">Escolha {isMasculine ? 'o' : 'a'} {one}</p>
+    <div role="group" aria-label="Bateria" className="space-y-2 rounded-xl border bg-card p-4">
+      <p className="font-medium">Escolha a bateria</p>
       <div className="flex flex-wrap gap-2">
         {heats.map(heat => (
           <Button key={heat} variant={heat === value ? 'default' : 'outline'} aria-pressed={heat === value} onClick={() => onChange(heat)}>
-            {heat === null ? `Sem ${one}` : toSentence(describeTurn(text, heat))}
+            {heat === null ? 'Sem bateria' : getHeatLabel(heat)}
           </Button>
         ))}
         {canCreate && regular.at(-1)! < FINAL_HEAT - 1 && (
           <Button variant="outline" className="border-dashed" onClick={createHeat}>
             <Plus className="mr-1.5 h-4 w-4" />
-            {isMasculine ? 'Novo' : 'Nova'} {one}
+            Nova bateria
           </Button>
         )}
       </div>
-      {lanes > 0 && <p className="text-sm text-muted-foreground">Cada {one} tem {lanes === 1 ? '1 raia' : `até ${lanes} raias`}.</p>}
+      {lanes > 0 && <p className="text-sm text-muted-foreground">Cada bateria tem {lanes === 1 ? '1 raia' : `até ${lanes} raias`}.</p>}
     </div>
   );
 }

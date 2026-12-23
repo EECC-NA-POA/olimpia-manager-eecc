@@ -1,6 +1,6 @@
 import {
-  Award, Bell, BookOpen, Building2, CalendarCheck, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
-  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Rows4, Settings2, Shirt,
+  Bell, BookOpen, Building2, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
+  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Percent, Settings2, Shirt,
   SlidersHorizontal, Ticket, Trophy, UserCheck, UserCog, UserPlus, Users,
 } from 'lucide-react';
 import { AREAS, type RestrictedArea } from '@/lib/access/roles';
@@ -31,6 +31,8 @@ export interface Place {
 export interface Task {
   id: string;
   label: string;
+  /** Na barra do celular, quando o nome não cabe em uma linha */
+  shortLabel?: string;
   icon: LucideIcon;
   /** O que se faz ali. Só no computador: no celular o nome da tela já diz, e a lista sobe. */
   hint?: string;
@@ -93,19 +95,11 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
       { id: 'chamadas', label: 'Chamadas', icon: ClipboardCheck, hint: 'Marque quem veio e veja as chamadas já feitas.', places: [myModalities('chamadas')] },
       { id: 'minhas-modalidades', label: 'Minhas modalidades', icon: Medal, hint: 'As modalidades em que você é monitor e quem está em cada uma.', places: [myModalities('modalidades')] },
       {
-        id: 'montar-provas', label: 'Montar provas', icon: Rows4, notice: 'Escolha a prova e diga quem vai em cada lugar. O juiz já recebe tudo montado.',
-        places: [inArea('provas', undefined, { needs: ['scores'] })],
-      },
-      {
         id: 'equipes', label: 'Equipes', icon: Shirt, hint: 'Monte as equipes com quem tem inscrição confirmada.',
         places: [wholeEvent('teams'), myDelegation('teams')],
       },
       {
-        id: 'classificacao', label: 'Classificação', icon: Award, notice: 'Escolha a prova para ver quem ganhou. Só a organização vê.',
-        places: [page('/classificacao', { area: 'provas', needs: ['scores'] })],
-      },
-      {
-        id: 'frequencia', label: 'Frequência', icon: CalendarCheck, hint: 'Quantos vieram às chamadas e quem anda faltando.',
+        id: 'frequencia', label: 'Frequência', icon: Percent, hint: 'Quantos vieram às chamadas e quem anda faltando.',
         places: [wholeEvent('attendance-report'), myModalities('relatorios')],
       },
     ],
@@ -129,7 +123,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
     title: 'Configurar o evento',
     icon: Settings2,
     tasks: [
-      { id: 'dados-do-evento', label: 'Dados do evento', icon: FileText, hint: 'Nome, datas, local e a página que divulga o evento.', places: [inArea('administracao', 'basic-info')] },
+      { id: 'dados-do-evento', label: 'Dados do evento', shortLabel: 'Evento', icon: FileText, hint: 'Nome, datas, local e a página que divulga o evento.', places: [inArea('administracao', 'basic-info')] },
       { id: 'perfis-e-taxas', label: 'Taxas e papéis', icon: Ticket, hint: 'Quanto custa participar, como se paga e o que cada papel da equipe faz.', places: [inArea('administracao', 'profiles')] },
       { id: 'sedes', label: 'Sedes que participam', icon: Building2, hint: 'Marque as sedes que entram neste evento.', places: [inArea('administracao', 'branches')] },
       { id: 'modalidades', label: 'Modalidades', icon: Medal, hint: 'Crie as modalidades e diga quem pode competir em cada uma.', places: [inArea('administracao', 'modalities')] },
@@ -144,7 +138,7 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
     title: 'Usuários',
     icon: UserCog,
     tasks: [
-      { id: 'perfis-dos-usuarios', label: 'Papéis no evento', icon: UserCog, hint: 'Diga o que cada pessoa faz neste evento: atleta, juiz, monitor, organização.', places: [inArea('master', 'user-profiles')] },
+      { id: 'perfis-dos-usuarios', label: 'Papéis no evento', shortLabel: 'Papéis', icon: UserCog, hint: 'Diga o que cada pessoa faz neste evento: atleta, juiz, monitor, organização.', places: [inArea('master', 'user-profiles')] },
       { id: 'cadastro-de-usuarios', label: 'Contas', icon: UserPlus, hint: 'Crie a conta de uma pessoa, mude a sede ou tire o acesso.', places: [inArea('master', 'user-management')] },
     ],
   },

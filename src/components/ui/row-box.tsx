@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { ignoreSecondTap } from "@/hooks/useSingleTap"
 import { cn } from "@/lib/utils"
 import { Button } from "./button"
 
@@ -30,8 +31,10 @@ interface MoreButtonProps {
   className?: string
 }
 
-/** A lista comprida abre aos poucos */
+/** A lista comprida abre aos poucos. As linhas novas entram no lugar do botão: o segundo toque marcaria uma delas. */
 export const MoreButton = ({ hiddenCount, onClick, className }: MoreButtonProps) =>
   hiddenCount > 0 ? (
-    <Button type="button" variant="outline" className={cn("w-full text-base", className)} onClick={onClick}>Mostrar mais ({hiddenCount})</Button>
+    <Button type="button" variant="outline" className={cn("w-full text-base", className)} onClick={() => { ignoreSecondTap(); onClick() }}>
+      Mostrar mais ({hiddenCount})
+    </Button>
   ) : null

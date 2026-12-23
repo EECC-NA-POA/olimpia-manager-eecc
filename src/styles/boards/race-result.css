@@ -1,4 +1,0 @@
-/* O tempo do atleta: o placar na borda da piscina ou da pista, e ele chegando na raia */
-.race-result { --num: 14px; display: grid; justify-items: center; gap: 14px; padding-top: 14px; }
-.race-result .board-lanes { width: 100%; }
-.race-result .board-fig { position: absolute; top: 4px; right: 12px; }

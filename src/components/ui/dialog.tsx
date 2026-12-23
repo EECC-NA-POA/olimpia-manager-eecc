@@ -5,7 +5,7 @@ import { X } from "lucide-react"
 
 import { useBackButton } from "@/hooks/useBackButton"
 import { useReturnFocus } from "@/hooks/useReturnFocus"
-import { DOUBLE_TAP_MS, useClosingTap } from "@/hooks/useSingleTap"
+import { hasJustChanged, useClosingTap } from "@/hooks/useSingleTap"
 import { cn } from "@/lib/utils"
 
 interface DialogProps extends DialogPrimitive.DialogProps {
@@ -43,9 +43,6 @@ const DialogOverlay = React.forwardRef<
 })
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
-/** Quem toca duas vezes no botão que abre a janela não pode fechar nem confirmar com o segundo toque */
-let lastOpenedAt = 0
-
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
@@ -54,11 +51,9 @@ const DialogContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
-      {...useReturnFocus({
-        onOpenAutoFocus: event => { lastOpenedAt = performance.now(); onOpenAutoFocus?.(event) },
-        onCloseAutoFocus,
-      })}
-      onPointerDownOutside={event => { if (performance.now() - lastOpenedAt < DOUBLE_TAP_MS) event.preventDefault() }}
+      {...useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })}
+      // Quem toca duas vezes no botão que abre a janela, ou uma pergunta por cima dela, não a fecha com o segundo toque
+      onPointerDownOutside={event => { if (hasJustChanged()) event.preventDefault() }}
       className={cn(
         "fixed left-[50%] top-[50%] z-50 grid max-h-[90dvh] grid-cols-[minmax(0,1fr)] break-words w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overflow-x-hidden rounded-lg border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
         className

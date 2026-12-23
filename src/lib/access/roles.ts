@@ -40,7 +40,6 @@ interface AreaConfig {
 
 export const AREAS = {
   organizador: { path: '/organizador', access: ['organizador', 'admin', 'master'], menu: ['organizador', 'admin'] },
-  provas: { path: '/montar-provas', access: ['organizador', 'admin', 'master'], menu: ['organizador', 'admin'] },
   delegacao: { path: '/delegacao', access: ['delegacao', 'organizador', 'admin', 'master'], menu: ['delegacao'] },
   monitor: { path: '/monitor', access: ['monitor', 'organizador', 'admin', 'master'], menu: ['monitor'] },
   juiz: { path: '/judge-dashboard', access: ['juiz'], menu: ['juiz'] },

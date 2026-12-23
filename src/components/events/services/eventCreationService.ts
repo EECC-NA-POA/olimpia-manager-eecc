@@ -140,11 +140,14 @@ async function waitForProfiles(eventId: string): Promise<ProfileIds> {
 
 /** Sem resposta do banco, o evento pode ter sido criado: procura por ele antes de dizer que não foi */
 async function insertEvent(id: string, data: EventFormValues): Promise<Event> {
-  const { data: event, error } = await supabase.from('eventos').insert({ id, ...toEventRow(data) }).select().single();
+  const row = toEventRow(data);
+  const { data: event, error } = await supabase.from('eventos').insert({ id, ...row }).select().single();
   if (!error) return event as Event;
   const { data: saved } = await supabase.from('eventos').select().eq('id', id).maybeSingle();
   if (!saved) throw error;
-  return saved as Event;
+  // A pessoa pode ter mudado uma resposta antes de tentar de novo
+  const { data: updated } = await supabase.from('eventos').update(row).eq('id', id).select().maybeSingle();
+  return (updated ?? saved) as Event;
 }
 
 async function saveFee(eventId: string, profileId: number | undefined, data: EventFormValues, key: FeeKey) {
@@ -206,6 +209,8 @@ export async function createEventWithProfiles(eventId: string, data: EventFormVa
     try {
       return await step();
     } catch (stepError) {
+      // Repetido: uma tentativa anterior, que ficou sem resposta, já tinha gravado
+      if ((stepError as { code?: string }).code === '23505') return;
       console.error(`Evento criado, faltou: ${what}`, stepError);
       missing.push(what);
     }

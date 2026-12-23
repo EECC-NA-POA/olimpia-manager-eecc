@@ -1,16 +1,33 @@
-import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { ClipboardPen, PlayCircle } from 'lucide-react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/row-box';
+import { goBackScreens } from '@/hooks/useBackButton';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
-import { useQueuedScores } from '@/hooks/useScoreQueue';
+import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
-import { applyQueued, isScoreOf } from '@/lib/api/scores';
-import { byNumber } from '@/lib/callOrder';
-import { getRulesKind } from '@/lib/scoringTemplates';
+import { isScoreOf } from '@/lib/api/scores';
+import { hasConflict, mergeJudges, rankAttempts } from '@/lib/attempts';
+import { getCalculation, getFieldFormat, getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { matchesSearch } from '@/lib/text';
+import { AttemptLauncher } from './AttemptLauncher';
+import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
-import { type ScoredEntry, ScoreSheets } from './ScoreSheets';
+import { ScoreCard } from './ScoreCard';
 import { type ScoringContext, ScoringData } from './ScoringData';
 import { useHeat } from './useHeat';
+import { useScorePanel } from './useScorePanel';
+
+const STEP = 30;
+const SEARCH_FROM = 6;
+/** Na URL, o voltar do celular fecha a tela de lançar */
+const LAUNCH_PARAM = 'lancar';
+const LIVE = 'ao-vivo';
+const PAPER = 'papel';
 
 interface AthleteScoresProps {
   eventId: string;
@@ -18,10 +35,6 @@ interface AthleteScoresProps {
   modalityId: number;
   modalityName: string;
   canEdit: boolean;
-  /** Os botões que abrem a tela de lançar deste jeito de ganhar. Em uma bateria não aparecem. */
-  children?: ReactNode;
-  /** Abre outra tela no lugar da ficha de nota */
-  onEdit?: (athleteId: string) => void;
 }
 
 export function AthleteScores(props: AthleteScoresProps) {
@@ -41,49 +54,140 @@ export function AthleteScores(props: AthleteScoresProps) {
 }
 
 function AthleteScoreList({
-  eventId, judgeId, modalityId, modalityName, canEdit, children, onEdit, athletes, modelId, modelFields, fields, scores,
+  eventId, judgeId, modalityId, modalityName, canEdit, athletes, modelId, modelFields, fields, scores,
 }: AthleteScoresProps & ScoringContext & { athletes: NumberedAthlete[] }) {
-  const queued = useQueuedScores(modalityId);
-  const waitingIds = new Set(queued.map(({ athleteId }) => athleteId));
+  const [search, setSearch] = useState('');
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(STEP);
 
-  // Na banca, um jurado não vê a nota do outro
-  const isPanel = getRulesKind(modelFields) === 'criteria';
-  // O que ainda não subiu já aparece: sem isto o juiz acharia que perdeu a marca
-  const athleteScores = applyQueued(scores.filter(({ teamId, judgeId: owner }) => teamId === null && (!isPanel || owner === judgeId)), judgeId, queued);
-  const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: athleteScores, canEdit });
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const scorePanel = useScorePanel();
+  const queue = useScoreQueue();
+  const waitingIds = queue.waiting.filter(score => score.modalityId === modalityId).map(({ athleteId }) => athleteId);
+  const calculation = getCalculation(fields);
+  const launchMode = params.get(LAUNCH_PARAM);
+  const openLauncher = (mode: string) => setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode }, { state: { launched: true } });
+  const closeLauncher = () => {
+    if (state?.launched) return goBackScreens();
+    const { [LAUNCH_PARAM]: _mode, ...rest } = Object.fromEntries(params);
+    setParams(rest, { replace: true });
+  };
 
-  const entries = [...athletes].sort(byNumber).map(({ id, name, number, branchName }): ScoredEntry => {
-    const target = { athleteIds: [id], teamId: null, heat };
-    const own = athleteScores.filter(({ athleteId }) => athleteId === id);
-    const { all, mine, others } = latestByJudge(own.filter(score => isScoreOf(score, target)), judgeId);
-    return {
-      id, name, number, detail: branchName, target, all, mine, others,
-      own: mine ? [mine] : [],
-      otherHeats: getOtherHeats(own),
-      isWaiting: waitingIds.has(id),
-    };
+  const athleteScores = scores.filter(({ teamId }) => teamId === null);
+  const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({
+    modelFields,
+    scores: athleteScores,
+    canEdit,
+    onChange: () => { setOnlyMissing(false); setVisibleCount(STEP); },
   });
+  const context = heatLabel ? `${modalityName}, ${heatLabel}` : modalityName;
+
+  const entries = athletes.map(athlete => {
+    const target = { athleteIds: [athlete.id], teamId: null, heat };
+    return { athlete, target, ...latestByJudge(athleteScores.filter(score => isScoreOf(score, target)), judgeId) };
+  });
+  const rule = getPlacementRule(modelFields);
+  const hasTwoJudges = entries.some(({ all }) => all.length > 1);
+  const usesAttempts = calculation?.type === 'maior' && getFieldFormat(calculation.result) === 'distancia';
+  const canMergeJudges = usesAttempts && !entries.some(({ all }) => hasConflict(all, calculation.parts));
+  const placements = canMergeJudges ? rankAttempts(entries.map(({ athlete, all }) => ({ id: athlete.id, values: mergeJudges(all, {}) })), calculation)
+    : rule && !hasTwoJudges ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule)
+    : null;
+  const scoredCount = entries.filter(({ all }) => all.length > 0).length;
+  // Ao salvar, quem está com a ficha aberta só sai da lista de quem falta depois de ela fechar
+  const found = entries.filter(({ athlete, target, all }) =>
+    (!onlyMissing || all.length === 0 || scorePanel.isOpen(target)) && (matchesSearch(athlete.name, search) || athlete.number === search.trim())
+  );
+  const hiddenCount = found.length - visibleCount;
 
   return (
     <div className="space-y-4">
       {picker}
-      {heat === null && children}
-      <ScoreSheets
-        eventId={eventId}
-        judgeId={judgeId}
-        modalityId={modalityId}
-        modelId={modelId}
-        modelFields={modelFields}
-        fields={fields}
-        context={heatLabel ? `${modalityName}, ${heatLabel}` : modalityName}
-        heat={heat}
-        heatLabel={heatLabel}
-        heatKey={heatKey}
-        entries={entries}
-        canEdit={canEdit}
-        waitingCount={waitingIds.size}
-        onEdit={onEdit}
-      />
+      {usesAttempts && canEdit && heat === null && (
+        <div className="space-y-3 rounded-xl border-2 border-primary/40 bg-card p-4">
+          <p><strong>Uma pessoa por vez.</strong> Digite a medida e a próxima já aparece.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button size="lg" className="text-base" onClick={() => openLauncher(LIVE)}>
+              <PlayCircle className="mr-2 h-5 w-5" />
+              Lançar na hora da prova
+            </Button>
+            <Button size="lg" variant="outline" className="text-base" onClick={() => openLauncher(PAPER)}>
+              <ClipboardPen className="mr-2 h-5 w-5" />
+              Passar do papel
+            </Button>
+          </div>
+        </div>
+      )}
+      {usesAttempts && canEdit && heat === null && (launchMode === LIVE || launchMode === PAPER) && (
+        <AttemptLauncher
+          judgeId={judgeId}
+          modalityId={modalityId}
+          modalityName={modalityName}
+          modelId={modelId}
+          calculation={calculation}
+          athletes={athletes}
+          scores={athleteScores}
+          byPerson={launchMode === PAPER}
+          onClose={closeLauncher}
+        />
+      )}
+      {canEdit && waitingIds.length === 0 && (
+        <ConfirmScores
+          eventId={eventId}
+          modalityId={modalityId}
+          judgeId={judgeId}
+          context={context}
+          fields={fields}
+          entries={entries.map(({ athlete, mine }) => ({ id: athlete.id, name: athlete.name, scores: mine ? [mine] : [] }))}
+        />
+      )}
+
+      <div className="space-y-3">
+        {athletes.length > SEARCH_FROM && (
+          <SearchInput label="Buscar por nome ou número" value={search} onChange={value => { setSearch(value); setVisibleCount(STEP); }} />
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p>{scoredCount} de {athletes.length} com nota{heatLabel && ` na ${heatLabel}`}</p>
+          <Button variant={onlyMissing ? 'default' : 'outline'} aria-pressed={onlyMissing} onClick={() => setOnlyMissing(!onlyMissing)}>
+            Só quem está sem nota
+          </Button>
+        </div>
+        {rule && hasTwoJudges && !placements && (
+          <p className="rounded-lg bg-muted p-3 text-sm">Mais de um juiz deu nota para a mesma pessoa. Por isso a colocação não aparece.</p>
+        )}
+      </div>
+
+      {found.length === 0 ? (
+        <p className="py-8 text-center text-muted-foreground">
+          {search.trim() ? 'Ninguém encontrado com este nome ou número.' : 'Todos já estão com nota.'}
+        </p>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {found.slice(0, visibleCount).map(({ athlete, target, mine, others }) => {
+            const otherHeats = getOtherHeats(athleteScores.filter(({ athleteId }) => athleteId === athlete.id));
+            return (
+              <ScoreCard
+                key={athlete.id}
+                name={athlete.name}
+                detail={[athlete.number && `Nº ${athlete.number}`, athlete.branchName].filter(Boolean).join(', ')}
+                context={context}
+                fields={fields}
+                mine={mine}
+                isChecked={!!mine && isConfirmed(mine.values)}
+                others={others}
+                placement={placements?.get(athlete.id)}
+                // Com marca ainda por enviar, a ficha mostraria o valor antigo
+                canEdit={canEdit && !waitingIds.includes(athlete.id)}
+                target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}
+              >
+                {otherHeats && <p className="text-sm text-muted-foreground">{otherHeats}</p>}
+              </ScoreCard>
+            );
+          })}
+        </ul>
+      )}
+      <MoreButton hiddenCount={hiddenCount} onClick={() => setVisibleCount(visibleCount + STEP)} />
     </div>
   );
 }
