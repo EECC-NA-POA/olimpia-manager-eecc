@@ -2,7 +2,7 @@ import type { Entrant } from '@/hooks/useEntrants';
 import { applyQueued, type Score } from '@/lib/api/scores';
 import { getRaceScores, readHeatPlan } from '@/lib/heats';
 import type { QueuedScore } from '@/lib/scoreQueue';
-import { calculateResult, SITUATION_KEY } from '@/lib/scoring';
+import { calculateResult, formatSaved, SITUATION_KEY } from '@/lib/scoring';
 import { getCriteria, getMarks, getPanelScore, OWN_SHEET, sortByOrder } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -55,7 +55,8 @@ export function getCriteriaEntries({ entrants, scores, modelFields, judgeId, que
 /** A nota que já está em uma folha. Nula enquanto falta um critério. */
 export function getSheetTotal(values: Score['values'], sheet: number, modelFields: CampoModelo[]) {
   const calculation = getCriteria(modelFields)!;
-  if (sheet === OWN_SHEET && values[calculation.result.chave_campo]) return values[calculation.result.chave_campo];
+  const saved = sheet === OWN_SHEET && values[calculation.result.chave_campo];
+  if (saved) return { ...saved, text: formatSaved(calculation.result, saved.text) };
   return calculateResult(calculation, getMarks(values, sheet, calculation.parts));
 }
 
