@@ -1,4 +1,4 @@
-import { type QueryClient, useMutationState, useQuery } from '@tanstack/react-query';
+import { type QueryClient, useIsMutating, useMutationState, useQuery } from '@tanstack/react-query';
 import {
   confirmScores,
   deleteScore,
@@ -62,3 +62,6 @@ export const useConfirmScores = () =>
     errorText: 'A conferência não foi salva',
     refresh,
   });
+
+/** Mesmo com a janela já fechada: confirmar de novo antes da resposta gravaria duas vezes */
+export const useIsConfirming = () => useIsMutating({ predicate: ({ options }) => options.mutationFn === confirmScores }) > 0;
