@@ -1,5 +1,5 @@
 import type { UseFormReturn } from 'react-hook-form';
-import { BranchChecklist } from '@/components/dashboard/components/BranchChecklist';
+import { BranchChecklist } from '@/components/BranchChecklist';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
@@ -73,10 +73,13 @@ export function BranchesField({ form, branches, isPicking, onPickingChange, answ
           <Button type="button" variant="outline" className="w-full" onClick={() => onPickingChange(false)}>
             Ver as opções prontas
           </Button>
+          <p className="text-sm font-medium" aria-live="polite">
+            {field.value.length === 1 ? '1 sede marcada' : `${field.value.length} sedes marcadas`}
+          </p>
           <BranchChecklist
             branches={branches}
-            homeBranch={getHostBranch(values, branches)}
             selectedIds={field.value}
+            initialState={getHostBranch(values, branches)?.estado}
             onChange={ids => { field.onChange(ids); form.clearErrors('selectedBranches'); }}
           />
           <FormMessage />

@@ -29,6 +29,7 @@ export function NoticeCard({ notice, recipients, isMine, readOnly, isSaving, onS
   const messageRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isCut, setIsCut] = useState(false);
+  const visibilityAction = notice.isVisible ? 'Esconder dos atletas' : 'Mostrar aos atletas';
 
   // Virar o celular muda a quantidade de linhas
   useEffect(() => {
@@ -60,11 +61,11 @@ export function NoticeCard({ notice, recipients, isMine, readOnly, isSaving, onS
         <Button variant="link" className="h-auto px-0 text-base" aria-label={`Ler tudo: ${notice.title}`} onClick={() => setIsOpen(true)}>Ler tudo</Button>
       )}
       {isMine && (
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-wrap gap-1 pt-1">
           <Button variant="outline" className="px-3" aria-label={`Quem leu: ${notice.title}`} onClick={onShowReaders}>Quem leu</Button>
           {!readOnly && (
-            <Button variant="ghost" className="px-3" disabled={isSaving} onClick={notice.isVisible ? onHide : onShowAgain}>
-              {notice.isVisible ? 'Esconder dos atletas' : 'Mostrar aos atletas'}
+            <Button variant="ghost" className="px-2" aria-label={`${visibilityAction}: ${notice.title}`} disabled={isSaving} onClick={notice.isVisible ? onHide : onShowAgain}>
+              {visibilityAction}
             </Button>
           )}
         </div>

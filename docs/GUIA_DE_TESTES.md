@@ -37,7 +37,7 @@ Checklist do organizador antes de todos começarem:
 - [ ] **Conferir as regras de pontuação.** *Administração → Regras de Pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Toque em **Configurar** e responda às perguntas (de 1 a 5, quase todas de um toque). Sem regras, o juiz não consegue dar nota.
 - [ ] **Atribuir papéis aos voluntários.** *Administração → Perfis de usuários*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
 - [ ] **(Se for testar Delegação/Monitor)**:
-  - *Organizador → Delegações*: crie uma delegação, escolha as **sedes** e quem representa (**Representante de Delegação**).
+  - *Organizador → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.
   - *Delegação → Representantes*: cadastre o **Filósofo Monitor** como **representante de uma modalidade** (o atleta precisa estar **confirmado** naquela modalidade).
 
 > Sugestão: escolha **2–3 modalidades** para focar o teste — uma individual com modelo (ex.: **Corrida 100m** ou **Natação - Crawl 50m**), uma subjetiva (ex.: **Poesia Declamada**) e uma coletiva (ex.: **Vôlei**, testa a aba Equipes).

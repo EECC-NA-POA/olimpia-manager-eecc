@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BranchChecklist } from '@/components/dashboard/components/BranchChecklist';
+import { BranchChecklist } from '@/components/BranchChecklist';
 import { CheckRow } from '@/components/dashboard/components/CheckRow';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchableList } from '@/components/dashboard/components/SearchableList';
@@ -102,10 +102,14 @@ export function DelegationDialog({ eventId, delegations, delegation, question: f
         <QuerySection query={branches} errorMessage="Não foi possível carregar as sedes">
           {data => (
             <>
+              <p className="text-sm font-medium" aria-live="polite">
+                {answers.branchIds.length === 1 ? '1 sede marcada' : `${answers.branchIds.length} sedes marcadas`}
+              </p>
               <BranchChecklist
                 // Sede que saiu do evento e continua na delegação também aparece, para poder sair
                 branches={[...data, ...(delegation?.branches ?? []).filter(({ id }) => !data.some(branch => branch.id === id))]}
                 selectedIds={answers.branchIds}
+                initialState={(delegation?.branches[0] ?? data[0])?.estado}
                 onChange={branchIds => answer({ branchIds })}
               />
               {showErrors && errors.branches && <p role="alert" data-form-error className="text-sm text-red-700">{errors.branches}</p>}

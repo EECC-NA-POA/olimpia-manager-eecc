@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BranchChecklist } from '@/components/dashboard/components/BranchChecklist';
+import { BranchChecklist } from '@/components/BranchChecklist';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { QuestionDialog } from '@/components/ui/question-dialog';
@@ -103,7 +103,10 @@ export function NoticeDialog({ eventId, userId, filialIds, onClose }: NoticeDial
         <QuerySection query={branches} errorMessage="Não foi possível carregar as sedes">
           {data => (
             <>
-              <BranchChecklist branches={data} selectedIds={branchIds} onChange={setBranchIds} />
+              <p className="text-sm font-medium" aria-live="polite">
+                {branchIds.length === 1 ? '1 sede marcada' : `${branchIds.length} sedes marcadas`}
+              </p>
+              <BranchChecklist branches={data} selectedIds={branchIds} initialState={data[0]?.estado} onChange={setBranchIds} />
               {showErrors && branchIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">Escolha pelo menos uma sede.</p>}
             </>
           )}
