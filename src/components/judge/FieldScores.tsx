@@ -80,12 +80,12 @@ export function FieldScores(props: LauncherProps) {
         {canEdit && (
           <div className="space-y-3 rounded-xl border-2 border-primary/40 bg-card p-4">
             <p><strong>Uma pessoa por vez.</strong> {isHeight ? 'Diga se passou ou derrubou e a próxima já aparece.' : 'Digite a medida e a próxima já aparece.'}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button size="lg" className="text-base" onClick={() => open(LIVE)}>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button size="lg" className="h-14 px-3 text-base" onClick={() => open(LIVE)}>
                 <PlayCircle className="mr-2 h-5 w-5" />
                 Lançar na hora da prova
               </Button>
-              <Button size="lg" variant="outline" className="text-base" onClick={() => open(PAPER)}>
+              <Button size="lg" variant="outline" className="h-14 px-3 text-base" onClick={() => open(PAPER)}>
                 <ClipboardPen className="mr-2 h-5 w-5" />
                 Passar do papel
               </Button>

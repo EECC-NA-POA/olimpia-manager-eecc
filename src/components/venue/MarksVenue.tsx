@@ -100,7 +100,7 @@ const SHORT_TAPE = 100;
 /** Em cima da trena ou, se ela é curta demais, no alto, em frente à marca */
 const Tag = ({ from, to, part, height, children }: { from: number; to: { x: number; y: number }; part: number; height: number; children: string }) => {
   const isShort = to.x - from < SHORT_TAPE;
-  return <span className="field-tag" style={{ left: percent(isShort ? to.x : from + (to.x - from) * part, WIDTH), top: percent(isShort ? 13 : to.y, height) }}>{children}</span>;
+  return <span className={cn('field-tag', isShort && 'is-short')} style={{ left: percent(isShort ? to.x : from + (to.x - from) * part, WIDTH), top: percent(isShort ? 13 : to.y, height) }}>{children}</span>;
 };
 
 function PitMarks({ id, place, marks, scale = getScale(place, marks.map(({ meters }) => meters)), focus, tag }: GroundProps & { place: PitPlace }) {

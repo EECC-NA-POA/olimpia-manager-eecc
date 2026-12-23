@@ -70,7 +70,7 @@ export function HeightSheet({ entry: { values, person }, place, color, bar, onCh
               )}
             >
               <span className="block font-display text-2xl font-bold leading-6">{text}</span>
-              <span className="block text-sm">{describe(text)}</span>
+              <span className="block text-xs min-[360px]:text-sm">{describe(text)}</span>
             </button>
           ))}
         </div>
