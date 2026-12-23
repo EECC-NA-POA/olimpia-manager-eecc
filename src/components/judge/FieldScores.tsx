@@ -142,7 +142,13 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
   const isFinal = group === FINAL && hasFinal;
   const current = isFinal ? undefined : groups.find(({ number }) => String(number) === group);
   if (groups.length > 1 && !current && !isFinal && !editing) {
-    const options = groups.map((item): GroupOption => ({ value: String(item.number), label: `Grupo ${item.number}`, count: item.people.length, left: countLeft(item) }));
+    const options = groups.map((item): GroupOption => ({
+      value: String(item.number),
+      label: `Grupo ${item.number}`,
+      count: item.people.length,
+      left: countLeft(item),
+      isStarted: getEntries(item).some(({ values }) => Object.keys(values).length > 0),
+    }));
     return (
       <LauncherShell title={name} description={`${countNoun(groups.length, GROUP_TEXT.turn)}, ${marks.entries.length} pessoas`} screen="grupos" onClose={onClose}>
         <GroupPicker

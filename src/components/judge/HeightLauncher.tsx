@@ -23,7 +23,7 @@ import { PersonPicker } from './PersonPicker';
 import { SavedSlot } from './SavedSlot';
 import type { MarkEntry, Marks } from './useMarks';
 
-type Option = 'correct' | 'bar' | 'skip' | 'skipTwice' | 'leave' | 'missing' | 'disqualify' | 'other' | 'erase' | 'back';
+type Option = 'correct' | 'bar' | 'skip' | 'skipTwice' | 'leave' | 'missing' | 'disqualify' | 'other' | 'clear' | 'erase' | 'back';
 type Question = 'options' | 'people' | 'bar' | 'disqualify' | 'end' | null;
 
 interface HeightLauncherProps {
@@ -136,6 +136,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   const own = person ? getHeightMarks(person.values) : [];
   const misses = person ? row && rowBar !== null ? getCarried(row.values, rowBar) : getMisses(own) : 0;
   const situation = person?.values[SITUATION_KEY]?.text;
+  const saved = row && rowBar !== null && row.values[getHeightKey(rowBar)]?.text;
   const options: Choice<Option>[] = !person ? [
     { value: 'other', label: 'Corrigir a marca de alguém' },
     ...(recorded === bar ? [{ value: 'bar' as const, label: 'Mudar a altura da barra', hint: `Estava em ${formatBar(bar)}` }] : []),
@@ -144,6 +145,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     ...(!row ? [{ value: 'bar' as const, label: 'Mudar a altura da barra', hint: `Agora em ${formatBar(bar)}` }] : []),
     ...((!row || rowBar !== null) && misses + 1 < CHANCES ? [{ value: 'skip' as const, label: 'Errou e deixou para a próxima', hint: 'O erro continua contando' }] : []),
     ...(row && rowBar !== null && misses + 2 < CHANCES ? [{ value: 'skipTwice' as const, label: 'Errou duas e deixou para a próxima' }] : []),
+    ...(saved ? [{ value: 'clear' as const, label: 'Apagar esta altura', hint: `${formatBar(rowBar!)}: ${saved}` }] : []),
     { value: 'other', label: 'Escolher outra pessoa' },
     ...(situation ? [{ value: 'back' as const, label: `Tirar "${situation}"`, hint: 'Volta para a lista de chamada' }]
       : own.length > 0 ? isOut(person.values) ? [] : [{ value: 'leave' as const, label: 'Não vai saltar mais', hint: 'O que já passou continua valendo' }]
@@ -157,6 +159,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     else if (option === 'correct') open({ editing: person.id });
     else if (option === 'skip') row ? answer(MISSED + SKIPPED) : jump(MISSED + SKIPPED, 'errou e deixou para a próxima');
     else if (option === 'skipTwice') answer(MISSED + MISSED + SKIPPED);
+    else if (option === 'clear') answer('');
     else if (option === 'leave') stop();
     else if (option === 'missing') setSituation(NOT_PRESENT, 'não compareceu');
     else if (option === 'back') save(person, { [SITUATION_KEY]: null }, 'voltou para a chamada');
