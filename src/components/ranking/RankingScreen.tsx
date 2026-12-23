@@ -38,6 +38,7 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
       return Date.now();
     },
     refetchInterval: REFRESH_MS,
+    refetchOnWindowFocus: true,
     retry: false,
   });
   const data = entrants.data && scores.data && { entrants: entrants.data, scores: scores.data };
