@@ -21,12 +21,13 @@ export function ChessPlaceCard(props: PlaceCardProps) {
 
   const isPlaying = !current || current.points === null;
   const seat = current ? readOwnSeat(current) : readPlannedSeat(plan, place);
+  const waits = !current && isAlone(plan, place);
   if (isPlaying && seat) {
     return (
       <PlaceFrame {...props} phrase={seat.place} note={current ? 'Se o juiz trocar a mesa, ela muda aqui sozinha.' : 'A mesa pode mudar se alguém faltar. Escute a chamada.'}>
-        <ChessSeat venue={venue} table={seat.table} color={seat.color} opponent={current?.opponent ?? undefined} name={childName ? getFirstName(childName) : 'Você'} />
+        <ChessSeat venue={venue} table={seat.table} color={seat.color} opponent={current?.opponent ?? (waits ? 'Folga' : undefined)} name={childName ? getFirstName(childName) : 'Você'} />
         <p className="pt-4 text-lg leading-6">
-          {!current && isAlone(plan, place)
+          {waits
             ? `Por enquanto, ${you}folga na rodada 1 e ganha 1 ponto. Se alguém chegar, ${you}joga.`
             : <>{toSentence(`${you}joga`)} de <strong>{COLOR_NAMES[seat.color]}</strong>{current ? <> contra <strong className="whitespace-nowrap">{current.opponent}</strong></> : '.'}</>}
         </p>

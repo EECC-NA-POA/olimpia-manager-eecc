@@ -147,7 +147,7 @@ button.range-target:active .range-face { translate: 0 2px; }
 @keyframes range-call { from { transform: translateX(14px); opacity: 0; } }
 
 /* O alvo cresce no espaço que sobrar entre o nome e as teclas */
-.range-stage { display: flex; flex: 1 1 0; min-height: 104px; max-height: 230px; container-type: size; align-items: center; gap: 12px; padding: 8px 12px; overflow: clip; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
+.range-stage { display: flex; flex: 1 1 0; min-height: 104px; max-height: 230px; container-type: size; align-items: center; gap: 12px; padding: 8px 12px; overflow: hidden; overflow: clip; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
 .range-stage.on-range { background: linear-gradient(90deg, #0000 97%, #0002 0) 0 0/52px 100%, #4A565D; }
 .range-stage.on-bowling { background: repeating-linear-gradient(#3F2D1C 0 11px, #37271700 11px 12px), #3B2A1A; }
 .range-stage-art { position: relative; flex: 1 1 0; min-width: 0; align-self: stretch; }
@@ -230,7 +230,7 @@ button.range-target:active .range-face { translate: 0 2px; }
 
 /* Na janela do computador, que tem a altura do que há nela */
 @media (min-width: 640px) {
-  .range-stage { flex: none; height: clamp(104px, 100dvh - 590px, 230px); }
+  .range-stage { flex: none; height: clamp(104px, var(--screen) - 590px, 230px); }
   .range-stage.is-tight { height: 104px; }
 }
 /* Celular baixo: sai o alvo, e a soma vai para o lado do nome. As teclas não mudam de tamanho. */

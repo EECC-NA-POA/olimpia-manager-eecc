@@ -302,7 +302,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
 
       {(question === 'more' || question === 'who') && (
         <Dialog open onOpenChange={open => { if (!open) setQuestion(null); }}>
-          <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
+          <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="break-words">{question === 'who' ? getWhoQuestion(rules, lane) : shooter.name}</DialogTitle>
               <DialogDescription>{letterName}</DialogDescription>
@@ -353,7 +353,7 @@ interface RoundPickerProps {
 function RoundPicker({ rounds, label, shooters, onPick, onClose }: RoundPickerProps) {
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Qual {label}?</DialogTitle>
           <DialogDescription>Toque para abrir.</DialogDescription>

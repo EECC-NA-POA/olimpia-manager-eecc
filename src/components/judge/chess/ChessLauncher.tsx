@@ -171,7 +171,9 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     ));
   }
 
-  const findNextRound = () => draft.pairs ?? getNextRound(base, settings, draft);
+  /** Cancelou a inscrição no meio da disputa: só entra na próxima se o juiz chamar */
+  const left = tournament.players.map(({ id }) => id).filter(id => !entrants.some(entrant => entrant.id === id) && !draft.added.includes(id));
+  const findNextRound = () => draft.pairs ?? getNextRound(base, settings, { ...draft, removed: [...draft.removed, ...left] });
   if (chosen?.name === 'check' && !isConfirmed) {
     const isLast = !findNextRound();
     return show(`conferir ${chosen.page}`, 'Conferir a rodada', (
@@ -241,6 +243,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         number={nextNumber}
         round={round}
         draft={draft}
+        left={left}
         canAdd={canJoin(base, settings)}
         onChange={changeDraft}
         onBack={isReopened || isContinuing ? leaveDraft : () => launch.open({ name: 'round', round: rounds.length })}

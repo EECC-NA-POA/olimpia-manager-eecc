@@ -80,7 +80,7 @@ export function ClosingStep({ finish }: { finish: Finish }) {
     const { members = [] } = finish.getEntrant(crowded);
     return (
       <>
-        <p className={TITLE}>Quem correu pela {crowded.name}?</p>
+        <p className={TITLE}>Quem competiu pela {crowded.name}?</p>
         <WhoRan
           key={crowded.key}
           members={members}

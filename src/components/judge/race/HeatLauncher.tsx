@@ -181,7 +181,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   ], value => value === 'time' ? setQuestion({ kind: 'time', id }) : answer(current => setMark(current, id, { situation: value })), footer);
 
   const askRan = (id: string, onBack = back): Screen => ({
-    key: `correu:${id}`, title: `Quem correu pela ${race.getName(id)}?`,
+    key: `correu:${id}`, title: `Quem competiu pela ${race.getName(id)}?`,
     body: (
       <WhoRan
         key={id}
@@ -280,7 +280,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       ...(mark && 'ms' in mark ? [{ label: `Este tempo é de outra ${race.noun}`, onPick: () => setQuestion({ kind: people.length > 1 ? 'owner' : 'outsider', id }) }] : []),
       { label: 'O que houve', hint: 'Não compareceu, não terminou, ficou sem tempo ou foi desclassificado', onPick: () => setQuestion({ kind: 'reason', id }) },
     ];
-    if (race.getMembers(id).length > race.teamSize) options.push({ label: step === 'ready' ? 'Quem corre' : 'Quem correu', onPick: () => setQuestion({ kind: 'ran', id }) });
+    if (race.getMembers(id).length > race.teamSize) options.push({ label: step === 'ready' ? 'Quem compete' : 'Quem competiu', onPick: () => setQuestion({ kind: 'ran', id }) });
     return {
       ...choose(`pessoa:${id}`, race.getName(id), options.map(({ label, hint }) => ({ value: label, label, hint })), value => options.find(({ label }) => label === value)!.onPick()),
       line: [place.lane !== null && `Raia ${place.lane}`, mark && race.describeMark(mark)].filter(Boolean).join(', ') || undefined,

@@ -134,3 +134,5 @@ export function getKeypadMarks(criterion: CampoModelo): number[] | null {
 }
 
 export const formatMark = (value: number) => String(value).replace('.', ',');
+/** Uma nota que não está nas teclas e cabe na escala: 8,7 de 0 a 10, e 3,7 de 0 a 5 */
+export const getExampleMark = ({ metadados }: CampoModelo) => formatMark((metadados?.max ?? 10) - 1.3);

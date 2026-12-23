@@ -62,7 +62,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     setQuestion('reason');
   };
 
-  const title = asked ? `Quem correu pela ${race.getName(asked.id)}?` : question === 'reason' ? `O que houve com ${call}?`
+  const title = asked ? `Quem competiu pela ${race.getName(asked.id)}?` : question === 'reason' ? `O que houve com ${call}?`
     : question === 'owner' || question === 'outsider' ? `De quem é este tempo? ${race.describeMark(mark!)}`
     : `${person.lane === null ? '' : `Raia ${person.lane}: `}${name}`;
   const context = `${toSentence(race.describeHeat(heat))}, ${race.title}`;
