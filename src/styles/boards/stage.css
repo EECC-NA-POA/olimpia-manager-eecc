@@ -59,7 +59,7 @@
 /* "musicalidade" inteira na placa de celular estreito */
 @media (max-width: 350px) { .marks span { font-size: 13px; letter-spacing: -.2px; } }
 /* As teclas e o "Enviar nota" ocupam o mesmo tamanho: no computador a janela não pula */
-.mark-area { --key: clamp(46px, (100dvh - 476px) / 4, 72px); --title: 28px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 4px; margin-top: auto; min-height: calc(var(--title) + var(--rows) * (var(--key) + 6px)); }
+.mark-area { --key: clamp(46px, (var(--screen) - 476px) / 4, 72px); --title: 28px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 4px; margin-top: auto; min-height: calc(var(--title) + var(--rows) * (var(--key) + 6px)); }
 .mark-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; white-space: nowrap; }
 .mark-title strong { overflow: hidden; text-overflow: ellipsis; font: 700 22px/var(--title) 'Barlow Condensed', sans-serif; }
 .mark-title .mark-typed { flex: none; font-size: 26px; }
@@ -71,7 +71,7 @@
 /* Poucas notas, como de 5 a 10: teclas mais altas */
 .mark-area.is-short { --key: 70px; } .is-short .mark-keys button { font-size: 30px; }
 /* As teclas crescem com o celular. No baixo, com a barra do navegador, a cena encolhe e nada rola. */
-@media (min-width: 640px) { .mark-area { --key: clamp(46px, (100dvh - 552px) / 4, 62px); } }
+@media (min-width: 640px) { .mark-area { --key: clamp(46px, (var(--screen) - 552px) / 4, 62px); } }
 @media (min-height: 740px) { .stage-now .stage-scene { height: 96px; } }
 @media (min-height: 800px) {
   .marks button { grid-template-rows: 34px 28px; height: 70px; } .marks strong { font-size: 32px; line-height: 34px; }
