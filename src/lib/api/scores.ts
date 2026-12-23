@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { CONFIRMED, CONFIRMED_KEY, type FieldValue, isConfirmed, isHeatKey, NOT_CONFIRMED, parseHeat } from '@/lib/scoring';
+import { calculateResult, CONFIRMED, CONFIRMED_KEY, type FieldValue, getCalculation, isConfirmed, isHeatKey, NOT_CONFIRMED, parseHeat, SITUATION_KEY } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
 import { fetchAllPages } from './fetchAllPages';
@@ -209,6 +209,38 @@ export async function saveScore(params: SaveScoreParams) {
     throw new ActionError(`A nota foi gravada para ${results.length - failures.length} de ${results.length} atletas da equipe. Toque em salvar de novo.`);
   }
   throw failures[0].reason;
+}
+
+/** Campo → valor novo. Nulo apaga. */
+export type ScoreChanges = Record<string, FieldValue | null>;
+
+export const applyChanges = (values: Score['values'], changes: ScoreChanges | undefined): Score['values'] =>
+  Object.fromEntries(Object.entries({ ...values, ...changes }).filter((entry): entry is [string, FieldValue] => entry[1] !== null));
+
+interface SaveAttemptsParams extends Pick<SaveScoreParams, 'eventId' | 'modalityId' | 'modelId' | 'judgeId'> {
+  athleteId: string;
+  fields: CampoModelo[];
+  changes: ScoreChanges;
+}
+
+/**
+ * Muda só as tentativas informadas e refaz o resultado com o que já estava gravado.
+ * Pode ser repetida com as mesmas mudanças. Se não sobrar nada, a nota é apagada.
+ */
+export async function saveAttempts({ athleteId, fields, changes, ...params }: SaveAttemptsParams) {
+  const target: ScoreTarget = { athleteIds: [athleteId], teamId: null, heat: null };
+  const current = (await fetchScores(params.eventId, params.modalityId, params.judgeId)).filter(score => isScoreOf(score, target)).at(-1);
+  const calculation = getCalculation(fields)!;
+  const { [CONFIRMED_KEY]: _confirmed, [calculation.result.chave_campo]: _result, ...merged } = applyChanges(current?.values ?? {}, changes);
+  if (Object.keys(merged).length === 0) {
+    if (current) await deleteScore({ ...params, target });
+    return;
+  }
+
+  const values = { ...changes, [calculation.result.chave_campo]: merged[SITUATION_KEY] ? null : calculateResult(calculation, merged) };
+  const saveParams = { ...params, target, values, heatKey: '', notes: current?.notes ?? '' };
+  const attempts = Object.entries(values).filter((entry): entry is [string, FieldValue] => entry[1] !== null);
+  await (current ? updateScore(saveParams, current, attempts) : createScore(saveParams, athleteId, attempts));
 }
 
 /** O que o atleta vê, para saber se a nota mudou depois que o juiz abriu a conferência */

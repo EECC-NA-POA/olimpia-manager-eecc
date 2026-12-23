@@ -18,7 +18,7 @@ const HAS_RESULT = 'teve';
 
 /** O que fazer com o campo que ficou sem valor */
 const CALCULATION_HINTS = {
-  maior: 'Em metros. Queimou ou não fez? Deixe em branco.',
+  maior: 'Em metros. X é queimou, traço é passou a vez. Quem não fez fica em branco.',
   soma: 'Dá para salvar agora e completar as outras depois.',
   media: null,
 };

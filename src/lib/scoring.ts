@@ -71,6 +71,12 @@ export function getHeatSettings(fields: ScoringField[]) {
   };
 }
 
+/** Tentativa sem medida. O texto é que vale: o número gravado é 0 e nunca entra na conta. */
+export const FOUL: FieldValue = { value: 0, text: 'X' };
+export const PASS: FieldValue = { value: 0, text: '-' };
+const MISS_LABELS: Record<string, string> = { [FOUL.text]: 'Queimou', [PASS.text]: 'Passou a vez' };
+const isMiss = (text: string) => text.trim().toUpperCase() in MISS_LABELS;
+
 type ResultFormat = 'tempo' | 'distancia' | 'pontos';
 export type FieldFormat = ResultFormat | 'number' | 'integer' | 'select' | 'text';
 
@@ -120,6 +126,7 @@ const parseSavedNumber = (saved: string) => parseDecimal(saved.replace(/\s*m$/i,
 
 /** Texto gravado → texto para editar */
 export function toInputText(field: ScoringField, saved: string): string {
+  if (field.metadados?.parte && isMiss(saved)) return saved;
   const format = getFieldFormat(field);
   if (format === 'tempo') {
     const time = parseTime(saved);
@@ -142,6 +149,7 @@ export function parseField(field: ScoringField, input: string): ParsedField {
   if (!text) return field.obrigatorio ? { error: 'Preencha este campo.' } : { value: null };
 
   const format = getFieldFormat(field);
+  if (format === 'distancia' && field.metadados?.parte && isMiss(text)) return { value: { value: 0, text: text.toUpperCase() } };
   // A coluna do valor é numérica: texto e opção vão só no texto
   if (format === 'text' || format === 'select') return { value: { value: 0, text } };
 
@@ -187,7 +195,7 @@ export function getCalculation<T extends ScoringField>(fields: T[]) {
 export function calculateResult({ result, parts, type }: NonNullable<ReturnType<typeof getCalculation>>, values: Record<string, FieldValue | null>): FieldValue | null {
   const filled = parts.flatMap(part => {
     const saved = values[part.chave_campo];
-    return saved ? [{ value: saved.value, weight: part.metadados?.peso ?? 1 }] : [];
+    return saved && !isMiss(saved.text) ? [{ value: saved.value, weight: part.metadados?.peso ?? 1 }] : [];
   });
   const isMissing = parts.some(part => part.obrigatorio && !values[part.chave_campo]);
   if (filled.length === 0 || isMissing) return null;
@@ -200,7 +208,7 @@ export function calculateResult({ result, parts, type }: NonNullable<ReturnType<
 
 /** Medida sem vírgula costuma ser esquecimento: 53 no lugar de 5,3. Vale perguntar antes de gravar. */
 export const isMissingComma = (field: ScoringField, input: string) =>
-  getFieldFormat(field) === 'distancia' && !!input.trim() && !/[.,]/.test(input);
+  getFieldFormat(field) === 'distancia' && !!input.trim() && !/[.,]/.test(input) && !isMiss(input);
 
 /** O juiz já conferiu esta nota? Mudar a nota depois volta para 0. */
 export const isConfirmed = (values: Record<string, FieldValue>) => values[CONFIRMED_KEY]?.value === 1;
@@ -209,6 +217,7 @@ export const NOT_CONFIRMED: FieldValue = { value: 0, text: 'Não' };
 
 /** O que foi lançado, sempre no mesmo formato. Nota antiga que não dá para ler aparece como foi gravada. */
 export function formatSaved(field: ScoringField, saved: string): string {
+  if (field.metadados?.parte && isMiss(saved)) return MISS_LABELS[saved.trim().toUpperCase()];
   const parsed = parseField(field, toInputText(field, saved));
   return ('value' in parsed && parsed.value?.text) || saved;
 }

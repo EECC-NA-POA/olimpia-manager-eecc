@@ -90,6 +90,10 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | 3.9 | Atleta olha o celular antes e depois | Menu → **Minhas pontuações** | Antes: aviso "Ainda não é o resultado final". Depois: "Oficial" | A tela se atualiza sozinha em até 30 segundos |
 | 3.10 | Lançar quem não teve resultado | "Não teve resultado? Escolha o motivo" | O cartão mostra a situação, sem tempo nem colocação | Zero não é aceito em tempo e distância |
 | 3.11 | Conferir a colocação | Cartões | "1º lugar" e seguintes aparecem sozinhos | Não aparece se dois juízes deram nota para a mesma pessoa |
+| 3.12 | Salto ou dardo: lançar na hora da prova | "Lançar na hora da prova" → digitar 4, 3, 2 → "Salvar 4,32 m" | A próxima pessoa aparece sozinha. "Queimou" é um toque só | Precisa do modelo "Quem vai mais longe ou mais alto". "Desfazer" volta para a pessoa anterior |
+| 3.13 | Testar sem internet | Ligar o modo avião e lançar 2 ou 3 marcas | Aparece "Guardado, sem internet" e a prova segue | Desligar o modo avião: em até 15 segundos tudo é enviado |
+| 3.14 | Pessoa que não está na hora | "Chamar depois" | Ela volta no fim da rodada | "Mais opções" tem: passou a vez, não compareceu, desclassificar |
+| 3.15 | Passar da folha para o sistema | "Passar do papel" | Mostra todas as tentativas de uma pessoa antes de ir para a próxima | |
 
 ### Rodada 4 — Delegação e Monitor
 
@@ -119,7 +123,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 - **Menu do papel some sem aviso:** Juiz depende do toggle **Pontuação**; Filósofo Monitor depende de **Chamadas**. Se o módulo estiver off no evento, o menu não aparece mesmo com o papel certo.
 - **Atleta não confirmado não aparece pro juiz nem vira representante.** O filtro `confirmado` é silencioso — a tela só mostra "nenhum atleta".
-- **A nota é por juiz.** Com duas notas para a mesma pessoa, a colocação não aparece.
+- **A nota é por juiz.** Com duas notas para a mesma pessoa, a colocação não aparece. No salto e no dardo, dois juízes podem dividir as tentativas: só some se lançarem valores diferentes para a mesma.
 - **Acesso direto por URL** (`/delegacao`, `/monitor`) abre a tela mesmo sem escopo (dados vêm vazios) — vale testar.
 - **Papel só vale após recarregar** a sessão do usuário após ser atribuído.
 
