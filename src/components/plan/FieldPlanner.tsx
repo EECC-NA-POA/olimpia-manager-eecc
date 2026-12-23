@@ -2,7 +2,8 @@ import { type ComponentType, useMemo } from 'react';
 import { FieldQueue, getQueueSurface, QueuePreview } from '@/components/venue/FieldQueue';
 import type { MarkPlace } from '@/components/venue/MarksVenue';
 import { isTeamModality } from '@/hooks/useEventModalities';
-import { fillHeats, type FillOptions, getHeatNumbers, getHeatRunners, isDone, listLanes, type Place } from '@/lib/heats';
+import { fillQueue } from '@/lib/callOrder';
+import { listLanes } from '@/lib/heats';
 import { formatBar, getHeightField } from '@/lib/heights';
 import { countNoun, GROUP_TEXT } from '@/lib/planText';
 import { getCalculation } from '@/lib/scoring';
@@ -16,16 +17,6 @@ import { PlanSheets } from './PlanSheets';
 const GROUP_SIZE = 12;
 const HEIGHT_COLUMNS = 10;
 
-/** Quem chega depois vai para o fim: do último grupo sem marca ou, se todos já começaram, do último */
-export function fillQueue(options: FillOptions): Place[] {
-  const { runners, people } = options;
-  const heats = getHeatNumbers(runners);
-  if (heats.length === 0) return fillHeats(options);
-  const heat = heats.filter(number => !getHeatRunners(runners, number).some(isDone)).at(-1) ?? heats.at(-1)!;
-  const last = Math.max(0, ...getHeatRunners(runners, heat).map(({ lane }) => lane ?? 0));
-  return people.map(({ id }, index) => ({ id, heat, lane: last + index + 1 }));
-}
-
 /** O que o juiz escreve na folha: as tentativas ou as alturas da barra */
 function getColumns(fields: CampoModelo[]): string[] {
   const bar = getHeightField(fields)?.metadados?.barra;
@@ -36,7 +27,7 @@ function getColumns(fields: CampoModelo[]): string[] {
 }
 
 const createSheets = (columns: string[]): ComponentType<SheetsProps> => props =>
-  <PlanSheets {...props} text={GROUP_TEXT} laneHeader="Vez" columns={columns} isLandscape={columns.length > 5} />;
+  <PlanSheets {...props} text={GROUP_TEXT} laneHeader="Vez" columns={columns} isLandscape={columns.length > 4} />;
 
 const createBoard = (place: MarkPlace): ComponentType<BoardProps> => ({ seats, label, children }) => (
   <FieldQueue place={place} label={label} lanes={seats.map(({ lane, ...piece }) => ({ ...piece, number: lane! }))}>{children}</FieldQueue>

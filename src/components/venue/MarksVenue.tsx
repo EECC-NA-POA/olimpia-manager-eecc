@@ -22,6 +22,8 @@ export interface Mark {
 interface MarksVenueProps {
   place: MarkPlace;
   marks: Mark[];
+  /** Quantos metros cabem no desenho. Sem isto, sai da melhor marca. */
+  scale?: number;
   /** A que está em jogo, com a trena: o número da tentativa */
   focus?: number;
   /** Em cima da trena: "vale esta", "1,53 m" */
@@ -35,7 +37,7 @@ interface MarksVenueProps {
 }
 
 type RealMark = Mark & { meters: number };
-interface GroundProps extends Pick<MarksVenueProps, 'focus' | 'tag'> {
+interface GroundProps extends Pick<MarksVenueProps, 'focus' | 'tag' | 'scale'> {
   id: string;
   marks: RealMark[];
 }
@@ -59,14 +61,14 @@ const percent = (value: number, total: number) => `${value / total * 100}%`;
  * As marcas no lugar da prova: a areia ou o campo.
  * Só a distância é de verdade. Para que lado foi, ninguém anota: quem escolhe é a ordem das tentativas.
  */
-export function MarksVenue({ place, marks, focus, tag, label, isWoman, color = 0, className }: MarksVenueProps) {
+export function MarksVenue({ place, marks, scale, focus, tag, label, isWoman, color = 0, className }: MarksVenueProps) {
   const id = useId().replace(/:/g, '');
   const real = marks.filter((mark): mark is RealMark => mark.meters !== null);
   if (place === 'bar' || place === 'pole') {
     const best = Math.max(0, ...real.map(({ meters }) => meters));
     return <BarVenue place={place} bar={Math.round(best * 100)} label={label} isWoman={isWoman} className={className} />;
   }
-  const ground = { id, marks: real, focus, tag };
+  const ground = { id, marks: real, scale, focus, tag };
   return (
     <div className={cn('field', `field-${place}`, className)} role="img" aria-label={label} style={paint(color)}>
       {isPit(place) ? <PitMarks place={place} {...ground} /> : <ThrowMarks place={place} {...ground} />}
@@ -83,14 +85,23 @@ const FOOTPRINTS_ROOM = 8;
 /** O salto em jogo cai no meio, em frente à tábua, e os outros em volta */
 export const PIT_ROWS = { focus: 53, others: [69, 37, 84, 22, 69, 37] };
 
-const Tape = ({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) => {
+/** A trena, da linha até a marca */
+export const Tape = ({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) => {
   const line = `M${from.x} ${from.y}L${to.x} ${to.y}`;
   return <><path d={line} stroke={M.ink} strokeWidth="6" opacity=".85" /><path d={line} stroke={M.focus} strokeWidth="3.500" /></>;
 };
 
-function PitMarks({ id, place, marks, focus, tag }: GroundProps & { place: PitPlace }) {
+/** Trena menor do que a etiqueta */
+const SHORT_TAPE = 100;
+
+/** Em cima da trena ou, se ela é curta demais, no alto, em frente à marca */
+const Tag = ({ from, to, part, height, children }: { from: number; to: { x: number; y: number }; part: number; height: number; children: string }) => {
+  const isShort = to.x - from < SHORT_TAPE;
+  return <span className="field-tag" style={{ left: percent(isShort ? to.x : from + (to.x - from) * part, WIDTH), top: percent(isShort ? 13 : to.y, height) }}>{children}</span>;
+};
+
+function PitMarks({ id, place, marks, scale = getScale(place, marks.map(({ meters }) => meters)), focus, tag }: GroundProps & { place: PitPlace }) {
   const { zero, far, pit: firstPit } = PITS[place];
-  const scale = getScale(place, marks.map(({ meters }) => meters));
   const getX = (meters: number) => zero + (far - zero) * Math.min(meters / scale, 1);
   // Areia do triplo: começa sempre no mesmo lugar, e só recua quando uma marca cairia na pista
   const pit = place === 'triple' ? Math.min(firstPit, ...marks.map(({ meters }) => getX(meters) - FOOTPRINTS_ROOM)) : firstPit;
@@ -104,9 +115,7 @@ function PitMarks({ id, place, marks, focus, tag }: GroundProps & { place: PitPl
         {target && <Tape from={{ x: zero, y: target.y }} to={target} />}
         {points.map(({ number, x, y }) => <Footprints key={number} x={x} y={y} isOnTrack={x < pit - 4} />)}
       </svg>
-      {target && tag && (
-        <span className="field-tag" style={{ left: percent(zero + (target.x - zero) * (place === 'triple' ? 0.72 : 0.5), WIDTH), top: percent(target.y, PIT_HEIGHT) }}>{tag}</span>
-      )}
+      {target && tag && <Tag from={zero} to={target} part={place === 'triple' ? 0.72 : 0.5} height={PIT_HEIGHT}>{tag}</Tag>}
     </>
   );
 }
@@ -117,8 +126,7 @@ const MIDDLE = FIELD_HEIGHT / 2;
 /** Em que altura do campo cai cada tentativa, para uma não cobrir a outra */
 const SIDES = [0, 1, -1, -0.3, -0.75, 1];
 
-function ThrowMarks({ id, place, marks, focus, tag }: GroundProps & { place: ThrowPlace }) {
-  const scale = getScale(place, marks.map(({ meters }) => meters));
+function ThrowMarks({ id, place, marks, scale = getScale(place, marks.map(({ meters }) => meters)), focus, tag }: GroundProps & { place: ThrowPlace }) {
   const { x0, getX, getHalf, getPoint } = getField(place, scale);
   const height = FIELD_HEIGHT + RULER;
   const points = marks.map(({ number, meters }) => ({ number, ...getPoint(meters, SIDES[(number - 1) % SIDES.length]) }));
@@ -134,9 +142,7 @@ function ThrowMarks({ id, place, marks, focus, tag }: GroundProps & { place: Thr
       {points.map(({ number, x, y }) => (
         <span key={number} className={cn('field-mark', number === focus && 'is-focus')} style={{ left: percent(x, WIDTH), top: percent(MIDDLE + y, height) }}>{number}</span>
       ))}
-      {target && tag && (
-        <span className="field-tag" style={{ left: percent(x0 + (target.x - x0) * 0.3, WIDTH), top: percent(MIDDLE + target.y * 0.3, height) }}>{tag}</span>
-      )}
+      {target && tag && <Tag from={x0} to={{ x: target.x, y: MIDDLE + target.y * 0.3 }} part={0.3} height={height}>{tag}</Tag>}
     </>
   );
 }

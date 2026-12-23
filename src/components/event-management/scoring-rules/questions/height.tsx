@@ -33,7 +33,7 @@ export const getHeightQuestions: GetQuestions = ({ values, set, venue }) => {
       content: (
         <>
           <BarVenue place={venue as HeightVenue | null} bar={barStart} />
-          <Stepper label="Altura da barra" min={min} max={max} step={barStep >= 10 ? 10 : 5} value={barStart} onChange={value => set('barStart', value)} format={formatBar} />
+          <Stepper label="Altura da barra" min={min} max={max} step={venue === 'pole' ? 10 : 5} value={barStart} onChange={value => set('barStart', value)} format={formatBar} />
         </>
       ),
       answer: { label: 'A barra começa em', value: formatBar(barStart) },

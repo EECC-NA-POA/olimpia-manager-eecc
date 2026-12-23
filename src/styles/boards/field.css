@@ -25,6 +25,12 @@
 .field-ruler { position: absolute; inset: auto 0 0; height: 13.333%; font: 700 13px/1 'Barlow Condensed', sans-serif; color: #fff; }
 .field-ruler span { position: absolute; top: 50%; translate: -50% -46%; white-space: nowrap; }
 
+/* Na tela do juiz: usa só a sobra da altura, cortada em cima e embaixo. O chão continua embaixo da régua. */
+.field-strip { height: 100%; margin: 0; border-radius: 8px; box-shadow: none; container-type: size; }
+.field-strip > svg { position: absolute; top: 50%; translate: 0 -50%; }
+.field-strip .field-ruler { display: none; height: 15px; background: #12402A; }
+@container (min-height: 44px) { .field-strip .field-ruler { display: block; } }
+
 .field-moving { transition: transform .3s ease-out, top .3s ease-out; }
 @keyframes field-drop { from { scale: .6; } }
 @media (prefers-reduced-motion: reduce) { .field * { transition: none; animation: none !important; } }
