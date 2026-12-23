@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { PageActions } from '@/components/navigation/PageHeader';
@@ -9,6 +10,7 @@ import { RowList } from '@/components/ui/row-list';
 import { type EventModality, useEventModalities } from '@/hooks/useEventModalities';
 import { useScoringModels } from '@/hooks/useScoringModels';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { isRefusal } from '@/lib/api/actionErrors';
 import { isCancelledModality } from '@/lib/modalityEligibility';
 import { matchesSearch } from '@/lib/text';
 import { CreateModalityForm } from './modalities/CreateModalityForm';
@@ -30,8 +32,9 @@ export function EventModalitiesSection({ eventId }: { eventId: string }) {
 }
 
 function ModalityList({ eventId, modalities }: { eventId: string; modalities: EventModality[] }) {
-  // As regras só completam a linha: se não puderem ser lidas, a lista abre do mesmo jeito
-  const { data: models } = useScoringModels(eventId);
+  // As regras só completam a linha: recusadas pelo banco, a lista abre do mesmo jeito
+  const { data: models, isPaused, error, refetch } = useScoringModels(eventId);
+  const isUnchecked = !models && (isPaused || (!!error && !isRefusal(error)));
   const hasScoring = ({ id }: EventModality) => !models || (models.has(id) && isReady(models.get(id)!));
   const creation = useUrlPanel(NEW_MODALITY_PARAM);
   const details = useUrlPanel('ficha');
@@ -61,6 +64,7 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Ev
     <div className="space-y-4">
       <PageActions><Button size="lg" onClick={create}><Plus />Nova modalidade</Button></PageActions>
       <p className="text-base"><strong>{modalities.length}</strong> {modalities.length === 1 ? 'modalidade' : 'modalidades'}</p>
+      {isUnchecked && <ErrorState compact message="Não foi possível conferir a pontuação" onRetry={() => refetch()} />}
       {modalities.length >= SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
       {found.length === 0 ? (
         <EmptyState title="Nenhuma modalidade com este nome" />

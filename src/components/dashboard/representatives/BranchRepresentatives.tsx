@@ -20,7 +20,7 @@ interface BranchRepresentativesProps {
   eventId: string;
   branch: BranchOption;
   canEdit: boolean;
-  /** Se esta conta vê todos os representantes da sede: sem isso, lista vazia não quer dizer que falta gente */
+  /** Se esta conta vê todos os representantes da sede: sem isso, não aparecer não quer dizer que falta */
   canTell: boolean;
 }
 
@@ -47,18 +47,17 @@ export function BranchRepresentatives({ eventId, branch, canEdit, canTell }: Bra
         const covered = data.modalities.filter(({ id }) => getRepresentatives(id).length > 0);
         const missing = data.modalities.filter(({ id, status }) => status === 'Ativa' && getRepresentatives(id).length === 0);
         if (covered.length + missing.length === 0) return <EmptyState title="Nenhuma modalidade ativa neste evento" />;
-        const isUnknown = covered.length === 0 && !canTell;
 
         return (
           <div className={cn('grid gap-5', covered.length > 0 && missing.length > 0 && 'xl:grid-cols-2 xl:items-start xl:gap-6')}>
             {missing.length > 0 && (
               <section className="min-w-0 space-y-2">
-                {isUnknown && (
-                  <p className="rounded-lg bg-muted p-3">
-                    Nenhum representante apareceu nesta sede. Se ela já tem, o seu acesso não consegue ver quem são: pergunte à administração.
+                {!canTell && (
+                  <p className="mb-4 rounded-lg bg-muted p-3">
+                    Só aparece aqui quem o seu acesso consegue ver. Para saber se falta alguém, pergunte à administração.
                   </p>
                 )}
-                <h3 className={cn('font-semibold', !isUnknown && 'text-amber-800')}>{isUnknown ? 'Modalidades' : 'Faltam'} ({missing.length})</h3>
+                <h3 className={cn('font-semibold', canTell && 'text-amber-800')}>{canTell ? 'Faltam' : 'Modalidades'} ({missing.length})</h3>
                 <RowBox>
                   {missing.map(modality => canEdit
                     ? <ListRow key={modality.id} title={getModalityLabel(modality)} action="Escolher" onClick={() => setChoosingFor(modality)} />
