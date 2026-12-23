@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Undo2 } from 'lucide-react';
-import { PersonChecklist } from '@/components/dashboard/components/PersonChecklist';
-import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { applyChanges, type Score, type ScoreChanges } from '@/lib/api/scores';
@@ -13,16 +12,15 @@ import {
   digitsToMeters, formatMeters, getBest, getDoubt, getNextTurn, getTurnKey, mergeJudges, suggestFinalists, type Turn,
 } from '@/lib/attempts';
 import { formatSaved, FOUL, type getCalculation, isConfirmed, PASS, SITUATION_KEY } from '@/lib/scoring';
-import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { FinalistPicker } from './FinalistPicker';
+import { LastSaved } from './LastSaved';
 import { latestByJudge } from './latestByJudge';
+import { DOUBLE_TAP_MS, LauncherShell } from './LauncherShell';
 import { MeasureKeypad } from './MeasureKeypad';
+import { PersonPicker } from './PersonPicker';
 import { QueueNotice } from './QueueNotice';
-
-/** O segundo toque de um toque duplo cairia na pessoa seguinte */
-const DOUBLE_TAP_MS = 500;
-const FULL_SCREEN = 'max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0';
 
 /** Celular baixo, com a barra do navegador: a medida aparece só no botão de salvar */
 const SHORT_SCREEN = {
@@ -84,7 +82,12 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
   const finalists = savedFinalists ? [...new Set([...savedFinalists, ...started])] : null;
 
   const next = getNextTurn({ entries: people, calculation, byPerson, postponed, finalists });
-  const turn = chosen ?? next;
+  // Com a medida pela metade ou uma pergunta aberta, a marca de outro juiz não troca a pessoa
+  const isBusy = digits !== '' || question !== null;
+  const nextRef = useRef(next);
+  if (!isBusy) nextRef.current = next;
+  usePauseRefresh(isBusy);
+  const turn = chosen ?? nextRef.current;
   const person = turn && turn !== 'final' ? people.find(({ id }) => id === turn.athleteId) : undefined;
   const getName = (id: string) => people.find(person => person.id === id)?.athlete.name ?? '';
 
@@ -104,7 +107,13 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
 
   if (!turn || turn === 'final' || !person) {
     return (
-      <Shell title={modalityName} description={turn === 'final' ? 'Escolha de quem continua' : 'Todas as tentativas foram lançadas'} onClose={onClose}>
+      <LauncherShell
+        title={modalityName}
+        description={turn === 'final' ? 'Escolha de quem continua' : 'Todas as tentativas foram lançadas'}
+        // Tela nova só na escolha: um toque duplo em Salvar começaria a final sem o juiz ver quem está nela
+        screen={turn === 'final' ? 'final' : 'tentativas'}
+        onClose={onClose}
+      >
         {turn === 'final' ? (
           <FinalistPicker
             people={people
@@ -129,7 +138,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
           </div>
         )}
         {last && <LastSaved name={getName(last.athleteId)} text={last.text} onUndo={undo} />}
-      </Shell>
+      </LauncherShell>
     );
   }
 
@@ -179,7 +188,8 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
   };
 
   return (
-    <Shell title={modalityName} description={`${part.rotulo_campo}: ${doneCount} de ${people.length} já fizeram`} onClose={onClose}>
+    // De uma pessoa para outra é a mesma tela: digitar já para a próxima não espera, e quem segura o toque duplo é `save`
+    <LauncherShell title={modalityName} description={`${part.rotulo_campo}: ${doneCount} de ${people.length} já fizeram`} screen="tentativas" onClose={onClose}>
       {last
         ? <LastSaved name={getName(last.athleteId)} text={last.text} onUndo={undo} />
         : <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">Digite só os números: 4, 3 e 2 viram 4,32 m.</p>}
@@ -282,7 +292,7 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
           onClose={() => setQuestion(null)}
         />
       )}
-    </Shell>
+    </LauncherShell>
   );
 }
 
@@ -291,92 +301,3 @@ const describeMarks = (parts: CampoModelo[], values: Score['values']) => {
   const marks = parts.filter(({ chave_campo: key }) => values[key]).map(part => formatSaved(part, values[part.chave_campo].text));
   return marks.length > 0 ? marks.join(', ') : 'Nenhuma marca ainda';
 };
-
-interface ShellProps {
-  title: string;
-  description: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}
-
-/** Tela inteira no celular, janela no computador */
-const Shell = ({ title, description, onClose, children }: ShellProps) => (
-  <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className={cn('flex max-h-dvh max-w-md flex-col gap-2 p-4 sm:p-6', FULL_SCREEN)} onInteractOutside={event => event.preventDefault()}>
-      <div className="pr-10">
-        <DialogTitle className="truncate text-base font-semibold [@media(max-height:600px)]:sr-only">{title}</DialogTitle>
-        <DialogDescription className="text-sm text-gray-700">{description}</DialogDescription>
-      </div>
-      {children}
-    </DialogContent>
-  </Dialog>
-);
-
-/** Sempre da mesma altura: se o teclado mudasse de lugar, o juiz erraria a tecla */
-function LastSaved({ name, text, onUndo }: { name: string; text: string; onUndo: () => void }) {
-  const { waiting, refused, isOffline, isStored } = useScoreQueue();
-  const status = waiting.length === 0 ? 'Enviado'
-    : refused || !isStored ? 'Falta enviar'
-    : isOffline ? 'Guardado, sem internet'
-    : 'Enviando...';
-  return (
-    <div className="flex min-h-12 items-center justify-between gap-2 rounded-lg bg-primary/10 pl-3">
-      <div role="status" className="min-w-0 text-sm leading-tight">
-        <p className="flex gap-1"><span className="truncate">{name}:</span><strong className="shrink-0">{text}</strong></p>
-        <p>{status}</p>
-      </div>
-      <Button type="button" variant="ghost" className="shrink-0 px-3 text-primary underline" onClick={onUndo}>
-        <Undo2 className="mr-1 h-4 w-4" />
-        Desfazer
-      </Button>
-    </div>
-  );
-}
-
-interface PickablePerson {
-  id: string;
-  label: string;
-  hint: string;
-  number?: string;
-}
-
-function PersonPicker({ people, onPick }: { people: PickablePerson[]; onPick: (id: string) => void }) {
-  const [search, setSearch] = useState('');
-  const found = people.filter(({ label, number }) => number === search.trim() || matchesSearch(label, search));
-  return (
-    <div className="space-y-3">
-      <SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} />
-      {found.length === 0
-        ? <p className="py-6 text-center text-muted-foreground">Ninguém encontrado.</p>
-        : <ChoiceList label="Pessoas" choices={found.map(({ id, label, hint }) => ({ value: id, label, hint }))} value={null} onPick={onPick} />}
-    </div>
-  );
-}
-
-interface FinalistPickerProps {
-  people: { id: string; name: string; detail: string }[];
-  suggested: string[];
-  onPick: (ids: string[]) => void;
-}
-
-function FinalistPicker({ people, suggested, onPick }: FinalistPickerProps) {
-  const [selected, setSelected] = useState(suggested);
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xl font-bold">Quem vai para a final?</p>
-        <p className="text-sm">Já marcamos quem tem as melhores marcas, com desempate. Tire quem não vai continuar.</p>
-      </div>
-      <PersonChecklist
-        people={people.map(({ id, name, detail }) => ({ id, name, badge: <span className="block font-semibold">{detail}</span> }))}
-        selectedIds={selected}
-        onChange={setSelected}
-      />
-      <div className="sticky -bottom-4 -mb-4 bg-background py-3 sm:-bottom-6">
-        <Button size="lg" className="w-full text-base" onClick={() => onPick(selected)}>
-          {selected.length > 0 ? `Começar a final com ${selected.length}` : 'Terminar sem final'}
-        </Button>
-      </div>
-    </div>
-  );
-}

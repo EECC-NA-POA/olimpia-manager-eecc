@@ -2,26 +2,31 @@ import { type QueryClient, useQuery } from '@tanstack/react-query';
 import {
   confirmScores,
   deleteScore,
-  fetchScoreCounts,
+  fetchScoredModalities,
   fetchScores,
   fetchScoringModel,
   saveScore,
   type Score,
+  type ScoredModality,
 } from '@/lib/api/scores';
+import { type RefetchInterval, useRefreshedQuery } from './useRefreshedQuery';
 import { useSaveMutation } from './useSaveMutation';
 
-export const useScoringModel = (modalityId: number) =>
-  useQuery({ queryKey: ['scoring-model', modalityId], queryFn: () => fetchScoringModel(modalityId) });
+export const useScoringModel = (modalityId: number, refetchInterval?: RefetchInterval) =>
+  useRefreshedQuery({ queryKey: ['scoring-model', modalityId], queryFn: () => fetchScoringModel(modalityId), refetchInterval });
 
 /** Linha sem nenhum campo sobrou de um envio que caiu no meio. A fila a completa depois, mas ainda não é nota. */
 const skipEmpty = (scores: Score[]) => scores.filter(({ values }) => Object.keys(values).length > 0);
 
 /** Notas de todos os juízes na modalidade */
-export const useScores = (eventId: string, modalityId: number) =>
-  useQuery({ queryKey: ['scores', eventId, modalityId], queryFn: () => fetchScores(eventId, modalityId), select: skipEmpty });
+export const useScores = (eventId: string, modalityId: number, refetchInterval?: RefetchInterval) =>
+  useRefreshedQuery({ queryKey: ['scores', eventId, modalityId], queryFn: () => fetchScores(eventId, modalityId), select: skipEmpty, refetchInterval });
 
+const countTargets = (modalities: Map<number, ScoredModality>) => new Map([...modalities].map(([id, { targets }]) => [id, targets.size]));
+
+/** Quantas pessoas ou equipes já têm nota em cada modalidade */
 export const useScoreCounts = (eventId: string) =>
-  useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoreCounts(eventId) });
+  useQuery({ queryKey: ['score-counts', eventId], queryFn: () => fetchScoredModalities(eventId), select: countTargets });
 
 const refresh = (queryClient: QueryClient) =>
   Promise.all(['scores', 'score-counts', 'athlete-results'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
