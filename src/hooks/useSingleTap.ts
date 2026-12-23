@@ -43,8 +43,8 @@ window.addEventListener('click', guardTap, true);
 /** A tela mudou debaixo do dedo: o segundo toque não é para o que apareceu ali */
 export const ignoreSecondTap = () => { lastChange = performance.now(); };
 
-/** Quem toca logo depois da mudança ainda está no segundo toque */
-export const hasJustChanged = () => performance.now() - lastChange < DOUBLE_TAP_MS;
+/** Quem toca logo depois da mudança ainda está no segundo toque. Vale a hora do toque: aparelho lento só avisa a tela mais tarde. */
+export const hasJustChanged = (time: number) => time - lastChange < DOUBLE_TAP_MS;
 
 /** Fica dentro da janela, ou da pergunta que abre no lugar dos botões, e avisa quando ela abre e quando sai da tela */
 export const useClosingTap = () => useEffect(() => { ignoreSecondTap(); return ignoreSecondTap; }, []);
