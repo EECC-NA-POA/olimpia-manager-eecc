@@ -188,7 +188,7 @@ button.range-target:active .range-face { translate: 0 2px; }
 @keyframes range-blink { 50% { transform: scale(1.09); box-shadow: 0 0 0 4px #12402A; } }
 
 /* As séries de uma pessoa, na folha */
-.range-rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 5px; }
+.range-rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; }
 .range-rounds button { display: flex; height: 48px; flex-direction: column; align-items: center; justify-content: center; border-radius: 9px; border: 2px solid #12402A59; background: #fff; touch-action: manipulation; }
 .range-rounds span { font-size: 13px; line-height: 15px; color: #3B4A41; }
 .range-rounds b { min-height: 22px; font: 700 22px/22px 'Barlow Condensed', sans-serif; color: #12402A; }
