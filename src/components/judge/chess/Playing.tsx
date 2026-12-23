@@ -71,6 +71,9 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
 
   const reopen = !onLeave && isInCharge && isUntouched && <Extra onClick={onReopen}>Mudar os pares</Extra>;
   const check = !onLeave && isInCharge && missing === 0 && <Main onClick={onCheck}>Conferir a rodada {number}</Main>;
+  /** Quem ajuda não confere: por que o botão não está ali */
+  const waiting = !onLeave && !isInCharge && missing === 0
+    && (isRoundConfirmed(round) ? 'Já foi conferida. A próxima aparece aqui sozinha.' : 'Quem mostrou a rodada é quem confere.');
   const drawNames = (tables: Game[], free: Round['free']) => (
     <ChessRound
       venue={venue}
@@ -103,6 +106,8 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
     );
   }
 
+  // Outro juiz pode mudar os pares, e a aba aberta deixar de existir
+  const open = Math.min(page, numberPages.length - 1);
   return (
     <>
       <Top
@@ -121,23 +126,23 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
           {numberPages.length > 1 && (
             <PlanTabs surface="hall" label="Mesas">
               {numberPages.map(({ label, tables }, index) => (
-                <PlanTab key={label} id={String(index)} label={label} isShown={index === page} isFull={!tables.some(isPlaying)} onClick={() => setPage(index)} />
+                <PlanTab key={label} id={String(index)} label={label} isShown={index === open} isFull={!tables.some(isPlaying)} onClick={() => setPage(index)} />
               ))}
             </PlanTabs>
           )}
           <ChessTables
             venue={venue}
-            tables={numberPages[page].tables.map(game => ({ number: getTurn(game.board, boards).table, mark: getMark(game), onPick: () => onOpen(game.board, false) }))}
+            tables={numberPages[open].tables.map(game => ({ number: getTurn(game.board, boards).table, mark: getMark(game), onPick: () => onOpen(game.board, false) }))}
           />
         </div>
       )}
-      {!isInCharge && !onLeave && missing === 0 && (
-        <p className="text-sm">{isRoundConfirmed(round) ? 'Já foi conferida. A próxima aparece aqui sozinha.' : 'Quem mostrou a rodada é quem confere.'}</p>
-      )}
+      {!isSmall && waiting && <p className="text-sm">{waiting}</p>}
       <Footer>
         {isSmall ? reopen : <Extra onClick={() => showNames(true)}>Ver os nomes</Extra>}
         {check}
-        {onLeave ? <Main onClick={onLeave}>Voltar</Main> : !isInCharge && missing === 0 && <Extra onClick={onTakeOver}>Assumir a rodada</Extra>}
+        {onLeave && <Main onClick={onLeave}>Voltar</Main>}
+        {waiting && <Extra onClick={onTakeOver}>Assumir a rodada</Extra>}
+        {isSmall && waiting && <p className="min-w-0 flex-1 self-center text-sm leading-[18px]">{waiting}</p>}
       </Footer>
       {isChoosing && <RoundPicker rounds={tournament.rounds} shown={number} onPick={round => { setIsChoosing(false); onChooseRound(round); }} onClose={() => setIsChoosing(false)} />}
     </>

@@ -122,6 +122,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     <LastSaved
       name={`Mesa ${getTurn(last.board, settings.boards).table}`}
       text={last.text}
+      keepName
       onUndo={() => { record(last.round, last.board, last.undo); setLast(null); }}
     />
   );
