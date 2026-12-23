@@ -1,0 +1,11 @@
+/* O placar do atleta: a faixa da quadra em que as pessoas estão, com o placar de virar no meio */
+.own-game { position: relative; height: 104px; overflow: hidden; border-radius: 12px; }
+.own-game .court-ground, .own-game .court-players { top: 50%; height: auto; }
+.own-game .court-ground { aspect-ratio: 328 / 184; translate: 0 -50%; }
+.own-game .court-players { aspect-ratio: 164 / 184; translate: 0 -50%; animation: none; }
+.own-game-side { position: absolute; inset: 0 50% 0 0; }
+.own-game-side.is-right { inset: 0 0 0 50%; }
+.own-game-score { position: absolute; left: 50%; top: 50%; translate: -50% -50%; gap: 2px; padding: 5px 6px; font-size: 40px; }
+.own-game-score .board-digit { width: 27px; height: 44px; line-height: 44px; }
+.own-game-x { align-self: center; padding: 0 4px; font-size: 22px; }
+.own-game-word { padding: 0 8px; font-size: 26px; line-height: 36px; white-space: nowrap; }

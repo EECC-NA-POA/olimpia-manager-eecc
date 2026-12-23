@@ -10,15 +10,18 @@ import { useDependents } from '@/hooks/useDependents';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { hasRole } from '@/lib/access/roles';
+import { readOwnGames } from '@/lib/ownGames';
 import { SITUATION_KEY } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { cn } from '@/lib/utils';
 
 const FINISHED = ['encerrado', 'encerrado_oculto'];
 
-const getResultArt = ({ fields }: ModalityResults) => {
+const getResultArt = ({ fields, scores }: ModalityResults) => {
   const kind = getRulesKind(fields);
-  return kind ? RESULT_ART[kind] : undefined;
+  // Nota de jogo antes de a regra ter o formato: só diz quem ganhou, na lista de valores
+  if (!kind || (kind === 'games' && readOwnGames(fields, scores).length === 0)) return undefined;
+  return RESULT_ART[kind];
 };
 
 /** O resultado de cada prova, da pessoa e das crianças dela. A colocação não aparece aqui de propósito. */
