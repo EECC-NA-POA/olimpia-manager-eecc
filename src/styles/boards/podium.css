@@ -61,10 +61,10 @@
 @supports (width: 1cqi) {
   .podium-scene { padding-top: min(44px, 6.2vh); }
   .podium-top { --fig: min(22cqi, 150px, 13vh); --step: min(2cqi, 14px); }
-  .podium-top.is-1 { --fig: min(27cqi, 186px, 16vh); --step: min(12cqi, 90px, 7vh); }
+  .podium-top.is-1 { --fig: min(27cqi, 186px, 15vh); --step: min(12cqi, 90px, 13vh - 48px); }
   .podium-top.is-2 { --step: min(6cqi, 46px, 3.5vh); }
   .podium-number { font-size: min(14cqi, 92px, 8.5vh); }
-  .is-1 .podium-number { font-size: min(18cqi, 124px, 11vh); }
+  .is-1 .podium-number { font-size: min(18cqi, 124px, 10vh); }
   .podium-names { font-size: max(12px, min(4.4cqi * var(--branch-fit), 24px, 3vh)); }
   .podium-names strong { font-size: max(12px, min(5.8cqi * var(--name-fit), 32px, 4vh)); }
   .podium-result { font-size: max(13px, min(4.2cqi, 23px, 3vh)); }
