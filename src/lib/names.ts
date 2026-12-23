@@ -22,7 +22,9 @@ export function abbreviateName(name: string) {
 /** "Caxias Revezamento B" vira "Caxias B" quando alguma não cabe: as palavras que todas as equipes têm não dizem qual é qual */
 export function shortenTeam(name: string, teams: { name: string }[], limit: number) {
   if (teams.every(team => team.name.length <= limit)) return name;
-  return name.split(' ').filter(word => !teams.every(team => team.name.split(' ').includes(word))).join(' ') || name;
+  const own = name.split(' ').filter(word => !teams.every(team => team.name.split(' ').includes(word)));
+  // "Time da Ana" vira "Ana"
+  return own.slice(LINKS.test(own[0]) ? 1 : 0).join(' ') || name;
 }
 
 /** A letra da equipe não fica sozinha na linha de baixo */

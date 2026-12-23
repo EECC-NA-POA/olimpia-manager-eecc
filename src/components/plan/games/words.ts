@@ -19,13 +19,15 @@ export const describeOpenSlot = (rules: GameRules, slot: string) => describeSlot
 /** Até aqui o nome da pessoa cabe inteiro nas duas linhas da placa. O da equipe pode encolher, mas o fim some no celular estreito. */
 const PERSON_ROOM = 14;
 const TEAM_ROOM = 22;
+/** Com três quadras lado a lado no computador, a placa é mais estreita do que no celular */
+const TEAM_FIT = 13;
 
 /** O nome de cada um na placa, sem dois iguais: "João P. Santos", depois "João Pedro Santos" e, se ainda se repete, "312 João P. Santos" */
 export function nameEntrants(rules: GameRules, entrants: Entrant[]) {
   const names = entrants.map(entrant => {
     const { name, number, branchName, members } = entrant;
     const short = !members ? shortenName(name, PERSON_ROOM).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') // Nome e sobrenome compridos já enchem uma linha cada
-      : rules.sport.family === 'court' ? shortenTeam(name, entrants, TEAM_ROOM) : getPlayerName(rules, entrant);
+      : rules.sport.family === 'court' ? shortenTeam(name, entrants, TEAM_FIT) : getPlayerName(rules, entrant);
     return [short, members ? trimMiddle(short) : name, `${number ?? branchName} ${short}`];
   });
   const isOnly = (name: string, rank: number) => names.filter(other => other[rank].slice(0, TEAM_ROOM) === name.slice(0, TEAM_ROOM)).length === 1;
