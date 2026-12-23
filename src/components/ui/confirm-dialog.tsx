@@ -40,6 +40,15 @@ export function ConfirmDialog({
   onClose,
   children,
 }: ConfirmDialogProps) {
+  const lastConfirm = React.useRef(0)
+
+  // O botão só desliga depois que a gravação começa: um toque duplo mandaria duas vezes
+  const handleConfirm = () => {
+    if (performance.now() - lastConfirm.current < 400) return
+    lastConfirm.current = performance.now()
+    onConfirm()
+  }
+
   return (
     <AlertDialog open onOpenChange={open => { if (!open && !isSaving) onClose() }}>
       <AlertDialogContent>
@@ -53,7 +62,7 @@ export function ConfirmDialog({
           <Button
             variant={destructive ? "destructive" : "default"}
             disabled={isSaving || confirmDisabled}
-            onClick={onConfirm}
+            onClick={handleConfirm}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}

@@ -49,7 +49,6 @@ type RegulationContent = Pick<EventRegulation, 'titulo' | 'versao' | 'regulament
 export async function saveRegulation(
   eventId: string, userId: string, current: EventRegulation | null, content: RegulationContent, isPublished: boolean
 ) {
-  let id = current?.id;
   if (current) {
     await changeRegulation(current.id, {
       ...content,
@@ -59,6 +58,7 @@ export async function saveRegulation(
       atualizado_por: userId,
       atualizado_em: new Date().toISOString(),
     });
+    if (isPublished) await hideOthers(eventId, current.id);
   } else {
     const { data, error } = await supabase
       .from(TABLE)
@@ -66,9 +66,9 @@ export async function saveRegulation(
       .select('id')
       .single();
     if (error) throw error;
-    id = data.id;
+    // Já está gravado, e o mais novo é o que o atleta vê: se os outros não saírem do ar, a lista avisa
+    if (isPublished) await hideOthers(eventId, data.id).catch(hideError => console.error('Outros regulamentos continuam no ar:', hideError));
   }
-  if (isPublished) await hideOthers(eventId, id!);
 }
 
 export const refreshRegulations = (queryClient: QueryClient, eventId: string) => Promise.all(

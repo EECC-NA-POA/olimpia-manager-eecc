@@ -40,7 +40,7 @@ export function NewBranchDialog({ onCreated, onClose }: NewBranchDialogProps) {
 
   return (
     <AnswerDialog title="Nova sede" form={form} fields={['nome', 'cidade', 'estado']} save={save} saveLabel="Criar a sede" onClose={onClose}>
-      <TextField form={form} name="nome" label="Nome da sede" placeholder="Porto Alegre, Centro" />
+      <TextField data-autofocus form={form} name="nome" label="Nome da sede" placeholder="Porto Alegre, Centro" />
       <TextField form={form} name="cidade" label="Cidade" placeholder="Porto Alegre" />
       <FormField
         control={form.control}
