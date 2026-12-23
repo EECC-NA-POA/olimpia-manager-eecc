@@ -48,7 +48,7 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
     >
       <Notice desk={desk} launch={launch} last={last} hint={count === 0 ? 'Todos os resultados já foram lançados.' : `${count === 1 ? 'Falta' : 'Faltam'} ${count} ${count === 1 ? noun.one : noun.many}. Toque ${isMasculine ? 'no' : 'na'} ${one}.`} />
       <div className={SCROLL_AREA}>
-        <div className={cn('grid gap-2', courts > 6 ? 'grid-cols-3' : courts > 2 && 'grid-cols-2')}>
+        <div className={cn('grid gap-3', courts > 6 ? 'grid-cols-3' : courts > 2 && 'grid-cols-2')}>
           {Array.from({ length: courts }, (_, index) => index + 1).map(court => {
             const list = games.filter(game => game.court === court);
             const next = getNextOnCourt({ games, extras: [], tables: [] }, court);
@@ -64,10 +64,10 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
                 <strong className="font-display text-xl font-bold leading-6">{getPlaceLabel(rules, court)}</strong>
                 {next && isOn ? (
                   <>
-                    <span className="line-clamp-2 text-sm font-semibold leading-[17px]">{desk.getNames(ids!).join(' x ')}</span>
+                    <span className="line-clamp-2 text-sm font-semibold leading-tight">{desk.getNames(ids!).join(' x ')}</span>
                     <span className="text-xs">{open.includes(next.number) ? 'Em jogo agora' : `${getGameLabel(rules, next.number)}, ${list.indexOf(next) + 1}${noun.isMasculine ? 'º' : 'ª'} de ${list.length}`}</span>
                   </>
-                ) : <span className="text-sm leading-[17px]">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}
+                ) : <span className="text-sm leading-tight">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}
               </button>
             );
           })}

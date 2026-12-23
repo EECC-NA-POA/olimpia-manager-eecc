@@ -25,7 +25,7 @@ interface AskPairProps {
   isDraw?: (pair: Pair) => string | undefined;
   onDone: (pair: Pair) => void;
   onBack?: () => void;
-  /** Embaixo do teclado, enquanto nada foi digitado */
+  /** Embaixo do teclado */
   extra?: { label: string; onClick: () => void };
 }
 
@@ -44,7 +44,7 @@ export function AskPair({ id, title, venue, pieces, names, noun, intro = '', kno
     const next: [string, string] = side === 0 ? [text, digits[1]] : [digits[0], text];
     setProblem(undefined);
     setDigits(next);
-    unfinished.set(id, next);
+    if (!known) unfinished.set(id, next);
   };
   const enter = () => {
     if (!texts[side]) return;
@@ -57,7 +57,7 @@ export function AskPair({ id, title, venue, pieces, names, noun, intro = '', kno
   };
   return (
     <Screen id={id} title={title} question={askHowMany(names[side], noun)} onBack={side === 1 ? () => setSide(0) : onBack}>
-      <p role="status" className={`h-6 shrink-0 truncate text-base leading-6 ${problem ? 'font-bold text-red-700' : ''}`}>{problem ? `${problem} Confira.` : `${intro}Digite e toque em OK.`}</p>
+      <p role="status" className={`min-h-6 shrink-0 text-base leading-6 ${problem ? 'font-bold text-red-700' : ''}`}>{problem ? `${problem} Confira.` : `${intro}Digite e toque em OK.`}</p>
       <CourtBoard
         venue={venue} label={title} className="game-board"
         sides={[0, 1].map(index => ({
