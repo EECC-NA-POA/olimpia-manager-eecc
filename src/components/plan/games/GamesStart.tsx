@@ -49,7 +49,7 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
       <section className="mx-auto max-w-xl space-y-4 lg:max-w-none" aria-labelledby="games-question">
         {cancel && <div className="-mx-3 -mb-2 flex justify-end">{cancel}</div>}
         {title(askCourts(rules))}
-        <CourtsPicker rules={rules} count={count} courts={courts} isWoman={isWoman} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
+        <CourtsPicker rules={rules} count={count} isTeam={isTeam} courts={courts} isWoman={isWoman} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
           <p className="text-center text-lg leading-6" aria-live="polite">
             <strong className="block font-display text-2xl">{countEntrants(count, isTeam)}</strong>
             {countNoun(draw.games, noun)}{courts > 1 && `, até ${draw.mostPerCourt} por ${place.one}`}
@@ -82,7 +82,7 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
         <ChoiceList
           label="Como vai ser a disputa"
           isSelection
-          choices={draws.map(option => ({ value: String(option.groupCount), ...describeDraw(rules, option, courts) }))}
+          choices={draws.map(option => ({ value: String(option.groupCount), ...describeDraw(rules, option, courts, isTeam) }))}
           value={String(draw.groupCount)}
           onPick={value => setGroupCount(Number(value))}
         />

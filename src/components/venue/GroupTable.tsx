@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import type { SportVenue } from '@/lib/sports';
 import '@/styles/boards/games.css';
 import { CourtGround } from './CourtBoard';
+import { COURTS, SUITS } from './courts';
 import { type PieceData, Spot } from './Piece';
 
 export interface GameSeat extends PieceData {
@@ -32,7 +33,9 @@ interface MatchTableProps {
 /** A mesa, a quadra ou o tatame de cima, com um de cada lado da rede */
 const TableBand = ({ venue, sides }: Pick<MatchTableProps, 'venue' | 'sides'>) => (
   <div className={`games-band is-${venue}`}>
-    <CourtGround venue={venue} isStretched={!['judo', 'tatami', 'wrestling'].includes(venue)} />
+    {COURTS[venue].band
+      ? <svg viewBox="-500 0 1000 92" preserveAspectRatio="xMidYMid slice" className="court-ground" aria-hidden>{COURTS[venue].band}</svg>
+      : <CourtGround venue={venue} isStretched={!SUITS[venue]} />}
     {sides.map((side, index) => <Seat key={side.id} {...side} className={index === 1 ? 'is-right' : ''} />)}
   </div>
 );

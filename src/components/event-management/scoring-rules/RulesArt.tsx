@@ -51,7 +51,7 @@ interface PlaceArtProps {
 
 /** Só o lugar, quando as regras não cabem em um desenho */
 export const PlaceArt = ({ venue, modality, className }: PlaceArtProps) => isSport(venue)
-  ? <CourtScene venue={venue} isWoman={isWomenOnly(modality.categoria)} className="rounded-2xl" />
+  ? <CourtScene venue={venue} modality={modality} className="rounded-2xl" />
   : <VenueMini venue={venue} isWide className={cn('w-full', className)} />;
 
 /** O desenho pronto de cada jeito de ganhar, com o que foi respondido */
@@ -63,7 +63,7 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
   criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
   games: (answers, { rules: { modality }, isLarge }) => {
     const rules = getGameRules(answers);
-    return rules ? <GamePreview rules={rules} isWoman={isWomenOnly(modality.categoria)} isLarge={isLarge} />
+    return rules ? <GamePreview rules={rules} modality={modality} isLarge={isLarge} />
       : <PlaceArt venue={answers.venue} modality={modality} className="h-24 rounded-lg" />;
   },
   chess: ({ boards }) => <div className="flex h-40 flex-col justify-center"><ChessPreview boards={boards || 10} /></div>,

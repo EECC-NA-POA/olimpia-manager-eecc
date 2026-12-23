@@ -9,7 +9,7 @@ export const Flip = ({ value }: { value: number }) => (
 
 /** Em cima da quadra, um número de cada lado da linha do meio. O texto em volta diz o mesmo para quem não vê a tela. */
 export const ScoreFlips = ({ score: [a, b], left = 0 }: { score: Pair; left?: Side }) => (
-  <span className="score-flips" aria-hidden><Flip value={left === 0 ? a : b} /><Flip value={left === 0 ? b : a} /></span>
+  <span className={`score-flips ${Math.max(a, b) < 10 ? 'is-short' : ''}`} aria-hidden><Flip value={left === 0 ? a : b} /><Flip value={left === 0 ? b : a} /></span>
 );
 
 /** No lugar do placar: "W.O." ou o golpe da luta */

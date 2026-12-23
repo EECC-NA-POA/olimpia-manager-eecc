@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { CourtSide } from '@/components/venue/CourtBoard';
 import { getPairColors, SUITS } from '@/components/venue/courts';
 import { getTeamColors, type PieceData } from '@/components/venue/Piece';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
@@ -8,6 +9,7 @@ import {
   changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getTournament, hasPlayed, isNamedPair, isPending, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
+import { toFinalScore } from '@/lib/gameText';
 import { isWomenOnly } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
 import { getFirstName } from '@/lib/names';
@@ -174,11 +176,12 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     return canEdit && openGroups.includes(group) && (unplaced.length > 0 || hasRoom) ? toLivePiece(seat, {}) : null;
   };
 
-  const getPiece = (id: string): PieceData => ({
+  const getPiece = (id: string): CourtSide => ({
     name: getLabel(id),
     detail: isTeam ? undefined : byId.get(id)?.branchName,
     color: getColor(id),
     isWoman: isTeam ? isWoman : byId.get(id)?.isWoman,
+    people: byId.get(id)?.members?.length || 1,
     ...(!byId.has(id) && { tone: 'muted' }),
   });
   /** A pessoa ou a equipe, fora de um jogo: no grupo ou na espera */
@@ -194,7 +197,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
         ? { ...getPiece(side.id), color: colors[index], detail: undefined }
         : { name: side.isEmpty ? 'Ninguém passou' : getLabel(side.slot), tone: 'muted' };
       if (!result) return toLivePiece(seat, look);
-      return { ...look, ...(!rules.sport.moves && { result: String(result.score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
+      return { ...look, ...(!rules.sport.moves && { result: String(toFinalScore(rules, result).score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
     }) as [PieceData, PieceData];
   };
 
@@ -248,7 +251,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     /** A pergunta aberta, com quem pode passar agora */
     tie: [...ties, ...choices.flat()].find(({ slot }) => slot === askedSlot),
     /** Na luta a cor é a da roupa: só dá para saber a dos dois que entram primeiro */
-    getSuits: () => family === 'fight' ? SUITS[rules.venue] ?? [] : undefined,
+    getSuits: () => SUITS[rules.venue],
     getWins: (id: string) => tournament.games.filter(({ group, result }) => group >= 0 && result && result.winner !== null && result.ids[result.winner] === id).length,
     takeOut: canTakeOut ? () => takeOut([hand!.id!], `${getCall(hand!.id!)} ${isPair(hand!.id!) ? 'estão' : 'está'} sem grupo.`) : undefined,
     /** Saiu da prova e ainda tem jogo por fazer */
