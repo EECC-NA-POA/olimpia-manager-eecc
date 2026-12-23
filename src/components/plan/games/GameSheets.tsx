@@ -1,4 +1,5 @@
 import { getGroupLetter, type PlayedGame, type TournamentGame } from '@/lib/games';
+import { getGameVerb, getPartLabel } from '@/lib/gameText';
 import { countNoun, getSuitNames, toSentence } from '@/lib/planText';
 import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
@@ -18,8 +19,8 @@ interface GameSheetsProps {
 
 /** Para anotar à mão: na quadra, uma linha por jogo; na mesa e no tatame, uma folha para cada um, na ordem dos jogos */
 export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
-  const { rules, noun, tournament, plan, byId, getName, getLabel } = games;
-  const { sport: { family, place, unit, moves, tie, tieLabel }, format: { melhor_de, tempos } } = rules;
+  const { rules, noun, isTeam, tournament, plan, byId, getName, getLabel } = games;
+  const { sport: { family, place, unit, moves, tie, tieLabel, options }, format: { melhor_de, tempos } } = rules;
   const isCourt = family === 'court';
   /** Com um grupo só, todo jogo é dele */
   const hasStage = plan!.groups?.length !== 1;
@@ -29,8 +30,9 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const hasTie = tie === 'penalties' && tournament.games.some(({ phase }) => phase);
   const columns = moves ? ['Quem ganhou', 'Como ganhou']
     : hasOneScore ? [tempos ? 'Placar' : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
-    : Array.from({ length: melhor_de }, (_, index) => `${index + 1}${part.isMasculine ? 'º' : 'ª'} ${part.one}`);
-  const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt ? ['Equipe', 'Equipe'] : ['Quem joga', 'Contra'];
+    // Na bocha a partida é sempre uma só
+    : options.melhor_de ? Array.from({ length: melhor_de }, (_, index) => getPartLabel(rules, index)) : ['Placar'];
+  const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt && isTeam ? ['Equipe', 'Equipe'] : [`Quem ${getGameVerb(rules)}`, 'Contra'];
   const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
   // Uma mesa a menos no meio da prova: o que já foi jogado nela continua no papel
   const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(plan!.size / 2, place)}`, own: tournament.games }]

@@ -117,15 +117,15 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
         return {
           name: names[side],
           color: colors[side],
-          isPair: rules.sport.family !== 'court' && (owner?.members?.length ?? 0) > 1,
+          people: owner?.members?.length || 1,
           // Equipe mista tem mulheres e homens em quadra
           isWoman: owner?.members ? teamFigure : owner?.isWoman,
         };
       });
     },
 
-    /** Equipe sem ninguém não tem onde guardar a nota. Basta uma das duas ter gente. */
-    canSave: (ids: OpenIds) => ids.some(id => id && people.get(id)?.members?.length !== 0),
+    /** Equipe sem ninguém, e quem saiu da lista, não tem onde guardar a nota. Basta um dos dois ter. */
+    canSave: (ids: OpenIds) => ids.some(id => { const entrant = id && people.get(id); return !!entrant && entrant.members?.length !== 0; }),
 
     /** O jogo deste número ou, com os dois, o jogo deles */
     findGame(asked: number, ids?: OpenIds): TournamentGame {

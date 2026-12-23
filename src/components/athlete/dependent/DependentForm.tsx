@@ -139,9 +139,9 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
       dropDraft();
       navigation.rewind();
       onRegistered(submitted.nome.trim());
-    } else if (result?.status === 'document_taken') {
+    } else if (result?.status === 'document_refused') {
       form.setError('numero_documento', {
-        type: 'document_taken',
+        type: 'document_refused',
         message: submitted.numero_documento
           ? 'Já existe um cadastro com este documento. Confira o número.'
           : 'Não deu para inscrever sem documento. Digite o CPF ou outro documento da criança.',

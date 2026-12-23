@@ -1,7 +1,7 @@
 import {
   flipOutcome, getPendingGames, getPodium, getTournament, isPending, listPhases, type PlayedGame, rankGroup, readGames, readSeats, type Reason, type TournamentGame,
 } from '../games';
-import { getGameLabel, getGameVerb } from '../gameText';
+import { getGameLabel, getGameVerb, toFinalScore } from '../gameText';
 import { readHeatPlan } from '../heats';
 import { joinNames } from '../text';
 import { countEntrants, countNoun, getGameNoun } from '../planText';
@@ -22,8 +22,9 @@ const ENDINGS: Record<Reason, [string, string]> = {
 };
 
 /** Como o jogo acabou para uma pessoa ou equipe: "2 x 1", "Ganhou por ippon", "Desistiu" */
-function describeGame({ sport }: GameRules, game: PlayedGame, id: string) {
-  const { winner, score, penalties, move, reason } = game.ids[0] === id ? game : flipOutcome(game);
+function describeGame(rules: GameRules, game: PlayedGame, id: string) {
+  const { sport } = rules;
+  const { winner, score, penalties, move, reason } = toFinalScore(rules, game.ids[0] === id ? game : flipOutcome(game));
   const hasWon = winner === 0;
   return {
     result: reason ? ENDINGS[reason][hasWon ? 0 : 1]

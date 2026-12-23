@@ -8,6 +8,7 @@ import { useCopyScoringModel } from '@/hooks/useScoringModels';
 import { useSingleTap } from '@/hooks/useSingleTap';
 import { toCopiedRows } from '@/lib/scoringModelForm';
 import { getRulesKind, getSavedVenue } from '@/lib/scoringTemplates';
+import { fitFormat, isSport, readGameRules } from '@/lib/sports';
 import { getMaxDistance } from '@/lib/templates/attempts';
 import { matchesSearch, normalizeText } from '@/lib/text';
 import { guessVenue, VENUES } from '@/lib/venues';
@@ -24,17 +25,20 @@ interface CopyRulesDialogProps {
 const isSameName = (source: ModalityRules, target: ModalityRules) =>
   normalizeText(source.modality.nome) === normalizeText(target.modality.nome);
 
-/** O lugar que a outra já tem, o que o nome dela diz ou, com o mesmo nome, o desta */
+/** O lugar que a outra já tem, o que o nome dela diz ou, com o mesmo nome, o desta. O jogo leva sempre o lugar: sem ele não há quadra nem placar. */
 function getTargetVenue(source: ModalityRules, target: ModalityRules) {
   const kind = getRulesKind(source.fields);
   const saved = getSavedVenue(target.fields);
   if (kind && VENUES[kind].some(({ venue }) => venue === saved)) return saved!;
-  return guessVenue(target.modality.nome, kind) ?? (isSameName(source, target) ? getSavedVenue(source.fields) ?? null : null);
+  return guessVenue(target.modality.nome, kind) ?? (kind === 'games' || isSameName(source, target) ? getSavedVenue(source.fields) ?? null : null);
 }
 
 function getTargetRows(source: ModalityRules, target: ModalityRules) {
   const venue = getTargetVenue(source, target);
   const rows = toCopiedRows(source.fields, venue);
+  // O que vale aqui, ajustado ao outro jogo: o que está gravado pode ser de um terceiro, copiado antes
+  const game = readGameRules(source.fields);
+  if (game && isSport(venue)) return rows.map(row => row.metadados?.jogo ? { ...row, metadados: { ...row.metadados, jogo: fitFormat(venue, game.format) } } : row);
   if (getRulesKind(source.fields) !== 'attempts' || venue === (getSavedVenue(source.fields) ?? null)) return rows;
   // Em outro lugar, a maior medida é outra: a do salto recusaria a marca do dardo
   const max = Number(getMaxDistance(venue));

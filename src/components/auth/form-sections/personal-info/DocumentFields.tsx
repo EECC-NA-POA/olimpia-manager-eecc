@@ -81,7 +81,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
                 />
               )}
             </FormControl>
-            {tipoDocumento === 'OUTRO' && <FormDescription className="text-gray-700">Só letras e números, sem pontos. Cabem 11.</FormDescription>}
+            {tipoDocumento === 'OUTRO' && <FormDescription className="text-gray-700">Até 11 letras e números, sem pontos.</FormDescription>}
             <FormMessage />
             {showsOnlyCpf && (
               <Button

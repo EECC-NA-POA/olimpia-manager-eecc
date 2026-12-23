@@ -175,5 +175,6 @@ export function listDraws(rules: GameRules, count: number, courts: number): Draw
 /** Quantas quadras ou mesas dá para usar */
 export const getMaxCourts = ({ sport }: GameRules, count: number) => Math.max(1, Math.min(sport.family === 'court' ? 4 : 12, Math.floor(count / 2)));
 
-/** Para avisar "quase sem descanso" */
-export const hasLittleRest = ({ sport }: GameRules, count: number, courts: number) => courts > 1 && courts * (sport.family === 'court' ? 4 : 3) > count;
+/** Com mais do que isso, quase ninguém descansa entre um jogo e outro */
+export const getRestfulCourts = ({ sport }: GameRules, count: number) => Math.max(1, Math.floor(count / (sport.family === 'court' ? 4 : 3)));
+export const hasLittleRest = (rules: GameRules, count: number, courts: number) => courts > getRestfulCourts(rules, count);
