@@ -1,3 +1,4 @@
+import { guessVenue, type Venue } from '../venues';
 import { count, type Template, toText } from './template';
 
 export interface AttemptAnswers {
@@ -6,11 +7,12 @@ export interface AttemptAnswers {
   maxDistance: string;
 }
 
-const MAX_DISTANCES: [RegExp, string][] = [[/triplo/, '18'], [/altura/, '3'], [/salto/, '9'], [/\bpeso/, '25']];
+const MAX_DISTANCES: Partial<Record<Venue, string>> = { sand: '9', triple: '18', shot: '25', bar: '3', pole: '7' };
+export const getMaxDistance = (venue: Venue | null) => (venue && MAX_DISTANCES[venue]) ?? '100';
 
 /** Ganha quem vai mais longe: várias tentativas, vale a melhor */
 export const attempts: Template<AttemptAnswers> = {
-  suggest: ({ text }) => ({ attempts: 3, extraAttempts: 0, maxDistance: MAX_DISTANCES.find(([pattern]) => pattern.test(text))?.[1] ?? '100' }),
+  suggest: ({ text }) => ({ attempts: 3, extraAttempts: 0, maxDistance: getMaxDistance(guessVenue(text, 'attempts')) }),
   read: ({ parts }, suggested) => {
     if (parts.length === 0) return null;
     const extraAttempts = parts.filter(({ metadados }) => metadados?.final).length;

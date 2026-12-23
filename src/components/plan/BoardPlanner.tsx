@@ -326,7 +326,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     }
     return (
       <>
-        <Board seats={panel.seats.map(toPiece)} label={panel.label} size={size}>{children}</Board>
+        <Board seats={panel.seats.map(toPiece)} label={panels.length > 1 ? panel.label : getModalityLabel(modality)} size={size}>{children}</Board>
         {!queue && size > 1 && !isFinal(panel) && numbers.length > 1 && current.length === 1 && isPending(panel) && (
           <p className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             <AlertTriangle className="h-5 w-5 shrink-0" />
@@ -362,7 +362,9 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       onChange={(next, message) => { editor.change(next, message); setPicked(null); }}
     />
   );
-  const canOpenTurn = canEdit && !board.isSingleTurn && (newTurn === null || numbers.includes(newTurn));
+  /** Se todos cabem na mesma fila, a tela nem fala em outra */
+  const isOneQueue = queue === 'closed' && turns.length === 1 && entrants.length <= size;
+  const canOpenTurn = canEdit && !board.isSingleTurn && !isOneQueue && (newTurn === null || numbers.includes(newTurn));
   const newTurnLabel = `${text.turn.isMasculine ? 'Novo' : 'Nova'} ${text.turn.one}`;
   const actions = (
     <div className="grid gap-2">

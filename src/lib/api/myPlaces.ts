@@ -35,7 +35,7 @@ export interface MyPlace {
  * Jeitos de ganhar em que a fila anda quando alguém desiste. A vez de hoje depende da inscrição dos outros:
  * se o banco não deixar o atleta ler, a raia fica nula e aparece só o grupo. Nos outros, o lugar é fixo.
  */
-const CLOSED_QUEUES: (TemplateKind | null)[] = ['attempts'];
+const CLOSED_QUEUES: (TemplateKind | null)[] = ['attempts', 'height'];
 
 interface EnrollmentRow {
   atleta_id: string;

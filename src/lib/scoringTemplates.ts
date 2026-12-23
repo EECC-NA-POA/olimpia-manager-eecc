@@ -4,6 +4,7 @@ import { changeResultType, createField, type ModelForm, type TemplateMetadata, t
 import { attempts, type AttemptAnswers } from './templates/attempts';
 import { criteria, type CriteriaAnswers } from './templates/criteria';
 import { type GameAnswers, games } from './templates/games';
+import { height, type HeightAnswers } from './templates/height';
 import { race, type RaceAnswers } from './templates/race';
 import { type RoundAnswers, rounds } from './templates/rounds';
 import type { Template } from './templates/template';
@@ -14,7 +15,7 @@ import { guessVenue, type Venue } from './venues';
 export type TemplateKind = NonNullable<TemplateMetadata['modelo']>;
 
 /** Um arquivo por jeito de ganhar, em `src/lib/templates` */
-const TEMPLATES: Record<TemplateKind, Template<any>> = { race, attempts, rounds, criteria, games };
+const TEMPLATES: Record<TemplateKind, Template<any>> = { race, attempts, height, rounds, criteria, games };
 
 interface CommonAnswers {
   kind: TemplateKind | null;
@@ -22,7 +23,7 @@ interface CommonAnswers {
   venue: Venue | null;
 }
 
-export type TemplateAnswers = CommonAnswers & RaceAnswers & AttemptAnswers & RoundAnswers & CriteriaAnswers & GameAnswers;
+export type TemplateAnswers = CommonAnswers & RaceAnswers & AttemptAnswers & HeightAnswers & RoundAnswers & CriteriaAnswers & GameAnswers;
 
 export interface ModalityHints {
   nome: string;
@@ -35,6 +36,7 @@ const NAME_HINTS: [TemplateKind, RegExp][] = [
   ['criteria', /poesia|poema|declama|recital|danca|coreografia|oratoria|music|canto|coral|teatro|ginastica|kata\b|literari|redacao|conto|contacao|cronica|desenho|pintura|escultura|foto|artes (plasticas|visuais)|artistic|ornamenta/],
   ['games', /vol[ei]i|futsal|futebol|basquet|handebol|queimada|cabo de guerra|tenn?is|ping|badminton|peteca|bocha|sinuca|xadrez|\bdama|domino|truco|\bluta|judo|[ck]arate|taekwondo|jiu.?jitsu|wrestling|greco|\bsumo\b/],
   ['rounds', /\barco|flecha|\btiro|carabina|pistola|boliche|argola|\balvos?\b/],
+  ['height', /\baltura\b|salto.*\bvara\b/],
   ['attempts', /salto|dardo|\bpeso|\bdisco|martelo|pelota|lancamento|arremesso/],
   ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|natacao|nado|travessia|aguas abertas|\blivre\b|borboleta|medley|crawl|costas|\bpeito\b/],
 ];
@@ -91,7 +93,8 @@ export function toTemplateForm(answers: TemplateAnswers, fields: CampoModelo[]):
     extras: { ...main.extras, ...(answers.venue && { local: answers.venue }) },
     source: previousMain.source,
     type: 'text',
-    required: !main.extras.calculo,
+    // O sistema tira o resultado das tentativas ou das alturas. Quem não passou nenhuma fica sem ele.
+    required: !main.extras.calculo && !main.extras.barra,
   });
   const partFields = parts.map(part => createField({
     ...part,

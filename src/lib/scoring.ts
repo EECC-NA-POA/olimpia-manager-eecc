@@ -28,6 +28,10 @@ export const PLAN_KEY = 'sorteio';
  */
 export const FINAL_PREFIX = 'final__';
 
+/** Salto em altura: cada altura é um campo da nota, com os centímetros na chave. `altura_110` guarda "XO". */
+export const getHeightKey = (centimeters: number) => `altura_${centimeters}`;
+export const parseHeightKey = (key: string) => Number(key.match(/^altura_(\d+)$/)?.[1] ?? 0) || null;
+
 const HEAT_KEYS = [DEFAULT_HEAT_KEY, 'numero_bateria'];
 const SETTING_KEYS = ['baterias', 'usar_baterias', 'pontuacao', 'configuracao_pontuacao', PLAN_KEY, CONFIRMED_KEY];
 /** Colocação calculada não é digitada por ninguém */
@@ -292,6 +296,10 @@ export function getShownValues<T extends ScoringField>(fields: T[], values: Reco
       label: field.rotulo_campo,
       text: formatSaved(field, values[field.chave_campo].text),
     })),
+    ...Object.entries(values)
+      // No fim, "r" é quem parou de saltar
+      .flatMap(([key, { text }]) => parseHeightKey(key) ? [{ key, label: `${(parseHeightKey(key)! / 100).toFixed(2).replace('.', ',')} m`, text: text.replace(/r$/, ' parou').trim() }] : [])
+      .sort((a, b) => parseHeightKey(a.key)! - parseHeightKey(b.key)!),
   ];
 }
 

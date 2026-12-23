@@ -8,7 +8,8 @@ type KindChoice = Choice<TemplateKind | 'custom'> & { venue?: Venue };
 
 const KINDS: KindChoice[] = [
   { value: 'race', label: 'Menor tempo', hint: 'Corrida, natação', venue: 'track' },
-  { value: 'attempts', label: 'Mais longe ou mais alto', hint: 'Salto, dardo, peso', venue: 'sand' },
+  { value: 'attempts', label: 'Mais longe', hint: 'Salto, dardo, peso', venue: 'sand' },
+  { value: 'height', label: 'Mais alto', hint: 'Salto em altura, com vara', venue: 'bar' },
   { value: 'rounds', label: 'Mais pontos em séries', hint: 'Arco, boliche', venue: 'target' },
   { value: 'criteria', label: 'Melhor nota', hint: 'Poesia, dança', venue: 'mic' },
   { value: 'games', label: 'Mais jogos ganhos', hint: 'Vôlei, mesa, xadrez', venue: 'volley' },

@@ -3,6 +3,7 @@ import type { Entrant } from '@/hooks/useEntrants';
 import type { EventModality } from '@/hooks/useEventModalities';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import { RaceLauncher } from './RaceLauncher';
+import { FieldScores } from './FieldScores';
 import type { ScoringContext } from './ScoringData';
 
 export interface LauncherProps {
@@ -22,4 +23,6 @@ export interface LauncherProps {
  */
 export const LAUNCHERS: Partial<Record<TemplateKind, ComponentType<LauncherProps>>> = {
   race: RaceLauncher,
+  attempts: FieldScores,
+  height: FieldScores,
 };

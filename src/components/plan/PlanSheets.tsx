@@ -5,6 +5,7 @@ import { getHeatNumbers, getHeatRunners, type Runner } from '@/lib/heats';
 import { describeTurn, HEAT_TEXT, type PlanText, toSentence } from '@/lib/planText';
 import { describeTeam } from '@/lib/relay';
 import { FINAL_HEAT } from '@/lib/scoring';
+import { cn } from '@/lib/utils';
 import type { SheetsProps } from './board';
 
 /** Linhas a mais, para escrever quem entrou na hora */
@@ -18,7 +19,7 @@ interface PlanSheetsProps extends SheetsProps {
   lanes?: number[];
   /** Colunas em branco, para o juiz escrever */
   columns: string[];
-  /** Muitas colunas pedem a folha deitada */
+  /** Muitas colunas pedem a folha deitada, com letra e linhas menores para caber em uma página */
   isLandscape?: boolean;
 }
 
@@ -50,12 +51,13 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
         <section key={heat} className="text-black" style={{ breakAfter: 'page' }}>
           <h1 className="text-2xl font-bold">{title}</h1>
           <p className="mb-4 flex justify-between text-lg">
-            <strong>{toSentence(describeTurn(text, heat))}{heat !== FINAL_HEAT && numbers.length > 1 && ` de ${numbers.length}`}</strong>
+            {/* Com uma vez só, ela não tem nome, como nas telas */}
+            <strong>{heat === FINAL_HEAT ? toSentence(describeTurn(text, heat)) : numbers.length > 1 && `${toSentence(describeTurn(text, heat))} de ${numbers.length}`}</strong>
             <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
           </p>
-          <table className="w-full border-collapse text-left">
+          <table className={cn('w-full border-collapse text-left', isLandscape && 'text-sm leading-tight')}>
             <thead>
-              <tr>{headers.map(header => <th key={header} className="border border-gray-500 px-2 py-1">{header}</th>)}</tr>
+              <tr>{headers.map(header => <th key={header} className={cn('border border-gray-500 px-2 py-1', columns.includes(header) && 'min-w-14')}>{header}</th>)}</tr>
             </thead>
             <tbody>
               {getRows(heat).map(({ lane, runner }, index) => {
@@ -65,7 +67,7 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
                   ...(isTeam ? [person?.name, person && describeTeam(person, plan)] : [person?.number, person?.name, person?.branchName]),
                   ...columns.map(() => ''),
                 ];
-                return <tr key={index}>{cells.map((cell, column) => <td key={column} className="h-12 border border-gray-500 px-2">{cell}</td>)}</tr>;
+                return <tr key={index}>{cells.map((cell, column) => <td key={column} className={cn('border border-gray-500 px-2', isLandscape ? 'h-9' : 'h-12')}>{cell}</td>)}</tr>;
               })}
             </tbody>
           </table>

@@ -9,7 +9,7 @@ const SIZES = { md: 'max-w-md', xl: 'max-w-5xl' };
 
 interface LauncherShellProps {
   title: string;
-  description: string;
+  description: ReactNode;
   /** Um texto para cada tela: quando ele muda, a tela nova só aceita toque que começou nela */
   screen: string;
   /** No lugar do título, como o relógio grande. O título fica só para o leitor de tela. */

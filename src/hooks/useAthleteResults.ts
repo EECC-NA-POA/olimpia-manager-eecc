@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { type AthleteScore, fetchAthleteScores } from '@/lib/api/scores';
 import { isWoman } from '@/lib/gender';
 import { chooseScore, isFinal } from '@/lib/heats';
+import { describeJump, formatBar } from '@/lib/heights';
 import { describePlace, getPlanText, toSentence } from '@/lib/planText';
-import { formatSaved, getTimeField, isConfirmed, isHiddenFromAthlete, LANE_KEY, SITUATION_KEY } from '@/lib/scoring';
+import { formatSaved, getTimeField, isConfirmed, isHiddenFromAthlete, LANE_KEY, parseHeightKey, SITUATION_KEY } from '@/lib/scoring';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type EventModality, getModalityLabel } from './useEventModalities';
@@ -33,6 +34,8 @@ const REFRESH_MS = 30_000;
 
 /** "tempo_final" → "Tempo final", para campo que saiu do modelo depois do lançamento */
 const labelFromKey = (key: string) => {
+  const bar = parseHeightKey(key);
+  if (bar) return formatBar(bar);
   const text = key.replace(/_/g, ' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
@@ -54,7 +57,7 @@ function toResult({ id, prefix, heat, values }: AthleteScore, fields: CampoModel
     lugar: toSentence(describePlace(getPlanText(fields), { heat, lane: Number(values[LANE_KEY]?.text) || null }, Infinity)),
     conferido: isConfirmed(values),
     valores: Object.entries(values)
-      .map(([key, { text }]) => ({ key, text, field: fields.find(current => current.chave_campo === key) }))
+      .map(([key, { text }]) => ({ key, text: parseHeightKey(key) ? describeJump(text) ?? '' : text, field: fields.find(current => current.chave_campo === key) }))
       .filter(({ key, text, field }) => text !== '' && !isHiddenFromAthlete(key, field))
       .sort((a, b) => order(a.key) - order(b.key))
       .map(({ key, text, field }) => ({

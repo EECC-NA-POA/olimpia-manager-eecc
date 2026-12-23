@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { BarVenue } from '@/components/venue/BarVenue';
 import { LanePreview } from '@/components/venue/LaneBoard';
-import { AttemptsPreview } from '@/components/venue/MarksVenue';
+import { AttemptsPreview, type MarkPlace } from '@/components/venue/MarksVenue';
 import { RelayPreview } from '@/components/venue/RelayTrack';
 import { SeriesSheet } from '@/components/venue/SeriesSheet';
 import { StartPreview } from '@/components/venue/StartBoard';
@@ -9,7 +10,7 @@ import { isTeamModality } from '@/hooks/useEventModalities';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
 import { getTogether, nameRaces } from '@/lib/raceStart';
 import { getRaceStart } from '@/lib/templates/race';
-import type { AttemptVenue, RaceVenue, RoundVenue } from '@/lib/venues';
+import type { HeightVenue, RaceVenue, RoundVenue } from '@/lib/venues';
 import type { ModalityRules } from './useModalityRules';
 
 interface RulesArtProps {
@@ -35,7 +36,8 @@ const drawPlace: DrawRules = ({ venue }) => <VenueMini venue={venue} isWide clas
 /** O desenho pronto de cada jeito de ganhar, com o que foi respondido */
 const DRAWINGS: Record<TemplateKind, DrawRules> = {
   race: drawRace,
-  attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as AttemptVenue | null} attempts={Math.min(6, attempts + extraAttempts)} />,
+  attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} />,
+  height: ({ venue, barStart }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} />,
   rounds: ({ venue, rounds, shots }) => <SeriesSheet venue={venue as RoundVenue | null} rounds={rounds} shots={shots} />,
   criteria: drawPlace,
   games: drawPlace,

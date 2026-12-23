@@ -1,12 +1,15 @@
 import { ChoiceGrid } from '@/components/ui/choice-list';
 import { VenueMini } from '@/components/venue/VenueMini';
 import type { TemplateKind } from '@/lib/scoringTemplates';
-import { guessVenue, type Venue, VENUES } from '@/lib/venues';
+import { getMaxDistance } from '@/lib/templates/attempts';
+import { BARS } from '@/lib/templates/height';
+import { guessVenue, type HeightVenue, type Venue, VENUES } from '@/lib/venues';
 import type { Question, SetupContext } from './question';
 
 const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
   race: { title: 'Onde é a prova?', label: 'Lugar' },
-  attempts: { title: 'Qual é a prova?', label: 'Prova' },
+  attempts: { title: 'O que a pessoa faz?', label: 'O que a pessoa faz' },
+  height: { title: 'O que a pessoa faz?', label: 'O que a pessoa faz' },
   rounds: { title: 'Qual é a prova?', label: 'Prova' },
   criteria: { title: 'Como é a apresentação?', label: 'Apresentação' },
   games: { title: 'Que jogo é?', label: 'Jogo' },
@@ -17,6 +20,16 @@ const OTHER = 'other';
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
   const options = kind ? VENUES[kind] : [];
+  const pick = (value: Venue | null) => {
+    set('venue', value);
+    // A maior medida e a barra mudam junto com a prova
+    if (kind === 'attempts') set('maxDistance', getMaxDistance(value));
+    if (kind === 'height') {
+      const { barStart, barStep } = BARS[value as HeightVenue];
+      set('barStart', barStart);
+      set('barStep', barStep);
+    }
+  };
   return {
     id: 'venue',
     follows: ['kind'],
@@ -30,9 +43,10 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
         value={venue}
         choices={[
           ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="h-14 w-full rounded-none" /> })),
-          { value: OTHER, label: 'Outro' },
+          // Mais alto é sempre uma barra
+          ...(kind === 'height' ? [] : [{ value: OTHER, label: 'Outro' } as const]),
         ]}
-        onPick={value => answer(() => set('venue', value === OTHER ? null : value))}
+        onPick={value => answer(() => pick(value === OTHER ? null : value))}
       />
     ),
     answer: kind ? { label, value: options.find(option => option.venue === venue)?.label ?? 'Outro' } : undefined,
