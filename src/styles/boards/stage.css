@@ -92,7 +92,7 @@
 /* A montagem: o lugar em cima, a fila embaixo */
 .board-stage { --rope: 2px; --hole: #5A3516; --hole-side: #3F240D; --shade: #3f240d80; --floor: #8A5A2B; --seam: #6E451D; background: repeating-linear-gradient(90deg, #9B1C2E 0 20px, #7F1424 20px 26px); box-shadow: 0 6px 0 #5E0F1B, 0 16px 18px -10px #1b2a2266; }
 .board-stage.is-mat { --hole: #0A4A78; --hole-side: #07365A; --shade: #07365a80; --floor: #0E69AA; --seam: #ffffff73; background: #12402A; box-shadow: 0 6px 0 #082516, 0 16px 18px -10px #1b2a2266; }
-.board-stage.is-gym { --hole: #8A7445; --hole-side: #6B5933; --shade: #8a744573; --floor: #EAD9B4; --seam: #1593A3; background: #0F7485; box-shadow: 0 6px 0 #0A5461, 0 16px 18px -10px #1b2a2266; }
+.board-stage.is-gym { --hole: #7D6A3E; --hole-side: #5F502D; --shade: #7d6a3e73; --floor: #EAD9B4; --seam: #1593A3; background: #0F7485; box-shadow: 0 6px 0 #0A5461, 0 16px 18px -10px #1b2a2266; }
 .board-stage.is-kata { --hole: #7F2019; --hole-side: #5E1510; --shade: #5e151080; --floor: #B93A30; --seam: #ffffff4d; background: #1D4167; box-shadow: 0 6px 0 #122B47, 0 16px 18px -10px #1b2a2266; }
 .board-stage.is-poem { background: #6E451D; box-shadow: 0 6px 0 #4A2C10, 0 16px 18px -10px #1b2a2266; }
 .board-stage.is-wall { --hole: #6B5C45; --hole-side: #524632; --shade: #8a7a6273; --floor: #F8F3E8; --seam: #C9B79C; background: #D9CBB2; box-shadow: 0 6px 0 #A8946F, 0 16px 18px -10px #1b2a2266; }

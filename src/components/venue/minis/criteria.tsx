@@ -20,10 +20,10 @@ interface Performer {
   isWoman?: boolean;
   at: string;
 }
-/** As mesmas poses da cena: uma mulher e um homem, do mesmo tamanho, com o contorno creme por baixo dos dois */
+/** As mesmas poses da cena: uma mulher e um homem, do mesmo tamanho, cada um com o seu contorno creme */
 const drawPair = (pose: keyof typeof FLOOR_POSES, pair: Performer[]) => {
   const [back, front, trunk, x, y, hair] = FLOOR_POSES[pose];
-  return [5, 0].map(grow => pair.map(person => (
+  return pair.map(person => [5, 0].map(grow => (
     <g key={`${grow}${person.at}`} transform={person.at} fill="none" stroke={grow ? '#FFFDF6' : person.front} strokeLinecap="round" strokeLinejoin="round">
       <g stroke={grow ? '#FFFDF6' : person.back}>{person.isWoman && <path d={hair} strokeWidth={4.5 + grow} />}<path d={back} strokeWidth={6 + grow} /></g>
       <path d={front} strokeWidth={6.5 + grow} /><path d={`${trunk}M${x} ${y}h.01`} strokeWidth={10.5 + grow} />
@@ -39,7 +39,7 @@ export const criteriaMinis: Record<CriteriaVenue, Mini> = {
   mat: () => <><Floor color={M.mat} /><ellipse cx="32" cy="42" rx="29" ry="5" fill="#fff" opacity=".35" /><path d="M30 8.500V3L36 2V7.500" fill="none" stroke="#FFFDF6" strokeWidth="1.700" /><path d="M28.800 8.500h.01M34.800 7.500h.01" stroke="#FFFDF6" strokeWidth="4" strokeLinecap="round" /><g transform="translate(0 1)">{drawDancers(3)}{drawDancers(0)}</g></>,
   gym: () => (
     <>
-      <Floor color="#0F7485" /><rect x="6" y="6" width="52" height="36" fill="#F4E6CB" stroke="#fff" strokeWidth="1.800" />
+      <Floor color="#0F7485" /><rect x="6" y="6" width="52" height="36" fill="#EAD9B4" stroke="#fff" strokeWidth="1.800" />
       {drawPair('cartwheel', [{ front: '#CF3430', back: '#8C1C1A', isWoman: true, at: 'translate(-1.500 7) scale(.76)' }, { front: '#2446A0', back: '#142A66', at: 'translate(65.500 7) scale(-.76 .76)' }])}
     </>
   ),

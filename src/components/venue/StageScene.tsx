@@ -66,10 +66,9 @@ const SCENES: Record<Exclude<CriteriaVenue, 'wall' | 'poem'>, SceneArt> = {
     floor: (
       <>
         <rect width="328" height="84" fill="#0B4B57" />
-        <path d="M11 8H328" stroke="#8FC9CE" strokeWidth="10" strokeDasharray="24 2 24 14" />
+        <path d="M11 8H328" stroke="#5FA9B1" strokeWidth="10" strokeDasharray="24 2 24 14" />
         <path d="M76 36H252L312 84H16Z" fill="#1593A3" />
         <path d="M89 41H239L277 79H51Z" fill="#EAD9B4" stroke="#fff" strokeWidth="2.200" />
-        <ellipse cx="164" cy="76" rx="40" ry="3.500" fill="#1A1206" opacity=".14" />
       </>
     ),
   },

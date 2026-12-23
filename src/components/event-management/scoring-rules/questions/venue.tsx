@@ -6,6 +6,7 @@ import { suggestCriteria } from '@/lib/templates/criteria';
 import { BARS } from '@/lib/templates/height';
 import { suggestRounds } from '@/lib/templates/rounds';
 import { normalizeText } from '@/lib/text';
+import { cn } from '@/lib/utils';
 import { guessVenue, type HeightVenue, type RoundVenue, type Venue, VENUES } from '@/lib/venues';
 import { GameGrid } from './GameGrid';
 import type { Question, SetupContext } from './question';
@@ -26,6 +27,8 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
   const { title, label } = TEXTS[kind ?? 'race'];
   // Xadrez e dama têm o próprio jeito de ganhar: nos jogos, só aparecem em regra antiga
   const options = kind ? VENUES[kind].filter(option => kind !== 'games' || option.venue !== 'chess' || venue === 'chess') : [];
+  // São oito, com gente no desenho: três por linha cabem sem rolar, e a figura não perde a cabeça
+  const isDense = kind === 'criteria';
   const pick = (next: Venue | null) => {
     if (next === venue) return;
     set('venue', next);
@@ -51,10 +54,11 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
     isChoice: true,
     content: answer => kind === 'games' ? <GameGrid options={options} venue={venue} onPick={value => answer(() => pick(value))} /> : (
       <ChoiceGrid<Venue | typeof OTHER>
+        isDense={isDense}
         label={label}
         value={venue}
         choices={[
-          ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="aspect-[5/2] h-auto w-full rounded-none" /> })),
+          ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className={cn('h-auto w-full rounded-none', isDense ? 'aspect-[5/3]' : 'aspect-[5/2]')} /> })),
           // Mais alto é sempre uma barra
           ...(kind === 'height' ? [] : [{ value: OTHER, label: 'Outro' } as const]),
         ]}
