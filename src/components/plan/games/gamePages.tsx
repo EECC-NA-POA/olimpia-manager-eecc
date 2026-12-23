@@ -5,10 +5,10 @@ import type { PieceData } from '@/components/venue/Piece';
 import { type Game, getGroupLetter, listPhases, listWaves, type TournamentGame } from '@/lib/games';
 import { joinNames } from '@/lib/names';
 import { countNoun, toSentence } from '@/lib/planText';
-import type { GameRules, Noun } from '@/lib/sports';
+import type { Noun } from '@/lib/sports';
 import { Standings } from './Standings';
 import type { GamesPlan } from './useGamesPlan';
-import { describeGame, describeResult } from './words';
+import { describeBypassed, describeConflict, describeGame, describeResult } from './words';
 
 /** O que aparece de uma vez, entre as setas */
 export interface GamePage {
@@ -81,11 +81,18 @@ function GroupSeats({ games, group, onOpen }: { games: GamesPlan; group: number;
 }
 
 /** Embaixo do jogo, o que as placas não dizem */
-const describeNote = (rules: GameRules, { result, sides }: TournamentGame) =>
-  (result ? describeResult(rules, result) : sides.some(({ isProvisional }) => isProvisional) && 'Falta conferir quem passou') || undefined;
+export function describeNote({ rules, getCall }: GamesPlan, { result, sides, conflicts, bypassed }: TournamentGame) {
+  if (!result) return sides.some(({ isProvisional }) => isProvisional) ? 'Falta conferir quem passou' : undefined;
+  return [
+    describeResult(rules, result),
+    ...conflicts.map(other => describeConflict(rules, other, getCall)),
+    bypassed.length > 0 && describeBypassed(rules, bypassed.map(getCall)),
+  ].filter(Boolean).join('. ') || undefined;
+}
 
 /** Um jogo em cima da faixa da mesa */
-function MatchGame({ games: { rules, toSidePieces }, game, hint }: { games: GamesPlan; game: TournamentGame; hint?: string }) {
+function MatchGame({ games, game, hint }: { games: GamesPlan; game: TournamentGame; hint?: string }) {
+  const { rules, toSidePieces } = games;
   // Na luta não há placar para pôr na placa
   const [first, second] = toSidePieces(game).map((side, index) => ({ ...side, id: game.slots[index], tag: rules.sport.moves && game.result?.winner === index ? 'Ganhou' : undefined }));
   return (
@@ -94,16 +101,17 @@ function MatchGame({ games: { rules, toSidePieces }, game, hint }: { games: Game
       label={describeGame(rules, game)}
       hint={hint}
       sides={[first, second]}
-      note={describeNote(rules, game)}
+      note={describeNote(games, game)}
     />
   );
 }
 
 /** Um jogo na quadra inteira, com as equipes nela */
-function CourtGame({ games: { rules, plan, toSidePieces, describeGroup }, game }: { games: GamesPlan; game: TournamentGame }) {
+function CourtGame({ games, game }: { games: GamesPlan; game: TournamentGame }) {
+  const { rules, plan, toSidePieces, describeGroup } = games;
   const label = describeGame(rules, game);
   const hint = game.phase ?? (plan!.groups!.length > 1 ? toSentence(describeGroup(game.group)) : undefined);
-  const note = describeNote(rules, game);
+  const note = describeNote(games, game);
   const [first, second] = toSidePieces(game);
   // Quem perdeu também esteve em quadra
   const onCourt = (side: PieceData): PieceData => side.result ? { ...side, tone: undefined } : side;

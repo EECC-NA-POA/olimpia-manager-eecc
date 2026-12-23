@@ -5,9 +5,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { countNoun, toSentence } from '@/lib/planText';
 import { cn } from '@/lib/utils';
 import { askCourts, CourtsPicker } from './CourtsPicker';
+import { describeNote } from './gamePages';
 import { Standings } from './Standings';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot, describeResult } from './words';
+import { describeOpenSlot, toText } from './words';
 
 interface GamesDialogProps {
   games: GamesPlan;
@@ -75,10 +76,11 @@ export function GroupDialog({ games, group, title, onClose }: GamesDialogProps &
     <GamesDialog title={title} description="Só a organização e os juízes veem esta tabela." onClose={onClose}>
       <Standings games={games} group={group} title="Tabela" isReadOnly onUndoChoice={onClose} />
       <ol className="divide-y rounded-lg border bg-white">
-        {own.map(({ number, sides, result }) => {
+        {own.map(game => {
+          const { number, sides, result } = game;
           const names = sides.map(({ id, slot }) => getLabel(id ?? slot));
-          const score = !result || rules.sport.moves ? 'x' : result.score.join(' x ');
-          const note = result && describeResult(rules, result);
+          const score = !result || rules.sport.moves ? 'x' : toText(result.score);
+          const note = describeNote(games, game);
           return (
             <li key={number} className="px-2 py-2 sm:px-3">
               <span className="block text-xs text-gray-600">{toSentence(noun.one)} {number}{!result && ', falta'}</span>

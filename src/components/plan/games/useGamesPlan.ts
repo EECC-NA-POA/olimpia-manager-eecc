@@ -43,7 +43,14 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const getBranchColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
 
   const hasStarted = !!plan && plan.places.some(({ heat }) => played.has(heat));
-  const describePlayed = (one?: HeatPlan | null) => JSON.stringify(listGames(one?.places ?? []).filter(({ number }) => played.has(number)));
+  /** Desfazer não mexe em quem jogou o que, de lá para cá, ganhou resultado */
+  const canUndo = () => {
+    const before = listGames(editor.previous?.places ?? []);
+    return tournament.games.every(({ number, slots, result }) => {
+      const old = before.find(game => game.number === number)?.slots;
+      return !result || (!!old && (old.join() === slots.join() || old.every(id => result.ids.includes(id))));
+    });
+  };
   const placed = new Set(plan ? [...plan.places.map(({ id }) => id), ...(plan.groups ?? []).flat()] : []);
   const isOut = (id: string) => !placed.has(id);
   const unplaced = entrants.filter(({ id }) => isOut(id));
@@ -207,8 +214,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     rules, noun, editor, plan, tournament, hand, isTeam, isHandHeld, hasStarted, unplaced, byId,
     getName, getLabel, getCall, getColor, describeGroup,
     pick, hold: setPicked, drop: () => setPicked(null),
-    /** Só enquanto não mexe em jogo que, de lá para cá, ganhou resultado */
-    undo: editor.lastText && describePlayed(editor.previous) === describePlayed(plan) ? editor.undo : undefined,
+    undo: editor.lastText && canUndo() ? editor.undo : undefined,
     toEntrantPiece, toSidePieces, getChair, listPassers,
     /** As vagas que a conta não resolveu, com quem empatou */
     ties: tournament.games.flatMap(({ sides }) => sides.flatMap(({ slot, tied }) => tied ? [{ slot, tied }] : [])).sort((a, b) => a.slot.localeCompare(b.slot)),

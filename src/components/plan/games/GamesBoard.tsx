@@ -23,7 +23,7 @@ import { type GameTab, getGroupTitle, listTabs } from './gamePages';
 import { CourtsDialog, GroupDialog, TieDialog } from './GamesDialogs';
 import { GameSheets } from './GameSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot } from './words';
+import { describeBypassed, describeOpenSlot } from './words';
 
 const SEARCH_FROM = 8;
 /** Quantos aparecem na espera antes de "Ver mais" */
@@ -163,8 +163,14 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
     : unplaced.length > 0 && !games.fillMissing && (hasStarted
       ? `${toSentence(noun.many)} já com resultado: quem chegou agora só entra no lugar de quem não vem mais. Toque em quem chegou e depois em quem vai sair.`
       : `Para dar ${noun.one} a quem falta, sorteie tudo de novo.`);
+  /** Só a organização resolve: aqui ela fica sabendo em qual jogo, e embaixo dele lê as duas versões */
+  const doubts = tournament.games.flatMap(({ number, conflicts, bypassed }) => [
+    conflicts.length > 0 && `${number}: dois juízes marcaram diferente. Combine com eles qual vale.`,
+    bypassed.length > 0 && `${number}. ${describeBypassed(rules, bypassed.map(games.getCall))}. Para refazer, o juiz apaga o resultado.`,
+  ]).filter(Boolean);
   const notices = canEdit && (
     <>
+      {doubts.length > 0 && <Notice>{doubts.map(doubt => <p key={doubt}>{toSentence(noun.one)} {doubt}</p>)}</Notice>}
       {ties.length > 0 && (
         <Notice>
           <p>Empate que a conta não separou. Falta dizer quem passa em {describeOpenSlot(rules, ties[0].slot)}.</p>

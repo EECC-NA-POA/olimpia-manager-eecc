@@ -43,7 +43,8 @@ button.games-title { min-height: 44px; margin-bottom: -4px; }
 .games-seat .board-piece .board-name, .is-courts .board-piece .board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; overflow-wrap: anywhere; }
 .games-seat .board-second, .is-courts .board-second { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .games-seat.is-muted .board-name, .is-courts .is-muted .board-name { font-size: 14px; font-weight: 600; }
-.games-seat.is-done .board-piece .board-plate { margin: 0; padding: 0 9px 0 15px; }
+.games-seat.is-done .board-piece .board-plate { gap: 5px; margin: 0; padding: 0 8px 0 14px; }
+.games-seat.is-done .board-piece .board-name { font-size: 15px; }
 .games-seat.is-done.is-muted .board-piece .board-plate { --face: #ECE7DB; padding-left: 10px; color: var(--ink); }
 /* O selo fica do lado de fora, para não encostar na placa do outro lado da rede. O laranja é só de quem está na mão. */
 .games-seat .board-seal { right: auto; left: -20px; }
@@ -105,6 +106,7 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-list { padding: 0 9px; }
   .games-band, .games-chairs { gap: 16px 20px; padding-inline: 12px; }
   .games-seat .board-name, .is-courts .board-name { font-size: 15px; }
+  .games-seat.is-done .board-piece .board-name { font-size: 14px; }
   .games-title { font-size: 20px; }
   .games-standings-head, .games-standing { grid-template-columns: minmax(0, 1fr) 43px 33px var(--last, 38px); column-gap: 5px; padding: 0 4px 0 12px; }
   .has-position .games-standing { grid-template-columns: 18px minmax(0, 1fr) 43px 33px var(--last, 38px); }

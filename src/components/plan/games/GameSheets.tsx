@@ -4,7 +4,7 @@ import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import { Paper, PaperPage } from '../PlanSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { describeOpenSlot, REASONS } from './words';
+import { describeOpenSlot, REASONS, toText } from './words';
 
 /** Linhas a mais, para o jogo que não estava marcado */
 const EXTRA_ROWS = 2;
@@ -49,10 +49,10 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const listScores = (result?: PlayedGame): string[] => {
     const reason = result?.reason && REASONS[result.reason];
     if (moves) return [result && result.winner !== null ? getLabel(result.ids[result.winner]) : '', reason ?? result?.move ?? ''];
-    const score = result?.score.join(' x ') ?? 'x';
-    if (hasOneScore) return [[score, reason].filter(Boolean).join(', '), ...(hasTie ? [result?.penalties?.join(' x ') ?? ''] : [])];
+    const score = result ? toText(result.score) : 'x';
+    if (hasOneScore) return [[score, reason].filter(Boolean).join(', '), ...(hasTie ? [result?.penalties ? toText(result.penalties) : ''] : [])];
     // O juiz pode não ter tido os pontos de cada set
-    const sets = reason ? [reason] : result?.sets?.map(set => set.join(' x ')) ?? [`${score} em ${part.many}`];
+    const sets = reason ? [reason] : result?.sets?.map(toText) ?? [`${score} em ${part.many}`];
     return columns.map((_, index) => result ? sets[index] ?? '' : 'x');
   };
 
