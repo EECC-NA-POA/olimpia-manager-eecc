@@ -111,7 +111,7 @@ export function CourtBoard({ venue, sides, label, pulledTo, className = '', chil
     >
       <CourtGround venue={venue} />
       {sides.map((side, index) => side && (
-        <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'} ${isLongName(side.name) ? 'has-long-name' : ''} ${isLongName(side.name, side.result ? 9 : 12) ? 'is-tight' : ''}`}>
+        <Spot key={index} {...side} figure={null} hole={null} className={`court-side ${index === 1 ? 'is-right' : ''} ${side.drag ? '' : 'is-fixed'} ${isLongName(side.name) ? 'has-long-name' : ''} ${isLongName(side.name, side.result ? 9 : 11) ? 'is-tight' : ''}`}>
           {side.name && side.tone !== 'muted' && (
             <CourtPlayers venue={venue} isRight={index === 1} isPair={side.isPair} isWoman={side.isWoman} color={side.tone === 'selected' ? ORANGE : side.color ?? (side.tone === 'you' ? ORANGE : undefined)} />
           )}
