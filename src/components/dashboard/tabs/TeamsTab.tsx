@@ -30,18 +30,14 @@ export function TeamsTab({ eventId, filialIds }: TeamsTabProps) {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Equipes</h2>
-        <p className="text-muted-foreground">Monte as equipes das modalidades coletivas com quem tem inscrição confirmada.</p>
-      </div>
       {isReadOnly && <ReadOnlyNotice />}
 
       <QuerySection query={query} errorMessage="Não foi possível carregar as equipes">
         {data => data.modalities.length === 0 ? <EmptyState title="Nenhuma modalidade coletiva neste evento" /> : (
           <Tabs defaultValue="montar">
-            <TabsList className="mb-4 grid h-auto grid-cols-2 sm:inline-grid">
-              <TabsTrigger value="montar" className="whitespace-normal">{filialIds ? 'Minhas equipes' : 'Montar equipes'}</TabsTrigger>
-              <TabsTrigger value="todas" className="whitespace-normal">Todas do evento</TabsTrigger>
+            <TabsList aria-label="Quais equipes">
+              <TabsTrigger value="montar">{filialIds ? 'Minhas equipes' : 'Montar equipes'}</TabsTrigger>
+              <TabsTrigger value="todas">Todas do evento</TabsTrigger>
             </TabsList>
             <TabsContent value="montar">
               <ManageTeams eventId={eventId} modalities={data.modalities} teams={data.teams} filialIds={filialIds} readOnly={isReadOnly} />

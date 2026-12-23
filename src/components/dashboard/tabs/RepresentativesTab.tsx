@@ -19,12 +19,6 @@ export function RepresentativesTab({ eventId, branches, canEdit }: Representativ
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Representantes por modalidade</h2>
-        <p className="text-muted-foreground">
-          O representante responde pela modalidade na sua sede. Só pode ser quem tem inscrição confirmada nela.
-        </p>
-      </div>
       {isReadOnly
         ? <ReadOnlyNotice />
         : !canEdit && (
