@@ -209,7 +209,7 @@ export function EventBranches({ allBranches, participating, hostBranch, own, can
             </p>
           )}
           {own && !isEveryone && <p>A sua sede, <strong>{own.name}</strong>, {own.participates ? 'participa.' : 'não participa deste evento.'}</p>}
-          {hostBranch && <p>Organizado pela sede <strong>{hostBranch}</strong>.</p>}
+          {hostBranch && hostBranch !== names.join() && <p>Organizado pela sede <strong>{hostBranch}</strong>.</p>}
         </div>
       )}
     </PageSection>

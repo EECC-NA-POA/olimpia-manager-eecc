@@ -97,7 +97,7 @@ export const HomeQuestions = () => (
 /** Quem é a escola. Com a ilustração, quando o topo da página não tem espaço para ela no celular. */
 export const SchoolClosing = ({ hasArt }: { hasArt: boolean }) => (
   <section className="bg-olimpics-green-deep text-white">
-    {hasArt && <TorchArt loading="lazy" className="aspect-[19/10] max-h-[60vh] lg:hidden" />}
+    {hasArt && <TorchArt loading="lazy" className="aspect-[19/10] max-h-[80vh] w-full lg:hidden" />}
     <div className={cn(PAGE_WIDTH, 'grid items-center gap-5 py-7 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:py-16')}>
       <div>
         <p className="mb-4 leading-snug lg:mb-6 lg:max-w-[27rem] lg:text-lg/snug">A Escola do Esporte com Coração é da Nova Acrópole e faz eventos esportivos para as sedes.</p>

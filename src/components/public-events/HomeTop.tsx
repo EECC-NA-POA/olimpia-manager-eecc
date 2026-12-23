@@ -44,7 +44,7 @@ export const TorchArt = ({ className, tallWhen, loading }: TorchArtProps) => (
       width={900}
       height={668}
       loading={loading}
-      className="h-full w-full object-cover object-[50%_40%]"
+      className="h-full w-full object-cover object-[50%_45%]"
     />
   </picture>
 );

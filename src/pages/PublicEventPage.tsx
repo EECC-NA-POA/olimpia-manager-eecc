@@ -180,7 +180,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
           art={!hasPoster && (
             <TorchArt
               tallWhen="(min-width: 768px) and (max-width: 1535px)"
-              className="aspect-[900/668] max-h-[80vh] max-md:order-last md:absolute md:left-1/2 md:right-0 md:aspect-auto md:max-h-none md:[&>img]:object-[50%_29%]"
+              className="aspect-[900/668] max-h-[80vh] max-md:order-last md:absolute md:left-1/2 md:right-0 md:aspect-auto md:max-h-none md:[&>img]:object-[50%_29%] 2xl:[&>img]:object-center"
             />
           )}
           className={cn('pt-1.5 md:pb-10 lg:pb-14 lg:pt-4', hasPoster ? COVER_CLASS : 'pb-6')}
@@ -271,7 +271,11 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
       <BranchPicker
         isOpen={dialog === 'branch'}
         chosen={remembered}
-        onChoose={branch => { choose(branch); setDialog(null); }}
+        onChoose={branch => {
+          choose(branch);
+          if (branch) setDialog(null);
+          else navigate('/events');
+        }}
         onClose={() => setDialog(null)}
         onClosed={() => mainActionRef.current?.querySelector<HTMLElement>('a, button')?.focus()}
       />
