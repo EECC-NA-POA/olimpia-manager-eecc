@@ -133,7 +133,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
         hint: line.wave === null ? 'É de uma prova que não largou. Largou junto?'
           : `${line.racer.wave === null ? `Está sem ${text.turn.one}` : `É da ${describeTurn(text, line.racer.wave)}`}. Saiu com a ${line.wave}?`,
       };
-      case 'unknown': return { tone: 'warn', title: `Ninguém com o ${digits}`, hint: 'Guardar assim e ver depois', onConfirm: guard };
+      case 'unknown': return !finish.isReady ? { tone: 'idle', title: 'Carregando os nomes...', hint: 'O CHEGOU continua valendo' } : { tone: 'warn', title: `Ninguém com o ${digits}`, hint: 'Guardar assim e ver depois', onConfirm: guard };
       case 'typing': return { tone: 'idle', title: `${digits}...` };
       default: return !finish.isStored ? { tone: 'warn', title: 'Não feche esta página', hint: 'Este celular não deixa guardar a chegada' }
         : isDone ? { tone: 'idle', title: 'Todos chegaram', hint: 'Toque em Terminar' }

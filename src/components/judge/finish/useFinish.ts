@@ -62,7 +62,8 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
   const [stored, setStored] = useState<FinishDraft | null>(saved?.draft ?? null);
   const [isStored, setIsStored] = useState(true);
 
-  const { others = [], isSettled } = useOpenRaces(props);
+  const { others: open, hasFailed } = useOpenRaces(props);
+  const others = open ?? [];
   const group = isFinal ? [] : getStartGroup(modality.id, [{ modalityId: modality.id, modality, fields: context.modelFields }, ...others]);
   const draft = stored ?? newFinish([modality.id, ...group]);
   const loaded = useFinishRaces(props, others.filter(({ modalityId }) => draft.races.includes(modalityId)));
@@ -171,13 +172,15 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
     change(current => ({ ...current, isFinished: true, arrivals: current.arrivals.map(arrival => arrival.owner ? { ...arrival, isSent: true } : arrival) }));
   };
 
+  /** Sem a lista das provas, só segue quem larga sozinho: terminar sem a outra prova perderia os tempos dela */
+  const isReady = loaded.isComplete && (!!open || (hasFailed && draft.races.length === 1));
   const raceNames = new Map(nameRaces(races.map(race => race.modality)).map((name, index) => [races[index].modality.id, name]));
   const getColor = getTeamColors(races.flatMap(race => race.entrants.map(({ branchName }) => branchName)));
 
   return {
     ...rules, modality, mode, isPaper, isFinal, isTeam: isTeamModality(modality), venue, text: getPlanText(context.modelFields),
     draft, change, isStored, readNow, readTurnClock, getTurnStart, isOneByOne, racers, results, missing, finish, getRan, getEntrant, getColor,
-    races, raceNames, others, isReady: isSettled && loaded.isComplete, refreshPeople: loaded.refreshPeople,
+    races, raceNames, others, isReady, refreshPeople: loaded.refreshPeople,
     /** Sem teclado: toca no nome. `isInstant`: todos cabem na tela, e o toque no nome é a hora da chegada. */
     usesNames: racers.length <= NAMES_LIMIT || racers.every(({ number }) => !number),
     isInstant: racers.length <= NAMES_LIMIT,

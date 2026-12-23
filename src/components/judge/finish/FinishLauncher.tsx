@@ -51,7 +51,7 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
   const back = <Button variant="ghost" size="icon" className={`${TRUSS_BUTTON} w-12`} aria-label="Voltar para a chegada" onClick={() => setIsClosing(false)}><ArrowLeft className="h-6 w-6" /></Button>;
   const expected = racers.filter(racer => hasArrived(draft, racer) || (!racer.isOut && !draft.absent.includes(racer.key)));
   const arrivedCount = draft.arrivals.filter(({ owner, isIgnored }) => !owner && !isIgnored).length + racers.filter(racer => hasArrived(draft, racer)).length;
-  const count = `${arrivedCount} de ${expected.length} chegaram`;
+  const count = finish.isReady ? `${arrivedCount} de ${expected.length} chegaram` : 'Carregando os nomes...';
 
   if (isPaper) {
     return (

@@ -23,6 +23,8 @@ export function ClosingStep({ finish }: { finish: Finish }) {
   const [view, setView] = useState<'find' | 'extra' | null>(null);
   useBackButton(view ? 1 : 0, () => setView(null));
 
+  if (!finish.isReady) return <p role="status" className="py-10 text-center">Falta carregar os nomes de uma prova. Os tempos já estão guardados: confira a internet.</p>;
+
   const [ownerless] = getOwnerless(draft);
   if (ownerless) {
     const { id, number, batch } = ownerless;
