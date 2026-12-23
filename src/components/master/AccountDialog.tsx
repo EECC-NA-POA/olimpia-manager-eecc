@@ -34,7 +34,7 @@ export function AccountDialog({ account, onClose }: AccountWindowProps) {
   const problem = getAccountProblem(account);
 
   if (branchChange.value) return <BranchChangeDialog account={account} onClose={branchChange.close} />;
-  if (isRemoving) return <RemovalDialog account={account} onBack={() => setIsRemoving(false)} onRemoved={onClose} />;
+  if (isRemoving) return <RemovalDialog account={account} onClose={() => setIsRemoving(false)} />;
 
   const contacts = [
     { label: 'E-mail', value: account.email },
@@ -146,7 +146,7 @@ const REMOVALS = {
 };
 type Removal = keyof typeof REMOVALS;
 
-function RemovalDialog({ account, onBack, onRemoved }: { account: Account; onBack: () => void; onRemoved: () => void }) {
+function RemovalDialog({ account, onClose }: AccountWindowProps) {
   const [removal, setRemoval] = useState<Removal | null>(null);
   const [typedName, setTypedName] = useState('');
   const firstName = account.name.split(' ')[0];
@@ -161,7 +161,7 @@ function RemovalDialog({ account, onBack, onRemoved }: { account: Account; onBac
   });
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !remove.isPending) onBack(); }}>
+    <Dialog open onOpenChange={open => { if (!open && !remove.isPending) onClose(); }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Excluir a conta de {account.name}</DialogTitle>
@@ -173,7 +173,7 @@ function RemovalDialog({ account, onBack, onRemoved }: { account: Account; onBac
           value={null}
           onPick={value => { setTypedName(''); setRemoval(value); }}
         />
-        <Button variant="outline" onClick={onBack}>Voltar</Button>
+        <Button variant="outline" onClick={onClose}>Voltar</Button>
         {removal && (
           <ConfirmDialog
             title={removal === 'access' ? `Tirar o acesso de ${account.name}?` : `Apagar tudo de ${account.name}?`}
@@ -182,7 +182,7 @@ function RemovalDialog({ account, onBack, onRemoved }: { account: Account; onBac
             destructive
             isSaving={remove.isPending}
             confirmDisabled={removal === 'everything' && normalizeText(typedName) !== normalizeText(firstName)}
-            onConfirm={() => remove.mutate(removal, { onSuccess: onRemoved, onError: () => setRemoval(null) })}
+            onConfirm={() => remove.mutate(removal, { onSuccess: onClose, onError: () => setRemoval(null) })}
             onClose={() => setRemoval(null)}
           >
             {removal === 'everything' && (

@@ -74,7 +74,7 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
             confirmLabel="Excluir modalidade"
             destructive
             isSaving={remove.isPending}
-            onConfirm={() => remove.mutate(undefined, { onSuccess: onClose, onError: () => setIsDeleting(false) })}
+            onConfirm={() => remove.mutate(undefined, { onSettled: () => setIsDeleting(false) })}
             onClose={() => setIsDeleting(false)}
           />
         )}
