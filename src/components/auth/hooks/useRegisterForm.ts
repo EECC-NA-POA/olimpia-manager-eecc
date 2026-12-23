@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { toast } from "sonner";
 import { useAuth } from '@/contexts/AuthContext';
 import { registerPrivacyAcceptance } from '@/lib/auth/privacyAcceptance';
-import { onlyDigits } from '@/lib/masks';
+import { cleanDocument, onlyDigits } from '@/lib/masks';
 import type { SignUpProfile, SignUpResult } from '@/types/auth';
 import type { RegisterFormData } from '../types/form-types';
 import { formatBirthDate } from '../utils/registrationUtils';
@@ -12,7 +12,7 @@ const toProfile = (values: RegisterFormData): SignUpProfile => ({
   telefone: onlyDigits(values.telefone),
   ddi: values.ddi,
   tipo_documento: values.tipo_documento,
-  numero_documento: values.tipo_documento === 'CPF' ? onlyDigits(values.numero_documento) : values.numero_documento.trim(),
+  numero_documento: cleanDocument(values.tipo_documento, values.numero_documento),
   genero: values.genero,
   data_nascimento: formatBirthDate(values.data_nascimento)!,
   estado: values.state,
