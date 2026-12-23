@@ -126,6 +126,8 @@ export interface ConfirmedAthlete {
   name: string;
   branchId: string | null;
   branchName: string;
+  /** Para a figura do desenho */
+  isWoman: boolean;
 }
 
 /** Quem tem inscrição confirmada na modalidade. `filialIds` undefined = evento inteiro. */
@@ -133,7 +135,7 @@ export async function fetchConfirmedAthletes(eventId: string, modalityId: number
   const rows = await fetchAllPages<any>((from, to) => {
     let query = supabase
       .from('inscricoes_modalidades')
-      .select('id, atleta_id, usuarios!inscricoes_modalidades_atleta_id_fkey!inner(nome_completo, filial_id, filiais(nome))')
+      .select('id, atleta_id, usuarios!inscricoes_modalidades_atleta_id_fkey!inner(nome_completo, genero, filial_id, filiais(nome))')
       .eq('evento_id', eventId)
       .eq('modalidade_id', modalityId)
       .in('status', ['confirmado', 'confirmada']);
@@ -146,6 +148,7 @@ export async function fetchConfirmedAthletes(eventId: string, modalityId: number
     name: person.nome_completo,
     branchId: person.filial_id,
     branchName: person.filiais?.nome ?? '',
+    isWoman: /^fem/i.test(person.genero ?? ''),
   }]));
   return [...athletes.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 }

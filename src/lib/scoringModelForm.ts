@@ -22,7 +22,9 @@ export interface FormField {
 }
 
 type Metadata = NonNullable<CampoModelo['metadados']>;
-const TEMPLATE_KEYS = ['modelo', 'calculo', 'tiros', 'decide', 'parte', 'peso', 'final'] as const;
+const TEMPLATE_KEYS = [
+  'modelo', 'local', 'calculo', 'tiros', 'decide', 'parte', 'peso', 'final', 'jogo', 'barra', 'jurados', 'sem_nome', 'valores',
+] as const;
 export type TemplateMetadata = Pick<Metadata, typeof TEMPLATE_KEYS[number] | 'formato_resultado'>;
 
 export interface ModelForm {
@@ -31,6 +33,8 @@ export interface ModelForm {
   usesHeats: boolean;
   lanes: string;
   allowsFinal: boolean;
+  /** O que o modelo pronto guarda junto das baterias. `undefined` apaga o que estava gravado. */
+  heatExtras?: Pick<Metadata, 'por_raia' | 'larga_com' | 'por_equipe'>;
   /** O resultado que decide a prova. Sempre existe e é o primeiro a ser conferido. */
   mainUid: string;
   fields: FormField[];
@@ -187,7 +191,13 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
       tipo_input: 'checkbox',
       obrigatorio: false,
       ordem_exibicao: 1000,
-      metadados: { ...heats?.metadados, baterias: form.usesHeats, num_raias: Number(form.lanes) || 0, permite_final: form.usesHeats && form.allowsFinal },
+      metadados: {
+        ...heats?.metadados,
+        ...form.heatExtras,
+        baterias: form.usesHeats,
+        num_raias: Number(form.lanes) || 0,
+        permite_final: form.usesHeats && form.allowsFinal,
+      },
     },
     {
       id: rule?.id,
@@ -211,6 +221,8 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
 
 /** Regras copiadas de outra modalidade: vão sem o id, para nascerem ou trocarem as de lá */
 export const toCopiedRows = (modelFields: CampoModelo[]): ModelFieldRow[] =>
-  modelFields.filter(field => !isInternalField(field)).map(({ chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados }) => ({
-    chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados,
-  }));
+  modelFields.filter(field => !isInternalField(field)).map(({ chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados }) => {
+    // Quem larga junto é de cada modalidade
+    const { larga_com: _together, ...copied } = metadados ?? {};
+    return { chave_campo, rotulo_campo, tipo_input, obrigatorio, ordem_exibicao, metadados: copied };
+  });
