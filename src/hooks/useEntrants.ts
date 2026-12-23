@@ -2,6 +2,7 @@ import type { Team, TeamMember } from '@/lib/api/teams';
 import { isWoman } from '@/lib/gender';
 import { type EventModality, isTeamModality } from './useEventModalities';
 import { useNumberedAthletes } from './useNumberedAthletes';
+import type { RefetchInterval } from './useRefreshedQuery';
 import { useTeams } from './useTeams';
 
 /** Quem compete na modalidade: uma pessoa ou, na prova de equipe, a equipe */
@@ -34,10 +35,10 @@ const addFigure = <T extends object>(people: (T & { isWoman?: boolean })[] | und
   }));
 
 /** Só quem está confirmado, ou as equipes da modalidade */
-export function useEntrants(eventId: string, modality: EventModality) {
+export function useEntrants(eventId: string, modality: EventModality, refetchInterval?: RefetchInterval) {
   const isTeam = isTeamModality(modality);
-  const teams = useTeams(isTeam ? eventId : '');
-  const athletes = useNumberedAthletes(eventId, modality.id, !isTeam);
+  const teams = useTeams(isTeam ? eventId : '', refetchInterval);
+  const athletes = useNumberedAthletes(eventId, modality.id, !isTeam, refetchInterval);
   const data: Entrant[] | undefined = isTeam
     ? addFigure(teams.data?.filter(({ modalityId }) => modalityId === modality.id).map(toTeamEntrant), modality)
       ?.map(team => ({ ...team, members: addFigure(team.members, modality) }))
