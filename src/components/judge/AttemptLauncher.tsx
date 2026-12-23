@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { applyChanges, type Score, type ScoreChanges } from '@/lib/api/scores';
@@ -81,7 +82,12 @@ export function AttemptLauncher({ judgeId, modalityId, modalityName, modelId, ca
   const finalists = savedFinalists ? [...new Set([...savedFinalists, ...started])] : null;
 
   const next = getNextTurn({ entries: people, calculation, byPerson, postponed, finalists });
-  const turn = chosen ?? next;
+  // Com a medida pela metade ou uma pergunta aberta, a marca de outro juiz não troca a pessoa
+  const isBusy = digits !== '' || question !== null;
+  const nextRef = useRef(next);
+  if (!isBusy) nextRef.current = next;
+  usePauseRefresh(isBusy);
+  const turn = chosen ?? nextRef.current;
   const person = turn && turn !== 'final' ? people.find(({ id }) => id === turn.athleteId) : undefined;
   const getName = (id: string) => people.find(person => person.id === id)?.athlete.name ?? '';
 
