@@ -1,0 +1,96 @@
+import { type ReactNode, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ChoiceList } from '@/components/ui/choice-list';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { countNoun, toSentence } from '@/lib/planText';
+import { cn } from '@/lib/utils';
+import { askCourts, CourtsPicker } from './CourtsPicker';
+import { Standings } from './Standings';
+import type { GamesPlan } from './useGamesPlan';
+import { describeOpenSlot } from './words';
+
+interface GamesDialogProps {
+  games: GamesPlan;
+  onClose: () => void;
+}
+
+const GamesDialog = ({ title, description, onClose, children }: { title: string; description: string; onClose: () => void; children: ReactNode }) => (
+  <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent className="max-w-lg">
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
+      {children}
+    </DialogContent>
+  </Dialog>
+);
+
+/** Perdeu ou ganhou uma mesa: com jogo já lançado, só os que faltam mudam de lugar */
+export function CourtsDialog({ games, count, onClose }: GamesDialogProps & { count: number }) {
+  const { rules, plan, noun, hasStarted, setCourts } = games;
+  const { place } = rules.sport;
+  const current = plan!.size / 2;
+  const [courts, setValue] = useState(current);
+  const all = noun.isMasculine ? 'Os' : 'As';
+  return (
+    <GamesDialog
+      title={askCourts(rules)}
+      description={hasStarted
+        ? `Só mudam ${all.toLowerCase()} ${noun.many} que faltam. O número de cada ${noun.one} continua o mesmo.`
+        : `${all} ${noun.many} vão ser feitos de novo com os mesmos adversários.${plan!.isDraft ? '' : ' Os atletas já veem onde estão hoje.'}`}
+      onClose={onClose}
+    >
+      <CourtsPicker rules={rules} count={count} courts={courts} onChange={setValue} />
+      <Button size="lg" className="w-full text-base" disabled={courts === current} onClick={() => { setCourts(courts); onClose(); }}>Usar {countNoun(courts, place)}</Button>
+    </GamesDialog>
+  );
+}
+
+/** A conta não separou, e o regulamento de cada evento desempata do seu jeito */
+export function TieDialog({ games, onClose }: GamesDialogProps) {
+  const [tie] = games.ties;
+  if (!tie) return null;
+  return (
+    <GamesDialog
+      title={`Quem passa em ${describeOpenSlot(games.rules, tie.slot)}?`}
+      description="Os números ficaram iguais em tudo. Decida pelo regulamento ou por sorteio, e toque em quem passa."
+      onClose={onClose}
+    >
+      <ChoiceList
+        label="Quem empatou"
+        value={null}
+        choices={tie.tied.map(id => ({ value: id, label: games.getName(id), hint: games.byId.get(id)?.members ? undefined : games.byId.get(id)?.branchName }))}
+        onPick={id => { games.choose(tie.slot, id); onClose(); }}
+      />
+    </GamesDialog>
+  );
+}
+
+/** A tabela do grupo e os jogos dele, na ordem */
+export function GroupDialog({ games, group, title, onClose }: GamesDialogProps & { group: number; title: string }) {
+  const { tournament, noun, rules, getLabel } = games;
+  const own = tournament.games.filter(game => game.group === group);
+  return (
+    <GamesDialog title={title} description="Só a organização e os juízes veem esta tabela." onClose={onClose}>
+      <Standings games={games} group={group} title={toSentence(games.describeGroup(group))} isReadOnly />
+      <ol className="divide-y rounded-lg border bg-white">
+        {own.map(({ number, sides, result }) => {
+          const names = sides.map(({ id, slot }) => getLabel(id ?? slot));
+          const score = !result ? 'x' : rules.sport.moves ? 'x' : result.score.join(' x ');
+          return (
+            <li key={number} className="px-3 py-2">
+              <span className="block text-xs text-gray-600">{toSentence(noun.one)} {number}{!result && ', falta'}</span>
+              <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2">
+                {names.map((name, index) => (
+                  <span key={index} className={cn('break-words leading-5', index === 0 ? 'order-1 text-right' : 'order-3', result?.winner === index && 'font-bold')}>{name}</span>
+                ))}
+                <span className="order-2 font-display text-lg font-bold leading-5">{score}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </GamesDialog>
+  );
+}
