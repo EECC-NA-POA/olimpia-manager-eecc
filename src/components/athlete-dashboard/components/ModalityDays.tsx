@@ -74,6 +74,13 @@ export function ModalityDays<T extends ModalityEnrollment>({ enrollments, schedu
   );
 }
 
+export const SchedulesError = ({ onRetry }: { onRetry: () => void }) => (
+  <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+    <p className="text-base font-medium">Não foi possível carregar os dias e os horários.</p>
+    <Button variant="outline" className="mt-3 h-12 w-full text-base text-foreground" onClick={onRetry}>Tentar de novo</Button>
+  </div>
+);
+
 export const RejectedModalities = ({ enrollments, heading: Heading = 'h3' }: { enrollments: ModalityEnrollment[]; heading?: 'h3' | 'h4' }) => (
   <div>
     <Heading className="mb-2 text-base font-semibold">Não aprovadas</Heading>

@@ -31,7 +31,7 @@ export const EventSelection = () => {
   const { user, signOut, currentEventId } = useAuth();
   const [enrollingEventId, setEnrollingEventId] = useState<string | null>(null);
   const { openEvent, enroll } = useEventEntry();
-  const { data: events = [], isLoading, isLoadingError, refetch } = useEventQuery(user?.id);
+  const { data: events, isLoading, refetch } = useEventQuery(user?.id);
   const { data: branches = [] } = usePublicBranches();
 
   const handleExit = async () => {
@@ -40,7 +40,7 @@ export const EventSelection = () => {
   };
 
   if (isLoading) return <LoadingState />;
-  if (isLoadingError) return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar os eventos" />;
+  if (!events) return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar os eventos" />;
 
   const myEvents = events.filter(event => event.isParticipant && !isFinished(event));
   const branchEvents = events.filter(event => !event.isParticipant && event.hasBranchPermission && !isFinished(event));

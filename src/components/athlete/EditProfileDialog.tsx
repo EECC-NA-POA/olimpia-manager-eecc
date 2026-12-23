@@ -153,7 +153,7 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
         }}
       >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle className="leading-snug">{title}</DialogTitle>
           <DialogDescription className={hint ? 'text-base' : 'sr-only'}>{hint ?? 'Escreva e toque em Salvar'}</DialogDescription>
         </DialogHeader>
 

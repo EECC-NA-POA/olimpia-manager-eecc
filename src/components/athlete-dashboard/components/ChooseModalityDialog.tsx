@@ -61,7 +61,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
 
   const renderList = () => {
     if (query.isLoading) return <LoadingState />;
-    if (query.isLoadingError) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar as modalidades" />;
+    if (!query.data) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar as modalidades" />;
     return (
       <>
         {open.length === 0 && <p className="text-base">Não há outra modalidade aberta para você.</p>}

@@ -33,12 +33,12 @@ interface ChildrenSectionProps {
 
 /** As crianças que a pessoa inscreveu, com dia, hora e lugar de cada modalidade */
 export function ChildrenSection({ event, query, schedules, contacts, isAudience, isReadOnly }: ChildrenSectionProps) {
-  const { data: dependents = [] } = query;
   const closedMessage = getEnrollmentClosedMessage(event);
   const canRegister = !isReadOnly && !closedMessage;
 
-  if (query.isLoadingError) return <ErrorState compact onRetry={() => query.refetch()} message="Não foi possível carregar as crianças" />;
   if (query.isLoading) return null;
+  if (!query.data) return <ErrorState compact onRetry={() => query.refetch()} message="Não foi possível carregar as crianças" />;
+  const dependents = query.data;
 
   if (dependents.length === 0) {
     if (!isAudience) {

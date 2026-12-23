@@ -53,7 +53,7 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
     <Dialog open onOpenChange={open => { if (!open && !submittingRef.current) onClose(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Como você vai participar?</DialogTitle>
+          <DialogTitle className="leading-snug">Como você vai participar?</DialogTitle>
           <DialogDescription>{eventName}</DialogDescription>
         </DialogHeader>
 

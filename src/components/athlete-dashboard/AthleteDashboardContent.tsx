@@ -19,6 +19,7 @@ import { ChildrenSection } from './components/ChildrenSection';
 import { ChooseModalityDialog } from './components/ChooseModalityDialog';
 import { EventSection } from './components/EventSection';
 import { FirstModality } from './components/FirstModality';
+import { SchedulesError } from './components/ModalityDays';
 import { MyModalitiesSection } from './components/MyModalitiesSection';
 import { PaymentCard } from './components/PaymentCard';
 import { CARD } from './components/Section';
@@ -76,8 +77,8 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   const queries = [event, profile, enrollments, schedules, payment, ...(isAudience ? [dependents] : isEnrolledInAny ? [] : [available])];
   if (isCheckingEvent || queries.some(query => query.isLoading)) return <LoadingState />;
 
-  // Sem estes, a tela diria "você não está inscrito" para quem está
-  const essential = [event, profile, enrollments].filter(query => query.isLoadingError);
+  // Sem estes, a tela diria "você não está inscrito" para quem está. Sem internet a consulta fica parada: nem carrega, nem falha.
+  const essential = [event, profile, enrollments].filter(({ data }) => data === undefined);
   if (!event.data || essential.length > 0) {
     return (
       <ErrorState
@@ -87,11 +88,10 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
     );
   }
 
-  const isFinished = getEnrollmentStatus(event.data) === 'event_closed';
   // A organização pode esquecer de encerrar: a data do evento também vale
-  const isReadOnly = !!readOnly?.isReadOnly || (isFinished && !readOnly?.hasPrivilegedRole);
+  const isReadOnly = !!readOnly?.isReadOnly || getEnrollmentStatus(event.data) === 'event_closed';
   // Quem já está no evento ainda escolhe modalidades depois do prazo, até o evento terminar
-  const canChoose = !isAudience && !isReadOnly && !isFinished;
+  const canChoose = !isAudience && !isReadOnly;
 
   const takenIds = myEnrollments.filter(({ status }) => !isCancelledEnrollment(status)).map(({ modalidade }) => modalidade.id);
   const notTaken = (available.data ?? []).filter(modality => isListedModality(modality) && !takenIds.includes(modality.id));
@@ -139,18 +139,13 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
           {canChoose && !isEnrolledInAny && (
             <FirstModality query={available} notTaken={notTaken} forAthlete={forAthlete} onChoose={() => chooser.open('1')} />
           )}
-          {!isReadOnly && (payment.isLoadingError
+          {!isReadOnly && (payment.data === undefined
             ? <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
             : payment.data && <PaymentCard payment={payment.data} />)}
         </div>
 
         <div className="space-y-8 empty:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          {schedules.isLoadingError && (isEnrolledInAny || !!dependents.data?.length) && (
-            <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-              <p className="text-base font-medium">Não foi possível carregar os dias e os horários.</p>
-              <Button variant="outline" className="mt-3 h-12 w-full text-base text-foreground" onClick={() => schedules.refetch()}>Tentar de novo</Button>
-            </div>
-          )}
+          {!schedules.data && (isEnrolledInAny || !!dependents.data?.length) && <SchedulesError onRetry={() => schedules.refetch()} />}
           {!isAudience && myEnrollments.length > 0 && (
             <MyModalitiesSection
               userId={userId}

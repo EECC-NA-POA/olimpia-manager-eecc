@@ -1,4 +1,3 @@
-
 import eeccLogo from '@/assets/brand/eecc.webp';
 import { useAuth } from '@/contexts/AuthContext';
 import { WelcomePolicyBranchModal } from '@/components/auth/WelcomePolicyBranchModal';
@@ -17,12 +16,12 @@ export function EventSelectionContainer() {
   const { user, signOut, currentEventId } = useAuth();
   const { canCreateEvents } = useCanCreateEvents();
 
-  const { data: needsBranchSelection, isLoading: isCheckingBranch, isLoadingError: branchFailed, refetch: recheckBranch } = useNeedsBranch(user?.id);
+  const { data: needsBranch, isLoading: isCheckingBranch, refetch: recheckBranch } = useNeedsBranch(user?.id);
 
   if (!user) return null;
   // Sem saber a sede, a lista mostraria os eventos de todas como se fossem dela
   if (isCheckingBranch) return <LoadingState />;
-  if (branchFailed) return <ErrorState message="Não foi possível carregar os eventos" onRetry={() => recheckBranch()} />;
+  if (needsBranch === undefined) return <ErrorState message="Não foi possível carregar os eventos" onRetry={() => recheckBranch()} />;
 
   // Recarrega tudo: o perfil guardado ainda está sem a sede
   const finishBranchChoice = () => {
@@ -30,7 +29,7 @@ export function EventSelectionContainer() {
     else window.location.reload();
   };
 
-  if (needsBranchSelection) return <WelcomePolicyBranchModal onSignOut={signOut} onComplete={finishBranchChoice} />;
+  if (needsBranch) return <WelcomePolicyBranchModal onSignOut={signOut} onComplete={finishBranchChoice} />;
 
   return (
     <div className="min-h-dvh bg-background text-foreground">

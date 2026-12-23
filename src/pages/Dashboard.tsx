@@ -11,7 +11,7 @@ import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 const Dashboard = () => {
   const { user, currentEventId, signOut } = useAuth();
 
-  const { data: needsBranch, isLoading: isCheckingBranch, isLoadingError: branchFailed, refetch } = useNeedsBranch(user?.id);
+  const { data: needsBranch, isLoading: isCheckingBranch, refetch } = useNeedsBranch(user?.id);
 
   if (!currentEventId) {
     return <Navigate to={EVENT_SELECTION_ROUTE} replace />;
@@ -21,7 +21,7 @@ const Dashboard = () => {
     return <LoadingState />;
   }
 
-  if (branchFailed) {
+  if (needsBranch === undefined) {
     return <ErrorState message="Não foi possível abrir o evento" onRetry={() => refetch()} />;
   }
 

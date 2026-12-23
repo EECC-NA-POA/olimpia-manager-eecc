@@ -16,7 +16,7 @@ interface FirstModalityProps {
 
 /** Para quem ainda não tem nenhuma modalidade: o convite ou por que não dá para escolher */
 export function FirstModality({ query, notTaken, forAthlete, onChoose }: FirstModalityProps) {
-  if (query.isLoadingError) {
+  if (!query.data) {
     return <ErrorState compact message="Não foi possível carregar as modalidades" onRetry={() => query.refetch()} />;
   }
   if (forAthlete.some(hasVacancy)) {

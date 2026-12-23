@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChildrenSection } from '@/components/athlete-dashboard/components/ChildrenSection';
+import { SchedulesError } from '@/components/athlete-dashboard/components/ModalityDays';
 import { CARD, Section } from '@/components/athlete-dashboard/components/Section';
 import { useDependentEnrollments } from '@/components/athlete-dashboard/hooks/useDependentEnrollments';
 import { useModalityContacts } from '@/components/athlete-dashboard/hooks/useModalityContacts';
@@ -14,7 +15,6 @@ import { useEventData } from '@/hooks/useEventData';
 import { hasRole } from '@/lib/access/roles';
 import { formatDateOnly } from '@/lib/dates';
 import { formatDocument, formatPhone } from '@/lib/masks';
-import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { EditProfileDialog, type ProfileField } from './athlete/EditProfileDialog';
 
@@ -41,12 +41,11 @@ const InfoRow = ({ label, children, onChange }: InfoRowProps) => (
 export default function AthleteProfilePage() {
   const navigate = useNavigate();
   const { user, currentEventId } = useAuth();
-  const { data: profile, isLoading, isLoadingError, refetch } = useAthleteProfile(user?.id, currentEventId);
-  const { data: event } = useEventData(currentEventId);
+  const { data: profile, isLoading, refetch } = useAthleteProfile(user?.id, currentEventId);
   const [editingField, setEditingField] = useState<ProfileField | null>(null);
 
   if (isLoading) return <LoadingState />;
-  if (isLoadingError || !profile || !user) {
+  if (!profile || !user) {
     return <ErrorState onRetry={() => refetch()} message="Não foi possível abrir o seu perfil" />;
   }
 
@@ -92,7 +91,7 @@ export default function AthleteProfilePage() {
               </p>
             )}
           </Section>
-          {!hasAthleteDashboard && event && <StaffChildren userId={user.id} event={event} branchId={profile.filial_id} />}
+          {!hasAthleteDashboard && currentEventId && <StaffChildren userId={user.id} eventId={currentEventId} branchId={profile.filial_id} />}
         </div>
       </div>
 
@@ -104,10 +103,18 @@ export default function AthleteProfilePage() {
 }
 
 /** Quem só trabalha no evento não tem o painel do atleta no menu: as crianças dele ficam aqui */
-function StaffChildren({ userId, event, branchId }: { userId: string; event: Event; branchId: string | null }) {
-  const query = useDependentEnrollments(userId, event.id);
-  const schedules = useModalitySchedules(event.id);
-  const contacts = useModalityContacts(event.id, branchId);
-  if (schedules.isLoading) return null;
-  return <ChildrenSection event={event} query={query} schedules={schedules.data} contacts={contacts} />;
+function StaffChildren({ userId, eventId, branchId }: { userId: string; eventId: string; branchId: string | null }) {
+  const event = useEventData(eventId);
+  const dependents = useDependentEnrollments(userId, eventId);
+  const schedules = useModalitySchedules(eventId);
+  const contacts = useModalityContacts(eventId, branchId);
+
+  if (event.isLoading || schedules.isLoading) return null;
+  if (!event.data) return <ErrorState compact message="Não foi possível carregar as crianças" onRetry={() => event.refetch()} />;
+  return (
+    <>
+      {!schedules.data && !!dependents.data?.length && <SchedulesError onRetry={() => schedules.refetch()} />}
+      <ChildrenSection event={event.data} query={dependents} schedules={schedules.data} contacts={contacts} />
+    </>
+  );
 }
