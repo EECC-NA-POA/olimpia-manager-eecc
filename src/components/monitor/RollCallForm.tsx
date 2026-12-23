@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useDeleteRollCall, useSaveRollCall } from '@/hooks/useAttendance';
+import { useSingleTap } from '@/hooks/useSingleTap';
 import type { AttendanceStatus, Representation, RollCall, RollCallMark } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { fromDateTimeInput, toDateTimeInput } from '@/lib/dates';
@@ -78,6 +79,7 @@ export function RollCallForm({
   const save = useSaveRollCall(discardDraft);
   const remove = useDeleteRollCall();
   const isSending = useRef(false);
+  const tapOnce = useSingleTap();
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
   const { marks } = draft;
@@ -243,9 +245,9 @@ export function RollCallForm({
                 variant="link"
                 className="px-1 text-base font-semibold underline"
                 disabled={save.isPending}
-                onClick={() => isAllHere
+                onClick={() => tapOnce(() => isAllHere
                   ? mark(listed.map(({ id }) => id), 'ausente')
-                  : mark(listed.filter(athlete => !isHere(athlete)).map(({ id }) => id), 'presente')}
+                  : mark(listed.filter(athlete => !isHere(athlete)).map(({ id }) => id), 'presente'))}
               >
                 {isAllHere ? 'Desmarcar todos' : 'Marcar todos'}
               </Button>
