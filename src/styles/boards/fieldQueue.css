@@ -17,6 +17,13 @@
 .fieldqueue-people span { flex: 0 0 10%; min-width: 26px; height: 32px; animation: board-land .18s ease-out; }
 .fieldqueue-people .board-fig { display: block; width: 34px; height: 32px; margin: 0 auto; }
 
+/* A fila do atleta: a vez dele aberta entre os outros */
+.fieldqueue-row { display: flex; align-items: center; justify-content: center; height: 52px; padding: 0 6px; }
+.fieldqueue-row > span { flex: 0 1 26px; min-width: 0; }
+.fieldqueue-row .board-fig { display: block; width: 100%; height: 34px; margin: 0; }
+.fieldqueue-row > .is-you { display: flex; flex: none; align-items: center; height: 40px; padding: 0 2px; }
+.fieldqueue-row .is-you .board-fig { width: 34px; height: 42px; margin-right: -8px; }
+
 .board-tabs.is-runway button { background: #CFE0D3; color: #12402A; }
 .board-tabs.is-runway button[aria-pressed=true] { background: #2F7B3E; color: #fff; }
 .board-tabs.is-infield button { background: #F0D3C8; color: #6B2412; }

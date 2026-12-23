@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { TemplateKind } from '@/lib/scoringTemplates';
+import { FieldPlaceCard } from './FieldPlaceCard';
 import type { PlaceCardProps } from './PlaceCard';
 import { RacePlaceCard } from './RacePlaceCard';
 
@@ -9,4 +10,6 @@ import { RacePlaceCard } from './RacePlaceCard';
  */
 export const PLACE_CARDS: Partial<Record<TemplateKind, ComponentType<PlaceCardProps>>> = {
   race: RacePlaceCard,
+  attempts: FieldPlaceCard,
+  height: FieldPlaceCard,
 };

@@ -294,7 +294,8 @@ export function getShownValues<T extends ScoringField>(fields: T[], values: Reco
       text: formatSaved(field, values[field.chave_campo].text),
     })),
     ...Object.entries(values)
-      .flatMap(([key, { text }]) => parseHeightKey(key) ? [{ key, label: `${(parseHeightKey(key)! / 100).toFixed(2).replace('.', ',')} m`, text }] : [])
+      // No fim, "r" é quem parou de saltar
+      .flatMap(([key, { text }]) => parseHeightKey(key) ? [{ key, label: `${(parseHeightKey(key)! / 100).toFixed(2).replace('.', ',')} m`, text: text.replace(/r$/, ' parou').trim() }] : [])
       .sort((a, b) => parseHeightKey(a.key)! - parseHeightKey(b.key)!),
   ];
 }

@@ -109,3 +109,25 @@ export const QueuePreview = ({ place, size }: { place: MarkPlace; size: number }
     </div>
   </div>
 );
+
+interface QueueMiniProps {
+  place: MarkPlace;
+  /** Quantas pessoas estão na mesma fila */
+  count: number;
+  you: number;
+  isWoman?: boolean;
+}
+
+/** Para o atleta: a fila dele, com a vez dele aberta */
+export const QueueMini = ({ place, count, you, isWoman }: QueueMiniProps) => (
+  <div className={`board board-${getQueueSurface(place)} is-mini`} role="img" aria-label={`Vez ${you} de ${count}`}>
+    <div className="fieldqueue" aria-hidden>
+      <Scene place={place} />
+      <div className="fieldqueue-row" style={paint(3)}>
+        {Array.from({ length: count }, (_, index) => index + 1 === you
+          ? <span key={index} className="is-you"><Figure pose="stand" isWoman={isWoman} /><span className="board-plate">Vez {you}</span></span>
+          : <span key={index}><Figure pose="stand" isWoman={index % 2 === 0} isHole /></span>)}
+      </div>
+    </div>
+  </div>
+);
