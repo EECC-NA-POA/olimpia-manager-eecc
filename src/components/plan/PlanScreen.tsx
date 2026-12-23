@@ -6,14 +6,16 @@ import { MODALITY_PARAM } from '@/components/dashboard/teams/ManageTeams';
 import { getSetupSearch } from '@/components/event-management/scoring-rules/setupLink';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { useActiveEvent } from '@/hooks/useActiveEvent';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { useEntrants } from '@/hooks/useEntrants';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import type { PlanItem } from '@/hooks/usePlans';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
-import { useScores } from '@/hooks/useScoring';
+import { useJudgeCounts, useScores } from '@/hooks/useScoring';
 import { AREAS, canAccessArea } from '@/lib/access/roles';
 import { isPendingEnrollment } from '@/lib/athleteStatus';
+import { parseDateOnly } from '@/lib/dates';
 import { countNoun } from '@/lib/planText';
 import { OrganizerLink } from './OrganizerLink';
 import { PlanHeader } from './PlanHeader';
@@ -32,6 +34,11 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
   const { refetchInterval } = useAutoRefresh();
   const scores = useScores(eventId, modality.id, refetchInterval);
   const readOnly = useReadOnlyEvent(user?.id, eventId);
+  const { activeEvent } = useActiveEvent();
+  const start = parseDateOnly(activeEvent?.data_inicio_evento);
+  // No evento sem nota nenhuma, ou com a nota sem os valores, a tela não tem como saber quem já competiu
+  const { data: judges } = useJudgeCounts(eventId, scores.data?.length === 0 && !!start && start <= new Date());
+  const isBlind = scores.data?.length === 0 && !!judges && (judges.size === 0 || judges.has(modality.id));
   const query = {
     data: entrants.data && scores.data && readOnly.data && { entrants: entrants.data, scores: scores.data, canEdit: !readOnly.data.isReadOnly },
     isError: entrants.isError || scores.isError || readOnly.isError,
@@ -81,6 +88,9 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
           return (
             <div className="space-y-4">
               {!data.canEdit && <ReadOnlyNotice />}
+              {data.canEdit && isBlind && (
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Nenhuma nota desta prova chegou aqui. Se ela já começou, fale com o juiz antes de mudar alguém de lugar.</p>
+              )}
               <Planner eventId={eventId} modality={modality} modelId={modelId} fields={fields} onBack={onBack} {...data} />
             </div>
           );

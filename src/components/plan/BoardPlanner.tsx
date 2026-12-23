@@ -530,7 +530,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       {question === 'redraw' && (
         <ConfirmDialog
           title="Sortear tudo de novo?"
-          description="Os atletas já estão vendo onde vão. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer."
+          description="Os atletas já estão vendo onde vão. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer. Se a prova já começou, não sorteie."
           confirmLabel="Sortear de novo"
           destructive
           onConfirm={() => { setQuestion(null); fill([]); }}
