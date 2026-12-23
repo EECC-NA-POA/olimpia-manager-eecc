@@ -37,9 +37,10 @@ export function useBackButton(entryCount: number, onBack: () => void) {
     return () => {
       isOpen.current = false;
       window.removeEventListener('popstate', handlePop);
-      // Em desenvolvimento o React desmonta e monta de novo na mesma hora: só limpa se a janela fechou mesmo
+      // Em desenvolvimento o React desmonta e monta de novo na mesma hora: só limpa se a janela fechou mesmo.
+      // Se ela levou a outra tela, a entrada dela já saiu do histórico.
       setTimeout(() => {
-        if (!isOpen.current && current.current > 0) window.history.go(-current.current);
+        if (!isOpen.current && current.current > 0 && getEntry() > base.current) window.history.go(-current.current);
       });
     };
   }, []);

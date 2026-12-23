@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { MaskedInput } from '@/components/ui/masked-input';
 import { useAuth } from '@/contexts/AuthContext';
+import { useBackButton } from '@/hooks/useBackButton';
 import { parseDateOnly } from '@/lib/dates';
 import { maskBrazilianPhone, onlyDigits } from '@/lib/masks';
 import { supabase } from '@/lib/supabase';
@@ -96,6 +97,8 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
   });
 
   const { isDirty } = form.formState;
+  const close = () => { if (!saveMutation.isPending) onClose(); };
+  useBackButton(1, close);
 
   // Confere só a pergunta aberta: um cadastro antigo com outro dado incompleto não impede de salvar este
   const save = async () => {
@@ -140,7 +143,7 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
   };
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !saveMutation.isPending) onClose(); }}>
+    <Dialog open onOpenChange={open => { if (!open) close(); }}>
       {/* Tocar fora sem querer não pode apagar o que já foi escrito */}
       <DialogContent
         className="sm:max-w-md"

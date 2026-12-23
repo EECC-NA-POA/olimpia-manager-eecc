@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { Review } from './useReviewEnrollments';
 
 interface ReviewDialogProps {
@@ -14,6 +15,7 @@ interface ReviewDialogProps {
 export function ReviewDialog({ review, onConfirm, ...props }: ReviewDialogProps) {
   const { athleteName, enrollments, status } = review;
   const [reason, setReason] = useState('');
+  useBackButton(1, () => { if (!props.isSaving) props.onClose(); });
   const modalities = enrollments.map(({ modalidade_nome }) => modalidade_nome).join(', ');
 
   if (status === 'confirmado') {

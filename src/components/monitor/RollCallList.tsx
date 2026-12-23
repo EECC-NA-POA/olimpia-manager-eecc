@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from '@/components/ui/label';
 import { RowBox } from '@/components/ui/row-box';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
 import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
@@ -102,23 +103,29 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
         </>
       )}
 
-      {isChoosing && (
-        <Dialog open onOpenChange={setIsChoosing}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Chamada de qual modalidade?</DialogTitle>
-              <DialogDescription>São as modalidades em que você é monitor.</DialogDescription>
-            </DialogHeader>
-            <ChoiceList
-              label="Modalidade da chamada"
-              choices={mine.map(representation => ({ value: representation.id, label: getRepresentationLabel(representation), hint: representation.branchName }))}
-              value={null}
-              onPick={onCreate}
-            />
-          </DialogContent>
-        </Dialog>
-      )}
+      {isChoosing && <ChooseModality mine={mine} onPick={onCreate} onClose={() => setIsChoosing(false)} />}
     </div>
+  );
+}
+
+function ChooseModality({ mine, onPick, onClose }: { mine: Representation[]; onPick: (representationId: string) => void; onClose: () => void }) {
+  useBackButton(1, onClose);
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Chamada de qual modalidade?</DialogTitle>
+          <DialogDescription>São as modalidades em que você é monitor.</DialogDescription>
+        </DialogHeader>
+        <ChoiceList
+          label="Modalidade da chamada"
+          choices={mine.map(representation => ({ value: representation.id, label: getRepresentationLabel(representation), hint: representation.branchName }))}
+          value={null}
+          onPick={onPick}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
