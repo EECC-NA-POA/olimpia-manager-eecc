@@ -16,7 +16,7 @@ export function LaunchHeader({ launch, title, detail }: LaunchHeaderProps) {
   const isWaiting = waiting.length > 0;
   return (
     <div className="leading-tight">
-      <p className="truncate font-display text-[22px] font-bold leading-6" aria-hidden>{title}</p>
+      <p className="-mb-1 truncate pb-1 font-display text-[22px] font-bold leading-6" aria-hidden>{title}</p>
       {/* Sem nada para dizer a linha continua ali: as teclas não podem mudar de lugar */}
       <p role="status" className="min-h-5 truncate text-sm text-gray-700 [@media(max-height:500px)]:hidden">
         {detail}{detail && (isWaiting || launch.hasSaved) && '. '}
