@@ -24,7 +24,7 @@ interface RelayTrackProps {
 /** A pista ou a piscina com uma equipe em cada raia, e as pessoas dela na ordem do revezamento */
 export const RelayTrack = ({ place, lanes, legCount, label, children }: RelayTrackProps) => (
   <div className="relay">
-    <LaneBoard place={place} lanes={lanes} label={label} laneHeight={58}>
+    <LaneBoard place={place} lanes={lanes} label={label}>
       {children}
       {lanes.length > 0 && <p className="relay-head" aria-hidden>{ordinals(legCount).map(leg => <span key={leg}>{leg}</span>)}</p>}
     </LaneBoard>

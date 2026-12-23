@@ -12,7 +12,7 @@ import { StartGroupNote } from './StartGroupNote';
 import { START_TEXT, StartSheets } from './StartSheets';
 
 /** Todos largam juntos: não há o que montar, só ver quem está na linha e imprimir */
-export function TogetherPlan({ eventId, modality, entrants, onBack, venue }: PlannerProps & { venue: RaceVenue | null }) {
+export function TogetherPlan({ eventId, modality, fields, entrants, onBack, venue }: PlannerProps & { venue: RaceVenue | null }) {
   const [seenId, setSeenId] = useState<string | null>(null);
   const [printedAt, setPrintedAt] = useState<Date | null>(null);
   const getColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
@@ -45,6 +45,7 @@ export function TogetherPlan({ eventId, modality, entrants, onBack, venue }: Pla
           key={printedAt.getTime()}
           text={START_TEXT}
           title={getModalityLabel(modality)}
+          fields={fields}
           printedAt={printedAt}
           runners={entrants.map(({ id }) => ({ id, heat: 1, lane: null }))}
           entrants={entrants}

@@ -28,7 +28,6 @@ export const useSaveScoringModel = (modalityName: string) =>
 
 export interface CopyTarget extends SaveScoringModelParams {
   name: string;
-  rows: ModelFieldRow[];
 }
 
 /** As mesmas regras em várias modalidades, uma por vez. Pode ser repetida: copiar de novo dá no mesmo. */
