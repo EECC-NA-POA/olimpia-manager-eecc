@@ -41,7 +41,6 @@ function getInitialAnswers(rules: ModalityRules, others: ModalityRules[]): Templ
 /** De 1 a 4 perguntas com o desenho da prova, já respondidas pelo nome da modalidade */
 export function SetupForm({ rules, others, hasScores, onCustom, onSaved }: SetupFormProps) {
   const navigation = useFormSteps();
-  const { correct, rewind } = navigation;
   const save = useSaveScoringModel(rules.name);
   const [error, setError] = useState<string | null>(null);
   const [initial] = useState(() => getInitialAnswers(rules, others));
@@ -99,7 +98,7 @@ export function SetupForm({ rules, others, hasScores, onCustom, onSaved }: Setup
         </div>
         <AnswerReview
           disabled={save.isPending}
-          onCorrect={correct}
+          onCorrect={navigation.correct}
           items={questions.flatMap(({ answer }, step) => answer ? [{ ...answer, step }] : [])}
         />
         {dropped.length > 0 && (
@@ -124,7 +123,6 @@ export function SetupForm({ rules, others, hasScores, onCustom, onSaved }: Setup
         rows: toRows(toTemplateForm({ ...answers, together }, rules.fields), rules.fields),
         links: getStartLinks(rules.modalityId, together, others),
       });
-      rewind();
       onSaved();
     } catch (saveError) {
       setError(`Nem tudo foi salvo. ${getActionErrorDescription(saveError)}`);

@@ -1,6 +1,6 @@
 import {
   Bell, BookOpen, Building2, CalendarCheck, CalendarDays, ChartColumn, ClipboardCheck, ClipboardPen, FileText, Flag,
-  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Settings2, Shirt,
+  House, Library, ListChecks, ListPlus, type LucideIcon, Medal, Megaphone, MessageCircle, Rows4, Settings2, Shirt,
   SlidersHorizontal, Ticket, Trophy, UserCheck, UserCog, UserPlus, Users,
 } from 'lucide-react';
 import { AREAS, type RestrictedArea } from '@/lib/access/roles';
@@ -92,6 +92,10 @@ export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] =
       { id: 'provas', label: 'Provas', icon: ClipboardPen, notice: 'Escolha a modalidade para lançar os resultados.', places: [inArea('juiz', undefined, { needs: ['scores'] })] },
       { id: 'chamadas', label: 'Chamadas', icon: ClipboardCheck, hint: 'Marque quem veio e veja as chamadas já feitas.', places: [myModalities('chamadas')] },
       { id: 'minhas-modalidades', label: 'Minhas modalidades', icon: Medal, hint: 'As modalidades em que você é monitor e quem está em cada uma.', places: [myModalities('modalidades')] },
+      {
+        id: 'montar-provas', label: 'Montar provas', icon: Rows4, notice: 'Escolha a prova e diga quem vai em cada lugar. O juiz já recebe tudo montado.',
+        places: [inArea('provas', undefined, { needs: ['scores'] })],
+      },
       {
         id: 'equipes', label: 'Equipes', icon: Shirt, hint: 'Monte as equipes com quem tem inscrição confirmada.',
         places: [wholeEvent('teams'), myDelegation('teams')],
