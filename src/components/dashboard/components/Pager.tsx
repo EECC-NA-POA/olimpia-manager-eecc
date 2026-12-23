@@ -11,7 +11,7 @@ export function Pager({ page, totalPages, onChange }: PagerProps) {
   if (totalPages <= 1) return null;
 
   return (
-    <nav aria-label="Páginas" className="flex items-center justify-between gap-2 pt-2 md:justify-center md:gap-4">
+    <nav aria-label="Páginas" className="flex flex-wrap items-center justify-between gap-2 pt-2 md:justify-center md:gap-4">
       <Button variant="outline" disabled={page === 1} onClick={() => onChange(page - 1)}>
         <ChevronLeft className="mr-1 h-4 w-4" />
         Anterior

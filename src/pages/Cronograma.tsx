@@ -275,10 +275,5 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
 export default function Cronograma() {
   const { user, currentEventId } = useAuth();
   if (!currentEventId) return <NoEventSelected />;
-  return (
-    <>
-      <h1 className="sr-only">Cronograma</h1>
-      <Schedule eventId={currentEventId} userId={user?.id} />
-    </>
-  );
+  return <Schedule eventId={currentEventId} userId={user?.id} />;
 }

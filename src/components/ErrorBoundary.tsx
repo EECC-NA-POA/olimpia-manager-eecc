@@ -35,7 +35,7 @@ class ErrorBoundary extends Component<Props, State> {
     return (
       <div role="alert" className="flex flex-col items-center justify-center min-h-[70vh] gap-4 px-4 text-center">
         <AlertTriangle className="h-12 w-12 text-amber-500" />
-        <h1 className="text-xl font-semibold">Esta tela parou de funcionar</h1>
+        <h2 className="text-xl font-semibold">Esta tela parou de funcionar</h2>
         <p className="text-base text-muted-foreground max-w-md">
           O que você já tinha salvo está guardado. Toque no botão para carregar de novo.
         </p>

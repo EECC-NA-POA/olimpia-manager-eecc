@@ -13,8 +13,6 @@ import { cn } from '@/lib/utils';
 
 type AuthTab = 'login' | 'register';
 
-const TRIGGER_CLASS = "min-h-12 text-base data-[state=active]:font-semibold data-[state=active]:text-primary";
-
 const LinkNotice = ({ result }: { result: 'confirmed' | 'expired' }) => (
   <p
     role="status"
@@ -98,9 +96,9 @@ export default function Login() {
             ) : from && isLogin && (
               <p className="text-base">Entre para continuar.</p>
             )}
-            <TabsList className="grid grid-cols-2 rounded-lg">
-              <TabsTrigger value="login" className={TRIGGER_CLASS}>Entrar</TabsTrigger>
-              <TabsTrigger value="register" className={TRIGGER_CLASS}>Criar conta</TabsTrigger>
+            <TabsList className="sm:grid sm:auto-cols-fr">
+              <TabsTrigger value="login">Entrar</TabsTrigger>
+              <TabsTrigger value="register">Criar conta</TabsTrigger>
             </TabsList>
           </>
         )}

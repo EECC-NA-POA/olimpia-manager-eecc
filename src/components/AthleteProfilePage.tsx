@@ -51,9 +51,7 @@ export default function AthleteProfilePage() {
   const roleNames = user.papeis?.map(papel => papel.nome).join(', ');
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 md:px-4 md:py-6">
-      <h1 className="text-2xl font-bold text-foreground">Meu perfil</h1>
-
+    <div className="max-w-5xl space-y-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Section title="Meus dados">
           <dl className="grid gap-3 sm:grid-cols-2">

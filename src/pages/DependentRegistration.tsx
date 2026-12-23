@@ -32,8 +32,7 @@ export default function DependentRegistration() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-lg md:py-6">
-      <h1 className="sr-only">Cadastrar dependente</h1>
+    <div className="w-full max-w-lg">
       <Card className="border-border/50 shadow-sm">
         <CardContent className="px-4 pt-3 sm:px-6">
           {registeredName ? (

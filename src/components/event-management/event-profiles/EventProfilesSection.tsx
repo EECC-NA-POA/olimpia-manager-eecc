@@ -1,9 +1,10 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Users } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { LoadingImage } from '@/components/ui/loading-image';
+import { PageActions } from '@/components/navigation/PageHeader';
 import { useProfileTypes, useEventProfiles } from './hooks/useProfilesData';
 import { useCreateUpdateProfile, useDeleteProfile, ProfileFormValues } from './hooks/useProfileMutations';
 import { ProfilesTable } from './components/ProfilesTable';
@@ -60,43 +61,28 @@ export function EventProfilesSection({ eventId }: EventProfilesSectionProps) {
   console.log('Is loading:', isLoading);
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                Perfis de Usuário e Taxas de Inscrição
-              </CardTitle>
-              <CardDescription>
-                Configure os perfis disponíveis para este evento e suas respectivas taxas de inscrição
-              </CardDescription>
-            </div>
-            <Button onClick={handleNewProfile} className="bg-olimpics-green-primary hover:bg-olimpics-green-primary/90">
-              <Plus className="h-4 w-4 mr-2" />
-              Novo Perfil
-            </Button>
-          </div>
-        </CardHeader>
+    <>
+      <PageActions>
+        <Button size="lg" onClick={handleNewProfile}>
+          <Plus />
+          Novo perfil
+        </Button>
+      </PageActions>
 
-        <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center p-8">
-              <LoadingImage size="sm" />
-            </div>
-          ) : profiles.length === 0 ? (
-            <EmptyProfilesState onCreateProfile={handleNewProfile} />
-          ) : (
-            <ProfilesTable 
-              profiles={profiles}
-              onEditProfile={handleEditProfile}
-              onDeleteProfile={(profileId) => deleteProfileMutation.mutate(profileId)}
-              isDeleting={deleteProfileMutation.isPending}
-            />
-          )}
-        </CardContent>
-      </Card>
+      {isLoading ? (
+        <div className="flex justify-center p-8">
+          <LoadingImage size="sm" />
+        </div>
+      ) : profiles.length === 0 ? (
+        <EmptyProfilesState onCreateProfile={handleNewProfile} />
+      ) : (
+        <ProfilesTable
+          profiles={profiles}
+          onEditProfile={handleEditProfile}
+          onDeleteProfile={(profileId) => deleteProfileMutation.mutate(profileId)}
+          isDeleting={deleteProfileMutation.isPending}
+        />
+      )}
 
       <ProfileFormDialog
         isOpen={isDialogOpen}
@@ -106,6 +92,6 @@ export function EventProfilesSection({ eventId }: EventProfilesSectionProps) {
         onSubmit={onSubmit}
         isSubmitting={createUpdateProfileMutation.isPending}
       />
-    </div>
+    </>
   );
 }

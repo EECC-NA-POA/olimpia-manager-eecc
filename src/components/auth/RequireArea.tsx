@@ -39,7 +39,7 @@ export function RequireArea({ area, children }: RequireAreaProps) {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 px-4 text-center">
       <ShieldAlert className="h-12 w-12 text-amber-500" />
-      <h1 className="text-xl font-semibold">Você não tem acesso a esta área</h1>
+      <h2 className="text-xl font-semibold">Você não tem acesso a esta área</h2>
       <p className="text-base text-muted-foreground max-w-md">
         Esta página é só para quem trabalha na organização do evento. Se você
         deveria ter acesso, fale com a organização.

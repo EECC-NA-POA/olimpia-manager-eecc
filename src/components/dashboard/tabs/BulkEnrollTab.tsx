@@ -35,11 +35,6 @@ export function BulkEnrollTab({ eventId, athletes, enrollmentType }: BulkEnrollT
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Inscrição em lote</h2>
-        <p className="text-muted-foreground">Escolha a modalidade e marque as pessoas. A inscrição já entra confirmada.</p>
-      </div>
-
       {readOnlyEvent?.isReadOnly ? <ReadOnlyNotice /> : (
         <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">
           {options => {
@@ -90,9 +85,9 @@ function ModalityPeople({ eventId, modality, athletes, enrollmentType }: BulkEnr
 
         return (
           <Tabs defaultValue="inscrever">
-            <TabsList className="mb-4 grid h-auto grid-cols-2 sm:inline-grid">
-              <TabsTrigger value="inscrever" className="whitespace-normal">Inscrever ({available.length})</TabsTrigger>
-              <TabsTrigger value="inscritos" className="whitespace-normal">Já inscritos ({enrolled.length})</TabsTrigger>
+            <TabsList aria-label="Quem mostrar">
+              <TabsTrigger value="inscrever" count={available.length}>Inscrever</TabsTrigger>
+              <TabsTrigger value="inscritos" count={enrolled.length}>Já inscritos</TabsTrigger>
             </TabsList>
             <TabsContent value="inscrever">
               <EnrollList eventId={eventId} modality={modality} athletes={available} previous={data} enrollmentType={enrollmentType} />

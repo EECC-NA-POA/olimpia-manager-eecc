@@ -124,10 +124,5 @@ function Regulation({ eventId }: { eventId: string }) {
 export default function EventRegulations() {
   const { currentEventId } = useAuth();
   if (!currentEventId) return <NoEventSelected />;
-  return (
-    <>
-      <h1 className="sr-only">Regulamento</h1>
-      <Regulation eventId={currentEventId} />
-    </>
-  );
+  return <Regulation eventId={currentEventId} />;
 }
