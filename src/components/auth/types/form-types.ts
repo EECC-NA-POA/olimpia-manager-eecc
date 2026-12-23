@@ -1,6 +1,6 @@
 import { differenceInYears } from 'date-fns';
 import { z } from 'zod';
-import { cleanDocument, isValidCpf, MAX_DOCUMENT_LENGTH, onlyDigits } from '@/lib/masks';
+import { cleanDocument, isValidCpf, onlyDigits } from '@/lib/masks';
 import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import { isStrongPassword } from '@/lib/passwordRules';
 
@@ -30,11 +30,9 @@ const birthDateSchema = (messages: BirthDateMessages, extraRule?: (date: Date) =
 
 const isKnownGender = (value: string): boolean => value === 'Masculino' || value === 'Feminino';
 
-const isValidDocument = (type: string, number: string) => {
-  if (type === 'CPF') return isValidCpf(number);
-  if (type === 'PASSAPORTE') return /^[A-Z0-9]{1,9}$/.test(number);
-  return cleanDocument(type, number).length <= MAX_DOCUMENT_LENGTH;
-};
+/** O banco guarda até 11 letras e números. O de uma certidão passa disso, e cortado seria igual ao de outra criança. */
+const isValidDocument = (type: string, number: string) =>
+  type === 'CPF' ? isValidCpf(number) : cleanDocument(type, number).length <= (type === 'PASSAPORTE' ? 9 : 11);
 
 const DOCUMENT_ERRORS: Record<string, string> = {
   CPF: 'validation.cpfInvalid',
@@ -69,7 +67,7 @@ export const createRegisterSchema = (t: (key: string) => string) => z.object({
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message: t(message) });
 
   if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', data.ddi === '+55' ? 'validation.phoneMin' : 'validation.foreignPhoneMin');
-  if (!data.numero_documento) fail('numero_documento', 'validation.docRequired');
+  if (!cleanDocument(data.tipo_documento, data.numero_documento)) fail('numero_documento', 'validation.docRequired');
   else if (!isValidDocument(data.tipo_documento, data.numero_documento)) {
     fail('numero_documento', DOCUMENT_ERRORS[data.tipo_documento] ?? 'validation.docTooLong');
   }
@@ -79,7 +77,7 @@ export type RegisterFormData = z.infer<ReturnType<typeof createRegisterSchema>>;
 
 const CHILD_DOCUMENT_ERRORS: Record<string, string> = {
   CPF: 'CPF incorreto. Confira os números',
-  PASSAPORTE: 'Passaporte incorreto: use só letras e números',
+  PASSAPORTE: 'Passaporte incorreto: ele tem até 9 letras e números',
 };
 
 export const dependentRegisterSchema = z.object({

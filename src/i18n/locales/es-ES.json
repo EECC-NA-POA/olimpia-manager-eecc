@@ -490,7 +490,7 @@
         "birthDateInvalid": "Esta fecha no existe. Revise el día, el mes y el año",
         "privacyRequired": "Debe aceptar la política de privacidad",
         "countryCodeRequired": "Escriba el código del país, como +351",
-        "passportInvalid": "Pasaporte inválido",
+        "passportInvalid": "Pasaporte incorrecto: tiene hasta 9 letras y números",
         "cpfInvalid": "CPF incorrecto. Revise los números"
     }
 }

@@ -76,7 +76,8 @@ export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteCo
   const results = notes.flatMap(({ number, ids, outcome, isConfirmed }) => {
     const time = getTime(number);
     // Sem ver um ao outro, dois juízes criam avulsos com o mesmo número. Quem está nos dois só guarda um: o que este juiz já tinha vai para um número novo.
-    const others = number < FIRST_EXTRA ? [] : mine.filter(game => game.number === number && !game.ids.every(id => ids.includes(id)));
+    // Adversário que saiu da lista volta vazio: continua sendo o mesmo jogo
+    const others = number < FIRST_EXTRA ? [] : mine.filter(game => game.number === number && !game.ids.every(id => !id || ids.includes(id)));
     const moved = outcome ? others.filter(game => game.ids.some(id => ids.includes(id))) : [];
     const staying = others.filter(game => !moved.includes(game));
     const written = outcome ? writeGame(number, ids, outcome, toChecked(isConfirmed, time)) : [];

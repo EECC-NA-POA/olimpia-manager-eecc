@@ -26,9 +26,9 @@ async function readFromTables(eventId: string): Promise<Map<number, ScoringModel
 export async function fetchScoringModels(eventId: string): Promise<Map<number, ScoringModelConfig>> {
   const { data, error } = await supabase.rpc('get_modelo_configurations', { p_event_id: eventId });
   if (isRefusal(error)) {
-    // A função recusa quem não tem papel no evento, como o Master. As tabelas vazias também podem ser recusa: aí vale o erro.
+    // A função recusa quem não tem papel no evento, como o Master. Nenhuma regra nas tabelas também pode ser recusa: aí vale o erro.
     const models = await readFromTables(eventId);
-    if (models.size > 0) return models;
+    if ([...models.values()].some(({ fields }) => fields.length > 0)) return models;
   }
   if (error) throw error;
   const models = new Map<number, ScoringModelConfig>();
