@@ -36,8 +36,8 @@ export default function DependentRegistration() {
 
   return (
     <div className="w-full max-w-lg">
-      <Card className="border-border/50 shadow-sm">
-        <CardContent className="px-4 pt-3 sm:px-6">
+      <Card className="border-border/50 max-sm:border-0 max-sm:shadow-none">
+        <CardContent className="p-0 sm:p-6 sm:pt-3">
           {registeredName ? (
             <Registered
               name={registeredName}

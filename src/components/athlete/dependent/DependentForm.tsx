@@ -120,7 +120,7 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
     },
     {
       title: 'Está tudo certo?',
-      hint: 'Confira antes de inscrever. A criança fica na mesma sede que você.',
+      hint: 'A criança fica na mesma sede que você.',
       fields: [],
       content: <AnswerReview items={reviewItems} disabled={isSubmitting} onCorrect={navigation.correct} />,
     },
