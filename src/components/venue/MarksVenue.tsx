@@ -86,7 +86,7 @@ export function MarksVenue({ place, marks, scale, focus, tag, label, isWoman, co
 const PIT_HEIGHT = 108;
 const FOOTPRINTS_ROOM = 8;
 /** O salto em jogo cai no meio, em frente à tábua, e os outros em volta */
-export const PIT_ROWS = { focus: 53, others: [69, 37, 84, 22, 69, 37] };
+const PIT_ROWS = { focus: 53, others: [69, 37, 84, 22, 69, 37] };
 
 /** A trena, da linha até a marca */
 export const Tape = ({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) => {

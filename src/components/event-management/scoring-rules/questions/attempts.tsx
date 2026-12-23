@@ -20,7 +20,7 @@ const ExtraArt = ({ base, extra }: { base: number; extra: number }) => {
 };
 
 /** Como a modalidade chama cada tentativa */
-export const getAttemptWord = (venue: Venue | null) =>
+const getAttemptWord = (venue: Venue | null) =>
   !venue ? 'tentativas' : venue === 'shot' ? 'arremessos' : ['sand', 'triple', 'bar', 'pole'].includes(venue) ? 'saltos' : 'lançamentos';
 
 export const getAttemptQuestions: GetQuestions = ({ form, values, set, venue }) => {

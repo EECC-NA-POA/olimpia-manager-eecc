@@ -58,7 +58,7 @@ export const THROWS: Record<ThrowPlace, ThrowGround> = {
 
 export const WIDTH = 328;
 const FAR = 308;
-export const getStep = (scale: number) => scale <= 5 ? 1 : scale <= 12 ? 2 : scale <= 30 ? 5 : scale <= 60 ? 10 : 20;
+const getStep = (scale: number) => scale <= 5 ? 1 : scale <= 12 ? 2 : scale <= 30 ? 5 : scale <= 60 ? 10 : 20;
 export const listArcs = (scale: number) => {
   const step = getStep(scale);
   return Array.from({ length: Math.floor(scale / step + 1e-9) }, (_, index) => (index + 1) * step);

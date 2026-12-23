@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { ResultStatus } from './ResultStatus';
 
-export interface MarkLine {
+interface MarkLine {
   label: string;
   text: string;
   isBest: boolean;
