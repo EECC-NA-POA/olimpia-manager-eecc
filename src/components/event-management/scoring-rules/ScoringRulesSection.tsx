@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Copy, ListChecks, SlidersHorizontal } from 'lucide-react';
+import { Copy, ListChecks, SlidersHorizontal, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { getPlanPath } from '@/components/plan/planLinks';
+import { PLANNERS } from '@/components/plan/planners';
 import { Button } from '@/components/ui/button';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { ModalityMini } from '@/components/venue/ModalityMini';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { CopyRulesDialog } from './CopyRulesDialog';
 import { RulesSummary } from './RulesSummary';
@@ -81,6 +84,14 @@ export function ScoringRulesSection({ eventId }: { eventId: string }) {
                               {isReady(rules) ? 'Mudar' : 'Configurar'}
                             </Link>
                           </Button>
+                          {PLANNERS[getRulesKind(rules.fields)!] && (
+                            <Button asChild variant="outline">
+                              <Link to={getPlanPath(rules.modalityId)} aria-label={`Montar ${rules.name}`}>
+                                <Users className="mr-2 h-4 w-4" />
+                                Montar
+                              </Link>
+                            </Button>
+                          )}
                           {isReady(rules) && data.length > 1 && (
                             <Button variant="outline" aria-label={`Copiar as regras de ${rules.name} para outras modalidades`} onClick={() => setCopying(rules)}>
                               <Copy className="mr-2 h-4 w-4" />
