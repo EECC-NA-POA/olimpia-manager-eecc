@@ -96,9 +96,10 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
         <Rows key={search} entries={found} canEdit={canEdit} emptyText={isTeam ? 'Nenhuma equipe com este nome.' : 'Ninguém com este nome ou número.'} />
       ) : !hasSides ? (
         <>
-          {scored.length > 0 && correctHint && <p className="text-sm text-muted-foreground">{correctHint}</p>}
           {/* Onde é a página que filtra, cada filtro é outra lista */}
           <Rows key={hasFilters ? undefined : entries.map(({ id }) => id).join()} entries={entries} canEdit={canEdit} />
+          {/* Embaixo: aparece com a primeira nota, e em cima empurraria a lista */}
+          {scored.length > 0 && correctHint && <p className="text-sm text-muted-foreground">{correctHint}</p>}
         </>
       ) : side === 'scored' ? (
         <>
@@ -144,17 +145,24 @@ interface RowsProps {
   emptyText?: string;
 }
 
-/** O que outro juiz lança com a lista aberta não tira nenhuma linha do lugar: o dedo já está indo nela */
+/**
+ * A nota que chega com a lista à vista não tira nenhuma linha do lugar: o dedo já está indo nela, e cairia na pessoa de baixo.
+ * A de outro juiz fica ali como notícia. A deste, que demorou a subir, só até ele abrir ou fechar alguma coisa.
+ */
 function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
+  const { key: address } = useLocation();
   const isHere = ({ score }: ScoreListEntry) => !side || !!score === (side === 'scored');
   const [firstIds] = useState(() => new Set(entries.filter(isHere).map(({ id }) => id)));
-  const isLate = (entry: ScoreListEntry) => isHere(entry) && !entry.isMine && !firstIds.has(entry.id);
+  const [settled, setSettled] = useState({ address: '', ids: new Set<string>() });
+  if (settled.address !== address) setSettled({ address, ids: new Set(entries.filter(({ isMine }) => isMine).map(({ id }) => id)) });
+  const isLate = ({ id }: ScoreListEntry) => !firstIds.has(id) && !settled.ids.has(id);
   const inPlace = entries.flatMap((entry): ScoreListEntry[] => {
     if (isHere(entry)) return isLate(entry) ? [] : [entry];
-    const isNews = side === 'missing' && !entry.isMine && firstIds.has(entry.id);
-    return isNews ? [{ ...entry, score: null, note: entry.isUnsaved ? entry.note : null, news: `Outro juiz: ${describeScore(entry.score!)}` }] : [];
+    if (side !== 'missing' || !firstIds.has(entry.id) || settled.ids.has(entry.id)) return [];
+    const result = describeScore(entry.score!);
+    return [{ ...entry, score: null, ...(entry.isMine ? { note: `Salva: ${result}` } : { note: entry.isUnsaved ? entry.note : null, news: `Outro juiz: ${result}` }) }];
   });
-  const shown = [...inPlace, ...entries.filter(isLate)];
+  const shown = [...inPlace, ...entries.filter(entry => isHere(entry) && isLate(entry))];
   const hasNumbers = entries.some(({ number }) => number);
   if (shown.length === 0) return <p className="py-8 text-center">{emptyText}</p>;
   return (

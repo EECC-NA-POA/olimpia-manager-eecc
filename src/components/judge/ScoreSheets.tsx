@@ -82,7 +82,7 @@ export function ScoreSheets({
   const getNote = (entry: ScoredEntry, isDoubtful: boolean) => {
     if (entry.target.athleteIds.length === 0) return 'Sem atletas: peça à organização ou à delegação para montar a equipe';
     if (isSending(entry)) return 'Enviando a nota';
-    if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque para terminar';
+    if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque aqui';
     // Antes das notas diferentes, que o alto da lista também diz: só este juiz pode completar
     if (entry.isIncomplete) return 'Falta a nota de parte da equipe';
     // O número não se separa da unidade no fim da linha
@@ -131,7 +131,7 @@ export function ScoreSheets({
         canEdit={canEdit}
         isTeam={isTeam}
         hasFilters={hasFilters}
-        waitingCount={waitingCount + sendingIds.length}
+        waitingCount={waitingCount}
       />
       {open && !canEdit && open.all.length > 0 && (
         <ScoreDetails title={title!} context={context} onClose={panel.close}>
