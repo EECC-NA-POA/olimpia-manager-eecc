@@ -1,10 +1,8 @@
-import { useEffect } from 'react';
-import { format } from 'date-fns';
-import { createPortal } from 'react-dom';
 import { getHeatNumbers, getHeatRunners, listLanes } from '@/lib/heats';
 import { describeTurn, toSentence } from '@/lib/planText';
 import { getPositionLabel, getShotKeys, getStations, getTargetText, getTargetWords, isBowling, readLane, type TargetRules } from '@/lib/targets';
 import type { SheetsProps } from './board';
+import { Paper, PaperPage } from './PlanSheets';
 
 /** O que sobra da folha A4 para os quadros, e o que cada quadro gasta com o nome */
 const PAGE_HEIGHT = 900;
@@ -18,8 +16,6 @@ const getStack = (rounds: number) => Math.max(1, Math.floor(PAGE_HEIGHT / (NAME_
 
 /** Uma folha por alvo e turno, com um quadro por pessoa, para anotar à mão. Com muitas séries, a turma do alvo sai em duas. */
 export function TargetSheets({ rules, title, printedAt, runners, entrants, plan }: SheetsProps & { rules: TargetRules }) {
-  useEffect(() => { window.print(); }, []);
-
   const text = getTargetText(rules);
   const words = getTargetWords(rules.venue, rules.shots);
   const turns = getHeatNumbers(runners);
@@ -33,24 +29,21 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
     return Array.from({ length: Math.ceil(lanes.length / size) }, (_, index) => ({ key: `${key}-${index}`, label, isWide, lanes: lanes.slice(index * size, (index + 1) * size) }));
   });
 
-  return createPortal(
-    <div className="hidden print:block">
-      <style>{'@media print { #root { display: none } @page { margin: 1.2cm; size: A4 portrait } }'}</style>
+  return (
+    <Paper>
       {turns.flatMap(turn => sheets.flatMap(({ key, label, lanes, isWide }) => {
         const people = getHeatRunners(runners, turn).filter(({ lane }) => lane !== null && lanes.includes(lane));
         if (people.length === 0) return [];
         const rowHeight = Math.min(MAX_ROW, Math.floor((PAGE_HEIGHT / Math.ceil(lanes.length / (isWide ? 1 : 2)) - NAME_HEIGHT) / (rules.rounds + 2)));
         const time = plan?.times?.[turn];
         return (
-          <section key={`${turn}-${key}`} className="text-black" style={{ breakAfter: 'page' }}>
-            <h1 className="text-2xl font-bold">{title}</h1>
-            <p className="flex justify-between text-lg">
-              <strong>
-                {toSentence([turns.length > 1 && `${describeTurn(text, turn)} de ${turns.length}`, time, label].filter(Boolean).join(', '))}
-              </strong>
-              <span>Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
-            </p>
-            <div className={`mt-3 grid gap-x-5 gap-y-4 ${isWide ? '' : 'grid-cols-2'}`}>
+          <PaperPage
+            key={`${turn}-${key}`}
+            title={title}
+            heading={toSentence([turns.length > 1 && `${describeTurn(text, turn)} de ${turns.length}`, time, label].filter(Boolean).join(', '))}
+            printedAt={printedAt}
+          >
+            <div className={`grid gap-x-5 gap-y-4 ${isWide ? '' : 'grid-cols-2'}`}>
               {lanes.map(lane => {
                 const runner = people.find(person => person.lane === lane);
                 const person = runner && byId.get(runner.id);
@@ -95,10 +88,9 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
               })}
             </div>
             <p className="mt-5">Juiz: ______________________________</p>
-          </section>
+          </PaperPage>
         );
       }))}
-    </div>,
-    document.body,
+    </Paper>
   );
 }
