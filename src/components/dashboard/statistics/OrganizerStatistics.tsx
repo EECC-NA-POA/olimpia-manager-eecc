@@ -26,12 +26,13 @@ interface OrganizerStatisticsProps {
 export function OrganizerStatistics({ eventId, athletes, analytics, onOpenAthletes, onOpenEnrollments }: OrganizerStatisticsProps) {
   const modalities = useEventModalities(eventId);
   const branches = useEventBranches(eventId);
-  const isSingleBranch = branches.data?.length < 2;
 
   return (
     <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, modalities, branches]} emptyTitle="Ninguém se inscreveu ainda">
       {(people, event) => {
         const isOver = getEnrollmentStatus(event) === 'event_closed';
+        const branchStats = branches.data && getBranchStats(branches.data, people, []);
+        const isSingleBranch = branchStats?.length < 2;
         return (
           // Duas colunas no computador. Na tela larga são três, e com várias sedes os cartões se soltam das colunas
           <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3 2xl:items-stretch">
@@ -46,7 +47,7 @@ export function OrganizerStatistics({ eventId, athletes, analytics, onOpenAthlet
               </CardQuery>
               {!isSingleBranch && (
                 <CardQuery query={branches} errorMessage="Não foi possível carregar as sedes">
-                  {data => <BranchesCard branches={getBranchStats(data, people, [])} isOver={isOver} onOpenAthletes={onOpenAthletes} />}
+                  {() => <BranchesCard branches={branchStats!} isOver={isOver} onOpenAthletes={onOpenAthletes} />}
                 </CardQuery>
               )}
             </div>
@@ -129,7 +130,7 @@ function BranchesCard({ branches, isOver, onOpenAthletes }: BranchesCardProps) {
           id,
           name: nome,
           value: people,
-          label: `${people}`,
+          label: people.toLocaleString('pt-BR'),
           onSelect: people > 0 ? () => onOpenAthletes({ branch: id }) : undefined,
         }))}
       />

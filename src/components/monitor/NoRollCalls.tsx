@@ -14,8 +14,8 @@ export function NoRollCalls({ mine, canEdit, onCreate }: NoRollCallsProps) {
   return (
     <EmptyState
       title="Nenhuma chamada ainda"
-      description="A frequência aparece depois da sua primeira chamada."
-      action={canEdit && (
+      description={`A frequência aparece depois da ${mine.length > 0 ? 'sua primeira chamada' : 'primeira chamada feita pelos monitores'}.`}
+      action={canEdit && mine.length > 0 && (
         <div className="flex flex-col gap-2">
           {mine.map(representation => (
             <Button
@@ -24,7 +24,12 @@ export function NoRollCalls({ mine, canEdit, onCreate }: NoRollCallsProps) {
               className="h-auto whitespace-normal py-3"
               onClick={() => onCreate(representation.id)}
             >
-              {mine.length === 1 ? 'Fazer nova chamada' : `Fazer chamada de ${getRepresentationLabel(representation)}`}
+              {mine.length === 1 ? 'Fazer nova chamada' : (
+                <span>
+                  Fazer chamada de {getRepresentationLabel(representation)}
+                  <span className="block font-normal text-muted-foreground">{representation.branchName}</span>
+                </span>
+              )}
             </Button>
           ))}
         </div>

@@ -25,7 +25,10 @@ export function Columns({ points, label, ends, suffix = '', max, highlightLast =
           const isLast = highlightLast && index === points.length - 1;
           return (
             <div key={index} title={texts[index]} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-              <span className={cn('text-xs leading-5 tabular-nums', isLast ? 'font-semibold' : 'text-muted-foreground')}>{value !== null && `${value}${suffix}`}</span>
+              <span className={cn('text-xs leading-5 tabular-nums', isLast ? 'font-semibold' : 'text-muted-foreground')}>
+                {/* Em 320 px, um "100%" encosta no outro: só a última coluna leva o sinal */}
+                {value !== null && <>{value}<span className={cn(!isLast && 'max-[359px]:hidden')}>{suffix}</span></>}
+              </span>
               <div
                 className={cn('w-[82%] max-w-6 rounded-t', isLast ? 'bg-primary' : 'bg-primary/40 group-hover:bg-primary/60')}
                 style={{ height: `calc((100% - 20px) * ${(value ?? 0) / full})` }}

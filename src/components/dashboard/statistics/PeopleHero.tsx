@@ -20,7 +20,9 @@ export function PeopleHero({ people, event, label }: PeopleHeroProps) {
   const isOpen = isCollecting(event);
   // Fechadas as inscrições, a última semana é a do prazo: depois dela ninguém mais entra
   const end = isOpen || !deadline || deadline > now ? now : deadline;
-  const weeks = countByWeek(people.flatMap(({ registeredAt }) => registeredAt ?? []), end);
+  const allWeeks = countByWeek(people.flatMap(({ registeredAt }) => registeredAt ?? []), end);
+  // Número de três algarismos pede coluna mais larga para não encostar no vizinho em 320 px
+  const weeks = allWeeks.some(({ count }) => count > 99) ? allWeeks.slice(-8) : allWeeks;
   const [previous, current] = weeks.slice(-2).map(({ count }) => count);
 
   return (

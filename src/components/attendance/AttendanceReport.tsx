@@ -119,7 +119,7 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
       note="Quem chegou atrasado conta como quem veio."
       action={calls.length > 1 && (
         <Button variant="outline" className="w-full md:w-auto" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
-          Ver todas as chamadas ({calls.length})
+          Ver todas as chamadas
           <ChevronDown className={cn('ml-2 h-5 w-5 transition-transform', isListOpen && 'rotate-180')} />
         </Button>
       )}

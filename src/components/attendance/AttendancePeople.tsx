@@ -45,7 +45,7 @@ export function MissedStreaksCard({ athletes, showModality, className }: MissedS
     .sort((a, b) => b.missed - a.missed);
 
   if (missing.length === 0) {
-    return <StatCard title="Ninguém com faltas seguidas" className={className}><p className="mt-2">Ninguém faltou nas duas últimas chamadas da sua modalidade.</p></StatCard>;
+    return <StatCard title="Ninguém com faltas seguidas" className={className}><p className="mt-2">Ninguém está faltando há duas chamadas ou mais.</p></StatCard>;
   }
   return (
     <StatCard title={countText(missing.length, 'pessoa com faltas seguidas', 'pessoas com faltas seguidas')} className={className}>

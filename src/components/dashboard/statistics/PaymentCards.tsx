@@ -98,7 +98,7 @@ function PaymentsCard({ people, money, missing, onOpenAthletes }: PaymentsCardPr
                   ? <span className="block text-sm text-muted-foreground">Nada a pagar</span>
                   : status !== 'cancelado' && amounts[status] > 0 && <span className="block text-sm text-muted-foreground">{formatToCurrency(amounts[status])}</span>}
               </span>
-              <span className="shrink-0 text-lg font-semibold tabular-nums">{count}<span className="sr-only"> {count === 1 ? 'pessoa' : 'pessoas'}</span></span>
+              <span className="shrink-0 text-lg font-semibold tabular-nums">{count.toLocaleString('pt-BR')}<span className="sr-only"> {count === 1 ? 'pessoa' : 'pessoas'}</span></span>
               <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
             </button>
           </li>
