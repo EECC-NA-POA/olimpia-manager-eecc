@@ -283,7 +283,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
 
       <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
         {dragged?.id !== undefined && (
-          <div className="board-drag is-selected">
+          <div className="board-drag games-drag is-selected">
             <Piece name={toSentence(games.getCall(dragged.id))} color={games.getColor(dragged.id)} figure={<Figure pose="stand" isWoman={games.byId.get(dragged.id)?.isWoman} />} hole={null} />
           </div>
         )}
