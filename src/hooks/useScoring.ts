@@ -1,4 +1,4 @@
-import { type QueryClient, useQuery } from '@tanstack/react-query';
+import { type QueryClient, useMutationState, useQuery } from '@tanstack/react-query';
 import {
   confirmScores,
   deleteScore,
@@ -6,6 +6,7 @@ import {
   fetchScores,
   fetchScoringModel,
   saveScore,
+  type SaveScoreParams,
   type Score,
   type ScoredModality,
 } from '@/lib/api/scores';
@@ -38,6 +39,13 @@ export const useSaveScore = (name: string) =>
     errorText: 'A nota não foi salva',
     refresh,
   });
+
+/** As notas desta modalidade que o banco ainda não confirmou, mesmo com a ficha já fechada */
+export const useSendingScores = (modalityId: number) =>
+  useMutationState({
+    filters: { status: 'pending', predicate: ({ options }) => options.mutationFn === saveScore },
+    select: ({ state }) => state.variables as SaveScoreParams,
+  }).filter(score => score.modalityId === modalityId);
 
 export const useDeleteScore = (name: string) =>
   useSaveMutation({

@@ -14,6 +14,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { clearSavedNotices } from './clearSavedNotices';
 import { readScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
+import { tapGuard } from './tapGuard';
 
 export interface ConfirmableEntry {
   id: string;
@@ -84,7 +85,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
 
   const count = pending.length === 1 ? 'Conferir 1 resultado' : `Conferir ${pending.length === progress?.total ? 'os ' : ''}${pending.length} resultados`;
   return (
-    <div>
+    <div {...tapGuard}>
       <div className="flex items-center justify-between gap-3">
         {isAllDone ? (
           <p className="flex items-center gap-2 font-medium text-green-800">

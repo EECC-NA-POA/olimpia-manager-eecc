@@ -15,6 +15,7 @@ import type { LauncherProps } from '../launchers';
 import { hasTwoAnswers } from '../readScore';
 import { ScoreDetails } from '../ScoreDetails';
 import { ScoreList, type ScoreListEntry } from '../ScoreList';
+import { tapGuard } from '../tapGuard';
 import { describeSpot } from './roundEntry';
 import { TargetLauncher } from './TargetLauncher';
 import { TargetPaper } from './TargetPaper';
@@ -88,24 +89,26 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, launch }: L
   return (
     <div className="space-y-4">
       {canEdit && <LaunchButtons onLive={() => openLauncher(LIVE)} onPaper={() => openLauncher(PAPER)} />}
-      <ScoreList
-        eventId={eventId}
-        modalityId={modality.id}
-        judgeId={judgeId}
-        context={modalityName}
-        fields={fields}
-        modelFields={modelFields}
-        entries={entries}
-        canEdit={canEdit}
-        waitingCount={entries.filter(entry => entry.isWaiting).length}
-      />
+      <div {...tapGuard}>
+        <ScoreList
+          eventId={eventId}
+          modalityId={modality.id}
+          judgeId={judgeId}
+          context={modalityName}
+          fields={fields}
+          modelFields={modelFields}
+          entries={entries}
+          canEdit={canEdit}
+          waitingCount={entries.filter(entry => entry.isWaiting).length}
+        />
+        {read && (
+          <ScoreDetails title={[read.number && `Nº ${read.number}`, read.name].filter(Boolean).join(', ')} context={modalityName} onClose={reader.close}>
+            <SeriesTable rules={rules} calculation={calculation} values={read.values} />
+          </ScoreDetails>
+        )}
+      </div>
       {canEdit && launchMode === LIVE && <TargetLauncher launch={launch} modalityName={modalityName} onClose={closeLauncher} />}
       {canEdit && launchMode === PAPER && <TargetPaper launch={launch} modalityName={modalityName} personId={params.get(PERSON_PARAM) ?? undefined} onClose={closeLauncher} />}
-      {read && (
-        <ScoreDetails title={[read.number && `Nº ${read.number}`, read.name].filter(Boolean).join(', ')} context={modalityName} onClose={reader.close}>
-          <SeriesTable rules={rules} calculation={calculation} values={read.values} />
-        </ScoreDetails>
-      )}
     </div>
   );
 }

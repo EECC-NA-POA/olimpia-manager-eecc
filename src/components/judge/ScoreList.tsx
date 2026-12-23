@@ -148,7 +148,8 @@ function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
   if (shown.length === 0) return <p className="py-8 text-center">{emptyText}</p>;
   return (
     <PagedRows items={shown} step={STEP}>
-      {entry => <ScoreRow key={entry.id} entry={entry} hasNumbers={hasNumbers} canEdit={canEdit} />}
+      {/* Pelo lugar, e não pela pessoa: quem ganha nota sai, e o teclado continua na próxima */}
+      {entry => <ScoreRow key={shown.indexOf(entry)} entry={entry} hasNumbers={hasNumbers} canEdit={canEdit} />}
     </PagedRows>
   );
 }
