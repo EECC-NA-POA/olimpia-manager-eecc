@@ -36,7 +36,7 @@ type Question =
 const OUTSIDER = 'outsider';
 
 /** Três respostas lado a lado, em até duas linhas */
-const THIRD_BUTTON = 'h-14 whitespace-normal px-1 text-base leading-tight max-[300px]:text-sm';
+const THIRD_BUTTON = 'h-auto min-h-14 whitespace-normal px-1 text-base leading-tight max-[300px]:text-sm';
 
 interface Screen {
   /** Um para cada tela: ver a guarda de toque em `LauncherShell` */
@@ -273,7 +273,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
           const mark = draft.manual[id];
           return { onPick: () => setQuestion({ kind: 'person', id }), ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
         }, number => setQuestion({ kind: 'lane', lane: number }))}
-        {draft.previousStart && <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => change(resume)}>Foi engano: voltar ao relógio</Button>}
+        {draft.previousStart && <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => change(resume)}>Foi engano: voltar ao relógio</Button>}
         <InstantButton
           className="min-h-[4.5rem] shrink-0 bg-primary text-5xl text-primary-foreground active:brightness-90 [@media(min-height:620px)]:min-h-24"
           onTouch={at => { setIsNaming(false); change(current => depart(current, at)); }}
@@ -349,7 +349,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
   const getReason = (): Screen => askReason(missing[0].id, (
     <div className="grid shrink-0 grid-cols-3 gap-2">
       {backButton(goBack)}
-      <Button variant="outline" className="col-span-2 h-14 whitespace-normal text-base leading-tight" onClick={() => change(current => ({ ...current, leavesRest: true }))}>
+      <Button variant="outline" className="col-span-2 h-auto min-h-14 whitespace-normal text-base leading-tight" onClick={() => change(current => ({ ...current, leavesRest: true }))}>
         Deixar quem falta para depois
       </Button>
     </div>
@@ -382,7 +382,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
         })}
         <div className="grid shrink-0 grid-cols-3 gap-2">
           {backButton(goBack)}
-          <Button className="col-span-2 h-14 text-lg font-bold" disabled={people.every(({ id }) => !getMark(draft, id))} onClick={send}>Enviar resultados</Button>
+          <Button className="col-span-2 h-auto min-h-14 whitespace-normal text-lg font-bold leading-tight" disabled={people.every(({ id }) => !getMark(draft, id))} onClick={send}>Enviar resultados</Button>
         </div>
       </>
     ),

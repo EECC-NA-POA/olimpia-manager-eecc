@@ -30,6 +30,8 @@ import { HeatPaper } from './HeatPaper';
 /** Nulo: nota antiga, lançada sem bateria */
 type Heat = number | null;
 const HEAT_PARAM = 'bateria';
+/** Cresce com a letra do aparelho */
+const BIG_BUTTON = 'h-auto min-h-16 w-full whitespace-normal text-xl font-bold leading-tight';
 const toParam = (heat: Heat) => heat === null ? 'sem' : String(heat);
 
 /** A prova com raias para o juiz: escolher a bateria, cronometrar ou passar do papel, corrigir e conferir */
@@ -193,7 +195,7 @@ export function HeatScores(props: LauncherProps) {
         </section>
       )}
 
-      <section aria-label={toSentence(heatName)} className="rounded-2xl border bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6">
+      <section aria-label={toSentence(heatName)} className="sm:rounded-2xl sm:border sm:bg-card sm:p-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6">
         <div className="space-y-3">
           <h3 className="font-display text-3xl font-bold leading-none">
             {toSentence(heatName)}{people.length > 0 && `, ${countEntrants(people.length, race.isTeam)}`}
@@ -201,14 +203,14 @@ export function HeatScores(props: LauncherProps) {
           {canEdit && heat !== null && (heat === FINAL_HEAT && people.length === 0 ? (
             <>
               <p>Depois das baterias, escolha quem corre a final. Os melhores já vêm marcados.</p>
-              <Button className="h-16 w-full text-lg font-bold" onClick={() => setQuestion('final')}>Escolher quem corre a final</Button>
+              <Button className={BIG_BUTTON} onClick={() => setQuestion('final')}>Escolher quem corre a final</Button>
             </>
           ) : draft && isPending(heat) ? (
             <div className="space-y-3 rounded-xl bg-amber-50 p-3 text-amber-950 ring-2 ring-olimpics-orange-primary">
               <p className="flex items-center gap-2 font-display text-2xl font-bold leading-none"><Timer aria-hidden className="h-6 w-6 shrink-0" />{getDraftState(draft)[0]}</p>
               {unmade.length > 0 && !isRunning(draft) && <p>{describeUnmade(unmade)}</p>}
               <Button
-                className="h-16 w-full text-lg font-bold"
+                className={BIG_BUTTON}
                 disabled={!isRunning(draft) && draft.people.every(({ id }) => !race.canSave(id) || !getMark(draft, id))}
                 onClick={() => panel.open('cronometro')}
               >
@@ -218,7 +220,7 @@ export function HeatScores(props: LauncherProps) {
             </div>
           ) : (
             <>
-              <Button variant={isComplete ? 'outline' : 'default'} className="h-16 w-full text-xl font-bold" onClick={() => panel.open('cronometro')}>
+              <Button variant={isComplete ? 'outline' : 'default'} className={BIG_BUTTON} onClick={() => panel.open('cronometro')}>
                 <Timer aria-hidden className="mr-2 h-6 w-6" />
                 {isComplete ? 'Cronometrar de novo' : 'Cronometrar'}
               </Button>

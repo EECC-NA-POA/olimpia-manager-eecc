@@ -33,9 +33,9 @@ export function HeatSaved({ race, note, next, onNext, onConfirm, onClose }: Heat
         {note && <p className="max-w-sm rounded-lg bg-amber-50 p-3 text-left text-amber-900">{note}</p>}
       </div>
       <div className="grid shrink-0 gap-2">
-        {next && <Button className="h-16 text-xl font-bold" onClick={onNext}>Ir para a {next}</Button>}
-        {!next && isSent && <Button className="h-16 text-xl font-bold" onClick={onConfirm}>Conferir resultados</Button>}
-        <Button variant="outline" className="h-14 text-base" onClick={onClose}>Voltar para as baterias</Button>
+        {next && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onNext}>Ir para a {next}</Button>}
+        {!next && isSent && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onConfirm}>Conferir resultados</Button>}
+        <Button variant="outline" className="h-auto min-h-14 whitespace-normal text-base" onClick={onClose}>Voltar para as baterias</Button>
       </div>
     </>
   );

@@ -42,7 +42,7 @@ export function TimeEntry({ name, decimals, others, isPaused = false, onSave }: 
         <FlipTime text={text || describeTime(0, decimals)} />
       </div>
       <MeasureKeypad digits={digits} onChange={setDigits} onEnter={check} isPaused={isPaused || isDoubtful || isLeaving} maxDigits={MAX_DIGITS} />
-      <Button className="h-14 text-lg font-bold" disabled={ms === null} onClick={check}>
+      <Button className="h-auto min-h-14 whitespace-normal text-lg font-bold leading-tight" disabled={ms === null} onClick={check}>
         {text ? `Salvar ${text}` : digits ? 'Confira o tempo' : 'Digite o tempo, sem vírgula'}
       </Button>
       {isDoubtful && ms !== null && (

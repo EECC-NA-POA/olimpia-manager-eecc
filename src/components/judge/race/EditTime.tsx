@@ -124,8 +124,8 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
             <div className="shrink-0 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
               <p><strong>O sistema não aceitou esta marca.</strong> {refusal}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-14 bg-background" onClick={() => { race.retry(); onClose(); }}>Tentar de novo</Button>
-                <Button variant="outline" className="h-14 bg-background" onClick={() => { race.discard(person.id); onClose(); }}>Descartar</Button>
+                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.retry(); onClose(); }}>Tentar de novo</Button>
+                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.discard(person.id); onClose(); }}>Descartar</Button>
               </div>
             </div>
           )}
