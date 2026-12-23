@@ -1,0 +1,40 @@
+import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import type { ReviewStatus } from './useReviewEnrollments';
+
+interface ReviewButtonsProps {
+  /** O que está sendo aprovado, para o leitor de tela */
+  name: string;
+  /** Os dois botões valem para todas as inscrições da pessoa, e vão em texto */
+  count?: number;
+  isSaving: boolean;
+  onReview: (status: ReviewStatus) => void;
+}
+
+export function ReviewButtons({ name, count, isSaving, onReview }: ReviewButtonsProps) {
+  const suffix = count ? ` as ${count}` : '';
+
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:justify-end">
+      <Button
+        variant={count ? 'link' : 'outline'}
+        className="px-3 text-red-700 hover:text-red-700"
+        disabled={isSaving}
+        aria-label={`Reprovar ${name}`}
+        onClick={() => onReview('rejeitado')}
+      >
+        Reprovar{suffix}
+      </Button>
+      <Button
+        variant={count ? 'link' : 'default'}
+        className="px-3"
+        disabled={isSaving}
+        aria-label={`Aprovar ${name}`}
+        onClick={() => onReview('confirmado')}
+      >
+        {isSaving && <Loader2 className="animate-spin" />}
+        Aprovar{suffix}
+      </Button>
+    </div>
+  );
+}

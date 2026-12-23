@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
+import { getModalityLabel } from './useEventModalities';
 
 export interface CancelledEnrollment {
   id: number;
@@ -25,9 +26,9 @@ export function useCancelledEnrollments(eventId: string | null, filialIds?: stri
       const enrollments = await fetchAllPages<any>((from, to) =>
         supabase
           .from('inscricoes_modalidades')
-          .select('id, status, justificativa_status, modalidades(nome), usuarios!atleta_id(nome_completo, filial_id, filiais(nome))')
+          .select('id, status, justificativa_status, modalidades(nome, categoria), usuarios!atleta_id(nome_completo, filial_id, filiais(nome))')
           .eq('evento_id', eventId!)
-          .in('status', ['cancelado', 'rejeitado'])
+          .in('status', ['cancelado', 'cancelada', 'rejeitado', 'rejeitada'])
           .order('id', { ascending: false })
           .range(from, to)
       );
@@ -37,7 +38,7 @@ export function useCancelledEnrollments(eventId: string | null, filialIds?: stri
         .map(({ usuarios: person, ...enrollment }) => ({
           id: enrollment.id,
           nome_atleta: person.nome_completo || 'Nome não informado',
-          modalidade_nome: enrollment.modalidades?.nome || 'Modalidade não informada',
+          modalidade_nome: enrollment.modalidades ? getModalityLabel(enrollment.modalidades) : 'Modalidade não informada',
           filial: person.filiais?.nome || 'Sede não informada',
           status: enrollment.status,
           justificativa: enrollment.justificativa_status?.trim() || null,

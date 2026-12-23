@@ -1,24 +1,38 @@
+import { onlyDigits } from "@/lib/masks";
 import { matchesSearch } from "@/lib/text";
-import { EnrolledUser, GroupedEnrollments } from "../types/enrollmentTypes";
+import type { EnrolledUser } from "../types/enrollmentTypes";
 
-export const groupEnrollmentsByModalityAndFilial = (enrollments: EnrolledUser[]): GroupedEnrollments => {
-  return enrollments.reduce((acc: GroupedEnrollments, enrollment) => {
-    const { modalidade_nome, filial } = enrollment;
-    
-    if (!acc[modalidade_nome]) {
-      acc[modalidade_nome] = {};
-    }
-    
-    if (!acc[modalidade_nome][filial]) {
-      acc[modalidade_nome][filial] = [];
-    }
-    
-    acc[modalidade_nome][filial].push(enrollment);
-    return acc;
-  }, {});
+export interface ModalityGroup {
+  modality: string;
+  total: number;
+  branches: { name: string; people: EnrolledUser[] }[];
+}
+
+export const countEnrolled = (count: number) => count === 1 ? "1 inscrito" : `${count} inscritos`;
+
+const compare = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensitivity: "base" });
+
+const groupBy = (people: EnrolledUser[], field: "modalidade_nome" | "filial") => {
+  const groups = new Map<string, EnrolledUser[]>();
+  for (const person of people) groups.set(person[field], [...(groups.get(person[field]) ?? []), person]);
+  return [...groups].sort(([a], [b]) => compare(a, b));
 };
 
-export const filterEnrollments = (users: EnrolledUser[], searchTerm: string) =>
-  users.filter(({ nome_atleta, email, numero_documento }) =>
-    [nome_atleta, email, numero_documento].some(text => matchesSearch(text, searchTerm))
+/** Modalidade, sede e pessoa em ordem alfabética */
+export const groupByModality = (enrollments: EnrolledUser[]): ModalityGroup[] =>
+  groupBy(enrollments, "modalidade_nome").map(([modality, enrolled]) => ({
+    modality,
+    total: enrolled.length,
+    branches: groupBy(enrolled, "filial").map(([name, people]) => ({
+      name,
+      people: people.sort((a, b) => compare(a.nome_atleta, b.nome_atleta)),
+    })),
+  }));
+
+export const filterEnrollments = (users: EnrolledUser[], searchTerm: string) => {
+  // O documento é gravado só com números, e quem busca digita com pontos
+  const documentTerm = /\p{L}/u.test(searchTerm) ? searchTerm : onlyDigits(searchTerm);
+  return users.filter(({ nome_atleta, email, numero_documento }) =>
+    [nome_atleta, email].some(text => matchesSearch(text, searchTerm)) || matchesSearch(numero_documento, documentTerm)
   );
+};

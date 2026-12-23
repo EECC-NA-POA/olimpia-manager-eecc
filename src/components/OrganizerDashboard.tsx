@@ -34,6 +34,7 @@ function OrganizerDashboardContent() {
   const section = useSection();
   const navigate = useNavigate();
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
+  const [bulkChosenIds, setBulkChosenIds] = useState<string[]>([]);
   const { athletes, analytics, enrollments } = useDashboardData(currentEventId);
 
   const openSection = (target: string) => navigate({ search: `?${SECTION_PARAM}=${target}` });
@@ -72,12 +73,20 @@ function OrganizerDashboardContent() {
       );
 
     case "enrollments":
-      return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} />;
+      return <EnrollmentsTab athletes={athletes} confirmed={enrollments} eventId={currentEventId} />;
 
     case "bulk-enroll":
       return (
         <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-          {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="organizador" />}
+          {data => (
+            <BulkEnrollTab
+              eventId={currentEventId}
+              athletes={data}
+              enrollmentType="organizador"
+              chosenIds={bulkChosenIds}
+              onChosenIdsChange={setBulkChosenIds}
+            />
+          )}
         </QuerySection>
       );
 

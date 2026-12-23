@@ -1,142 +1,82 @@
+import { useState } from 'react';
+import { ChevronDown, Printer } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { formatDocument, formatPhone } from '@/lib/masks';
+import { cn } from '@/lib/utils';
+import { SearchInput } from './components/SearchInput';
+import { WhatsAppLink } from './components/WhatsAppLink';
+import { PrintableEnrollments } from './enrollments/PrintableEnrollments';
+import type { EnrolledUser } from './types/enrollmentTypes';
+import { countEnrolled, filterEnrollments, groupByModality } from './utils/enrollmentUtils';
 
-import React, { useState } from 'react';
-import { SearchBar } from './components/SearchBar';
-import { ModalitySection } from './components/ModalitySection';
-import { EnrolledUser } from './types/enrollmentTypes';
-import { filterEnrollments, groupEnrollmentsByModalityAndFilial } from './utils/enrollmentUtils';
+export function ModalityEnrollments({ enrollments }: { enrollments: EnrolledUser[] }) {
+  const [search, setSearch] = useState('');
+  const [toggled, setToggled] = useState<string[]>([]);
+  const groups = groupByModality(filterEnrollments(enrollments, search));
+  const hasOneBranch = new Set(enrollments.map(({ filial }) => filial)).size === 1;
 
-interface ModalityEnrollmentsProps {
-  enrollments: EnrolledUser[];
-}
-
-export const ModalityEnrollments = ({ enrollments }: ModalityEnrollmentsProps) => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [expandedModality, setExpandedModality] = useState<string | null>(null);
-  const [expandedFilial, setExpandedFilial] = useState<string | null>(null);
-  const [allSectionsExpanded, setAllSectionsExpanded] = useState(false);
-
-  const groupedEnrollments = groupEnrollmentsByModalityAndFilial(filterEnrollments(enrollments, searchTerm));
-  // Buscando, quem foi encontrado aparece sem precisar abrir modalidade por modalidade
-  const showAll = allSectionsExpanded || !!searchTerm.trim();
-
-  const toggleAllSections = () => {
-    const newExpandedState = !allSectionsExpanded;
-    setAllSectionsExpanded(newExpandedState);
-    
-    if (newExpandedState) {
-      const modalityKeys = Object.keys(groupedEnrollments);
-      setExpandedModality(modalityKeys[0]);
-      
-      const firstModalityFilials = Object.keys(groupedEnrollments[modalityKeys[0]] || {});
-      setExpandedFilial(`${modalityKeys[0]}-${firstModalityFilials[0]}`);
-    } else {
-      setExpandedModality(null);
-      setExpandedFilial(null);
-    }
-  };
-
-  const handlePrint = () => {
-    setAllSectionsExpanded(true);
-    const modalityKeys = Object.keys(groupedEnrollments);
-    setExpandedModality(modalityKeys[0]);
-    
-    const firstModalityFilials = Object.keys(groupedEnrollments[modalityKeys[0]] || {});
-    setExpandedFilial(`${modalityKeys[0]}-${firstModalityFilials[0]}`);
-    
-    setTimeout(() => {
-      window.print();
-    }, 100);
-  };
+  // Buscando, as modalidades já vêm abertas, e o toque fecha
+  const isOpen = (modality: string) => toggled.includes(modality) !== !!search.trim();
+  const toggle = (modality: string) =>
+    setToggled(toggled.includes(modality) ? toggled.filter(current => current !== modality) : [...toggled, modality]);
 
   return (
-    <div className="space-y-6">
-      <style>
-        {`
-          @media print {
-            body * {
-              visibility: hidden;
-            }
-            .enrollment-list,
-            .enrollment-list * {
-              visibility: visible;
-            }
-            .enrollment-list {
-              position: absolute;
-              left: 0;
-              top: 0;
-              width: 100%;
-            }
-            .no-print {
-              display: none !important;
-            }
-            .print-show {
-              display: block !important;
-            }
-            [data-state="closed"] {
-              display: block !important;
-            }
-            [data-state="closed"] > div {
-              display: block !important;
-              height: auto !important;
-            }
-            .print-table {
-              border-collapse: collapse;
-              width: 100%;
-              margin-bottom: 2rem;
-            }
-            .print-table th,
-            .print-table td {
-              border: 1px solid #ddd;
-              padding: 8px;
-              text-align: left;
-            }
-            .print-table th {
-              background-color: #f5f5f5;
-            }
-            .print-header {
-              font-size: 24px;
-              margin-bottom: 1rem;
-              text-align: center;
-              color: black;
-            }
-            .print-subheader {
-              font-size: 18px;
-              margin: 1rem 0;
-              color: black;
-            }
-            @page {
-              size: landscape;
-              margin: 2cm;
-            }
-          }
-        `}
-      </style>
-
-      <SearchBar
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-        onToggleAll={toggleAllSections}
-        onPrint={handlePrint}
-        allSectionsExpanded={allSectionsExpanded}
-      />
-
-      <div className="space-y-4 enrollment-list">
-        {Object.keys(groupedEnrollments).length === 0 && (
-          <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com esta busca.</p>
-        )}
-        {Object.entries(groupedEnrollments).map(([modalidade, filiais]) => (
-          <ModalitySection
-            key={modalidade}
-            modalidade={modalidade}
-            filiais={filiais}
-            isExpanded={expandedModality === modalidade || showAll}
-            expandedFilial={expandedFilial}
-            allSectionsExpanded={showAll}
-            onModalityToggle={() => setExpandedModality(expandedModality === modalidade ? null : modalidade)}
-            onFilialToggle={(filialKey: string) => setExpandedFilial(expandedFilial === filialKey ? null : filialKey)}
-          />
-        ))}
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2 md:flex-row">
+        <div className="flex-1">
+          <SearchInput label="Buscar nome ou documento" value={search} onChange={value => { setSearch(value); setToggled([]); }} />
+        </div>
+        <Button variant="outline" onClick={() => window.print()}>
+          <Printer />
+          Imprimir lista
+        </Button>
       </div>
+
+      {groups.length === 0 ? (
+        <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com esta busca.</p>
+      ) : (
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          {groups.map(({ modality, total, branches }) => (
+            <li key={modality}>
+              <button
+                type="button"
+                aria-expanded={isOpen(modality)}
+                onClick={() => toggle(modality)}
+                className={cn('flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', isOpen(modality) && 'bg-accent/50')}
+              >
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                  <span className="min-w-0 flex-1 basis-40 break-words font-semibold leading-snug">{modality}</span>
+                  <span className="text-sm text-muted-foreground">{countEnrolled(total)}</span>
+                </span>
+                <ChevronDown className={cn('h-5 w-5 shrink-0 text-primary transition-transform', isOpen(modality) && 'rotate-180')} />
+              </button>
+              {isOpen(modality) && branches.map(({ name, people }) => (
+                <section key={name} className="border-t">
+                  {!hasOneBranch && <h3 className="bg-muted/60 px-4 py-1.5 text-sm font-medium">{name} ({people.length})</h3>}
+                  <ul className="divide-y">
+                    {people.map(person => <PersonLine key={person.id} person={person} />)}
+                  </ul>
+                </section>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      <PrintableEnrollments groups={groups} />
     </div>
   );
-};
+}
+
+function PersonLine({ person }: { person: EnrolledUser }) {
+  return (
+    <li className="flex min-h-14 items-center gap-2 py-1.5 pl-4 pr-2">
+      <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_minmax(0,1.1fr)] lg:items-center lg:gap-4">
+        <p className="break-words font-medium leading-snug">{person.nome_atleta}</p>
+        <p className="text-sm text-muted-foreground lg:text-foreground">{formatDocument(person.tipo_documento, person.numero_documento)}</p>
+        <p className="hidden whitespace-nowrap text-sm lg:block">{formatPhone(person.telefone)}</p>
+        <p className="hidden text-sm [overflow-wrap:anywhere] lg:block">{person.email}</p>
+      </div>
+      {person.telefone && <WhatsAppLink phone={person.telefone} name={person.nome_atleta} />}
+    </li>
+  );
+}

@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { UserPlus } from 'lucide-react';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDelegacaoFiliais } from '@/hooks/useDelegacoes';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { hasRole } from '@/lib/access/roles';
 import type { AthleteManagement } from '@/lib/api';
 import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
-import { AthleteBadges } from './AthleteBadges';
-import { AthleteInfoGrid } from './AthleteInfoGrid';
+import { AthleteContact } from './AthleteContact';
+import { AthleteRecord } from './AthleteRecord';
+import { getAthleteLine } from './athleteText';
 import { EnrollAthleteDialog } from './EnrollAthleteDialog';
 import { ModalityStatusItem } from './ModalityStatusItem';
 import { PaymentSection } from './PaymentSection';
@@ -24,8 +26,10 @@ interface AthleteDialogProps {
 
 /** Tudo o que a organização e a delegação fazem com um atleta: contato, pagamento e modalidades */
 export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onClose }: AthleteDialogProps) {
-  const [isEnrolling, setIsEnrolling] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
+  // O voltar do celular fecha só esta janela, e não a da pessoa junto
+  const enrollPanel = useUrlPanel('inscrever');
 
   // Isenção: administração e organização para qualquer atleta; delegação só para as suas sedes.
   // O banco confere de novo.
@@ -37,49 +41,53 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
   return (
     <>
       <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-        <DialogContent className="max-w-2xl gap-6 p-4 sm:p-6">
-          <DialogHeader className="text-left max-sm:px-0">
-            <DialogTitle className="break-words pr-8 text-xl leading-snug">{athlete.nome_atleta}</DialogTitle>
-            <DialogDescription className="sr-only">Contato, pagamento e modalidades</DialogDescription>
-            <div className="flex flex-wrap gap-1.5">
-              <AthleteBadges athlete={athlete} isCurrentUser={athlete.id === user?.id} />
-            </div>
+        {/* O foco automático ia para o primeiro botão, e uma tecla qualquer já agia */}
+        <DialogContent
+          ref={contentRef}
+          className="max-w-2xl p-4 focus:outline-none sm:p-6"
+          onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
+          // Toque fora da janela apagaria o motivo ou o valor que já foi escrito
+          onInteractOutside={event => { if (contentRef.current?.querySelector('textarea, input')) event.preventDefault(); }}
+        >
+          <DialogHeader className="space-y-0.5 pr-9 text-left max-sm:pl-0 max-sm:pr-9">
+            <DialogTitle className="break-words text-xl leading-snug">{athlete.nome_atleta}</DialogTitle>
+            <DialogDescription>{getAthleteLine(athlete, athlete.id === user?.id)}</DialogDescription>
           </DialogHeader>
 
-          <AthleteInfoGrid athlete={athlete} />
-
           {readOnly && <ReadOnlyNotice />}
-
+          <AthleteContact athlete={athlete} />
           <PaymentSection athlete={athlete} eventId={eventId} readOnly={readOnly} canManageExemption={canManageExemption} />
 
-          <section className="space-y-3">
-            <h3 className="text-base font-semibold">Modalidades</h3>
+          <section className="border-t pt-4">
+            <h3 className="font-semibold">Modalidades</h3>
             {athlete.modalidades.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma modalidade.</p>
+              <p className="py-2 text-sm text-muted-foreground">Nenhuma modalidade.</p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y">
                 {athlete.modalidades.map(modality => (
-                  <ModalityStatusItem key={modality.id} modality={modality} readOnly={readOnly} />
+                  <ModalityStatusItem key={modality.id} athlete={athlete} modality={modality} readOnly={readOnly} />
                 ))}
               </ul>
             )}
-            {!readOnly && user && (
-              <Button variant="outline" className="w-full" onClick={() => setIsEnrolling(true)}>
-                <UserPlus className="mr-2 h-4 w-4" />
+            {!readOnly && (
+              <Button variant="outline" className="mt-1 w-full sm:w-auto" onClick={() => enrollPanel.open('sim')}>
+                <UserPlus />
                 Inscrever em modalidade
               </Button>
             )}
           </section>
+
+          <AthleteRecord athlete={athlete} />
         </DialogContent>
       </Dialog>
 
-      {user && isEnrolling && (
+      {user && !readOnly && enrollPanel.value && (
         <EnrollAthleteDialog
           athlete={athlete}
           eventId={eventId}
           enrolledBy={user.id}
           enrollmentType={enrollmentType}
-          onClose={() => setIsEnrolling(false)}
+          onClose={enrollPanel.close}
         />
       )}
     </>

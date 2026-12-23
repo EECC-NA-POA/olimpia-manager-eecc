@@ -62,10 +62,10 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 1.1 | Confirmar pagamento dos atletas de teste | Dashboard → **Atletas** → abrir atleta → **Confirmado** | Status vira Confirmado; entra no "Total Pago" | Só 1 pagamento por atleta; valor = taxa do perfil |
-| 1.2 | Confirmar inscrições em modalidades | Dashboard → **Inscrições** | Inscrições ficam **confirmadas** | **Crítico:** o juiz só vê atletas com inscrição **confirmado** |
+| 1.1 | Confirmar pagamento dos atletas de teste | **Menu → Atletas** → abrir atleta → **Confirmar pagamento** | A situação vira **Pago**, na janela e na lista | Só 1 pagamento por atleta; valor = taxa do perfil |
+| 1.2 | Confirmar inscrições em modalidades | **Menu → Inscrições** → **Para aprovar** → **Aprovar** (ou na janela do atleta) | Inscrições ficam **confirmadas** | **Crítico:** o juiz só vê atletas com inscrição **confirmado** |
 | 1.3 | Atribuir papéis que faltarem | *Usuários → Papéis no evento* | Voluntário recebe Juiz/RDD/FMON | Papel só vale após recarregar a sessão |
-| 1.4 | (Opcional) Isentar um atleta | Card do atleta → **Marcar como isento** | Pede **justificativa**; registra quem concedeu | Só ADM/ORG/RDD; isento não zera o valor da taxa |
+| 1.4 | (Opcional) Isentar um atleta | Janela do atleta → **Dar isenção** | Pede o **motivo**; registra quem deu. Para quem está como Pago, antes toque em **Voltar para não confirmado** | Só ADM/ORG/RDD; isento não zera o valor da taxa |
 
 ### Rodada 2: Atleta completa o cadastro
 
@@ -100,7 +100,7 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
 | 4.1 | Entrar como Rep. de Delegação | Entrar no sistema já abre **Visão geral** | Números só das sedes da delegação | Se abrir a tela do atleta: papel RDD não atribuído |
-| 4.2 | Inscrição em lote | **Menu → Inscrição em lote** → escolher modalidade → marcar atletas → Inscrever | Atletas inscritos na modalidade | O seletor lista **todas** as modalidades; a lista de atletas é só do escopo |
+| 4.2 | Inscrição em lote | **Menu → Inscrição em lote** → tocar na modalidade → marcar atletas (ou buscar a sede e **Marcar as ...**) → Inscrever | Atletas inscritos na modalidade | Aparecem **todas** as modalidades, menos as canceladas; a lista de atletas é só das sedes da delegação. Voltar e escolher outra modalidade não desmarca ninguém |
 | 4.3 | Tornar atleta representante de modalidade | **Menu → Representantes** | Cria representante (habilita o monitor) | Atleta precisa estar **confirmado** na modalidade |
 | 4.4 | Entrar como Filósofo Monitor | **Menu → Chamadas** | No menu também aparecem Minhas modalidades, Frequência e Avisos aos atletas | "Você ainda não é monitor de nenhuma modalidade"? Falta ser representante (4.3) |
 | 4.5 | Fazer uma chamada | **Fazer nova chamada** → tocar em quem veio (e em **Atrasado**, se for o caso) → **Salvar** | Aparece no alto da lista | Quem é da sede do monitor e ficar sem marcar é salvo como ausente. Quem é de outra sede só entra se for marcado |

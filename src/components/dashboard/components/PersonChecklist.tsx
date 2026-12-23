@@ -1,8 +1,7 @@
 import { type ReactNode, useId, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { matchesSearch } from '@/lib/text';
+import { countText, matchesSearch } from '@/lib/text';
 import { SearchInput } from './SearchInput';
 
 const STEP = 50;
@@ -14,6 +13,7 @@ export interface ChecklistPerson {
   /** Sede da pessoa: a busca também procura por ela */
   detail?: string;
   badge?: ReactNode;
+  /** Em destaque, na mesma linha da sede */
   warning?: string | null;
 }
 
@@ -56,41 +56,47 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
       {found.length === 0 ? (
         <p className="py-6 text-center text-muted-foreground">Ninguém encontrado.</p>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-card">
-          {found.length > 1 && (
-            <label htmlFor={`${id}-all`} className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 border-b bg-muted/40 px-4 py-2 font-medium">
-              <Checkbox id={`${id}-all`} checked={isAllSelected} onCheckedChange={toggleAll} />
-              {search.trim() ? `Marcar os ${found.length} encontrados` : `Marcar todos (${found.length})`}
-            </label>
-          )}
-          <ul className="divide-y">
-            {found.slice(0, visibleCount).map(person => (
-              <li key={person.id}>
-                <label htmlFor={`${id}-${person.id}`} className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 px-4 py-3">
-                  <Checkbox id={`${id}-${person.id}`} checked={selected.has(person.id)} onCheckedChange={() => toggle(person.id)} />
-                  <span className="min-w-0 flex-1 space-y-1">
-                    <span className="block break-words font-medium">{person.name}</span>
-                    {person.detail && <span className="block text-sm text-muted-foreground">{person.detail}</span>}
-                    {person.badge}
-                    {person.warning && (
-                      <span className="flex items-center gap-1.5 text-sm font-medium text-amber-800">
-                        <AlertTriangle className="h-4 w-4 shrink-0" />
-                        {person.warning}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          {hiddenCount > 0 && (
-            <div className="border-t p-3">
-              <Button type="button" variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
-                Mostrar mais ({hiddenCount})
+        <>
+          {/* Fora da lista: grudado na primeira pessoa, um toque errado marcava todo mundo */}
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <p aria-live="polite" className="text-sm text-muted-foreground">
+              {selectedIds.length === 0 ? 'Nenhuma marcada' : countText(selectedIds.length, 'marcada', 'marcadas')}
+            </p>
+            {found.length > 1 && (
+              <Button type="button" variant="link" className="px-0" onClick={toggleAll}>
+                {isAllSelected ? 'Desmarcar' : 'Marcar'} as {found.length}
               </Button>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <ul className="divide-y">
+              {found.slice(0, visibleCount).map(({ id: personId, name, detail, warning, badge }) => (
+                <li key={personId}>
+                  <label htmlFor={`${id}-${personId}`} className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5">
+                    <Checkbox id={`${id}-${personId}`} checked={selected.has(personId)} onCheckedChange={() => toggle(personId)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words font-medium leading-snug">{name}</span>
+                      {(detail || warning) && (
+                        <span className="block text-sm text-muted-foreground">
+                          {detail}
+                          {warning && <span className="font-medium text-amber-800">{detail && ' · '}{warning}</span>}
+                        </span>
+                      )}
+                      {badge}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {hiddenCount > 0 && (
+              <div className="border-t p-3">
+                <Button type="button" variant="outline" className="w-full" onClick={() => setVisibleCount(visibleCount + STEP)}>
+                  Mostrar mais ({hiddenCount})
+                </Button>
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   );
