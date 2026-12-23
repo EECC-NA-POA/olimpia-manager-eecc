@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
-import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { AnswerReview, formatReviewDate } from '@/components/auth/AnswerReview';
 import { BirthDateField } from '@/components/auth/form-sections/personal-info/BirthDateField';
@@ -15,6 +14,7 @@ import { editProfileSchema } from '@/components/auth/types/form-types';
 import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
 import { CopyButton } from '@/components/CopyButton';
 import { TextField } from '@/components/events/eventQuestions';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { DoneTitle } from '@/components/ui/done-title';
@@ -62,10 +62,13 @@ interface CreatedAccount {
   phone: string;
 }
 
-const LIST_LINK = '?secao=user-management';
+interface CreateAccountFormProps {
+  onLeave: () => void;
+  onRestart: () => void;
+}
 
 /** Conta para outra pessoa, com uma pergunta por tela */
-export function CreateAccountForm({ onRestart }: { onRestart: () => void }) {
+export function CreateAccountForm({ onLeave, onRestart }: CreateAccountFormProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigation = useFormSteps();
@@ -215,24 +218,23 @@ export function CreateAccountForm({ onRestart }: { onRestart: () => void }) {
     }
   };
 
-  if (created) return <AccountCreated account={created} onCreateAnother={onRestart} />;
-
   return (
-    <StepForm
-      form={form}
-      steps={steps}
-      navigation={navigation}
-      startLabel={(
-        <Button asChild variant="ghost" className="-ml-3 px-3 text-gray-700">
-          <Link to={LIST_LINK} replace><ArrowLeft className="mr-2 h-4 w-4" />Voltar</Link>
-        </Button>
+    <>
+      <DetailHeader title="Criar conta" onBack={onLeave} isBackDisabled={isSaving} />
+      {created ? <AccountCreated account={created} onCreateAnother={onRestart} onLeave={onLeave} /> : (
+        <StepForm
+          form={form}
+          steps={steps}
+          navigation={navigation}
+          startLabel={<span className="text-sm text-gray-700">Contas</span>}
+          submitLabel="Criar a conta"
+          submittingLabel="Criando..."
+          isSubmitting={isSaving}
+          error={error}
+          onSubmit={onSubmit}
+        />
       )}
-      submitLabel="Criar a conta"
-      submittingLabel="Criando..."
-      isSubmitting={isSaving}
-      error={error}
-      onSubmit={onSubmit}
-    />
+    </>
   );
 }
 
@@ -271,7 +273,13 @@ function DocumentQuestion({ form }: { form: UseFormReturn<AccountValues> }) {
   );
 }
 
-function AccountCreated({ account: { name, email, password, phone }, onCreateAnother }: { account: CreatedAccount; onCreateAnother: () => void }) {
+interface AccountCreatedProps {
+  account: CreatedAccount;
+  onCreateAnother: () => void;
+  onLeave: () => void;
+}
+
+function AccountCreated({ account: { name, email, password, phone }, onCreateAnother, onLeave }: AccountCreatedProps) {
   const access = `E-mail: ${email}\nSenha: ${password}`;
   const message = `Olá, ${name.split(' ')[0]}! A sua conta no Olímpia Manager foi criada.\nEntre em ${window.location.origin}/login\n${access}`;
 
@@ -295,7 +303,7 @@ function AccountCreated({ account: { name, email, password, phone }, onCreateAno
         </Button>
         <CopyButton text={message} variant="outline" size="lg" className="text-base">Copiar os dados</CopyButton>
         <Button variant="outline" size="lg" className="text-base" onClick={onCreateAnother}>Criar outra conta</Button>
-        <Button asChild variant="ghost" size="lg" className="text-base"><Link to={LIST_LINK} replace>Voltar para as contas</Link></Button>
+        <Button variant="ghost" size="lg" className="text-base" onClick={onLeave}>Voltar para as contas</Button>
       </div>
     </div>
   );

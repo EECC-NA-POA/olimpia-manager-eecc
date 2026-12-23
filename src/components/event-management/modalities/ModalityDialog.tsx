@@ -8,12 +8,15 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
 import type { EventModality } from '@/hooks/useEventModalities';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { AnswerDialog } from '../AnswerDialog';
-import { getSetupSearch, type SetupLinkState } from '../scoring-rules/setupLink';
+import { getSetupSearch } from '../scoring-rules/setupLink';
 import { changeModality, deleteModality, refreshModalities } from './modalityApi';
 import {
   describeVacancies, getModalityQuestion, MODALITY_QUESTIONS, type ModalityQuestionId, modalitySchema, type ModalityValues, toModalityValues,
 } from './modalityQuestions';
+
+const QUESTION_IDS = Object.keys(MODALITY_QUESTIONS) as ModalityQuestionId[];
 
 interface ModalityDialogProps {
   eventId: string;
@@ -24,7 +27,8 @@ interface ModalityDialogProps {
 
 /** Tudo de uma modalidade: tocar numa resposta abre só a pergunta dela */
 export function ModalityDialog({ eventId, modality, hasScoring, onClose }: ModalityDialogProps) {
-  const [questionId, setQuestionId] = useState<ModalityQuestionId | null>(null);
+  const question = useUrlPanel('pergunta');
+  const questionId = QUESTION_IDS.find(id => id === question.value);
   const [isDeleting, setIsDeleting] = useState(false);
   const enrolled = modality.vagas_ocupadas ?? 0;
   const values = toModalityValues(modality);
@@ -37,7 +41,7 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
   });
 
   if (questionId) {
-    return <ModalityAnswerDialog eventId={eventId} modality={modality} questionId={questionId} onClose={() => setQuestionId(null)} />;
+    return <ModalityAnswerDialog eventId={eventId} modality={modality} questionId={questionId} onClose={question.close} />;
   }
 
   return (
@@ -48,16 +52,14 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
           <DialogDescription className="text-base">{describeVacancies(modality)}</DialogDescription>
         </DialogHeader>
         <AnswerRows>
-          {(Object.keys(MODALITY_QUESTIONS) as ModalityQuestionId[]).map(id => {
+          {QUESTION_IDS.map(id => {
             const { label, describe } = getModalityQuestion(id);
-            return <AnswerRow key={id} label={label} value={describe(values)} onEdit={() => setQuestionId(id)} />;
+            return <AnswerRow key={id} label={label} value={describe(values)} onEdit={() => question.open(id)} />;
           })}
         </AnswerRows>
         <div className="space-y-2">
           <Button asChild variant={hasScoring ? 'outline' : 'default'} className="w-full">
-            <Link to={{ search: getSetupSearch(modality.id) }} state={{ fromList: true } satisfies SetupLinkState}>
-              {hasScoring ? 'Ver a pontuação' : 'Configurar a pontuação'}
-            </Link>
+            <Link to={{ search: getSetupSearch(modality.id) }}>{hasScoring ? 'Ver a pontuação' : 'Configurar a pontuação'}</Link>
           </Button>
           <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={() => setIsDeleting(true)}>
             Excluir modalidade

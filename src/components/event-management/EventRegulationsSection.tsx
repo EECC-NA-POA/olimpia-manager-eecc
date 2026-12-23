@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MoreHorizontal, Plus } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { PageActions } from '@/components/navigation/PageHeader';
-import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSaveMutation } from '@/hooks/useSaveMutation';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { EventRegulation } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import {
@@ -18,8 +18,6 @@ import {
 } from './regulation/regulationApi';
 import { RegulationForm } from './regulation/RegulationForm';
 
-const LIST_SEARCH = `?${SECTION_PARAM}=regulations`;
-/** Na URL: o "voltar" do celular sai do formulário e volta para a lista */
 export const REGULATION_PARAM = 'regulamento';
 const NEW_REGULATION = 'novo';
 
@@ -40,11 +38,10 @@ type Action = 'publish' | 'unpublish' | 'delete';
 const formatDay = (timestamp: string) => new Date(timestamp).toLocaleDateString('pt-BR');
 
 function RegulationList({ eventId, regulations }: { eventId: string; regulations: EventRegulation[] }) {
-  const navigate = useNavigate();
+  const { open } = useUrlPanel(REGULATION_PARAM);
   const [asking, setAsking] = useState<{ action: Action; regulation: EventRegulation } | null>(null);
   const shown = getShownRegulation(regulations);
   const sorted = shown ? [shown, ...regulations.filter(({ id }) => id !== shown.id)] : regulations;
-  const open = (id: string) => navigate({ search: `${LIST_SEARCH}&${REGULATION_PARAM}=${id}` });
 
   const ACTIONS: Record<Action, { run: (id: string) => Promise<unknown>; done: string }> = {
     publish: { run: id => publishRegulation(eventId, id), done: 'Os atletas já podem ler o regulamento' },
@@ -160,13 +157,11 @@ function RegulationList({ eventId, regulations }: { eventId: string; regulations
 /** As perguntas do regulamento, em tela própria */
 export function RegulationEditor({ eventId }: { eventId: string }) {
   const { user } = useAuth();
-  const [params, setParams] = useSearchParams();
+  const { value: requestedId, close } = useUrlPanel(REGULATION_PARAM);
   const query = useRegulations(eventId);
-  const requestedId = params.get(REGULATION_PARAM);
-  const leave = () => setParams({ [SECTION_PARAM]: 'regulations' }, { replace: true });
 
   return (
-    <div className="mx-auto w-full max-w-[720px] rounded-xl border bg-card p-4 max-[359px]:px-2.5 md:p-6">
+    <div className="w-full max-w-[720px] rounded-xl border bg-card p-4 max-lg:mx-auto max-[359px]:px-2.5 md:p-6">
       <QuerySection query={query} errorMessage="Não foi possível carregar o regulamento">
         {regulations => {
           const regulation = regulations.find(({ id }) => id === requestedId) ?? null;
@@ -176,7 +171,7 @@ export function RegulationEditor({ eventId }: { eventId: string }) {
               <EmptyState
                 title="Regulamento não encontrado"
                 description="Ele pode ter sido excluído."
-                action={<Button onClick={leave}>Voltar para a lista</Button>}
+                action={<Button onClick={close}>Voltar para a lista</Button>}
               />
             );
           }
@@ -186,7 +181,7 @@ export function RegulationEditor({ eventId }: { eventId: string }) {
               userId={user!.id}
               regulation={regulation}
               shownTitle={shown && shown.id !== regulation?.id ? shown.titulo : undefined}
-              onLeave={leave}
+              onLeave={close}
             />
           );
         }}

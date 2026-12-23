@@ -1,20 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, UserPlus } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { PageActions } from '@/components/navigation/PageHeader';
-import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { formatPhone, onlyDigits } from '@/lib/masks';
 import { matchesSearch } from '@/lib/text';
 import { type Account, fetchAccounts, getAccountProblem } from '@/services/userManagementService';
 import { AccountDialog } from './AccountDialog';
 
-/** Na URL, como a seção: o "voltar" do celular sai do cadastro e volta para a lista */
 export const NEW_ACCOUNT_PARAM = 'nova';
 
 const matchesAccount = ({ name, email, branchName, documentNumber }: Account, search: string) => {
@@ -33,22 +31,26 @@ export function AccountsSection() {
 }
 
 function AccountList({ accounts }: { accounts: Account[] }) {
-  const [, setParams] = useSearchParams();
+  const creation = useUrlPanel(NEW_ACCOUNT_PARAM);
+  const details = useUrlPanel('conta');
   const [search, setSearch] = useState('');
   const [onlyProblems, setOnlyProblems] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
 
   const withProblem = accounts.filter(getAccountProblem);
   const found = (onlyProblems ? withProblem : accounts).filter(account => matchesAccount(account, search));
-  const openAccount = accounts.find(({ id }) => id === openId);
+  const openAccount = accounts.find(({ id }) => id === details.value);
+
+  // Apagada: sai também do endereço
+  useEffect(() => {
+    if (details.value && !openAccount) details.close();
+    // `details` é novo a cada desenho
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [details.value, !openAccount]);
 
   return (
     <div className="space-y-4">
       <PageActions>
-        <Button size="lg" onClick={() => setParams({ [SECTION_PARAM]: 'user-management', [NEW_ACCOUNT_PARAM]: '1' })}>
-          <UserPlus />
-          Criar conta
-        </Button>
+        <Button size="lg" onClick={() => creation.open('1')}><UserPlus />Criar conta</Button>
       </PageActions>
       <div className="grid gap-3 md:flex md:items-center md:gap-4">
         <p className="text-base"><strong>{accounts.length}</strong> {accounts.length === 1 ? 'conta' : 'contas'}</p>
@@ -80,7 +82,7 @@ function AccountList({ accounts }: { accounts: Account[] }) {
           gridClassName="md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)]"
           rows={found}
           rowKey={({ id }) => id}
-          onPick={({ id }) => setOpenId(id)}
+          onPick={({ id }) => details.open(id)}
           columns={[
             { header: 'Nome', cell: ({ name }) => name },
             {
@@ -101,7 +103,7 @@ function AccountList({ accounts }: { accounts: Account[] }) {
         />
       )}
 
-      {openAccount && <AccountDialog account={openAccount} onClose={() => setOpenId(null)} />}
+      {openAccount && <AccountDialog account={openAccount} onClose={details.close} />}
     </div>
   );
 }

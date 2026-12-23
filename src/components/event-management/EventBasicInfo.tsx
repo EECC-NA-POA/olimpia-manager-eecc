@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -8,6 +7,7 @@ import { fromEventRow } from '@/components/events/eventRow';
 import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { AnswerRow, AnswerRows } from '@/components/ui/row-list';
 import { useBranchData } from '@/hooks/dashboard/useBranchData';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { supabase } from '@/lib/supabase';
 import type { Event } from '@/lib/types/database';
 import { EventAnswerDialog } from './EventAnswerDialog';
@@ -20,6 +20,8 @@ const GROUPS: { title: string; questions: EventQuestionId[] }[] = [
   { title: 'Lugar e organização', questions: ['city', 'place', 'host'] },
 ];
 
+const QUESTION_IDS = GROUPS.flatMap(({ questions }) => questions);
+
 const fetchHasBranches = async (eventId: string) => {
   const { data, error } = await supabase.from('eventos_filiais').select('filial_id').eq('evento_id', eventId).limit(1);
   if (error) throw error;
@@ -30,7 +32,8 @@ const fetchHasBranches = async (eventId: string) => {
 export function EventBasicInfo({ eventData }: { eventData: Event }) {
   const [, setParams] = useSearchParams();
   const { branches = [] } = useBranchData();
-  const [editing, setEditing] = useState<EventQuestionId | null>(null);
+  const question = useUrlPanel('pergunta');
+  const editing = QUESTION_IDS.find(id => id === question.value);
   const { data: hasBranches } = useQuery({
     queryKey: ['event-has-branches', eventData.id],
     queryFn: () => fetchHasBranches(eventData.id),
@@ -42,14 +45,14 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
   const missing: { label: string; onOpen: () => void }[] = [
     ...(hasBranches === false
       ? [{ label: 'Marcar as sedes: sem isso ninguém se inscreve', onOpen: () => setParams({ [SECTION_PARAM]: 'branches' }) }] : []),
-    ...GROUPS.flatMap(({ questions }) => questions)
+    ...QUESTION_IDS
       .filter(id => id === 'photo' ? !values.foto_evento : !getEventQuestion(id).describe(values))
-      .map(id => ({ label: getEventQuestion(id).label, onOpen: () => setEditing(id) })),
+      .map(id => ({ label: getEventQuestion(id).label, onOpen: () => question.open(id) })),
   ];
 
   return (
     <div className="space-y-6">
-      <EventPublicPage event={eventData} onEdit={setEditing} />
+      <EventPublicPage event={eventData} onEdit={question.open} />
 
       {missing.length > 0 && (
         <section className="space-y-2">
@@ -89,7 +92,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
                         {problem && <span className="block text-sm font-medium text-destructive">{problem.message}</span>}
                       </>
                     )}
-                    onEdit={() => setEditing(id)}
+                    onEdit={() => question.open(id)}
                   />
                 );
               })}
@@ -99,7 +102,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
       </div>
 
       {editing && (
-        <EventAnswerDialog event={eventData} questionId={editing} branches={branches} onClose={() => setEditing(null)} />
+        <EventAnswerDialog event={eventData} questionId={editing} branches={branches} onClose={question.close} />
       )}
     </div>
   );

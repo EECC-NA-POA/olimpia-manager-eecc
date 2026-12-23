@@ -13,7 +13,8 @@ import { AnswerDialog } from '../AnswerDialog';
 import type { Profile, RegistrationFee } from './types';
 import { useSaveFee } from './useSaveFee';
 
-export type FeeQuestionId = 'amount' | 'pix' | 'contact' | 'form' | 'deadline';
+export const FEE_QUESTION_IDS = ['amount', 'pix', 'contact', 'form', 'deadline'] as const;
+type FeeQuestionId = typeof FEE_QUESTION_IDS[number];
 
 interface FeeValues {
   kind: 'free' | 'paid' | null;

@@ -1,21 +1,18 @@
-import { useState } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { PageActions } from '@/components/navigation/PageHeader';
-import { SECTION_PARAM } from '@/components/navigation/tasks';
 import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row-list';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { matchesSearch } from '@/lib/text';
 import { CreateModalityForm } from './modalities/CreateModalityForm';
 import { ModalityDialog } from './modalities/ModalityDialog';
 import { describeModality, describeVacancies } from './modalities/modalityQuestions';
 import { isReady, type ModalityRules, useModalityRules } from './scoring-rules/useModalityRules';
 
-const LIST_SEARCH = `?${SECTION_PARAM}=modalities`;
-/** Na URL: o "voltar" do celular sai das perguntas e volta para a lista */
 export const NEW_MODALITY_PARAM = 'nova';
 
 const SEARCH_FROM = 7;
@@ -30,12 +27,19 @@ export function EventModalitiesSection({ eventId }: { eventId: string }) {
 }
 
 function ModalityList({ eventId, modalities }: { eventId: string; modalities: ModalityRules[] }) {
-  const navigate = useNavigate();
+  const creation = useUrlPanel(NEW_MODALITY_PARAM);
+  const details = useUrlPanel('ficha');
   const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState<number | null>(null);
-  const openRules = modalities.find(({ modalityId }) => modalityId === openId);
+  const openRules = modalities.find(({ modalityId }) => String(modalityId) === details.value);
   const found = modalities.filter(({ modality }) => matchesSearch(`${modality.nome} ${describeModality(modality)}`, search));
-  const create = () => navigate({ search: `${LIST_SEARCH}&${NEW_MODALITY_PARAM}=1` });
+  const create = () => creation.open('1');
+
+  // Excluída: sai também do endereço
+  useEffect(() => {
+    if (details.value && !openRules) details.close();
+    // `details` é novo a cada desenho
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [details.value, !openRules]);
 
   if (modalities.length === 0) {
     return (
@@ -62,7 +66,7 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
           gridClassName="max-md:flex max-md:flex-wrap md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           rows={found}
           rowKey={({ modalityId }) => String(modalityId)}
-          onPick={({ modalityId }) => setOpenId(modalityId)}
+          onPick={({ modalityId }) => details.open(String(modalityId))}
           columns={[
             {
               header: 'Modalidade',
@@ -88,7 +92,7 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
         />
       )}
       {openRules && (
-        <ModalityDialog eventId={eventId} modality={openRules.modality} hasScoring={isReady(openRules)} onClose={() => setOpenId(null)} />
+        <ModalityDialog eventId={eventId} modality={openRules.modality} hasScoring={isReady(openRules)} onClose={details.close} />
       )}
     </div>
   );
@@ -96,22 +100,11 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Mo
 
 /** As perguntas da modalidade nova, em tela própria */
 export function NewModality({ eventId }: { eventId: string }) {
-  const [, setParams] = useSearchParams();
+  const { close } = useUrlPanel(NEW_MODALITY_PARAM);
   const [formNumber, setFormNumber] = useState(0);
   return (
-    <div className="mx-auto w-full max-w-[560px] rounded-xl border bg-card p-4 md:p-6">
-      <CreateModalityForm
-        key={formNumber}
-        eventId={eventId}
-        listSearch={LIST_SEARCH}
-        onRestart={() => setFormNumber(number => number + 1)}
-        exitButton={(
-          <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={() => setParams({ [SECTION_PARAM]: 'modalities' }, { replace: true })}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Voltar
-          </Button>
-        )}
-      />
+    <div className="w-full max-w-[560px] rounded-xl border bg-card p-4 max-lg:mx-auto md:p-6">
+      <CreateModalityForm key={formNumber} eventId={eventId} onLeave={close} onRestart={() => setFormNumber(number => number + 1)} />
     </div>
   );
 }

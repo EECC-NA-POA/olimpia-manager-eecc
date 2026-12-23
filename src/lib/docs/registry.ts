@@ -1,4 +1,4 @@
-// Registro central da documentação do sistema exibida em Documentação
+// Registro central da documentação do sistema exibida em Documentações
 // (Administração). Para adicionar um novo documento:
 //   1. Crie o arquivo .md em docs/
 //   2. Importe-o aqui com o sufixo ?raw e adicione uma entrada em DOCS

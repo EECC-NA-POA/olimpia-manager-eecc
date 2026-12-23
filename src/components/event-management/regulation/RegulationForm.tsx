@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { TextField } from '@/components/events/eventQuestions';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -210,42 +211,26 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
     }
   };
 
-  if (isSaved) {
-    const isPublished = values.isPublished === 'yes';
-    return (
-      <div className="space-y-6 py-4">
-        <DoneTitle title={isPublished ? 'Regulamento no ar' : 'Regulamento guardado'}>
-          <p className="break-words text-lg">{values.titulo}</p>
-          <p className="text-base">{isPublished ? 'Os atletas já podem ler.' : 'Só a organização vê. Publique quando quiser.'}</p>
-        </DoneTitle>
-        <div className="grid gap-3">
-          {isPublished && (
-            <Button asChild size="lg" className="text-base"><Link to="/regulamento">Ver como o atleta vê</Link></Button>
-          )}
-          <Button variant={isPublished ? 'outline' : 'default'} size="lg" className="text-base" onClick={onLeave}>Voltar para a lista</Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <>
-      <StepForm
-        form={form}
-        steps={steps}
-        navigation={navigation}
-        startLabel={(
-          <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={() => isChanged ? setIsLeaving(true) : leave()}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Voltar
-          </Button>
-        )}
-        submitLabel="Salvar o regulamento"
-        submittingLabel="Salvando..."
-        isSubmitting={isSaving}
-        error={error}
-        onSubmit={onSubmit}
+      <DetailHeader
+        title={regulation?.titulo ?? 'Novo regulamento'}
+        onBack={() => isChanged && !isSaved ? setIsLeaving(true) : leave()}
+        isBackDisabled={isSaving}
       />
+      {isSaved ? <RegulationSaved title={values.titulo} isPublished={values.isPublished === 'yes'} onLeave={onLeave} /> : (
+        <StepForm
+          form={form}
+          steps={steps}
+          navigation={navigation}
+          startLabel={<span className="text-sm text-gray-700">Regulamento</span>}
+          submitLabel="Salvar o regulamento"
+          submittingLabel="Salvando..."
+          isSubmitting={isSaving}
+          error={error}
+          onSubmit={onSubmit}
+        />
+      )}
       {isLeaving && (
         <ConfirmDialog
           title="Sair sem salvar?"
@@ -258,5 +243,22 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
         />
       )}
     </>
+  );
+}
+
+function RegulationSaved({ title, isPublished, onLeave }: { title: string; isPublished: boolean; onLeave: () => void }) {
+  return (
+    <div className="space-y-6 py-4">
+      <DoneTitle title={isPublished ? 'Regulamento no ar' : 'Regulamento guardado'}>
+        <p className="break-words text-lg">{title}</p>
+        <p className="text-base">{isPublished ? 'Os atletas já podem ler.' : 'Só a organização vê. Publique quando quiser.'}</p>
+      </DoneTitle>
+      <div className="grid gap-3">
+        {isPublished && (
+          <Button asChild size="lg" className="text-base"><Link to="/regulamento">Ver como o atleta vê</Link></Button>
+        )}
+        <Button variant={isPublished ? 'outline' : 'default'} size="lg" className="text-base" onClick={onLeave}>Voltar para a lista</Button>
+      </div>
+    </div>
   );
 }

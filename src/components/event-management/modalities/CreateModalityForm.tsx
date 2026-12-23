@@ -1,9 +1,10 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { AnswerReview } from '@/components/auth/AnswerReview';
 import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { DoneTitle } from '@/components/ui/done-title';
 import { DraftNotice } from '@/components/ui/draft-notice';
@@ -20,14 +21,12 @@ const LIMIT_CHOICE_STEP = QUESTION_IDS.indexOf('vagas');
 
 interface CreateModalityFormProps {
   eventId: string;
-  /** No lugar do "Voltar", no primeiro passo */
-  exitButton: ReactNode;
-  listSearch: string;
+  onLeave: () => void;
   onRestart: () => void;
 }
 
 /** Modalidade nova, com uma pergunta por tela */
-export function CreateModalityForm({ eventId, exitButton, listSearch, onRestart }: CreateModalityFormProps) {
+export function CreateModalityForm({ eventId, onLeave, onRestart }: CreateModalityFormProps) {
   const queryClient = useQueryClient();
   const navigation = useFormSteps();
   const [isSaving, setIsSaving] = useState(false);
@@ -97,31 +96,34 @@ export function CreateModalityForm({ eventId, exitButton, listSearch, onRestart 
     }
   };
 
-  if (created) return <ModalityCreated {...created} listSearch={listSearch} onCreateAnother={onRestart} />;
-
   return (
-    <StepForm
-      form={form}
-      steps={steps}
-      navigation={navigation}
-      startLabel={exitButton}
-      submitLabel="Criar a modalidade"
-      submittingLabel="Criando..."
-      isSubmitting={isSaving}
-      error={error}
-      onSubmit={onSubmit}
-    />
+    <>
+      <DetailHeader title="Nova modalidade" onBack={onLeave} isBackDisabled={isSaving} />
+      {created ? <ModalityCreated {...created} onCreateAnother={onRestart} onLeave={onLeave} /> : (
+        <StepForm
+          form={form}
+          steps={steps}
+          navigation={navigation}
+          startLabel={<span className="text-sm text-gray-700">Modalidades</span>}
+          submitLabel="Criar a modalidade"
+          submittingLabel="Criando..."
+          isSubmitting={isSaving}
+          error={error}
+          onSubmit={onSubmit}
+        />
+      )}
+    </>
   );
 }
 
 interface ModalityCreatedProps {
   id: number;
   name: string;
-  listSearch: string;
   onCreateAnother: () => void;
+  onLeave: () => void;
 }
 
-function ModalityCreated({ id, name, listSearch, onCreateAnother }: ModalityCreatedProps) {
+function ModalityCreated({ id, name, onCreateAnother, onLeave }: ModalityCreatedProps) {
   return (
     <div className="space-y-6 py-4">
       <DoneTitle title="Modalidade criada">
@@ -131,7 +133,7 @@ function ModalityCreated({ id, name, listSearch, onCreateAnother }: ModalityCrea
       <div className="grid gap-3">
         <Button asChild size="lg" className="text-base"><Link to={{ search: getSetupSearch(id) }} replace>Configurar a pontuação</Link></Button>
         <Button variant="outline" size="lg" className="text-base" onClick={onCreateAnother}>Criar outra modalidade</Button>
-        <Button asChild variant="ghost" size="lg" className="text-base"><Link to={{ search: listSearch }} replace>Voltar para a lista</Link></Button>
+        <Button variant="ghost" size="lg" className="text-base" onClick={onLeave}>Voltar para a lista</Button>
       </div>
     </div>
   );
