@@ -1,37 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
+import type { EventRow } from '@/components/events/eventRow';
+import { supabase } from '@/lib/supabase';
 
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase";
-import { Event } from "@/lib/types/database";
-
-export const useEventData = (currentEventId: string | null) => {
-  return useQuery({
-    queryKey: ['event', currentEventId],
+export const useEventData = (eventId: string | null) =>
+  useQuery({
+    queryKey: ['event', eventId],
     queryFn: async () => {
-      if (!currentEventId) {
-        throw new Error('Nenhum evento selecionado');
-      }
-      
-      console.log('🔍 Fetching event data for:', currentEventId);
-      
-      const { data, error } = await supabase
-        .from('eventos')
-        .select('*')
-        .eq('id', currentEventId)
-        .single();
-
-      if (error) {
-        console.error('❌ Error fetching event:', error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error('Evento não encontrado');
-      }
-
-      console.log('✅ Event data loaded successfully');
-      return data as Event;
+      const { data, error } = await supabase.from('eventos').select('*').eq('id', eventId!).single();
+      if (error) throw error;
+      return data as EventRow;
     },
-    enabled: !!currentEventId,
-    retry: 2,
+    enabled: !!eventId,
   });
-};

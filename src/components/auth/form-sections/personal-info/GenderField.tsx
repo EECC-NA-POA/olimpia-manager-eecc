@@ -19,7 +19,7 @@ export const GenderField = ({ form }: GenderFieldProps) => {
           <FormLabel className="text-gray-700">Selecione o Gênero</FormLabel>
           <FormControl>
             <RadioGroup
-              onValueChange={field.onChange}
+              onValueChange={value => { field.onChange(value); form.clearErrors('genero'); }}
               value={field.value}
               className="flex gap-6 pt-1"
             >

@@ -122,6 +122,8 @@ const fetchEventsForUser = async (userId: string) => {
     .filter(event => event.isParticipant || getEnrollmentStatus(event) !== 'event_closed');
 };
 
+export type UserEvent = Awaited<ReturnType<typeof fetchEventsForUser>>[number];
+
 export const useEventQuery = (userId: string | undefined, enabled: boolean = true) => {
   const query = useQuery({
     queryKey: ['events', userId],

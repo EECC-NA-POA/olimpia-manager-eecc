@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { addDays, format } from "date-fns";
+import { formatDateOnly } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 
 export interface ModalityScheduleItem {
@@ -9,9 +11,6 @@ export interface ModalityScheduleItem {
   horario_fim: string | null;
   local: string | null;
 }
-
-// Return type: array of schedule items (multiple per modality possible)
-export type ModalitySchedule = ModalityScheduleItem;
 
 export const useModalitySchedules = (eventId: string | null) => {
   return useQuery({
@@ -126,11 +125,103 @@ export const getSchedulesForModality = (
   return schedules.filter(s => s.modalidade_id === modalityId);
 };
 
-export const formatScheduleTime = (horarioInicio: string | null, horarioFim: string | null): string => {
-  if (!horarioInicio) return '';
-  const formatTime = (time: string) => time.substring(0, 5); // HH:MM
-  if (horarioFim) {
-    return `${formatTime(horarioInicio)} - ${formatTime(horarioFim)}`;
-  }
-  return formatTime(horarioInicio);
+/** "08:00 às 09:30". Vazio quando a hora ainda não foi definida. */
+const formatScheduleTime = ({ horario_inicio, horario_fim }: ModalityScheduleItem) =>
+  [horario_inicio, horario_inicio && horario_fim].filter(Boolean).map(time => time!.slice(0, 5)).join(' às ');
+
+const WEEK_DAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+
+const getOrder = ({ dia, dia_semana, horario_inicio }: ModalityScheduleItem) =>
+  `${dia ?? '9'}|${WEEK_DAYS.indexOf(dia_semana)}|${horario_inicio ?? '99:99'}`;
+
+/** Em ordem. O que é toda semana na mesma hora e no mesmo lugar fica junto: terça e quinta são uma linha só. */
+const getSessions = (schedules: ModalityScheduleItem[]): ModalityScheduleItem[][] => {
+  const sessions = new Map<string, ModalityScheduleItem[]>();
+  [...schedules].sort((a, b) => getOrder(a).localeCompare(getOrder(b))).forEach(schedule => {
+    const key = [schedule.dia, formatScheduleTime(schedule), schedule.local].join('|');
+    sessions.set(key, [...(sessions.get(key) ?? []), schedule]);
+  });
+  return [...sessions.values()];
 };
+
+/** "Terça e quinta" */
+const describeWeekDays = (session: ModalityScheduleItem[]) => {
+  const names = session.map(({ dia_semana }, index) => {
+    const name = dia_semana.replace('-feira', '');
+    return index === 0 ? name : name.toLowerCase();
+  });
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
+};
+
+const UNDATED = 'Dia ainda não divulgado';
+
+/** Em uma linha: "Sáb, 10/04, 08:00 às 09:30, Pista de Atletismo e mais 1 dia" */
+export function describeSchedules(schedules: ModalityScheduleItem[]): string {
+  const [session, ...others] = getSessions(schedules);
+  if (!session) return UNDATED;
+  const [first] = session;
+  const day = first.dia ? `${first.dia_semana.slice(0, 3)}, ${formatDateOnly(first.dia, 'dd/MM')}` : describeWeekDays(session);
+  const text = [day, formatScheduleTime(first), first.local].filter(Boolean).join(', ');
+  const otherDays = new Set(others.flat().map(({ dia, dia_semana }) => dia ?? dia_semana));
+  session.forEach(({ dia, dia_semana }) => otherDays.delete(dia ?? dia_semana));
+  return otherDays.size === 0 ? text : `${text} e mais ${otherDays.size} ${otherDays.size === 1 ? 'dia' : 'dias'}`;
+}
+
+/** O que a linha da modalidade usa de uma inscrição */
+export interface ModalityEnrollment {
+  id: number;
+  status: string;
+  modalidade: { id: number; nome: string };
+}
+
+export interface ScheduleRow<T extends ModalityEnrollment> {
+  enrollment: T;
+  /** Vazio enquanto o dia não foi divulgado */
+  schedule?: ModalityScheduleItem;
+  place: string;
+}
+
+interface ScheduleGroup<T extends ModalityEnrollment> {
+  title: string;
+  isToday?: boolean;
+  /** Já aconteceu */
+  isPast?: boolean;
+  rows: ScheduleRow<T>[];
+}
+
+/** As modalidades da pessoa na ordem em que acontecem. Eliminatória e final em dias diferentes: aparece nos dois. */
+export function groupByDay<T extends ModalityEnrollment>(enrollments: T[], schedules: ModalityScheduleItem[], now = new Date()): ScheduleGroup<T>[] {
+  const today = format(now, 'yyyy-MM-dd');
+  const tomorrow = format(addDays(now, 1), 'yyyy-MM-dd');
+
+  const getTime = ({ schedule }: ScheduleRow<T>) => schedule?.horario_inicio ?? '99:99';
+  const rows = enrollments
+    .flatMap((enrollment): ScheduleRow<T>[] => {
+      const sessions = getSessions(getSchedulesForModality(enrollment.modalidade.id, schedules));
+      if (sessions.length === 0) return [{ enrollment, place: '' }];
+      return sessions.map(session => {
+        const [schedule] = session;
+        return { enrollment, schedule, place: [!schedule.dia && describeWeekDays(session), schedule.local].filter(Boolean).join(', ') };
+      });
+    })
+    .sort((a, b) => getTime(a).localeCompare(getTime(b)) || a.enrollment.modalidade.nome.localeCompare(b.enrollment.modalidade.nome));
+
+  const describeDay = (day: string) => {
+    const text = formatDateOnly(day, "EEEE, d 'de' MMMM");
+    if (day === today) return text;
+    return day === tomorrow ? `Amanhã, ${text}` : text[0].toUpperCase() + text.slice(1);
+  };
+  const days = [...new Set(rows.flatMap(({ schedule }) => schedule?.dia ?? []))].sort().map(day => ({
+    title: describeDay(day),
+    isToday: day === today,
+    isPast: day < today,
+    rows: rows.filter(({ schedule }) => schedule?.dia === day),
+  }));
+
+  return [
+    ...days.filter(({ isPast }) => !isPast),
+    { title: 'Toda semana', rows: rows.filter(({ schedule }) => schedule && !schedule.dia) },
+    { title: UNDATED, rows: rows.filter(({ schedule }) => !schedule) },
+    ...days.filter(({ isPast }) => isPast),
+  ].filter(group => group.rows.length > 0);
+}
