@@ -5,6 +5,7 @@ import type { TemplateKind } from '@/lib/scoringTemplates';
 import { RaceLauncher } from './RaceLauncher';
 import { FieldScores } from './FieldScores';
 import type { ScoringContext } from './ScoringData';
+import { TargetScores } from './targets/TargetScores';
 
 export interface LauncherProps {
   eventId: string;
@@ -25,4 +26,5 @@ export const LAUNCHERS: Partial<Record<TemplateKind, ComponentType<LauncherProps
   race: RaceLauncher,
   attempts: FieldScores,
   height: FieldScores,
+  rounds: TargetScores,
 };

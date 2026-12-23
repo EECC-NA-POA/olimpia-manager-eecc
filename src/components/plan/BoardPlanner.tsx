@@ -62,7 +62,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: TOUCH }));
 
   const { plan } = editor;
-  const size = plan?.size || firstSize;
+  // Sem pergunta de tamanho, valem as regras de hoje, e não as de quando a prova foi montada
+  const size = board.size.question ? plan?.size || firstSize : board.size.initial;
   const lanes = board.getLanes(size);
   /** O tamanho é quanta gente vai de cada vez, e não quantos lugares existem: mudar o número pede outro sorteio */
   const isPerTurn = !lanes || !!queue;
@@ -70,7 +71,9 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const ids = entrants.map(({ id }) => id);
   const ownScores = getRaceScores(scores, entrants);
   const found = getRunners(plan, board.borrowsTurn ? lendHeat(plan, ownScores) : ownScores, ids);
-  const runners = queue === 'closed' ? closeGaps(found) : found;
+  /** O lugar deixou de existir nas regras: quem estava nele volta a esperar */
+  const isGone = (runner: Runner) => !board.size.question && !queue && !!lanes && runner.lane !== null && canMove(runner) && !lanes.includes(runner.lane);
+  const runners = queue === 'closed' ? closeGaps(found) : found.filter(runner => !isGone(runner));
   const numbers = getHeatNumbers(runners);
   const turns = newTurn === null || numbers.includes(newTurn) ? numbers : [...numbers, newTurn];
 

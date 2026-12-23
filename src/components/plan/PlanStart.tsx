@@ -20,7 +20,8 @@ export function PlanStart({ board, count, isTeam, size, onResize, onDraw, onManu
   const { question } = board.size;
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <div className="flex h-60 flex-col justify-center"><Preview size={size} /></div>
+      {/* Altura fixa só para os botões de mais e menos não mudarem de lugar */}
+      <div className={question ? 'flex h-60 flex-col justify-center' : undefined}><Preview size={size} /></div>
       {question && (
         <Stepper label={question.title} unit={question.unit} min={question.min} max={question.max} step={question.step} value={size} onChange={onResize} />
       )}

@@ -10,6 +10,7 @@ import { isTeamModality } from '@/hooks/useEventModalities';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
 import { getTogether, nameRaces } from '@/lib/raceStart';
 import { getRaceStart } from '@/lib/templates/race';
+import { toTargetRules } from '@/lib/templates/rounds';
 import type { HeightVenue, RaceVenue, RoundVenue } from '@/lib/venues';
 import type { ModalityRules } from './useModalityRules';
 
@@ -38,7 +39,7 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
   race: drawRace,
   attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} />,
   height: ({ venue, barStart }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} />,
-  rounds: ({ venue, rounds, shots }) => <SeriesSheet venue={venue as RoundVenue | null} rounds={rounds} shots={shots} />,
+  rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: drawPlace,
   games: drawPlace,
 };

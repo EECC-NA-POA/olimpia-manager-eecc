@@ -1,6 +1,8 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { FINAL_HEAT } from './scoring';
 import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
+import { getTargetText, readTargetRules } from './targets';
+import type { RoundVenue } from './venues';
 
 interface Noun {
   one: string;
@@ -34,6 +36,7 @@ const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanTe
   race: fields => WAVE_VENUES.includes(getSavedVenue(fields) ?? '') ? WAVE_TEXT : HEAT_TEXT,
   attempts: () => GROUP_TEXT,
   height: () => GROUP_TEXT,
+  rounds: fields => getTargetText(readTargetRules(fields, (getSavedVenue(fields) as RoundVenue | undefined) ?? null)),
 };
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {

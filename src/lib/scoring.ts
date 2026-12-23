@@ -265,7 +265,9 @@ export const NOT_CONFIRMED: FieldValue = { value: 0, text: 'Não' };
 
 /** O que foi lançado, sempre no mesmo formato. Nota antiga que não dá para ler aparece como foi gravada. */
 export function formatSaved(field: ScoringField, saved: string): string {
-  if (field.metadados?.parte && isMiss(saved)) return MISS_LABELS[saved.trim().toUpperCase()];
+  if (field.metadados?.parte && isMiss(saved)) {
+    return getFieldFormat(field) === 'pontos' && saved.trim() === PASS.text ? 'Não fez' : MISS_LABELS[saved.trim().toUpperCase()];
+  }
   if (getFieldFormat(field) === 'tempo') {
     const time = parseTime(saved);
     return time === null ? saved : describeTime(time, getTimeDecimals(saved));

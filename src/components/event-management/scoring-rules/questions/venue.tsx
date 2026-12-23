@@ -3,7 +3,8 @@ import { VenueMini } from '@/components/venue/VenueMini';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import { getMaxDistance } from '@/lib/templates/attempts';
 import { BARS } from '@/lib/templates/height';
-import { guessVenue, type HeightVenue, type Venue, VENUES } from '@/lib/venues';
+import { suggestRounds } from '@/lib/templates/rounds';
+import { guessVenue, type HeightVenue, type RoundVenue, type Venue, VENUES } from '@/lib/venues';
 import type { Question, SetupContext } from './question';
 
 const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
@@ -20,15 +21,17 @@ const OTHER = 'other';
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
   const options = kind ? VENUES[kind] : [];
-  const pick = (value: Venue | null) => {
-    set('venue', value);
-    // A maior medida e a barra mudam junto com a prova
-    if (kind === 'attempts') set('maxDistance', getMaxDistance(value));
+  const pick = (next: Venue | null) => {
+    if (next === venue) return;
+    set('venue', next);
+    // Cada prova tem os seus números mais comuns: a maior medida, a barra, as séries e as flechas
+    if (kind === 'attempts') set('maxDistance', getMaxDistance(next));
     if (kind === 'height') {
-      const { barStart, barStep } = BARS[value as HeightVenue];
+      const { barStart, barStep } = BARS[next as HeightVenue];
       set('barStart', barStart);
       set('barStep', barStep);
     }
+    if (kind === 'rounds') Object.entries(suggestRounds(next as RoundVenue | null)).forEach(([name, value]) => set(name as 'rounds', value as number));
   };
   return {
     id: 'venue',

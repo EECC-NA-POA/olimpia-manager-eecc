@@ -9,13 +9,18 @@ interface LastSavedProps {
   undoLabel?: string;
 }
 
-/** A última marca. Sempre da mesma altura: se o teclado mudasse de lugar, o juiz erraria a tecla. */
-export function LastSaved({ name, text, onUndo, undoLabel = 'Desfazer' }: LastSavedProps) {
+/** Se tudo já subiu, em poucas palavras */
+export function useSendStatus(): string {
   const { waiting, refused, isOffline, isStored } = useScoreQueue();
-  const status = waiting.length === 0 ? 'Enviado'
+  return waiting.length === 0 ? 'Enviado'
     : refused || !isStored ? 'Falta enviar'
     : isOffline ? 'Guardado, sem internet'
     : 'Enviando...';
+}
+
+/** A última marca. Sempre da mesma altura: se o teclado mudasse de lugar, o juiz erraria a tecla. */
+export function LastSaved({ name, text, onUndo, undoLabel = 'Desfazer' }: LastSavedProps) {
+  const status = useSendStatus();
   return (
     <div className="flex min-h-12 items-center justify-between gap-2 rounded-lg bg-primary/10 pl-3">
       <div role="status" className="min-w-0 text-sm leading-tight">

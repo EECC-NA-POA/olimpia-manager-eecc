@@ -3,6 +3,7 @@ import type { TemplateKind } from '@/lib/scoringTemplates';
 import { FieldPlaceCard } from './FieldPlaceCard';
 import type { PlaceCardProps } from './PlaceCard';
 import { RacePlaceCard } from './RacePlaceCard';
+import { TargetPlaceCard } from './TargetPlaceCard';
 
 /**
  * Os jeitos de ganhar com cartão próprio, feito em cima do `PlaceFrame`. Os outros usam o comum, `PlaceCard`.
@@ -12,4 +13,5 @@ export const PLACE_CARDS: Partial<Record<TemplateKind, ComponentType<PlaceCardPr
   race: RacePlaceCard,
   attempts: FieldPlaceCard,
   height: FieldPlaceCard,
+  rounds: TargetPlaceCard,
 };
