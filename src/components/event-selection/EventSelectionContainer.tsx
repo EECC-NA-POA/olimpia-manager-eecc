@@ -37,7 +37,7 @@ export function EventSelectionContainer() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="bg-olimpics-green-deep">
-        <div className="mx-auto flex min-h-16 max-w-4xl items-center gap-2 px-4">
+        <div className="mx-auto flex min-h-16 max-w-4xl flex-wrap items-center gap-2 px-4">
           {currentEventId && (
             <Button asChild variant="ghost" className="-ml-3 px-3 text-base text-white hover:bg-white/10 hover:text-white">
               <Link to="/dashboard"><ArrowLeft />Voltar</Link>
