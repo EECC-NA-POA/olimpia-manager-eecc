@@ -17,6 +17,12 @@ function getFrame(venue: SportVenue, isWhole?: boolean) {
   return { left: 164 - 164 / zoom, top: 60 - 92 / zoom, width: 164 / zoom, height: 184 / zoom, fit: 'meet' };
 }
 
+/** Na mesa pequena (`is-close`) sobra lugar dos dois lados: o placar vai ali, sem esconder as pedras, as cartas ou as mãos */
+export const getTableClass = (venue: SportVenue) => {
+  const { zoom } = COURTS[venue];
+  return !zoom ? '' : zoom > 1.4 ? 'is-table is-close' : 'is-table';
+};
+
 interface CourtGroundProps {
   venue: SportVenue;
   /** O quadro inteiro, com as placas ou o placar em cima */
@@ -112,12 +118,12 @@ export interface CourtBoardProps {
 
 /** O lugar do jogo com um lado para cada um. A metade inteira é o botão. */
 export function CourtBoard({ venue, sides, label, pulledTo, className = '', children }: CourtBoardProps) {
-  const { rim, hole, players, zoom } = COURTS[venue];
+  const { rim, hole, players } = COURTS[venue];
   return (
     <div
       role="group"
       aria-label={label}
-      className={`board court ${zoom ? `is-table ${zoom > 1.4 ? 'is-close' : ''}` : players.length === 1 ? 'is-solo' : ''} ${pulledTo === undefined ? '' : `is-pulled-${pulledTo}`} ${className}`}
+      className={`board court ${getTableClass(venue) || (players.length === 1 ? 'is-solo' : '')} ${pulledTo === undefined ? '' : `is-pulled-${pulledTo}`} ${className}`}
       style={{ '--rim': rim, '--hole': hole, '--hole-side': '#0004', '--shade': '#0000003d' } as CSSProperties}
     >
       <CourtGround venue={venue} isWhole />

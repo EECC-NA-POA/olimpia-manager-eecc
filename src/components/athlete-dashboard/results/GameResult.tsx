@@ -1,5 +1,4 @@
-import { CourtGround, CourtPlayers } from '@/components/venue/CourtBoard';
-import { COURTS } from '@/components/venue/courts';
+import { CourtGround, CourtPlayers, getTableClass } from '@/components/venue/CourtBoard';
 import type { Tint } from '@/components/venue/Piece';
 import { FlipWord, ScoreFlips } from '@/components/venue/ScoreFlips';
 import { describeSets } from '@/lib/gameText';
@@ -20,7 +19,7 @@ function Scoreboard({ rules, game: { winner, score, move, reason }, isWoman, riv
   const came = [0, 1].map(side => reason !== 'missed' || winner === side);
   const text = move ?? (reason === 'missed' ? 'W.O.' : sport.moves ? winner === 0 ? 'Vitória' : 'Derrota' : null);
   return (
-    <div className={`own-game ${sport.moves ? 'is-fight' : COURTS[venue].zoom ? 'is-table' : ''}`} aria-hidden>
+    <div className={`own-game ${sport.moves ? 'is-fight' : getTableClass(venue)}`} aria-hidden>
       <CourtGround venue={venue} isWhole />
       {came[0] && <span className="own-game-side"><CourtPlayers venue={venue} isWhole isPair={isTeam} isWoman={isWoman} color={OWN} /></span>}
       {came[1] && <span className="own-game-side is-right"><CourtPlayers venue={venue} isWhole isRight isPair={isTeam} isWoman={rivalIsWoman} color={RIVAL} /></span>}
