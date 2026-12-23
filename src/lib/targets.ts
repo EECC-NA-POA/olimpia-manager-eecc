@@ -100,13 +100,14 @@ export const listFillLanes = ({ targets, perTarget }: Layout) =>
 /** No boliche e na argola cada um joga na sua vez. No arco e no tiro, o lugar na linha tem letra. */
 const usesLetters = (venue: RoundVenue | null) => venue === 'target' || venue === 'range' || venue === null;
 export const getPositionLabel = (venue: RoundVenue | null, position: number) => usesLetters(venue) ? 'ABCDEFGHI'[position - 1] : `${position}º`;
+// O espaço \u00A0 não quebra: a letra B nunca cai sozinha na linha de baixo
 const describePosition = (venue: RoundVenue | null, position: number) =>
-  usesLetters(venue) ? `letra ${getPositionLabel(venue, position)}` : `${position}º a jogar`;
+  usesLetters(venue) ? `letra\u00A0${getPositionLabel(venue, position)}` : `${position}º\u00A0a\u00A0jogar`;
 
 /** "alvo 3, letra B". Com uma pessoa por alvo, só "alvo 3". */
 export function describeTargetLane({ venue, shots, perTarget }: Pick<TargetRules, 'venue' | 'shots' | 'perTarget'>, lane: number) {
   const { target, position } = readLane(lane);
-  const place = `${getTargetWords(venue, shots).place.one} ${target}`;
+  const place = `${getTargetWords(venue, shots).place.one}\u00A0${target}`;
   return perTarget === 1 && position === 1 ? place : `${place}, ${describePosition(venue, position)}`;
 }
 

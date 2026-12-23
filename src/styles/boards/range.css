@@ -198,9 +198,9 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-result { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px); }
 .range-result.on-range { background: linear-gradient(90deg, #0000 97%, #0002 0) 0 0/52px 100%, #4A565D; }
 .range-result.on-bowling { background: repeating-linear-gradient(#3F2D1C 0 11px, #37271700 11px 12px), #3B2A1A; }
-.range-result .range-face { width: 132px; }
+.range-result .range-face { flex: 0 1 132px; min-width: 0; }
 .range-result .range-shot { animation: none; }
-.range-result-total { display: grid; flex: 1; min-width: 0; justify-items: center; padding: 8px 8px 10px; border-radius: 10px; background: #FFFDF6; color: #12402A; text-align: center; font-size: 14px; line-height: 18px; box-shadow: 0 3px 0 #0004; }
+.range-result-total { display: grid; flex: 1 0 104px; justify-items: center; padding: 8px 8px 10px; border-radius: 10px; background: #FFFDF6; color: #12402A; text-align: center; font-size: 14px; line-height: 18px; box-shadow: 0 3px 0 #0004; }
 .range-result-total strong { font: 700 54px/52px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .range-result-total b { font-size: 17px; line-height: 22px; }
 
