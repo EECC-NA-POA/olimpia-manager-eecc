@@ -24,7 +24,9 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
   const [open] = desk.listOpen().filter(({ game, draft }) => game.number !== current?.number || !current.sides.every(({ id }) => !id || draft.ids.includes(id)));
   if (open) {
     const { game: { number }, draft } = open;
-    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}>{getGameLabel(rules, number)} ficou pela metade.</Strip>;
+    // Se a vaga deste jogo passou para outros, o número não diz qual é
+    const label = number === current?.number ? desk.getNames(draft.ids).join(' contra ') : getGameLabel(rules, number);
+    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}>{label} ficou pela metade.</Strip>;
   }
   const [unchecked] = desk.listUnchecked().filter(({ number }) => number !== current?.number);
   if (unchecked) {
