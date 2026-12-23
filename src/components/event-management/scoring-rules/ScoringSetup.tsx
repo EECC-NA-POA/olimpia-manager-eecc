@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Copy } from 'lucide-react';
+import { CheckCircle2, Copy } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useScoreCounts } from '@/hooks/useScoring';
@@ -22,33 +23,20 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
   const [isSaved, setIsSaved] = useState(false);
   const [isCustom, setIsCustom] = useState(false);
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
-
   const linkState: SetupLinkState = { fromList: !!(state as SetupLinkState | null)?.fromList };
   // Quem abriu direto por este endereço não tem a lista antes no histórico
   const leave = () => linkState.fromList ? navigate(-1) : navigate({ search: getScoringListSearch() }, { replace: true });
-  const exitButton = (
-    <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={leave}>
-      <ArrowLeft className="mr-2 h-4 w-4" />
-      Voltar
-    </Button>
-  );
 
   return (
-    <div className="mx-auto w-full max-w-lg">
-      <h1 className="sr-only">Regras de pontuação</h1>
+    <div className="w-full max-w-lg max-lg:mx-auto">
+      <DetailHeader title={query.data?.find(item => item.modalityId === modalityId)?.name} />
       <Card className="border-border/50 shadow-sm">
         <CardContent className="px-4 pt-3 sm:px-6">
           <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
             {data => {
               const rules = data.find(item => item.modalityId === modalityId);
               if (!rules) {
-                return (
-                  <>
-                    {exitButton}
-                    <EmptyState title="Modalidade não encontrada" description="Ela pode ter sido apagada. Volte e escolha outra." />
-                  </>
-                );
+                return <EmptyState title="Modalidade não encontrada" description="Ela pode ter sido apagada. Volte e escolha outra." />;
               }
               if (isSaved) {
                 return (
@@ -62,11 +50,9 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
               }
               return (
                 <>
-                  <p className="break-words border-b pb-3 text-lg font-semibold text-primary">{rules.name}</p>
                   <SetupForm
                     rules={rules}
                     hasScores={(scoreCounts.data?.get(modalityId) ?? 0) > 0}
-                    exitButton={exitButton}
                     onCustom={() => setIsCustom(true)}
                     onSaved={() => setIsSaved(true)}
                   />

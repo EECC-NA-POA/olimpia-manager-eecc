@@ -95,9 +95,11 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
 - **Avisos**: um único `<Toaster />`, em `src/App.tsx`. Usar `toast` do `sonner`.
 - **Diálogos**: `DialogContent` já limita a altura e rola. Não repetir `max-h`/`overflow` sem motivo.
-- **Seções de um painel**: `SectionTabs` (`src/components/ui/section-tabs.tsx`). Abas no computador, seletor de largura inteira no celular. Nome completo, sem abreviar.
+- **Menu e seções**: cada seção de uma área é uma tarefa em `src/components/navigation/tasks.ts`, de onde saem o menu, a barra do celular, o título, a ajuda e o `?secao=`. Tela nova: uma linha ali. O papel continua só em `AREAS`. Dentro da área, `useSection()` diz qual mostrar. Partes da mesma seção: `Tabs`.
+- **Alto da tela** (`navigation/PageHeader.tsx`): o título é da moldura, a tela não repete. Botão principal: `<PageActions>`. Tela de dentro (uma chamada, uma modalidade): `<DetailHeader title={...} />`, que põe o nome e a volta no alto. O que gruda no alto usa `top: calc(var(--shell-top) + ...)`.
+- **Aberto por cima de uma lista** (ficha, janela, tela de dentro): `useUrlPanel('parametro')`. Fica no endereço, e o voltar do celular fecha só ele.
 - **Tabelas**: `ResponsiveTable` (`src/components/ui/responsive-table.tsx`). As colunas são descritas uma vez; no celular vira um cartão por linha.
-- **Navegação no celular**: `MobileHeader` (evento, trocar, perfil) e a barra de baixo com 4 botões (Início, Cronograma, Notificações, Mais). O resto do menu vem de `useMenuItems` e aparece em "Mais".
+- **Navegação no celular**: abaixo de 1024 px, `TopBar` (título e sino) e `BottomBar` (as três telas que a pessoa mais usa, em `BAR_TASKS`, e o Menu, com todo o resto).
 - **Carregando, erro e vazio**: usar os de `src/components/dashboard/components/`. Falha de consulta mostra `ErrorState` com "Tentar novamente", nunca "nenhum registro".
 - **Texto rico** (regulamento, avisos, política de privacidade): classe `.rich-text` (`src/styles/rich-text.css`). HTML passa antes por `sanitizeHtml`. Texto sem formatação, para lista e busca: `toPlainText`.
 - **Consulta parada sem internet** não é erro para o React Query, e a tela ficaria em "Carregando": usar `hasLoadFailed` (`src/lib/api/queryStatus.ts`) para mostrar o `ErrorState`.

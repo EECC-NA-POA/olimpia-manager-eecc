@@ -24,7 +24,7 @@ export function EnrollmentsTab({ confirmed, eventId, filialIds }: EnrollmentsTab
       <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm">
         <TabsTrigger value="pendentes" count={pending.data?.length}>Pendentes</TabsTrigger>
         <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
-        <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas e reprovadas</TabsTrigger>
+        <TabsTrigger value="canceladas" count={cancelled.data?.length}>{'Canceladas e\u00a0reprovadas'}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="pendentes">

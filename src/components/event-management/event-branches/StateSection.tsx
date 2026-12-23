@@ -47,7 +47,7 @@ export function StateSection({
             </div>
             <div className="flex items-center space-x-2">
               <span className="text-sm text-muted-foreground">
-                {branches.length} filiais
+                {branches.length} {branches.length === 1 ? 'sede' : 'sedes'}
               </span>
               {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </div>
