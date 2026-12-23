@@ -11,18 +11,22 @@ export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.
 /** "Ana L." e "W.O." já trazem o ponto */
 export const endSentence = (text: string) => text.endsWith('.') ? text : `${text}.`;
 
-/** "jogo" ou "luta" */
-export const getGameNoun = ({ sport }: GameRules): Noun => sport.moves ? { one: 'luta', many: 'lutas' } : { one: 'jogo', many: 'jogos', isMasculine: true };
+/** "jogo", "luta" no tatame ou "disputa" no cabo */
+export const getGameNoun = ({ sport }: GameRules): Noun => sport.match ?? { one: 'jogo', many: 'jogos', isMasculine: true };
+/** "joga", "luta" ou "disputa" */
+export const getGameVerb = (rules: GameRules) => getGameNoun(rules).one.replace(/o$/, 'a');
 /** "Jogo 3", ou "Jogo extra 1" quando não estava marcado */
 export const getGameLabel = (rules: GameRules, number: number) =>
   `${capitalize(getGameNoun(rules).one)} ${number < FIRST_EXTRA ? number : `extra ${number - FIRST_EXTRA + 1}`}`;
-export const getOtherLabel = (rules: GameRules) => getGameNoun(rules).isMasculine ? 'Outro jogo' : 'Outra luta';
-/** "Quadra 1", "Mesa 2" ou "Tatame 1" */
+export const getOtherLabel = (rules: GameRules) => `${getGameNoun(rules).isMasculine ? 'Outro' : 'Outra'} ${getGameNoun(rules).one}`;
+/** "Quadra 1", "Campo 1", "Mesa 2" ou "Tatame 1" */
 export const getPlaceLabel = ({ sport }: GameRules, court: number) => `${capitalize(sport.place.one)} ${court}`;
 
 /** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
-export const describeOpenSlot = ({ sport }: GameRules, slot: string) =>
-  sport.moves ? describeSlot(slot).replace('do jogo', 'da luta') : describeSlot(slot);
+export function describeOpenSlot(rules: GameRules, slot: string) {
+  const { one, isMasculine } = getGameNoun(rules);
+  return describeSlot(slot).replace('do jogo', `${isMasculine ? 'do' : 'da'} ${one}`);
+}
 
 /** "2º set", "1ª puxada" ou "3º quarto". Depois do último tempo é o desempate. */
 export function getPartLabel(rules: GameRules, index: number) {

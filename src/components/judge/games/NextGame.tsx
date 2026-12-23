@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { CourtBoard } from '@/components/venue/CourtBoard';
-import { describeOpenSlot, describeProgress, endSentence, getGameLabel, getGameNoun, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
+import { capitalize, describeOpenSlot, describeProgress, endSentence, getGameLabel, getGameNoun, getGameVerb, getOtherLabel, getPlaceLabel } from '@/lib/gameText';
 import { FIRST_EXTRA, getGroupLetter, isReady as isGameReady, type TournamentGame } from '@/lib/games';
 import { getLiveGame, type Touch } from '@/lib/liveGame';
 import { joinNames } from '@/lib/names';
@@ -44,6 +44,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
   const [left, setLeft] = useState<Side>(0);
   const { rules, tournament } = desk;
   const { sport } = rules;
+  const { one, isMasculine } = getGameNoun(rules);
   const { number, sides } = game;
   const ids: OpenIds = [sides[0].id, sides[1].id];
   const names = desk.getNames(ids);
@@ -75,12 +76,12 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
     return { ...pieces[side], onPick };
   });
 
-  const [question, hint] = !isKnown ? ['Quem joga aqui?', `${describeWait(desk, game)} Se você já sabe, toque no lado vazio.`]
+  const [question, hint] = !isKnown ? [`Quem ${getGameVerb(rules)} aqui?`, `${describeWait(desk, game)} Se você já sabe, toque no lado vazio.`]
     : !isReady ? ['Falta gente', 'As duas equipes estão sem atletas. Quem organiza precisa colocar antes.']
-    : draft ? ['Jogo pela metade', endSentence(describeProgress(rules, getLiveGame(rules, draft.touches, !!game.phase), names))]
+    : draft ? [`${capitalize(one)} pela metade`, endSentence(describeProgress(rules, getLiveGame(rules, draft.touches, !!game.phase), names))]
     : sport.moves ? ['Quem ganhou?', 'Toque em quem ganhou.']
     : asksServer ? ['Quem saca primeiro?', 'Toque em quem saca, e o jogo começa.']
-    : ['Próximo jogo', endSentence(`${names[0]} contra ${names[1]}`)];
+    : [`${isMasculine ? 'Próximo' : 'Próxima'} ${one}`, endSentence(`${names[0]} contra ${names[1]}`)];
 
   const others = tournament.games.filter(({ court }) => court === game.court);
   const position = others.findIndex(other => other.number === number);
@@ -104,21 +105,21 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
         {isReady && !draft && !sport.moves && (isPaper ? (
           <>
             <Main onClick={() => begin('papel', [])}>Digitar o placar</Main>
-            <Second onClick={() => launch.open({ mode: 'ao-vivo', view: { name: 'game', number, ids } })}>Marcar na hora do jogo</Second>
+            <Second onClick={() => launch.open({ mode: 'ao-vivo', view: { name: 'game', number, ids } })}>Marcar na hora {isMasculine ? 'do' : 'da'} {one}</Second>
           </>
         ) : (
           <>
-            {!asksServer && <Main onClick={() => start()}><Play />Começar o jogo</Main>}
+            {!asksServer && <Main onClick={() => start()}><Play />Começar {isMasculine ? 'o' : 'a'} {one}</Main>}
             <Second onClick={() => begin('papel', [])}>Só digitar o placar</Second>
           </>
         ))}
         {isReady && !draft && (
           <Third onClick={() => launch.open({ view: { name: 'missing', number, ids } })}>{desk.isTeam ? 'Faltou uma equipe' : 'Alguém não veio'}</Third>
         )}
-        <div className="grid grid-cols-[1fr_1.3fr_1fr] gap-1">
-          {before ? <Third className="px-0 no-underline" onClick={() => goTo(before)}><ChevronLeft />{getGameLabel(rules, before.number)}</Third> : <span />}
+        <div className="grid grid-cols-[1fr_auto_1fr] max-[359px]:[&_button]:text-[15px]">
+          {before ? <Third className="justify-start gap-0.5 px-0 no-underline" onClick={() => goTo(before)}><ChevronLeft />{getGameLabel(rules, before.number)}</Third> : <span />}
           <Third className="px-0" onClick={() => launch.open({ view: { name: 'other' } })}>{getOtherLabel(rules)}</Third>
-          {after ? <Third className="px-0 no-underline" onClick={() => goTo(after)}>{getGameLabel(rules, after.number)}<ChevronRight /></Third> : <span />}
+          {after ? <Third className="justify-end gap-0.5 px-0 no-underline" onClick={() => goTo(after)}>{getGameLabel(rules, after.number)}<ChevronRight /></Third> : <span />}
         </div>
       </Footer>
     </Screen>

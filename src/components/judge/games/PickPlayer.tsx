@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { describeResult, getGameLabel, getGameNoun } from '@/lib/gameText';
+import { describeResult, getGameLabel, getGameNoun, getGameVerb } from '@/lib/gameText';
 import { getPendingGames, type TournamentGame } from '@/lib/games';
 import { PersonPicker } from '../PersonPicker';
 import { SCROLL_AREA } from '../LauncherShell';
@@ -26,7 +26,7 @@ export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
   const describeRival = (id: string) => {
     const game = desk.getGameBetween([first!, id]);
     if (game.result) return `${getGameLabel(rules, game.number)}: ${describeResult(rules, game.result, desk.getNames(game.result.ids))}`;
-    return game.court > 0 ? describeGame(desk, game) : courts > 0 ? `${noun.isMasculine ? 'Não está marcado: vira um jogo' : 'Não está marcada: vira uma luta'} extra` : 'Toque para começar';
+    return game.court > 0 ? describeGame(desk, game) : courts > 0 ? `${noun.isMasculine ? 'Não está marcado: vira um' : 'Não está marcada: vira uma'} ${noun.one} extra` : 'Toque para começar';
   };
   /** Primeiro quem tem jogo marcado com a pessoa */
   const listRivals = () => {
@@ -44,7 +44,7 @@ export function PickPair({ desk, launch }: { desk: Desk; launch: GameLaunch }) {
     <Screen
       id={`dois:${first}`}
       title={first ? desk.getName(first) : courts > 0 ? `Procurar ${noun.isMasculine ? 'um' : 'uma'} ${noun.one}` : desk.modality.nome}
-      question={first ? 'Contra quem?' : 'Quem vai jogar?'}
+      question={first ? 'Contra quem?' : `Quem vai ${getGameVerb(rules)}r?`}
       onBack={first ? () => setFirst(null) : launch.view ? launch.back : undefined}
     >
       <div className={SCROLL_AREA}>

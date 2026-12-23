@@ -84,7 +84,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
       {isErasing && (
         <ConfirmDialog
           title={`Apagar o resultado: ${getGameLabel(rules, number).toLowerCase()}?`}
-          description={`${endSentence(describeResult(rules, shown, names))} Volta para a lista dos que faltam.`}
+          description={`${endSentence(describeResult(rules, shown, names))} Volta para a lista do que falta.`}
           confirmLabel="Apagar" destructive onConfirm={() => save(null)} onClose={() => setIsErasing(false)}
         />
       )}
