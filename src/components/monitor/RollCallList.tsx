@@ -12,7 +12,7 @@ import { RowBox } from '@/components/ui/row-box';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
-import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
+import { getDraftTarget, getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
 import { MoreButton } from './PagedRows';
 import { formatTimes, getAuthorship } from './rollCallText';
 
@@ -92,7 +92,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
                 <RollCallRow
                   rollCall={rollCall}
                   isOwn={rollCall.createdBy === userId}
-                  hasDraft={canEdit && !!readDraft(userId, rollCall.id)}
+                  hasDraft={canEdit && !!readDraft(userId, getDraftTarget(userId, rollCall))}
                   onOpen={() => onOpen(rollCall.id)}
                 />
               </li>

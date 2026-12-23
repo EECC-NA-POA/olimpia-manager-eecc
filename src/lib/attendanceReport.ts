@@ -7,7 +7,7 @@ export interface Attendance {
   atrasado: number;
   ausente: number;
   total: number;
-  /** De 0 a 100. Atrasado veio, então conta. Nulo = ninguém foi marcado. */
+  /** De 0 a 100. Atrasado veio, então conta. 100 só se todos vieram e 0 só se ninguém veio. Nulo = ninguém foi marcado. */
   rate: number | null;
 }
 
@@ -16,8 +16,13 @@ export function summarizeMarks(marks: Pick<RollCallMark, 'status'>[]): Attendanc
   const count = (status: AttendanceStatus) => marks.filter(mark => mark.status === status).length;
   const presente = count('presente');
   const atrasado = count('atrasado');
+  const ausente = count('ausente');
   const total = marks.length;
-  return { presente, atrasado, ausente: count('ausente'), total, rate: total === 0 ? null : Math.round(((presente + atrasado) / total) * 100) };
+  const rate = total === 0 ? null
+    : ausente === 0 ? 100
+    : ausente === total ? 0
+    : Math.min(Math.max(Math.round(((presente + atrasado) / total) * 100), 1), 99);
+  return { presente, atrasado, ausente, total, rate };
 }
 
 /**

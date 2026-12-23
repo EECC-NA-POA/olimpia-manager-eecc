@@ -16,7 +16,7 @@ import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { fromDateTimeInput, toDateTimeInput } from '@/lib/dates';
 import { createId, readDraft, type RollCallDraft, writeDraft } from '@/lib/rollCallDraft';
 import { searchPeople } from '@/lib/text';
-import { getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
+import { getDraftTarget, getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
 import { AttendanceRow, hasCome } from './AttendanceRow';
 import { groupByBranch } from './groupByBranch';
 import { PagedRows } from './PagedRows';
@@ -62,7 +62,7 @@ const getSaveLabel = (cameCount: number, missedCount: number) => {
 export function RollCallForm({
   title, userId, representation, rollCall, athletes, savedMarks, canEdit, canMark, canEditDetails, canDelete, onClose, children,
 }: RollCallFormProps) {
-  const draftTarget = rollCall?.id ?? getNewDraftTarget(representation.id);
+  const [draftTarget] = useState(() => rollCall ? getDraftTarget(userId, rollCall) : getNewDraftTarget(representation.id));
   const [initial, setInitial] = useState(() => getInitial(rollCall));
   const [recovered, setRecovered] = useState(() => canMark ? readDraft(userId, draftTarget) : null);
   const [draft, setDraft] = useState(recovered ?? initial);
@@ -113,6 +113,7 @@ export function RollCallForm({
 
   const detailsChanged = canEditDetails && (['start', 'end', 'description', 'notes'] as const).some(field => draft[field] !== initial[field]);
   const isDirty = detailsChanged || athletes.some(({ id }) => marks[id] && marks[id] !== saved.get(id));
+  const isAllSaved = !!rollCall && !isDirty && (!isFirstMarking || listed.length === 0);
   const dateError = !draft.start ? 'Escolha a data e a hora do início.' : draft.end && draft.end <= draft.start ? 'O fim precisa ser depois do início.' : null;
 
   useEffect(() => {
@@ -212,7 +213,7 @@ export function RollCallForm({
           {canEdit && (canMark ? ' Só quem fez a chamada muda a data, a descrição e a observação.' : ' Você pode ver, mas não mudar.')}
         </p>
       )}
-      {recovered && (
+      {recovered && isDirty && (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <p className="min-w-[12rem] flex-1">Recuperamos o que você tinha marcado e não salvou.</p>
           <Button variant="outline" className="bg-background" onClick={startOver}>Começar de novo</Button>
@@ -329,9 +330,9 @@ export function RollCallForm({
 
       {canMark && (
         <ActionBar>
-          <Button size="lg" className="h-12 w-full text-base md:ml-auto md:flex md:w-80" disabled={save.isPending || (!!rollCall && !isDirty)} onClick={submit}>
+          <Button size="lg" className="h-12 w-full text-base md:ml-auto md:flex md:w-80" disabled={save.isPending || isAllSaved} onClick={submit}>
             {save.isPending && <Loader2 className="animate-spin" />}
-            {rollCall && !isDirty ? 'Tudo salvo' : getSaveLabel(cameCount, missedCount)}
+            {isAllSaved ? 'Tudo salvo' : getSaveLabel(cameCount, missedCount)}
           </Button>
         </ActionBar>
       )}
