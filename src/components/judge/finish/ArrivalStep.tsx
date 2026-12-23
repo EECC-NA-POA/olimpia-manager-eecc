@@ -33,6 +33,8 @@ interface Undo {
   isStart?: boolean;
 }
 
+/** Quantos tempos sem número cabem no funil, ao lado da última chegada */
+const FUNNEL_LIMIT = 3;
 /** Com poucas pessoas, os nomes no lugar do teclado: um toque é a chegada */
 const NAMES_LIMIT = 8;
 const LINE_TONES = {
@@ -141,7 +143,10 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const shown = getLine();
 
   const lastDone = draft.arrivals.filter(({ owner, number }) => owner || number).at(-1);
-  const inFunnel = waiting.slice(0, 3).some(({ id }) => id === target?.id) || !target ? waiting.slice(0, 3) : [target, ...waiting.slice(0, 2)];
+  // O alvo nunca fica escondido no "+5"
+  const room = waiting.length > FUNNEL_LIMIT ? FUNNEL_LIMIT - 1 : FUNNEL_LIMIT;
+  const first = waiting.slice(0, room);
+  const inFunnel = !target || first.includes(target) ? first : [...first.slice(0, -1), target];
   const toBib = (arrival: Arrival): FinishBib => {
     const racer = getRacer(arrival.owner);
     const number = racer ? racer.number ?? racer.name.slice(0, 3) : arrival.number ?? '?';
@@ -160,13 +165,13 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   return (
     <>
       {draft.arrivals.length > 0 && <KeepAwake />}
-      <div className="finish-middle">
+      <div className={cn('finish-middle', question && 'is-asking')}>
         <FinishFunnel venue={venue} bibs={bibs} rest={waiting.length > inFunnel.length ? { count: waiting.length - inFunnel.length, onPick: () => onQuestion({ kind: 'waiting' }) } : undefined}>
           {canUndo && (
-            <Button type="button" variant="outline" className="h-12 max-w-24 shrink-0 flex-col gap-0 px-2 leading-tight" onClick={() => lastUndo && !lastUndo.isStart ? undo() : onQuestion({ kind: 'undo' })}>
-              <span className="flex items-center gap-1 text-sm"><Undo2 className="h-4 w-4" />Desfazer</span>
-              <span className="max-w-full truncate text-xs">{lastUndo?.label ?? 'a largada'}</span>
-            </Button>
+            <button type="button" className="finish-undo" onClick={() => lastUndo && !lastUndo.isStart ? undo() : onQuestion({ kind: 'undo' })}>
+              <span><Undo2 aria-hidden className="h-4 w-4 shrink-0" />Desfazer</span>
+              <b>{lastUndo?.label ?? 'a largada'}</b>
+            </button>
           )}
         </FinishFunnel>
         <InstantButton
@@ -212,6 +217,8 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
       )}
       <InstantButton
         data-instant
+        // No computador, o espaço é o CHEGOU. Sem isto o foco abriria no botão de fechar.
+        autoFocus
         aria-disabled={lock > 0}
         onTouch={at => {
           if (lock > 0) return;

@@ -136,7 +136,10 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
                 <span aria-hidden className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded border-2', isOn ? 'border-primary bg-primary text-primary-foreground' : 'border-input')}>
                   {isOn && <Check className="h-4 w-4" />}
                 </span>
-                <span className="min-w-0 break-words">{raceNames.get(modality.id)!.name} {entrants.length}</span>
+                <span className="min-w-0">
+                  <span className="block truncate">{raceNames.get(modality.id)!.name}</span>
+                  <span className="block text-sm font-medium">{countEntrants(entrants.length, isTeam)}</span>
+                </span>
               </button>
             );
           })}

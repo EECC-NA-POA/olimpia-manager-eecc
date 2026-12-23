@@ -34,7 +34,8 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
   const [question, setQuestion] = useState<ArrivalQuestion | null>(null);
   const [isClosing, setIsClosing] = useState(false);
 
-  const title = `${getModalityLabel(modality)}${finish.isFinal ? ', final' : ''}`;
+  const isOneName = finish.races.length > 1 && finish.races.every(race => race.modality.nome === modality.nome);
+  const title = `${isOneName ? modality.nome : getModalityLabel(modality)}${finish.isFinal ? ', final' : ''}`;
 
   if (draft.isFinished) {
     return (
