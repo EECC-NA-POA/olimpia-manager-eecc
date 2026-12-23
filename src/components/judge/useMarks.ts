@@ -48,9 +48,9 @@ export function useMarks({ judgeId, modalityId, modelId, fields, people, scores,
   return {
     entries,
     last,
-    /** Falso no segundo toque de um toque duplo, que não vale */
-    save: (name: string, text: string, list: PersonChanges[]): boolean => {
-      if (Date.now() - savedAt.current < DOUBLE_TAP_MS) return false;
+    /** Falso no segundo toque de um toque duplo, que não vale. No teclado do computador, rápido é só quem digita bem. */
+    save: (name: string, text: string, list: PersonChanges[], isTyped = false): boolean => {
+      if (!isTyped && Date.now() - savedAt.current < DOUBLE_TAP_MS) return false;
       savedAt.current = Date.now();
       send(list);
       setLast({

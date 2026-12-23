@@ -195,11 +195,6 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .is-preview .board-lanes { display: flex; flex-direction: column; min-height: 0; }
 .is-preview .board-lane { flex: 0 1 62px; min-height: 0; height: auto; animation: board-land .18s ease-out; }
 .is-preview .board-row { position: absolute; inset: 0; }
-/* O número afina junto com a raia */
-@supports (height: 1cqh) {
-  .is-preview .board-row { container-type: size; }
-  .is-preview .board-number { font-size: min(32px, 84cqh); }
-}
 .is-preview .board-fig { height: min(46px, 92%); }
 /* Com oito raias no desenho pequeno da revisão, o número encolhe com a raia */
 .is-preview .board-lane { container-type: size; }

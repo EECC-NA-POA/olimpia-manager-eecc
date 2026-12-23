@@ -15,7 +15,8 @@ export function HeightResult({ modality, fields, scores, isWoman, isFinished }: 
     const values = mergeHeights(judges.map(score => score.values));
     const situation = values[SITUATION_KEY]?.text;
     const best = getBestBar(values);
-    const isOver = isFinished || isOut(values);
+    const isChecked = judges.every(({ values: saved }) => isConfirmed(saved));
+    const isOver = isFinished || isChecked || isOut(values);
     const marks = getHeightMarks(values);
     return (
       <MarkResult
@@ -27,7 +28,7 @@ export function HeightResult({ modality, fields, scores, isWoman, isFinished }: 
           const jump = hasChance ? 'ainda não passou' : describeJump(text);
           return jump ? [{ label: formatBar(bar), text: jump, isBest: bar === best }] : [];
         })}
-        isConfirmed={judges.every(({ values: saved }) => isConfirmed(saved))}
+        isConfirmed={isChecked}
         isFinished={isFinished}
       >
         {best && <BarVenue place={place} bar={best} label={`Passou a barra em ${formatBar(best)}`} isWoman={isWoman ?? modality.id % 2 === 0} color={modality.id} />}

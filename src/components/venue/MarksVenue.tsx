@@ -126,13 +126,14 @@ function PitMarks({ id, place, marks, scale = getScale(place, marks.map(({ meter
 const FIELD_HEIGHT = 104;
 const RULER = 16;
 const MIDDLE = FIELD_HEIGHT / 2;
-/** Em que altura do campo cai cada tentativa, para uma não cobrir a outra */
-const SIDES = [0, 1, -1, -0.3, -0.75, 1];
+/** O lançamento em jogo cai no meio, e os outros em volta: marcas parecidas não se cobrem */
+const SIDES = [1, -1, 0.65, -0.65, 1];
 
 function ThrowMarks({ id, place, marks, scale = getScale(place, marks.map(({ meters }) => meters)), focus, tag }: GroundProps & { place: ThrowPlace }) {
   const { x0, getX, getHalf, getPoint } = getField(place, scale);
   const height = FIELD_HEIGHT + RULER;
-  const points = marks.map(({ number, meters }) => ({ number, ...getPoint(meters, SIDES[(number - 1) % SIDES.length]) }));
+  const others = marks.filter(({ number }) => number !== focus);
+  const points = marks.map(mark => ({ number: mark.number, ...getPoint(mark.meters, mark.number === focus ? 0 : SIDES[others.indexOf(mark) % SIDES.length]) }));
   const target = points.find(({ number }) => number === focus);
   return (
     <>
@@ -143,9 +144,9 @@ function ThrowMarks({ id, place, marks, scale = getScale(place, marks.map(({ met
       </svg>
       <Ruler scale={scale} getLeft={meters => { const x = getX(meters); return percent(x - 0.2 * getHalf(x), WIDTH); }} />
       {points.map(({ number, x, y }) => (
-        <span key={number} className={cn('field-mark', number === focus && 'is-focus')} style={{ left: percent(x, WIDTH), top: percent(MIDDLE + y, height) }}>{number}</span>
+        <span key={number} className={cn('field-mark', number === focus && 'is-focus')} style={{ left: percent(x, WIDTH), top: percent(MIDDLE + y, height) }}>{number === focus && number}</span>
       ))}
-      {target && tag && <Tag from={x0} to={{ x: target.x, y: MIDDLE + target.y * 0.3 }} part={0.26} height={height}>{tag}</Tag>}
+      {target && tag && <Tag from={x0} to={{ x: target.x, y: MIDDLE }} part={0.26} height={height}>{tag}</Tag>}
     </>
   );
 }

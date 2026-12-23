@@ -77,7 +77,7 @@ export function getField(place: ThrowPlace, scale: number, b = THROWS[place].b) 
     getPoint: (meters: number, side: number) => {
       const x = getX(meters);
       const half = getHalf(x);
-      const y = side * Math.max(0, half - 14);
+      const y = side * Math.max(0, half - 9);
       return { x: x - 0.2 * y * y / half, y };
     },
   };

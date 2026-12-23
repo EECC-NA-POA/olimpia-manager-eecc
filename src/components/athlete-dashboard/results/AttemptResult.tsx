@@ -7,8 +7,8 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { MarkResult } from './MarkResult';
 import type { ResultArtProps } from './resultArt';
 
-const describe = (text: string | undefined) =>
-  text === undefined ? 'ainda não' : text === FOUL.text ? 'queimou' : text === PASS.text ? 'não fez' : text;
+const describe = (text = '', isOver: boolean) =>
+  text === FOUL.text ? 'queimou' : text === PASS.text || (!text && isOver) ? 'não fez' : text || 'ainda não';
 
 /** Saltos em distância e lançamentos: as tentativas no lugar da prova */
 export function AttemptResult({ modality, fields, scores, isWoman, isFinished }: ResultArtProps) {
@@ -24,15 +24,16 @@ export function AttemptResult({ modality, fields, scores, isWoman, isFinished }:
     const isOnlyResult = !calculation || parts.every(({ chave_campo: key }) => !values[key]);
     const best = isOnlyResult ? values[calculation?.result.chave_campo ?? 'resultado'] : getBest(calculation, values);
     const shown = isOnlyResult ? [] : parts.filter(({ chave_campo: key, metadados }) => values[key] || !metadados?.final);
-    const isOver = isFinished || shown.every(({ chave_campo: key }) => values[key]);
+    const isChecked = judges.every(({ values: saved }) => isConfirmed(saved));
+    const isOver = isFinished || isChecked || shown.every(({ chave_campo: key }) => values[key]);
     const bestPart = best ? shown.find(part => getMeters(part) === best.value) : undefined;
     const marks = isOnlyResult ? [{ number: 1, meters: best?.value ?? null }] : shown.map(part => ({ number: parts.indexOf(part) + 1, meters: getMeters(part) }));
     return (
       <MarkResult
         key={judges[0].id}
         headline={situation ?? best?.text ?? (isOver ? 'Sem marca válida' : 'Ainda sem marca')}
-        lines={situation ? [] : shown.map(part => ({ label: `${parts.indexOf(part) + 1}ª`, text: describe(values[part.chave_campo]?.text), isBest: part === bestPart }))}
-        isConfirmed={judges.every(({ values: saved }) => isConfirmed(saved))}
+        lines={situation ? [] : shown.map(part => ({ label: `${parts.indexOf(part) + 1}ª`, text: describe(values[part.chave_campo]?.text, isOver), isBest: part === bestPart }))}
+        isConfirmed={isChecked}
         isFinished={isFinished}
       >
         {!situation && best && place && (
