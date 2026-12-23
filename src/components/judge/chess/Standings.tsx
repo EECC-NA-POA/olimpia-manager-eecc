@@ -20,6 +20,8 @@ const SHAPES: Shape[] = ['king', 'queen', 'rook'];
 interface StandingsProps {
   desk: Desk;
   isRoundRobin: boolean;
+  /** Falso com o evento fechado: só para ver */
+  canEdit: boolean;
   hasClosed: boolean;
   /** Parou antes da última rodada */
   canContinue: boolean;
@@ -29,7 +31,7 @@ interface StandingsProps {
 }
 
 /** 6. Acabou: quem ficou na frente e por quê. O atleta não vê. */
-export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, hasClosed, canContinue, onFinish, onCorrect, onContinue }: StandingsProps) {
+export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, canEdit, hasClosed, canContinue, onFinish, onCorrect, onContinue }: StandingsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const ranked = rankPlayers(tournament, isRoundRobin);
   const podium = ranked.filter(({ place }) => place <= 3);
@@ -37,10 +39,11 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
     <>
       <Top title={hasClosed ? 'Acabou' : 'Falta encerrar'} side={<Side>Só juízes e<br />organização veem</Side>} />
       <QueueNotice />
-      {!isOpen && (
+      {/* Com muita gente empatada na frente não cabe todo mundo, e deixar alguém de fora seria injusto */}
+      {!isOpen && podium.length > 1 && podium.length <= 4 && (
         <div className="board board-chess chess-podium" aria-hidden>
           {/* Quem ganhou fica no meio */}
-          {[ranked[1], ranked[0], ranked[2]].map(player => player && (
+          {[podium[1], podium[0], ...podium.slice(2)].map(player => (
             <div key={player.id} className={`is-${player.place}`}>
               <ChessPiece venue={venue} color="white" shape={SHAPES[player.place - 1]} />
               <span>{abbreviateName(getName(player.id))}</span>
@@ -66,10 +69,12 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
           {isOpen ? 'Ver só os primeiros' : `Ver as ${ranked.length} pessoas`}
         </Button>
       )}
-      <Footer>
-        <Extra onClick={onCorrect}>Corrigir</Extra>
-        {!hasClosed ? <Main onClick={onFinish}>Encerrar</Main> : canContinue && <Extra onClick={onContinue}>Jogar mais uma rodada</Extra>}
-      </Footer>
+      {canEdit && (
+        <Footer>
+          <Extra onClick={onCorrect}>Corrigir</Extra>
+          {!hasClosed ? <Main onClick={onFinish}>Encerrar</Main> : canContinue && <Extra onClick={onContinue}>Jogar mais uma rodada</Extra>}
+        </Footer>
+      )}
     </>
   );
 }

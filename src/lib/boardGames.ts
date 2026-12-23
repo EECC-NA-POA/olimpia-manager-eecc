@@ -622,7 +622,7 @@ export function toPublishedChanges(round: number, { games, free }: Round, { boar
 interface Touch {
   /** O juiz deste celular */
   judgeId: string;
-  /** Quem mostrou a última rodada, ou tocou em "Continuar no lugar dele" */
+  /** Quem mostrou a última rodada, ou tocou em "Assumir a rodada" */
   isInCharge: boolean;
   now: string;
   /** Só depois de encerrar: o campo do total, que sai da nota dos dois até encerrarem de novo */

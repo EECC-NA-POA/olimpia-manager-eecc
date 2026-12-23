@@ -31,12 +31,12 @@ function describeState({ tournament, settings, hasClosed }: ReturnType<typeof us
   ];
 }
 
-/** Xadrez e dama para o juiz. Em equipe, ou com o evento encerrado, fica a ficha que serve para todas. */
+/** Xadrez e dama para o juiz. Em equipe fica a ficha que serve para todas. */
 export const ChessScores = (props: LauncherProps) =>
-  isTeamModality(props.modality) || !props.canEdit ? <DefaultScores {...props} /> : <TournamentPage {...props} />;
+  isTeamModality(props.modality) ? <DefaultScores {...props} /> : <TournamentPage {...props} />;
 
 function TournamentPage(props: LauncherProps) {
-  const { modality, context: { modelFields } } = props;
+  const { modality, context: { modelFields }, canEdit } = props;
   const launch = useLaunch<View>();
   const state = useTournament(props);
   const { tournament, resultKey, view, hasClosed } = state;
@@ -45,6 +45,8 @@ function TournamentPage(props: LauncherProps) {
   const [isTotalOnly, setIsTotalOnly] = useState(() => !hasStarted && view.some(({ values }) => values[resultKey]));
   const venue: ChessVenue = getModalityVenue(modality, modelFields) === 'checkers' ? 'checkers' : 'chess';
   const [title, text] = describeState(state, !!readHeatPlan(modelFields)?.places.length);
+  // O evento fechou antes de a disputa acabar: não há classificação, só as notas
+  if (!canEdit && !hasClosed) return <DefaultScores {...props} />;
 
   return (
     <div className="space-y-4">

@@ -42,7 +42,7 @@ export function findFirstTable({ rounds }: Tournament): View | null {
 }
 
 /** O torneio no celular do juiz: quem veio, quem ganhou em cada mesa, conferir e a rodada seguinte já montada */
-export function ChessLauncher({ judgeId, modality, context: { modelId, modelFields }, entrants, tournament, settings, resultKey, hasClosed, view, venue, launch }: ChessLauncherProps) {
+export function ChessLauncher({ judgeId, modality, context: { modelId, modelFields }, entrants, canEdit, tournament, settings, resultKey, hasClosed, view, venue, launch }: ChessLauncherProps) {
   const queue = useScoreQueue();
   const { rounds } = tournament;
   const current = rounds.at(-1);
@@ -238,6 +238,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     <Standings
       desk={desk}
       isRoundRobin={format.isRoundRobin}
+      canEdit={canEdit}
       hasClosed={hasClosed}
       canContinue={hasClosed && !!nextRound}
       onFinish={finish}
