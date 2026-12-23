@@ -37,7 +37,7 @@
 .relay-preview.board-track .board-lane:nth-child(n)::after { background-position: calc(var(--num) - 4px) 0, 0 0; }
 .relay-baton { flex: none; width: 13px; height: 6px; margin: 0 -4px; border: 1.5px solid #1A1206; border-radius: 3px; background: #F4C430; transform: rotate(-24deg); }
 .relay-preview.board-pool { --num: 150px; }
-.relay-preview .board-number, .relay-preview.board-track .board-number { font-size: 22px; }
+.relay-preview .board-number, .relay-preview.board-track .board-number { font-size: 22px; font-size: min(22px, 84cqh); }
 .relay-preview.board-pool .board-number { width: 32px; }
 .relay-preview.board-pool .board-row { justify-content: flex-start; }
 .relay-preview.board-pool .board-fig { --fig: 34px; }
