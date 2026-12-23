@@ -37,7 +37,7 @@ export function SetBoxes({ rules, sets, left = 0, current, pieces, onPick }: Set
               style={owner ? paint(owner.color) : undefined}
             >
               {/* Cinco puxadas: a palavra inteira não cabe */}
-              <span className={cn('text-xs', canPick && 'underline underline-offset-2')}>{isPull && count > 3 ? `${index + 1}ª` : getPartLabel(rules, index)}</span>
+              <span className={cn('text-[min(.75rem,4vw)]', canPick && 'underline underline-offset-2')}>{isPull && count > 3 ? `${index + 1}ª` : getPartLabel(rules, index)}</span>
               {/* O nome também não: a cor diz de quem foi */}
               {owner
                 ? <span className="mt-0.5 h-4 w-9 rounded bg-[var(--front)] ring-1 ring-white"><span className="sr-only">{owner.name}</span></span>

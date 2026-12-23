@@ -23,7 +23,7 @@ import NotFound from "./pages/NotFound";
 import PublicEventPage from "./pages/PublicEventPage";
 import { ForgotPasswordPage, getNextPages, getPagesAt, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, ResetPasswordPage } from "./pages/lazyPages";
 
-import { ActionError } from '@/lib/api/actionErrors';
+import { isRefusal } from '@/lib/api/actionErrors';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
 
 // Global error handler for queries and mutations
@@ -67,8 +67,8 @@ const queryClient = new QueryClient({
           console.error('🚫 Query failed due to authentication error - will not retry:', error);
           return false;
         }
-        // Recusa que a própria tela identificou: tentar de novo dá no mesmo
-        if (error instanceof ActionError) return false;
+        // Recusa da própria tela ou do banco: tentar de novo dá no mesmo
+        if (isRefusal(error)) return false;
         // Sem internet, o cliente do Supabase já tentou 4 vezes: repetir aqui só atrasa o aviso
         if (getAuthErrorKind(error) === 'offline') return false;
         return failureCount < 2; // Reduzido para 2 tentativas

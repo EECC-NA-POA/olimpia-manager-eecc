@@ -124,8 +124,8 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
       });
     },
 
-    /** Equipe sem ninguém não tem onde guardar a nota. Basta uma das duas ter gente. */
-    canSave: (ids: OpenIds) => ids.some(id => id && people.get(id)?.members?.length !== 0),
+    /** Equipe sem ninguém, e quem saiu da lista, não tem onde guardar a nota. Basta um dos dois ter. */
+    canSave: (ids: OpenIds) => ids.some(id => { const entrant = id && people.get(id); return !!entrant && entrant.members?.length !== 0; }),
 
     /** O jogo deste número ou, com os dois, o jogo deles */
     findGame(asked: number, ids?: OpenIds): TournamentGame {

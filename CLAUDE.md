@@ -160,6 +160,10 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 ## Painéis da organização e da delegação (2026-12)
 
 - **Cada seção carrega e falha sozinha**: `QuerySection` (`src/components/dashboard/components/QuerySection.tsx`). Se só a atualização falhar, a lista continua na tela com aviso. Quem junta duas consultas passa também `fetchStatus`: sem internet, a consulta fica parada sem acusar erro.
+- **O banco recusa a consulta inteira** em dois casos que os testes com servidor simulado não pegam (as telas de Notificações, Avisos e Crianças caíram assim em 23/12/2026):
+  - filtro com texto que a coluna não conhece, quando ela é uma lista fechada (`tipo_autor` com `atleta`): separar na tela;
+  - tabelas ligadas por mais de uma chave (`pagamentos` e `usuarios`, por `atleta_id` e `isento_por`): uma consulta por tabela, ou o nome da chave (`tabela!nome_da_chave`).
+- **Parte que só completa a tela** usa `withoutRefused`: se o banco recusar, a tela aparece sem ela. A parte principal continua mostrando o erro, com o código.
 - **Listas do evento inteiro**: `fetchAllPages` e `fetchByIds` (`src/lib/api/fetchAllPages.ts`), sempre com `order` por chave única. O servidor corta respostas grandes sem avisar. Erro de consulta sobe, nunca vira lista vazia ou incompleta.
 - **Mudar pagamento, isenção ou inscrição**: `src/components/athlete-card/hooks/useAthleteUpdates.ts`. Depois de gravar, `invalidateEnrollments` (`src/lib/api/enrollmentQueries.ts`). Motivo do erro: `getActionErrorDescription`.
 - **Aprovar e reprovar inscrição**: `useReviewEnrollments` e `ReviewButtons` (`src/components/dashboard/enrollments/`), em Inscrições e na janela da pessoa. Sem pagamento em dia, a tela pergunta antes.
@@ -247,3 +251,4 @@ Docs já registrados (`src/lib/docs/registry.ts`): **Papéis e Permissões**, **
 
 - Sempre `npx tsc --noEmit -p tsconfig.app.json`. **Sem o `-p` o comando não verifica nada** (o `tsconfig.json` da raiz tem `"files": []`) e sai com sucesso mesmo havendo erro.
 - Se mexer em imports `?raw` (ou qualquer coisa que o `tsc` não valida), rode também **`npx vite build`** — o `tsc` sozinho não pega esses imports.
+- **Consulta nova ou mudada** (tabela, coluna, filtro com texto fixo, ligação entre tabelas, gravação): conferir em um PostgREST de verdade, com a estrutura dos tipos e das migrações. Servidor simulado aceita qualquer consulta e não acusa a recusa do banco.

@@ -9,7 +9,6 @@ import { joinNames, searchPeople } from '@/lib/text';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { clearSavedNotices } from './clearSavedNotices';
 import { type ConfirmableEntry, ConfirmScores } from './ConfirmScores';
-import { describeScore } from './readScore';
 import { type ListedEntry, ScoreRow } from './ScoreRow';
 
 const STEP = 30;
@@ -159,9 +158,10 @@ function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
   const inPlace = entries.flatMap((entry): ScoreListEntry[] => {
     if (isHere(entry)) return isLate(entry) ? [] : [entry];
     if (side !== 'missing' || !firstIds.has(entry.id) || settled.ids.has(entry.id)) return [];
-    const result = describeScore(entry.score!);
-    const note = entry.isUnsaved ? entry.note : entry.isMine ? `Salva: ${result}` : null;
-    return [{ ...entry, score: null, note, news: entry.isMine ? undefined : `Outro juiz: ${result}` }];
+    // Sem um resultado curto, só o aviso: a nota inteira faria a linha crescer e empurrar as de baixo
+    const result = entry.score!.situation ?? entry.score!.main;
+    const note = entry.isUnsaved ? entry.note : entry.isMine ? (result ? `Salva: ${result}` : 'Nota salva') : null;
+    return [{ ...entry, score: null, note, news: entry.isMine ? undefined : result ? `Outro juiz: ${result}` : 'Nota de outro juiz' }];
   });
   const shown = [...inPlace, ...entries.filter(entry => isHere(entry) && isLate(entry))];
   const hasNumbers = entries.some(({ number }) => number);

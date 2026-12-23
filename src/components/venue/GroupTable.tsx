@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { SportVenue } from '@/lib/sports';
 import '@/styles/boards/games.css';
-import { CourtGround } from './CourtBoard';
+import { CourtGround, isLongName } from './CourtBoard';
 import { COURTS, SUITS } from './courts';
 import { type PieceData, Spot } from './Piece';
 
@@ -14,7 +14,7 @@ export interface GameSeat extends PieceData {
 
 /** A placa de uma pessoa, com a faixa da cor dela */
 const Seat = ({ id, tag, className = '', ...piece }: GameSeat & { className?: string }) => (
-  <Spot {...piece} figure={null} hole={null} className={`games-seat ${piece.color === undefined ? 'is-plain' : ''} ${piece.badge ? 'is-ranked' : ''} ${/\S{11}/.test(piece.name ?? '') ? 'has-long-name' : ''} ${className}`}>
+  <Spot {...piece} figure={null} hole={null} className={`games-seat ${piece.color === undefined ? 'is-plain' : ''} ${piece.badge ? 'is-ranked' : ''} ${/\S{11}/.test(piece.name ?? '') || isLongName(piece.name) ? 'has-long-name' : ''} ${className}`}>
     {tag && <span className="games-tag">{tag}</span>}
   </Spot>
 );

@@ -67,7 +67,8 @@ export function OpenGame({ desk, launch, game, onConfirmed }: OpenGameProps) {
     // A luta é um toque só: não há jogo para continuar
     const canUndo = launch.mode === 'ao-vivo' && !rules.sport.moves;
     const undo = { label: describeReturn(rules, live, touches.at(-1)), onClick: () => setTouches(touches.slice(0, -1)) };
-    return <Finished desk={desk} launch={launch} game={game} isMine left={live.left} undo={canUndo ? undo : undefined} onConfirmed={onConfirmed} />;
+    const own = { ...live.outcome!, number, ids, judgeId, isConfirmed: false, time: '' };
+    return <Finished desk={desk} launch={launch} game={game} own={own} left={live.left} undo={canUndo ? undo : undefined} onConfirmed={onConfirmed} />;
   }
   return launch.mode === 'papel' ? <TypeScore {...shared} /> : <LiveScreen {...shared} clock={clock} onClock={next => write({ clock: next })} />;
 }
@@ -145,7 +146,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
           {/* No cabo, a fita no meio mostra quem puxou */}
           {!isPull && <ScoreFlips score={live.points} left={live.left} />}
         </CourtBoard>
-        {hint && <p className="text-base">{hint}</p>}
+        {hint && <p className="text-[min(1rem,5vw)]">{hint}</p>}
         <Footer>
           {live.step === 'tied' ? <Main onClick={() => resume(false)}>Continuar o jogo</Main> : live.isSwitchDue ? (
             <>

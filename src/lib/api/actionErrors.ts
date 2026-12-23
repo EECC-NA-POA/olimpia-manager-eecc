@@ -11,6 +11,6 @@ export const getActionErrorDescription = (error: unknown): string => {
   if (code === 'P0001' && message) return message;
   if (code === '42501') return 'Você não tem permissão para fazer esta mudança.';
   if (code === '23503' && !message?.startsWith('insert')) return 'Há outros registros ligados a este, como pontuação ou chamada, e por isso ele não pode ser apagado.';
-  if (isRefusal(error)) return 'O sistema não aceitou. Confira o que foi preenchido e, se continuar, avise a organização.';
+  if (isRefusal(error)) return `O sistema não aceitou. Confira o que foi preenchido e, se continuar, avise a organização. Código do erro: ${code}.`;
   return 'Confira a internet e tente de novo.';
 };
