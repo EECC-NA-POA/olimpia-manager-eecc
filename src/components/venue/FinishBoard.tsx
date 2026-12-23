@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { RaceVenue } from '@/lib/venues';
+import { Figure, paint } from './Piece';
 import '@/styles/boards/start.css';
 import '@/styles/boards/finish.css';
 
@@ -55,5 +56,18 @@ export const FinishFunnel = ({ venue, bibs, rest, children }: FinishFunnelProps)
       {rest && <li><button type="button" className="finish-rest" aria-label={`Mais ${rest.count} tempos sem número`} onClick={rest.onPick}>+{rest.count}</button></li>}
     </ol>
     {children}
+  </div>
+);
+
+/** O tempo do atleta no pórtico, e ele passando a linha */
+export const FinishArt = ({ venue, isWoman, children }: { venue: RaceVenue | null; isWoman?: boolean; children: ReactNode }) => (
+  <div className="board board-track">
+    <div className={`start-scene is-${venue}`}>
+      <p className="start-truss" aria-hidden>Chegada</p>
+      <div className="start-ground finish-art">
+        {children}
+        <span style={paint(3)} aria-hidden><Figure pose="win" isWoman={isWoman} /></span>
+      </div>
+    </div>
   </div>
 );

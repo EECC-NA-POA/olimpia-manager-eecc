@@ -194,8 +194,8 @@ function PaperLine({ finish, onClosing }: PaperStepProps) {
         <p className="min-h-6">{getHelp()}</p>
       </div>
       {view === 'lower' && above ? (
-        <div className="shrink-0 space-y-2 rounded-lg bg-amber-100 p-3 text-amber-950">
-          <p><strong>{shown} é menor que o da linha de cima</strong>, {showTime(above.at, decimals)}. Está assim na folha?</p>
+        <div className="flex min-h-80 shrink-0 flex-col justify-end gap-3 rounded-lg bg-amber-100 p-4 text-amber-950">
+          <p className="my-auto text-center text-lg"><strong>{shown} é menor que o da linha de cima</strong>, {showTime(above.at, decimals)}. Está assim na folha?</p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" className="h-14 bg-white text-base" onClick={() => { setView(null); setDigits(''); }}>Corrigir</Button>
             <Button className="h-14 text-base font-bold" onClick={confirm}>Está assim</Button>

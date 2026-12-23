@@ -149,13 +149,14 @@ export function getMark(draft: HeatDraft, id: string): Mark | null {
   return getSaid(draft).untimed.includes(id) ? { situation: NO_TIME } : null;
 }
 
-/** O tempo de um era do outro. Quem ficar sem resposta volta a ser perguntado. */
+/** O tempo de um era do outro. Quem não era da bateria toma a raia, e quem ficar sem resposta volta a ser perguntado. */
 export function swapMarks(draft: HeatDraft, a: string, b: string): HeatDraft {
   const turn = (id: string) => id === a ? b : id === b ? a : id;
+  const isKnown = draft.people.some(({ id }) => id === b);
   return {
     ...draft,
-    leavesRest: false,
-    people: draft.people.some(({ id }) => id === b) ? draft.people : [...draft.people, { id: b, lane: null }],
+    leavesRest: draft.leavesRest && (!isKnown || !!getMark(draft, b)),
+    people: isKnown ? draft.people : draft.people.map(person => person.id === a ? { ...person, id: b } : person),
     said: draft.said.map(item => 'arrived' in item ? { arrived: turn(item.arrived) } : 'untimed' in item ? { untimed: turn(item.untimed) } : item),
     manual: Object.fromEntries(Object.entries(draft.manual).map(([id, mark]) => [turn(id), mark])),
   };
@@ -169,9 +170,9 @@ export const closeSingle = (draft: HeatDraft, id: string, ms: number): HeatDraft
 });
 
 /** Põe a pessoa na raia, no lugar de quem estava nela */
-export const setLane = (draft: HeatDraft, lane: number | null, id: string): HeatDraft => ({
+export const setLane = (draft: HeatDraft, lane: number, id: string): HeatDraft => ({
   ...draft,
-  people: [...draft.people.filter(person => person.id !== id && (lane === null || person.lane !== lane)), { id, lane }],
+  people: [...draft.people.filter(person => person.id !== id && person.lane !== lane), { id, lane }],
 });
 
 export function swapLanes(draft: HeatDraft, id: string, lane: number): HeatDraft {

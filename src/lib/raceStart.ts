@@ -13,12 +13,17 @@ export interface RaceRules {
   fields: CampoModelo[];
 }
 
-/** Como a prova larga, pelas regras gravadas. Regra de antes das perguntas não diz: aí vale o nome. */
+/** Como larga, só quando a organização respondeu. A regra de antes das perguntas não diz. */
+export function getAskedStart(fields: CampoModelo[]): RaceStart | null {
+  if (!getScoringFields(fields).some(({ metadados }) => metadados?.modelo === 'race')) return null;
+  const { enabled, lanes } = getHeatSettings(fields);
+  return lanes > 0 ? 'lanes' : enabled ? 'heats' : 'single';
+}
+
+/** Como a prova larga. Sem resposta gravada, vale o nome dela. */
 export function getSavedStart(modality: ModalityHints, fields: CampoModelo[]): RaceStart {
   const { enabled, lanes } = getHeatSettings(fields);
-  const wasAsked = getScoringFields(fields).some(({ metadados }) => metadados?.modelo);
-  if (lanes > 0 || (!wasAsked && suggestAnswers(modality).start === 'lanes')) return 'lanes';
-  return enabled ? 'heats' : 'single';
+  return getAskedStart(fields) ?? (lanes > 0 || suggestAnswers(modality).start === 'lanes' ? 'lanes' : enabled ? 'heats' : 'single');
 }
 
 /** Prova de tempo em que ninguém tem raia: só estas podem largar juntas */

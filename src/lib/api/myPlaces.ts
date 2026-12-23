@@ -2,11 +2,13 @@ import type { EventModality } from '@/hooks/useEventModalities';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { isWoman } from '@/lib/gender';
 import { closeGaps, getRunners, type HeatPlan, isDone, type Place, readHeatPlan, toPlaces } from '@/lib/heats';
+import { getAskedStart } from '@/lib/raceStart';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
 import { fetchModels } from './heatPlan';
+import { fetchAthleteNumbers } from './modalityEnrollments';
 import { fetchAthleteScores, type Score } from './scores';
 
 /** Onde a pessoa logada, ou uma criança dela, compete em uma modalidade */
@@ -16,6 +18,8 @@ export interface MyPlace {
   childName?: string;
   /** Vazio quando o cadastro não diz */
   isWoman?: boolean;
+  /** O número no peito, na prova sem raias */
+  number?: string;
   modality: Pick<EventModality, 'id' | 'nome' | 'categoria' | 'tipo_modalidade' | 'tipo_pontuacao' | 'faixa_etaria'>;
   /** Na prova de equipe, a equipe dela */
   team?: { id: number; name: string };
@@ -36,6 +40,9 @@ export interface MyPlace {
  * se o banco não deixar o atleta ler, a raia fica nula e aparece só o grupo. Nos outros, o lugar é fixo.
  */
 const CLOSED_QUEUES: (TemplateKind | null)[] = ['attempts'];
+
+/** A prova em que todos largam juntos: não há o que montar, e o lugar é a largada */
+const TOGETHER: HeatPlan = { size: 0, places: [], isDraft: false };
 
 interface EnrollmentRow {
   atleta_id: string;
@@ -81,13 +88,14 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
 
   const models = await fetchModels([...new Set<number>(enrollments.map(({ modalidades: { id } }) => id))]);
   const mounted = [...models].flatMap(([modalityId, { fields }]) => {
-    const plan = readHeatPlan(fields);
+    const plan = getAskedStart(fields) === 'single' ? TOGETHER : readHeatPlan(fields);
     return plan && !plan.isDraft ? [{ modalityId, fields, plan, kind: getRulesKind(fields) }] : [];
   });
   if (mounted.length === 0) return [];
 
   const queueIds = mounted.filter(({ kind }) => CLOSED_QUEUES.includes(kind)).map(({ modalityId }) => String(modalityId));
-  const [memberships, scores, queues] = await Promise.all([
+  const hasOpenStart = mounted.some(({ fields }) => ['single', 'heats'].includes(getAskedStart(fields) ?? ''));
+  const [memberships, scores, queues, numbers] = await Promise.all([
     fetchAllPages<any>((from, to) =>
       supabase
         .from('atletas_equipes')
@@ -107,6 +115,7 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
         .order('id')
         .range(from, to)
     ).catch(() => []),
+    hasOpenStart ? fetchAthleteNumbers(eventId, athleteIds) : new Map<string, string>(),
   ]);
 
   return people.flatMap(({ id: athleteId, childName }) => mounted.flatMap(({ modalityId, fields, plan: saved, kind }): MyPlace[] => {
@@ -117,10 +126,11 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
     const entrantId = team ? String(team.id) : athleteId;
     const plan = CLOSED_QUEUES.includes(kind) ? advanceQueue(saved, queues.filter(row => row.modalidade_id === modalityId)) : saved;
     const own = scores.filter(score => score.athleteId === athleteId && score.modalityId === modalityId);
-    const place = findPlace(kind, plan, own, entrantId);
+    const place = plan !== TOGETHER ? findPlace(kind, plan, own, entrantId) : own.length === 0 ? { id: entrantId, heat: 1, lane: null } : undefined;
     return place ? [{
       athleteId, childName, modality, entrantId, kind, fields, plan, place,
       isWoman: isWoman(person?.genero),
+      number: numbers.get(athleteId),
       team: team && { id: team.id, name: team.nome },
       scores: own,
     }] : [];

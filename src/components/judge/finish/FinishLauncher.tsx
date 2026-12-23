@@ -64,7 +64,8 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
     );
   }
   if (!draft.start) {
-    const tip = venue === 'track' ? 'Toque só na última volta de cada pessoa.' : 'Digite o número enquanto a pessoa está no funil.';
+    const tip = venue === 'track' ? 'Toque só na última volta de cada pessoa.'
+      : finish.usesNames ? 'Toque no nome quando cruzar a linha.' : 'Digite o número enquanto a pessoa está no funil.';
     return (
       <LauncherShell
         title={title}

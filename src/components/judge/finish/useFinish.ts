@@ -23,6 +23,8 @@ import { type FinishRace, useFinishRaces, useOpenRaces } from './useFinishRaces'
 
 /** Até lá, um número corrigido nem chega ao atleta */
 const SEND_AFTER_MS = 20_000;
+/** Com poucas pessoas, os nomes no lugar do teclado: um toque é a chegada */
+const NAMES_LIMIT = 8;
 /** Na rua, segundo inteiro. Na pista, o décimo, e na piscina, o centésimo. */
 const DECIMALS: Partial<Record<RaceVenue, number>> = { track: 1, pool: 2 };
 
@@ -167,6 +169,9 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
     ...rules, modality, mode, isPaper, isFinal, isTeam: isTeamModality(modality), venue, text: getPlanText(context.modelFields),
     draft, change, isStored, readNow, readTurnClock, getTurnStart, isOneByOne, racers, results, missing, finish, getRan, getEntrant, getColor,
     races, raceNames, others, isReady: isSettled && loaded.isComplete, refreshPeople: loaded.refreshPeople,
+    /** Sem teclado: toca no nome. `isInstant`: todos cabem na tela, e o toque no nome é a hora da chegada. */
+    usesNames: racers.length <= NAMES_LIMIT || racers.every(({ number }) => !number),
+    isInstant: racers.length <= NAMES_LIMIT,
     settled: racers.flatMap(({ key: racerKey, saved: time, isOut }) => time || isOut ? [racerKey] : []),
     /** Chegadas de outro juiz: só um celular marca */
     otherCount: racers.filter(({ raceId, id, saved: time }) => time

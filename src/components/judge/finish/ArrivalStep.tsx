@@ -35,8 +35,6 @@ interface Undo {
 
 /** Quantos tempos sem número cabem no funil, ao lado da última chegada */
 const FUNNEL_LIMIT = 3;
-/** Com poucas pessoas, os nomes no lugar do teclado: um toque é a chegada */
-const NAMES_LIMIT = 8;
 const START_REST_MS = 2000;
 const LINE_TONES = {
   idle: 'bg-muted text-foreground', ask: 'bg-[#FFD79A] text-[#201400]', ok: 'bg-primary text-primary-foreground', warn: 'bg-amber-100 text-amber-950 ring-2 ring-inset ring-amber-500',
@@ -57,7 +55,7 @@ interface ArrivalStepProps {
 
 /** O CHEGOU só guarda a hora. O número vem depois, e vai para o tempo mais antigo que espera. */
 export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) {
-  const { draft, change, racers, races, raceNames, venue, text, isTeam, decimals, results, isOneByOne } = finish;
+  const { draft, change, racers, races, raceNames, venue, text, isTeam, decimals, results, isOneByOne, usesNames } = finish;
   const [digits, setDigits] = useState('');
   const [targetId, setTargetId] = useState<number | null>(null);
   const [history, setHistory] = useState<Undo[]>([]);
@@ -69,7 +67,6 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const waiting = getWaiting(draft);
   const target = waiting.find(({ id }) => id === targetId) ?? waiting[0];
   const line = readLine(draft, racers, digits, target, finish.readNow());
-  const usesNames = racers.length <= NAMES_LIMIT || racers.every(({ number }) => !number);
   const turn = listWaitingTurns(draft, racers)[0];
   const getRacer = (key?: string) => racers.find(racer => racer.key === key);
   const isDone = racers.every(racer => hasArrived(draft, racer) || draft.absent.includes(racer.key));
@@ -186,7 +183,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
           {shown.hint && <span className="w-full truncate text-sm font-medium leading-tight">{shown.hint}</span>}
         </InstantButton>
         {usesNames
-          ? <NameGrid finish={finish} isInstant={racers.length <= NAMES_LIMIT} showArrival={showArrival} onPick={(racer, at) => give(racer, target, at)} />
+          ? <NameGrid finish={finish} showArrival={showArrival} onPick={(racer, at) => give(racer, target, at)} />
           : (
             <MeasureKeypad
               digits={digits}
@@ -245,22 +242,20 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
 
 interface NameGridProps {
   finish: Finish;
-  /** Todos cabem na tela: conta no encostar do dedo. Com mais gente, a lista rola. */
-  isInstant: boolean;
   showArrival: (arrival: Arrival) => string;
   onPick: (racer: Racer, at: Instant) => void;
 }
 
-function NameGrid({ finish: { draft, racers }, isInstant, showArrival, onPick }: NameGridProps) {
+function NameGrid({ finish: { draft, racers, isInstant }, showArrival, onPick }: NameGridProps) {
   const sorted = [...racers].sort((a, b) => Number(a.number ?? Infinity) - Number(b.number ?? Infinity) || a.name.localeCompare(b.name, 'pt-BR'));
   return (
     <div role="group" aria-label="Quem chegou" className="finish-names">
       {sorted.map(racer => {
         const arrival = findArrival(draft, racer.key);
         const time = arrival ? showArrival(arrival) : racer.saved;
-        const content = <><span className="truncate">{nameRacer(racer)}</span>{time && <span className="ml-auto shrink-0 tabular-nums">{time}</span>}</>;
+        const content = <><span className="line-clamp-2 min-w-0 break-words">{nameRacer(racer)}</span>{time && <span className="ml-auto shrink-0 tabular-nums">{time}</span>}</>;
         const style = cn(
-          'flex h-12 min-w-0 items-center gap-1.5 rounded-lg border-2 px-2 text-left font-sans text-base font-semibold normal-case tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'flex h-12 min-w-0 items-center gap-1.5 rounded-lg border-2 px-2 text-left font-sans text-base font-semibold normal-case leading-[1.15] tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           time ? 'border-olimpics-green-deep bg-olimpics-green-deep text-white' : 'border-input bg-white active:bg-primary/15',
         );
         return isInstant

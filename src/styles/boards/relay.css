@@ -41,3 +41,8 @@
 .relay-preview.board-pool .board-row { justify-content: flex-start; }
 .relay-preview.board-pool .board-fig { --fig: 34px; }
 .relay-preview.board-pool .board-fig:last-child { --fig: 44px; margin-left: 14px; }
+
+/* O trecho do atleta */
+.relay-mini { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 12px; background: repeating-linear-gradient(#ffffffb3 0 2px, #0000 0 calc(100% - 2px)) , #B34A2B; font: 700 26px/1 'Barlow Condensed', sans-serif; }
+.relay-mini > span:not(.relay-baton) { --fig: 40px; display: flex; align-items: center; justify-content: center; min-width: 34px; height: 44px; border-radius: 8px; color: #fff; background: #0000003d; }
+.relay-mini > span.is-you { padding: 0 10px 0 6px; color: #201400; background: #EE7E01; box-shadow: 0 4px 0 #994F00; }
