@@ -4,11 +4,11 @@ import { isJump, type MarkPlace } from '@/components/venue/MarksVenue';
 import { goBackScreens } from '@/hooks/useBackButton';
 import { getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
-import type { Score } from '@/lib/api/scores';
+import { applyChanges, type Score } from '@/lib/api/scores';
 import { getNextTurn, mergeJudges } from '@/lib/attempts';
 import { type CallGroup, getCallGroups } from '@/lib/callOrder';
 import { readHeatPlan } from '@/lib/heats';
-import { getHeightField, isOut, mergeHeights } from '@/lib/heights';
+import { getHeightField, isOut, mergeHeights, readOldJump } from '@/lib/heights';
 import { countNoun, GROUP_TEXT } from '@/lib/planText';
 import { getCalculation, getFieldFormat } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
@@ -102,7 +102,9 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
   const marks = useMarks({
     judgeId, modelId, fields, modalityId: modality.id,
     people: groups.flatMap(({ people }) => people),
-    scores: scores.filter(({ teamId }) => teamId === null),
+    scores: scores.filter(({ teamId }) => teamId === null).map(score => heightField
+      ? { ...score, values: applyChanges(score.values, readOldJump(score.values, heightField.chave_campo)) }
+      : score),
     merge: heightField ? mergeHeightScores : mergeJudges,
   });
 

@@ -1,5 +1,5 @@
 import { readGameKeys } from '@/lib/gameKeys';
-import { getHeightField, getHeightResult } from '@/lib/heights';
+import { getHeightField, getHeightResult, readOldJump } from '@/lib/heights';
 import { supabase } from '@/lib/supabase';
 import {
   calculateResult, CONFIRMED, CONFIRMED_KEY, type FieldValue, FINAL_HEAT, FINAL_PREFIX, getCalculation, isConfirmed, isHeatKey, LANE_KEY,
@@ -335,15 +335,18 @@ export interface SaveChangesParams extends Omit<WriteParams, 'notes'> {
  */
 function getParts(own: Score[], fields: CampoModelo[], changes: ScoreChanges) {
   const calculation = getCalculation(fields);
-  const resultKey = (calculation?.result ?? getHeightField(fields))?.chave_campo;
-  return splitFinal(changes).flatMap(({ prefix, values }) => {
+  const heightKey = calculation ? undefined : getHeightField(fields)?.chave_campo;
+  const resultKey = calculation?.result.chave_campo ?? heightKey;
+  return splitFinal(changes).flatMap(({ prefix, values: changed }) => {
     // Sem tempo e sem motivo não é pedido para apagar: o que a pessoa já tem fica como está
-    if (!resultKey && Object.keys(applyChanges({}, values)).every(isDetail)) return [];
-    const heatKey = prefix ? undefined : Object.keys(values).find(isHeatKey);
-    const heat = prefix ? FINAL_HEAT : heatKey ? parseHeat(values[heatKey]?.text) : null;
+    if (!resultKey && Object.keys(applyChanges({}, changed)).every(isDetail)) return [];
+    const heatKey = prefix ? undefined : Object.keys(changed).find(isHeatKey);
+    const heat = prefix ? FINAL_HEAT : heatKey ? parseHeat(changed[heatKey]?.text) : null;
     const current = own.filter(score => score.heat === heat).at(-1)
       ?? (heatKey ? own.filter(score => score.heat !== FINAL_HEAT).at(-1) : undefined);
     const part = { current, heat, prefix: current?.prefix ?? prefix };
+    // Sem isto, o primeiro salto lançado apagaria a marca de antes, que não diz as alturas
+    const values = heightKey && current ? { ...readOldJump(current.values, heightKey), ...changed } : changed;
     const merged = applyChanges(current?.values ?? {}, values);
     if (!resultKey) return [{ ...part, isEmpty: false, values, merged }];
     const { [resultKey]: _result, ...filled } = merged;
