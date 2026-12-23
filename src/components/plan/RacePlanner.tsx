@@ -6,7 +6,7 @@ import { isTeamModality } from '@/hooks/useEventModalities';
 import { getCenterLanes, listLanes } from '@/lib/heats';
 import { countNoun, getPlanText, HEAT_TEXT, type PlanText } from '@/lib/planText';
 import { describeWaves, getSavedStart } from '@/lib/raceStart';
-import { getLegNames, getLegs, getTeamSize } from '@/lib/relay';
+import { getOrderNames, getTeamSize } from '@/lib/relay';
 import { getHeatSettings } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { RaceVenue } from '@/lib/venues';
@@ -55,9 +55,8 @@ function getRelayBoard(place: LanePlace, legCount: number): Pick<PlanBoard, 'Boa
     Preview: ({ size }) => <RelayPreview place={place} lanes={size} />,
     Below: props => <RelayOrder {...props} place={place} legCount={legCount} />,
     getDetail: (team, plan) => {
-      const legs = getLegs(team, plan, legCount);
-      const names = getLegNames(legs.flatMap(leg => leg ?? []));
-      return names.length === 0 ? 'Falta a ordem' : <RelayLegs names={legs.map(leg => leg && names.shift()!)} />;
+      const names = getOrderNames(team, plan, legCount);
+      return names ? <RelayLegs names={names} /> : 'Falta a ordem';
     },
   };
 }

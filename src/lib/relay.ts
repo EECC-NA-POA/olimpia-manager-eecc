@@ -45,6 +45,13 @@ export function getLegNames(members: { name: string }[]) {
   });
 }
 
+/** A ordem para o desenho: "Ana", "Bia", e nulo onde falta alguém. Nulo inteiro: ninguém disse a ordem. */
+export function getOrderNames(team: RelayTeam, plan: Pick<HeatPlan, 'order'> | null, size: number) {
+  const legs = getLegs(team, plan, size);
+  const names = getLegNames(legs.flatMap(leg => leg ?? []));
+  return names.length > 0 ? legs.map(leg => leg && names.shift()!) : null;
+}
+
 /** Com o trecho livre, a pessoa entra nele. Se ele já tem alguém, os dois trocam. */
 export function setLeg(ids: (string | null)[], leg: number, athleteId: string | null): (string | null)[] {
   const from = athleteId === null ? -1 : ids.indexOf(athleteId);

@@ -1,5 +1,5 @@
 /* Revezamento: a raia com os nomes na ordem, e a raia aberta */
-.relay .board { --lane: 58px; --num: 30px; --end: 12px; }
+.relay .board.board { --lane: 58px; --num: 30px; --end: 12px; }
 .relay .board-lanes .board-fig { display: none; }
 .relay .board-lanes .board-plate { margin-left: 0; padding: 0 7px; }
 .relay .board-lanes .board-piece:not(.is-hole) .board-second:not(.is-action) { color: inherit; font-size: 13px; line-height: 21px; }

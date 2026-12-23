@@ -6,7 +6,7 @@ import { getRaceScores, getRunnerId, getRunners, isDone, isFinal, readHeatPlan }
 import { getFirstName, shortenName } from '@/lib/names';
 import { describePlace, describeTurn, getPlanText } from '@/lib/planText';
 import { type Mark, RACE_SITUATIONS, type RacePerson, readMark, roundTime, toChanges, toOfficial } from '@/lib/race';
-import { describeTeam, getRunning, getTeamSize } from '@/lib/relay';
+import { describeTeam, getOrderNames, getRunning, getTeamSize } from '@/lib/relay';
 import { describeTime, DISQUALIFIED, FINAL_HEAT, getHeatSettings, getResultText, getTimeField, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import { getModalityLabel, isTeamModality } from './useEventModalities';
@@ -120,6 +120,8 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     /** No revezamento, com o que mais desclassifica */
     situations: RACE_SITUATIONS.map(option => isTeam && option.value === DISQUALIFIED
       ? { ...option, hint: place === 'pool' ? 'Saiu antes do toque ou trocou a ordem' : 'Bastão fora da zona ou trocou a ordem' } : option),
+    /** Quem corre cada trecho, para o desenho. Nulo: ninguém disse a ordem. */
+    getOrder: (id: string) => { const team = byId.get(id); return team?.members ? getOrderNames(team, plan, teamSize) : null; },
     /** "1º Ana, 2º Bia...", para conferir na raia */
     describeTeam: (id: string) => describeTeam(byId.get(id) ?? { id, name: '' }, plan),
     /** O tempo da equipe vai para quem correu por ela */
