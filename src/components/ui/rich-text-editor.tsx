@@ -43,6 +43,11 @@ export function RichTextEditor({ label, value, onChange, placeholder }: RichText
       button.setAttribute('aria-label', BUTTON_NAMES[kind as keyof typeof BUTTON_NAMES]);
     });
 
+    const linkField = wrapper.querySelector('.ql-tooltip input');
+    linkField?.setAttribute('aria-label', 'Link');
+    // É daqui que o Quill tira o exemplo que mostra no campo
+    linkField?.setAttribute('data-link', 'Cole o link aqui');
+
     if (value) {
       const delta = quill.clipboard.convert({ html: value });
       quill.setContents(delta, 'silent');

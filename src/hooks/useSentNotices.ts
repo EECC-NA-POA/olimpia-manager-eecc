@@ -21,7 +21,7 @@ export interface SentNotice {
   modalityIds: number[];
 }
 
-export interface NoticeReader {
+interface NoticeReader {
   id: string;
   name: string;
   branchName: string;

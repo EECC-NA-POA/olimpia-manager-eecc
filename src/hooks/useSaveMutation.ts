@@ -4,6 +4,7 @@ import { getActionErrorDescription } from '@/lib/api/actionErrors';
 
 interface SaveOptions<T, Result> {
   save: (variables: T) => Promise<Result>;
+  /** Vazio = a tela já mostra que deu certo, sem aviso por cima */
   getSuccessText: (variables: T) => string;
   errorText: string;
   refresh: (queryClient: QueryClient) => Promise<unknown>;
@@ -28,7 +29,8 @@ export function useSaveMutation<T = void, Result = unknown>({ save, getSuccessTe
   return useMutation({
     mutationFn: save,
     onSuccess: (_, variables) => {
-      toast.success(getSuccessText(variables));
+      const successText = getSuccessText(variables);
+      if (successText) toast.success(successText);
       return refreshWithin(() => refresh(queryClient));
     },
     onError: error => {

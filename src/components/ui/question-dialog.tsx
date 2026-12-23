@@ -36,16 +36,20 @@ export function QuestionDialog({
   const lastSubmit = useRef(0)
   const [isLeaving, setIsLeaving] = useState(false)
 
+  // O segundo toque de um toque duplo cairia no botão da pergunta seguinte
+  const isDoubleTap = () => performance.now() - lastSubmit.current < 400
+
   const leave = () => {
     if (isSaving) return
     if (isDirty) setIsLeaving(true)
     else onClose()
   }
   const goBack = () => {
+    if (isDoubleTap()) return
     if (step > 0 && onBack && !isSaving) onBack()
     else leave()
   }
-  useBackButton(step + 1, goBack)
+  useBackButton(step + 1, () => isLeaving ? setIsLeaving(false) : goBack())
 
   const focusQuestion = () => {
     const field = contentRef.current?.querySelector<HTMLElement>("[data-autofocus]")
@@ -58,9 +62,8 @@ export function QuestionDialog({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    // Toque duplo: o segundo não pode responder a pergunta seguinte nem gravar duas vezes
-    if (isSaving || event.timeStamp - lastSubmit.current < 400) return
-    lastSubmit.current = event.timeStamp
+    if (isSaving || isDoubleTap()) return
+    lastSubmit.current = performance.now()
     onSubmit?.()
     scrollToFirstError(formRef.current)
   }
@@ -82,7 +85,7 @@ export function QuestionDialog({
             <DialogDescription className={cn("break-words", !description && "sr-only")}>{description ?? "Responda e continue."}</DialogDescription>
           </DialogHeader>
 
-          <form ref={formRef} noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="min-w-0 space-y-5">
+          <form ref={formRef} noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
             {children}
             <DialogFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 border-t bg-background px-6 pb-6 pt-3">
               <Button type="button" variant="outline" disabled={isSaving} onClick={goBack}>{closeLabel}</Button>

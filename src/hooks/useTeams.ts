@@ -11,10 +11,10 @@ export const useTeams = (eventId: string) =>
 
 const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ['teams'] });
 
-export const useCreateTeam = () =>
+export const useCreateTeam = (hasNextQuestion: boolean) =>
   useSaveMutation({
     save: createTeam,
-    getSuccessText: ({ name }) => `Equipe ${name} criada`,
+    getSuccessText: ({ name }) => hasNextQuestion ? '' : `Equipe ${name} criada`,
     errorText: 'A equipe não foi criada',
     refresh,
   });

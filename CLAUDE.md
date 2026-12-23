@@ -142,9 +142,12 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Mudar pagamento, isenção ou inscrição**: `src/components/athlete-card/hooks/useAthleteUpdates.ts`. Depois de gravar, `invalidateEnrollments` (`src/lib/api/enrollmentQueries.ts`). Motivo do erro: `getActionErrorDescription`.
 - **Outras gravações** (grupos, representantes, equipes): `useSaveMutation` (`src/hooks/useSaveMutation.ts`) avisa e relê a tela no sucesso e na falha. Mensagem própria para a pessoa: lançar `ActionError`. Apagar ou alterar sempre com `.select('id')`: sem permissão o banco não acusa erro, só devolve zero linhas.
 - **Inscrever em modalidade**, uma pessoa ou várias: `enrollAthletes` (`src/lib/api/modalityEnrollments.ts`). Confere antes e reabre a inscrição cancelada ou reprovada, sem duplicar.
-- **Marcar várias pessoas**: `PersonChecklist`, com `ActionBar` para o botão. **Uma sede por vez**: `BranchScope`. Uma delegação pode ter várias sedes: usar todas as `filialIds`, nunca só a primeira nem a sede da própria pessoa.
+- **Marcar várias pessoas**: `PersonChecklist`, com `ActionBar` para o botão. **Marcar sedes**: `BranchChecklist`. Uma delegação pode ter várias sedes: usar todas as `filialIds`, nunca só a primeira nem a sede da própria pessoa.
+- **Um item por vez** (sede em `BranchScope`, modalidade em Equipes): `ListDetail`. No celular, a lista ou o item; no computador, os dois. A escolha fica na URL. Linhas com `ListRow` e `ExpandableRow`; lista que pode crescer, `SearchableList`.
+- **Janela com perguntas**: `QuestionDialog` (`src/components/ui/question-dialog.tsx`), uma pergunta por passo. O voltar do celular volta uma pergunta, e `isDirty` pergunta antes de perder a resposta. Não abrir uma janela dessas logo depois de fechar outra: usar mais um passo na mesma.
+- **Avisos**: quem manda lê por `useSentNotices`, com o destino de cada aviso. `useNotifications` é só do atleta, já filtrado pela sede e pela modalidade dele.
 - **Modalidades do evento**: `useEventModalities`, com o nome por `getModalityLabel`, que junta a categoria. **Evento fechado**: `useReadOnlyEvent` e `ReadOnlyNotice`, em toda seção que grava.
-- **Equipes**: `src/lib/api/teams.ts`. `posicao` e `raia` de `atletas_equipes` estão nos tipos, mas não existem no banco.
+- **Equipes**: `src/lib/api/teams.ts`. `posicao` e `raia` de `atletas_equipes` estão nos tipos, mas não existem no banco. `TeamScores` recebe todas as equipes da modalidade e, para filtrar, `shownIds`: a colocação sai de todas.
 - **Confirmação antes de agir**: `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`), com o nome da pessoa e o botão dizendo o que acontece.
 - **Busca por nome**: `matchesSearch` (`src/lib/text.ts`), que ignora acento e maiúscula. Nas telas, "sede" e não "filial".
 

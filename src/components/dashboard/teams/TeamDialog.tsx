@@ -28,11 +28,11 @@ export function TeamDialog({ eventId, modality, team: currentTeam, takenNames, f
   const [nameError, setNameError] = useState('');
   const [chosenIds, setChosenIds] = useState<string[]>([]);
   const [showErrors, setShowErrors] = useState(false);
-  const create = useCreateTeam();
+  const hasFree = freeAthletes.length > 0;
+  const create = useCreateTeam(hasFree);
   const add = useAddTeamMembers(eventId);
 
   if (!team) {
-    const hasFree = freeAthletes.length > 0;
     const handleCreate = () => {
       const cleanName = name.trim();
       if (!cleanName) return setNameError('Escreva o nome da equipe.');
@@ -78,7 +78,7 @@ export function TeamDialog({ eventId, modality, team: currentTeam, takenNames, f
   return (
     <QuestionDialog
       title={`Quem joga na ${team.name}?`}
-      description="Só aparece quem está confirmado e sem equipe."
+      description={`${currentTeam ? '' : 'Equipe criada. '}Só aparece quem está confirmado e sem equipe.`}
       step={currentTeam ? 0 : 1}
       isDirty={selectedIds.length > 0}
       isSaving={add.isPending}

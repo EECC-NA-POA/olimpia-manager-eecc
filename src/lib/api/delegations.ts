@@ -15,7 +15,7 @@ export interface Delegation extends NamedItem {
 }
 
 /** Quem tem o perfil Representante de Delegação no evento */
-export interface DelegationCandidate extends NamedItem {
+interface DelegationCandidate extends NamedItem {
   branchName: string;
 }
 

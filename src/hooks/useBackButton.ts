@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 
 const getEntry = (): number => window.history.state?.dialogEntry ?? 0;
 
@@ -12,6 +12,7 @@ export function useBackButton(entryCount: number, onBack: () => void) {
   const current = useRef(0);
   const handler = useRef(onBack);
   const isOpen = useRef(false);
+  const [, render] = useReducer((count: number) => count + 1, 0);
 
   useEffect(() => {
     handler.current = onBack;
@@ -29,6 +30,8 @@ export function useBackButton(entryCount: number, onBack: () => void) {
       if (entry >= current.current) return;
       current.current = entry;
       handler.current();
+      // Se a janela continuou aberta (gravando, por exemplo), a entrada precisa voltar para o histórico
+      render();
     };
     window.addEventListener('popstate', handlePop);
     return () => {
