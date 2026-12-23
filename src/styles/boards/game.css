@@ -1,6 +1,7 @@
 /* A pergunta de cada tela: uma linha grande ou, com nome comprido, duas menores */
 .game-question { height: 44px; padding-top: 2px; overflow: hidden; font: 700 28px/36px 'Barlow Condensed', sans-serif; text-wrap: balance; }
-.game-question.is-long { padding-top: 0; font-size: 22px; line-height: 22px; }
+/* A folga embaixo é para a perna do "g" e do "q". Se couber em uma linha, ela fica no meio. */
+.game-question.is-long { align-content: center; height: 48px; margin: -2px 0; padding: 0 0 4px; font-size: 22px; line-height: 22px; }
 @media (max-width: 359px) { .game-question:not(.is-long) { font-size: 24px; } }
 
 /* As telas do juiz nos jogos. A quadra encolhe em tela baixa, e os botões ficam do mesmo tamanho. */
