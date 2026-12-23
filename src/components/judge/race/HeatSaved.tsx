@@ -22,7 +22,7 @@ export function HeatSaved({ race, note, next, onNext, onConfirm, onClose }: Heat
   const isSent = waiting.every(({ modalityId }) => modalityId !== race.modality.id);
   const [Icon, status] = !isStored ? [TriangleAlert, 'Este celular não deixa guardar. Não feche esta página até os tempos subirem.']
     : refusal ? [TriangleAlert, `O sistema não aceitou um dos tempos. ${refusal}`]
-    : isOffline ? [CloudOff, 'Sem internet. Os tempos estão neste celular e sobem sozinhos quando ela voltar. Não saia desta tela.']
+    : isOffline ? [CloudOff, 'Sem internet. Os tempos estão guardados neste celular e sobem sozinhos quando ela voltar. Pode continuar, sem fechar esta página.']
     : [CheckCircle2, isSent ? 'O atleta já vê o tempo, com aviso de que falta conferir.' : 'Enviando...'];
 
   return (

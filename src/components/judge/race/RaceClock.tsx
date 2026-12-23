@@ -64,11 +64,11 @@ export function RaceClock({ title, action, onAction, ...timer }: RaceClockProps)
   return (
     <>
       <Button variant="outline" className="h-14 shrink-0 text-lg" onClick={onAction}>{action}</Button>
-      <div className="flex shrink-0 flex-col items-center gap-2 pb-3 pt-1">
+      <div className="flex shrink-0 flex-col items-center gap-x-6 gap-y-2 pb-3 pt-1 [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:justify-center">
         <p role="status" className="max-w-full truncate font-display text-4xl font-bold leading-tight">{title}</p>
         <RunningTime start={timer.start} hasLeft={timer.hasLeft} />
       </div>
-      <ArrivedButton {...timer} className="min-h-40 flex-1 text-6xl" />
+      <ArrivedButton {...timer} className="min-h-40 flex-1 text-6xl [@media(max-height:480px)]:min-h-24" />
     </>
   );
 }

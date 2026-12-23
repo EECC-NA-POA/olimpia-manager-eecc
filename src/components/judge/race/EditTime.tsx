@@ -10,7 +10,10 @@ import { readPaperDecimals } from '@/lib/heatDraft';
 import { toSentence } from '@/lib/planText';
 import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
 import { LauncherShell } from '../LauncherShell';
+import { PersonPicker } from '../PersonPicker';
 import { TimeEntry } from './TimeEntry';
+
+const OUTSIDER = 'outsider';
 
 interface EditTimeProps {
   race: Race;
@@ -24,7 +27,7 @@ interface EditTimeProps {
 /** Uma pessoa já na bateria: digitar ou corrigir o tempo, dizer o que houve, trocar de dono ou apagar */
 export function EditTime({ race, heat, person, people, onClose }: EditTimeProps) {
   usePauseRefresh();
-  const [question, setQuestion] = useState<'reason' | 'owner' | 'delete' | null>(null);
+  const [question, setQuestion] = useState<'reason' | 'owner' | 'outsider' | 'delete' | null>(null);
   /** Para quem vai o tempo desta pessoa, que por isso fica sem nenhum */
   const [owner, setOwner] = useState<RacePerson | null>(null);
   const name = race.getName(person.id);
@@ -46,7 +49,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     onClose();
   };
   const giveTo = (id: string) => {
-    const other = people.find(({ id: otherId }) => otherId === id)!;
+    const other = people.find(({ id: otherId }) => otherId === id) ?? { id, lane: null };
     const otherMark = getMark(id);
     if (otherMark) return save([{ ...other, mark: mark! }, { ...person, mark: otherMark }]);
     setOwner(other);
@@ -54,7 +57,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
   };
 
   const title = question === 'reason' ? `O que houve com ${call}?`
-    : question === 'owner' ? `De quem é este tempo? ${race.describeMark(mark!)}`
+    : question === 'owner' || question === 'outsider' ? `De quem é este tempo? ${race.describeMark(mark!)}`
     : `${person.lane === null ? '' : `Raia ${person.lane}: `}${name}`;
   const context = `${toSentence(race.describeHeat(heat))}, ${race.title}`;
   const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => { setQuestion(null); setOwner(null); }}>Voltar</Button>;
@@ -91,12 +94,22 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
             <ChoiceList
               label="De quem é este tempo"
               value={null}
-              choices={people.filter(({ id }) => id !== person.id && race.canSave(id)).map(({ id }) => {
-                const otherMark = getMark(id);
-                return { value: id, label: race.getName(id), hint: otherMark ? `Troca com ${race.describeMark(otherMark)}` : 'Ainda sem tempo' };
-              })}
-              onPick={giveTo}
+              choices={[
+                ...people.filter(({ id }) => id !== person.id && race.canSave(id)).map(({ id }) => {
+                  const otherMark = getMark(id);
+                  return { value: id, label: race.getName(id), hint: otherMark ? `Troca com ${race.describeMark(otherMark)}` : 'Ainda sem tempo' };
+                }),
+                { value: OUTSIDER, label: 'De quem não era desta bateria' },
+              ]}
+              onPick={id => id === OUTSIDER ? setQuestion(OUTSIDER) : giveTo(id)}
             />
+          </div>
+          {backButton}
+        </>
+      ) : question === 'outsider' ? (
+        <>
+          <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1">
+            <PersonPicker people={race.listPeople(people.map(({ id }) => id)).filter(({ id }) => race.canSave(id))} onPick={giveTo} />
           </div>
           {backButton}
         </>
@@ -119,7 +132,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
             onSave={time => save([{ ...person, mark: time }])}
           />
           <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('reason')}>O que houve</Button>
-          {mark && 'ms' in mark && people.length > 1 && (
+          {mark && 'ms' in mark && (
             <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra pessoa</Button>
           )}
           {isOwn && !isWaiting && (

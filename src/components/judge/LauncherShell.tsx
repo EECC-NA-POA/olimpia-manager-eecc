@@ -16,18 +16,20 @@ interface LauncherShellProps {
   header?: ReactNode;
   /** No computador. `xl` é para passar a folha de papel. */
   size?: keyof typeof SIZES;
+  /** Janela de altura fixa no computador: o botão de baixo não muda de lugar de uma tela para outra */
+  isTall?: boolean;
   /** Sem isto não há como fechar, nem o X aparece: é o relógio correndo */
   onClose?: () => void;
   children: ReactNode;
 }
 
 /** Tela inteira no celular, janela no computador */
-export function LauncherShell({ title, description, screen, header, size = 'md', onClose, children }: LauncherShellProps) {
+export function LauncherShell({ title, description, screen, header, size = 'md', isTall, onClose, children }: LauncherShellProps) {
   const tapGuard = useTapGuard(screen);
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose?.(); }}>
       <DialogContent
-        className={cn('flex max-h-dvh flex-col gap-2 p-4 sm:p-6', SIZES[size], FULL_SCREEN, !onClose && '[&>button:last-child]:hidden')}
+        className={cn('flex max-h-dvh flex-col gap-2 p-4 sm:p-6', SIZES[size], FULL_SCREEN, isTall && 'sm:h-[min(46rem,100dvh)]', !onClose && '[&>button:last-child]:hidden')}
         onInteractOutside={event => event.preventDefault()}
         {...tapGuard}
       >

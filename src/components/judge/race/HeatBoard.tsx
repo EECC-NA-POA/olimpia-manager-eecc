@@ -18,7 +18,10 @@ interface HeatBoardProps {
 
 /** O desenho da bateria para o juiz: a raia inteira é o botão */
 export function HeatBoard({ race, label, people, lane, isRacing, getPiece, onPickFree }: HeatBoardProps) {
-  const seats = getLaneSeats(people, Math.max(race.size, lane ?? 0)).filter(seat => !lane || seat.lane === null || seat.lane === lane);
+  // Prova sem montagem, já com nomes: raias vazias só empurrariam a lista para baixo
+  const showsFree = !!onPickFree || people.length === 0 || people.some(person => person.lane !== null);
+  const seats = getLaneSeats(people, Math.max(race.size, lane ?? 0))
+    .filter(seat => (seat.person || showsFree) && (!lane || seat.lane === null || seat.lane === lane));
   const lanes = seats.map(({ lane: number, person }): Lane => {
     if (!person) return { number, onPick: onPickFree && number ? () => onPickFree(number) : undefined };
     const entrant = race.getEntrant(person.id);
