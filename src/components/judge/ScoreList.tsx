@@ -81,16 +81,17 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
       </div>
 
       {isSearching ? (
-        <Rows key={search} entries={searchPeople(entries, search)} emptyText={isTeam ? 'Nenhuma equipe com este nome.' : 'Ninguém com este nome ou número.'} />
+        <Rows key={search} entries={searchPeople(entries, search)} canEdit={canEdit} emptyText={isTeam ? 'Nenhuma equipe com este nome.' : 'Ninguém com este nome ou número.'} />
       ) : !hasSides ? (
         <>
           {scored.length > 0 && correctHint && <p className="text-sm text-muted-foreground">{correctHint}</p>}
-          <Rows entries={entries} />
+          {/* Onde é a página que filtra, cada filtro é outra lista */}
+          <Rows key={hasFilters ? undefined : entries.map(({ id }) => id).join()} entries={entries} canEdit={canEdit} />
         </>
       ) : side === 'scored' ? (
         <>
           {scored.length > 0 && correctHint && <p className="text-sm text-muted-foreground">{correctHint}</p>}
-          <Rows key={side} entries={entries} side={side} emptyText={isTeam ? 'Nenhuma equipe com nota ainda.' : 'Ninguém com nota ainda.'} />
+          <Rows key={side} entries={entries} canEdit={canEdit} side={side} emptyText={isTeam ? 'Nenhuma equipe com nota ainda.' : 'Ninguém com nota ainda.'} />
         </>
       ) : missingCount === 0 && canEdit ? (
         <div className="space-y-4 py-8 text-center">
@@ -98,7 +99,7 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
           <Button variant="outline" className="h-12 text-base" onClick={() => setChosenSide('scored')}>Ver os resultados</Button>
         </div>
       ) : (
-        <Rows key={side} entries={entries} side={side} emptyText={isTeam ? 'Todas estão com nota.' : 'Todos estão com nota.'} />
+        <Rows key={side} entries={entries} canEdit={canEdit} side={side} emptyText={isTeam ? 'Todas estão com nota.' : 'Todos estão com nota.'} />
       )}
     </div>
   );
@@ -125,13 +126,14 @@ function DoubtfulNotice({ entries }: { entries: ListedEntry[] }) {
 
 interface RowsProps {
   entries: ScoreListEntry[];
+  canEdit: boolean;
   /** Sem isto, mostra todos */
   side?: Side;
   emptyText?: string;
 }
 
 /** O que outro juiz lança com a lista aberta não tira nenhuma linha do lugar: o dedo já está indo nela */
-function Rows({ entries, side, emptyText }: RowsProps) {
+function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
   const isHere = ({ score }: ScoreListEntry) => !side || !!score === (side === 'scored');
   const [firstIds] = useState(() => new Set(entries.filter(isHere).map(({ id }) => id)));
   const isLate = (entry: ScoreListEntry) => isHere(entry) && !entry.isMine && !firstIds.has(entry.id);
@@ -145,7 +147,7 @@ function Rows({ entries, side, emptyText }: RowsProps) {
   if (shown.length === 0) return <p className="py-8 text-center">{emptyText}</p>;
   return (
     <PagedRows items={shown} step={STEP}>
-      {entry => <ScoreRow key={entry.id} entry={entry} hasNumbers={hasNumbers} />}
+      {entry => <ScoreRow key={entry.id} entry={entry} hasNumbers={hasNumbers} canEdit={canEdit} />}
     </PagedRows>
   );
 }
