@@ -209,7 +209,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
         ) : (
           <SavedSlot
             last={marks.last}
-            hint={isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32 m.' : 'Digite só os números: 4, 3 e 2 viram 4,32 m.'}
+            hint={isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32\u00A0m.' : 'Digite só os números: 4, 3 e 2 viram 4,32\u00A0m.'}
             onUndo={undo}
           />
         )}

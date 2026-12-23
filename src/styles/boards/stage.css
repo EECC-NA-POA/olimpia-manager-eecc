@@ -56,6 +56,8 @@
 .marks button.is-current { background: #EE7E01; color: #1A1206; border-color: #EE7E01; box-shadow: 0 3px 0 #A85800; }
 .marks strong { font: 700 25px/24px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .marks span { display: -webkit-box; align-self: center; overflow: hidden; padding-bottom: 2px; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 600 14px/13px 'Barlow Condensed', sans-serif; hyphens: auto; }
+/* "musicalidade" inteira na placa de celular estreito */
+@media (max-width: 350px) { .marks span { font-size: 13px; letter-spacing: -.2px; } }
 /* As teclas e o "Enviar nota" ocupam o mesmo tamanho: no computador a janela não pula */
 .mark-area { --key: clamp(46px, (100dvh - 476px) / 4, 72px); --title: 28px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 4px; margin-top: auto; min-height: calc(var(--title) + var(--rows) * (var(--key) + 6px)); }
 .mark-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; white-space: nowrap; }

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleSlash, ClipboardCheck, Equal, Hourglass, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleSlash, ClipboardCheck, Hourglass, type LucideIcon, Scale } from 'lucide-react';
 import type { Situation } from '@/lib/ranking';
 import { cn } from '@/lib/utils';
 
@@ -6,7 +6,7 @@ const LOOKS: Record<Situation['kind'], { icon: LucideIcon; look: string }> = {
   doubt: { icon: AlertTriangle, look: 'border-[#B91C1C] bg-[#FDECEC] text-[#7F1414]' },
   missing: { icon: Hourglass, look: 'border-[#3A464D] bg-[#E9EEF1] text-[#161D21]' },
   unconfirmed: { icon: ClipboardCheck, look: 'border-olimpics-orange-strong bg-[#FFF1DC] text-[#6B3200]' },
-  tie: { icon: Equal, look: 'border-[#2446A0] bg-[#E8EDFB] text-[#142A66]' },
+  decide: { icon: Scale, look: 'border-[#2446A0] bg-[#E8EDFB] text-[#142A66]' },
   ready: { icon: CheckCircle2, look: 'border-olimpics-green-primary bg-[#E3F4E8] text-olimpics-green-deep' },
   nobody: { icon: CircleSlash, look: 'border-[#3A464D] bg-[#E9EEF1] text-[#161D21]' },
 };
@@ -22,7 +22,7 @@ export function SituationNote({ situations: [main, ...others] }: { situations: S
           <strong className="block font-display text-[22px] leading-6">{main.title}</strong>
           {main.text}
         </p>
-        {others.map(({ kind, title, text }) => <p key={kind} className="mt-1.5 text-sm"><strong>{title}.</strong> {text}</p>)}
+        {others.map(({ title, text }) => <p key={title} className="mt-1.5 text-sm"><strong>{title}.</strong> {text}</p>)}
       </div>
     </div>
   );

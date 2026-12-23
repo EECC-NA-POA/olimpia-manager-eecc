@@ -45,9 +45,13 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
 
   return (
     <Dialog open inHistory onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
-      <DialogContent className="max-w-md">
+      <DialogContent
+        className="max-w-md focus:outline-none"
+        // Sem isto o foco cai na busca e o teclado do celular cobre a lista
+        onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
+      >
         <DialogHeader>
-          <DialogTitle className="leading-snug">Usar a mesma regra em outras</DialogTitle>
+          <DialogTitle className="text-balance leading-snug">Usar a mesma regra em outras</DialogTitle>
           <DialogDescription>Marque onde as regras de {source.name} também vão valer.</DialogDescription>
         </DialogHeader>
         {targets.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}

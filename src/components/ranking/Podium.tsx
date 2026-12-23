@@ -39,8 +39,8 @@ interface PodiumProps {
   situation: Situation['kind'];
 }
 
-/** Com empate já não muda: só falta a organização decidir */
-const isPartial = (situation: Situation['kind']) => situation !== 'ready' && situation !== 'tie';
+/** Quando só falta a organização decidir, já não muda */
+const isPartial = (situation: Situation['kind']) => situation !== 'ready' && situation !== 'decide';
 
 /** Quem sobe, em desenho. O leitor de tela lê o mesmo na lista. */
 export function Podium({ ranked, people, situation }: PodiumProps) {

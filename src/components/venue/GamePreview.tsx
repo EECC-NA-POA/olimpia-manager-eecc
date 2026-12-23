@@ -1,9 +1,8 @@
 import { describeFormat, type GameRules, getGoal, getPart } from '@/lib/sports';
-import { cn } from '@/lib/utils';
 import { VenueMini } from './VenueMini';
 
 /** O lugar do jogo e o placar que o juiz vai preencher: uma caixa por set, ou um bloco por tempo */
-export function GamePreview({ rules, isLarge }: { rules: GameRules; isLarge?: boolean }) {
+export function GamePreview({ rules }: { rules: GameRules }) {
   const { venue, sport: { moves }, format: { melhor_de, ate, tempos, minutos } } = rules;
   const { isMasculine } = getPart(rules);
   const boxes = Array.from({ length: tempos ?? melhor_de }, (_, index) => ({
@@ -11,8 +10,8 @@ export function GamePreview({ rules, isLarge }: { rules: GameRules; isLarge?: bo
     goal: minutos ?? (ate && getGoal(rules, index).to),
   }));
   return (
-    <div className={cn('flex overflow-hidden rounded-lg bg-olimpics-green-deep text-white', isLarge && 'flex-col')} role="img" aria-label={describeFormat(rules)}>
-      <VenueMini venue={venue} className={cn('self-center rounded-none', isLarge ? 'h-44 w-full lg:h-72' : 'h-[72px] w-24 min-[350px]:h-24 min-[350px]:w-32')} />
+    <div className="flex overflow-hidden rounded-lg bg-olimpics-green-deep text-white" role="img" aria-label={describeFormat(rules)}>
+      <VenueMini venue={venue} className="h-[72px] w-24 self-center rounded-none min-[350px]:h-24 min-[350px]:w-32" />
       <div className="flex min-w-0 flex-1 items-center justify-center gap-1 p-2" aria-hidden>
         {moves
           ? <ul className="flex-1 pl-1 text-sm font-semibold leading-5">{moves.map(({ label }) => <li key={label}>{label}</li>)}</ul>

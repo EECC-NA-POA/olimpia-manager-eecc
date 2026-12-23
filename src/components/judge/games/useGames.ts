@@ -12,7 +12,7 @@ import {
 import { isWoman } from '@/lib/gender';
 import { readHeatPlan } from '@/lib/heats';
 import { getLiveGame, type Touch } from '@/lib/liveGame';
-import { shortenName, trimMiddle } from '@/lib/names';
+import { keepTeamLetter, shortenName, trimMiddle } from '@/lib/names';
 import type { GameRules } from '@/lib/sports';
 import type { LauncherProps } from '../launchers';
 import { type GameDraft, isStarted, listDrafts, readDraft, STOPPED, writeDraft } from './gameDraft';
@@ -37,7 +37,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
   /** Curto, para as frases. O fim de "Vôlei A" e "Ana L." não cai sozinho na linha de baixo. */
   const getName = (id: string | null) => {
     const entrant = id && people.get(id);
-    return entrant ? trimMiddle(getPlayerName(rules, entrant)).replace(/ (\S{1,2})$/, '\u00A0$1') : 'Fora da lista';
+    return entrant ? keepTeamLetter(trimMiddle(getPlayerName(rules, entrant))) : 'Fora da lista';
   };
 
   /** O jogo aberto neste aparelho. Se depois trocaram quem joga, não vale mais. */

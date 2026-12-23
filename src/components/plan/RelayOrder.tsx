@@ -12,7 +12,7 @@ import type { TeamMember } from '@/lib/api/teams';
 import type { HeatPlan } from '@/lib/heats';
 import { shortenName } from '@/lib/names';
 import { countEntrants } from '@/lib/planText';
-import { getLegs, getReserves, isOrderMissing, setLeg } from '@/lib/relay';
+import { getLegNames, getLegs, getReserves, isOrderMissing, setLeg } from '@/lib/relay';
 import type { BelowProps } from './board';
 
 interface RelayOrderProps extends BelowProps {
@@ -76,6 +76,8 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
   const reserves = getReserves(team, legs);
   const free = legs.indexOf(null);
   const target = typeof picked === 'number' ? picked : free;
+  const members = team.members ?? [];
+  const names = getLegNames(members);
 
   const change = (leg: number, member: TeamMember | null) => {
     const ids = setLeg(legs.map(current => current?.athleteId ?? null), leg, member?.athleteId ?? null);
@@ -96,7 +98,7 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
     : change(target, member);
 
   const toPiece = (member: TeamMember): PieceData => ({
-    name: shortenName(member.name),
+    name: names[members.indexOf(member)] ?? shortenName(member.name),
     detail: member.number && `Nº ${member.number}`,
     color,
     isWoman: member.isWoman,

@@ -3,6 +3,7 @@ import type { PieceData } from '@/components/venue/Piece';
 import { RelayLegs, RelayTrack } from '@/components/venue/RelayTrack';
 import type { Race } from '@/hooks/useRace';
 import { getLaneSeats } from '@/lib/heats';
+import { keepTeamLetter } from '@/lib/names';
 import type { RacePerson } from '@/lib/race';
 
 interface HeatBoardProps {
@@ -33,7 +34,7 @@ export function HeatBoard({ race, label, people, lane, isRacing, getPiece, onPic
     return {
       number,
       // Sem nada embaixo, o nome inteiro da equipe ocupa as duas linhas
-      name: race.isTeam && !order && !piece.result && !piece.detail ? race.getName(person.id) : race.getShortName(person.id),
+      name: race.isTeam && !order && !piece.result && !piece.detail ? keepTeamLetter(race.getName(person.id)) : race.getShortName(person.id),
       detail: order ? <RelayLegs names={order} /> : race.isTeam ? undefined : [entrant?.number && `Nº ${entrant.number}`, entrant?.branchName].filter(Boolean).join(', '),
       color: race.getColor(person.id),
       isWoman: entrant?.isWoman,

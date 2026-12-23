@@ -1,7 +1,8 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from '../api/scores';
+import { describePoints } from '../boardGames';
 import type { Player } from '../games';
-import { getRaceScores, getRunnerId } from '../heats';
+import { chooseScore, getRaceScores, getRunnerId } from '../heats';
 import { joinNames } from '../text';
 import { DISQUALIFIED, type FieldValue, formatSaved, getFieldFormat, isConfirmed, MISSED, parseTime, SITUATION_KEY } from '../scoring';
 import type { ModalityHints } from '../scoringTemplates';
@@ -38,7 +39,7 @@ export interface Unranked {
 /** O que cada jeito de ganhar descobre. Quem compete fica em uma lista só. */
 export interface Findings {
   ranked: Ranked[];
-  /** Os juízes lançaram valores diferentes */
+  /** Resultados que não batem: de juízes diferentes, ou do mesmo */
   doubts: Unranked[];
   /** Ainda sem resultado */
   missing: Unranked[];
@@ -52,19 +53,21 @@ export interface Findings {
   unconfirmed?: string;
   /** No mata-mata os dois terceiros não são um empate */
   hasNoTies?: boolean;
+  /** O que a conta não resolve, além do empate: "Sem 1º lugar" */
+  notice?: { title: string; text: string };
 }
 
 export type Ranker = (input: RankingInput) => Findings;
 export type Values = Score['values'];
 
-/** O que um juiz lançou para uma pessoa ou equipe */
+/** Uma linha gravada */
 export interface Note {
   values: Values;
   isConfirmed: boolean;
 }
 
 export interface Notes {
-  /** Uma por juiz */
+  /** Todas as linhas: quem lê compara, porque o mesmo juiz pode ter lançado duas vezes, ou corrigido só parte da equipe */
   results: Note[];
   /** Por que não há resultado. Falta marcada por um juiz não vale contra o que outro lançou, desclassificação vale. */
   situation?: string;
@@ -72,12 +75,10 @@ export interface Notes {
 }
 
 export function readNotes(scores: Score[], hasResult: (values: Values) => boolean): Notes {
-  const getJudge = ({ judgeId, id }: Score) => judgeId ?? id;
-  const notes = [...new Set(scores.map(getJudge))].map((judge): Note => {
-    // Na equipe, cada pessoa guarda a mesma nota: vale a mais nova, e só está conferida quando todas estão
-    const own = scores.filter(score => getJudge(score) === judge);
-    return { values: own.at(-1)!.values, isConfirmed: own.every(({ values }) => isConfirmed(values)) };
-  });
+  // Na equipe, cada pessoa guarda a mesma nota, que só está conferida quando todas estão
+  const notes = scores.map(({ values, judgeId, heat }): Note => ({
+    values, isConfirmed: scores.every(other => other.judgeId !== judgeId || other.heat !== heat || isConfirmed(other.values)),
+  }));
   const results = notes.filter(({ values }) => !values[SITUATION_KEY] && hasResult(values));
   const situations = notes.flatMap(({ values }) => values[SITUATION_KEY]?.text ?? []);
   const situation = situations.find(text => text === DISQUALIFIED)
@@ -100,11 +101,34 @@ export function listValues(notes: { values: Values }[], field: CampoModelo): str
   return [...new Map(saved.map(value => [getNumber(value), formatSaved(field, value.text)])).values()];
 }
 
-export const describeDoubt = (values: string[]) => `Os juízes lançaram ${joinNames(values)}`;
+/** "1ª tentativa: 4,35 m e 4,53 m" */
+export const describeDoubt = (values: string[], what = 'Resultados diferentes') => `${what}: ${joinNames(values)}`;
 
-/** Do melhor para o pior. `first`: a primeira colocação livre. */
-export const placeBy = <T>(entries: T[], compare: (a: T, b: T) => number, first = 1): (T & { place: number })[] =>
-  entries.map(entry => ({ ...entry, place: first + entries.filter(other => compare(other, entry) < 0).length }))
+/** Um resultado só para cada um: na corrida, na regra antiga e onde o juiz lançou o total */
+export function listResults(input: RankingInput, field: CampoModelo) {
+  const findings: Findings = { ranked: [], doubts: [], missing: [], out: [] };
+  const entries: { id: string; score: Score; saved: FieldValue; isConfirmed: boolean }[] = [];
+  const getSaved = ({ values }: Score) => values[field.chave_campo];
+  groupScores(input).forEach((scores, id) => {
+    const { results, situation, isConfirmed } = readNotes(scores, values => !!values[field.chave_campo]);
+    const values = listValues(results, field);
+    if (situation) findings.out.push({ id, text: situation, isConfirmed });
+    else if (values.length === 0) findings.missing.push({ id });
+    else if (values.length > 1) findings.doubts.push({ id, text: describeDoubt(values) });
+    else {
+      const score = chooseScore(scores.filter(getSaved));
+      entries.push({ id, score, saved: getSaved(score), isConfirmed });
+    }
+  });
+  return { findings, entries };
+}
+
+/** Na coluna dos resultados, zero também é número: "0 pontos" */
+export const formatPoints = (points: number) => points === 0 ? '0 pontos' : describePoints(points);
+
+/** Do melhor para o pior */
+export const placeBy = <T>(entries: T[], compare: (a: T, b: T) => number): (T & { place: number })[] =>
+  entries.map(entry => ({ ...entry, place: 1 + entries.filter(other => compare(other, entry) < 0).length }))
     .sort((a, b) => a.place - b.place);
 
 /** Com quem se comparar: o primeiro que vem depois desta colocação. `sorted`: do melhor para o pior. */
