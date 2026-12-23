@@ -72,7 +72,8 @@ async function fetchNotifications(eventId: string, userId: string, includeAuthor
     .map(({ id, evento_id, autor_id, autor_nome, tipo_autor, titulo, mensagem, visivel, criado_em, atualizado_em }) => ({
       id, evento_id, autor_id, tipo_autor, titulo, mensagem, visivel, criado_em, atualizado_em,
       autor_nome: autor_nome || 'Usuário desconhecido',
-      lida: readIds.has(id),
+      // Quem escreveu o aviso já sabe o que ele diz
+      lida: readIds.has(id) || autor_id === userId,
     }))
     .sort((a, b) => parseTimestamp(b.criado_em).getTime() - parseTimestamp(a.criado_em).getTime());
 }

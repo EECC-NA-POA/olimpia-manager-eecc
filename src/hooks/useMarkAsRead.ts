@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { supabase } from '@/lib/supabase';
+import type { Notification } from '@/types/notifications';
 
 const ALREADY_READ = '23505';
 
@@ -15,7 +16,12 @@ export function useMarkAsRead() {
         .insert({ notificacao_id: notificationId, usuario_id: userId, lido_em: new Date().toISOString() });
       if (error && error.code !== ALREADY_READ) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    // O banco já confirmou: ler a lista inteira de novo seriam mais sete pedidos no celular
+    onSuccess: (_, { notificationId }) => {
+      queryClient.setQueriesData<Notification[]>({ queryKey: ['notifications'] }, notices =>
+        notices?.map(notice => (notice.id === notificationId ? { ...notice, lida: true } : notice))
+      );
+    },
     onError: error => {
       console.error('Erro ao marcar o aviso como lido:', error);
       toast.error('Este aviso continua como não lido', { description: getActionErrorDescription(error) });
