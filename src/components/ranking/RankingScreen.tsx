@@ -55,7 +55,7 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
   );
 }
 
-/** Uma linha só, no celular também: o que mudar nela não empurra o resto */
+/** Os dois textos têm o mesmo tamanho: trocar um pelo outro não empurra o resto */
 function ReadNotice({ readAt, isLate }: { readAt?: number; isLate: boolean }) {
   const time = readAt && format(readAt, 'HH:mm');
   const Icon = isLate ? CloudOff : EyeOff;
