@@ -205,7 +205,17 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       </Button>
       {canEdit && !isOver && <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => setQuestion('courts')}>{countNoun(plan.size / 2, place)}: mudar</Button>}
       {canEdit && !hasStarted && (
-        <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => plan.isDraft ? onRedraw() : setQuestion('redraw')}>Sortear tudo de novo</Button>
+        <Button
+          variant={isWide ? 'outline' : 'ghost'}
+          onClick={() => {
+            if (plan.isDraft) return onRedraw();
+            // Ao fechar, a janela devolve a rolagem de quando abriu: com ela no meio, as perguntas começariam sem o título
+            window.scrollTo(0, 0);
+            setQuestion('redraw');
+          }}
+        >
+          Sortear tudo de novo
+        </Button>
       )}
     </div>
   );
