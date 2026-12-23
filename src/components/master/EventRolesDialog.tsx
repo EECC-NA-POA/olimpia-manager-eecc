@@ -58,7 +58,7 @@ export function EventRolesDialog({ eventId, person, roles, onClose }: EventRoles
     <>
       <QuestionDialog
         title={`Papéis de ${person.name}`}
-        description="Marque o que a pessoa faz neste evento. Pode ser mais de um."
+        description={`Hoje: ${roles.filter(({ id }) => person.roleIds.includes(id)).map(({ nome }) => nome).join(', ') || 'nenhum papel'}. Marque o que a pessoa faz. Pode ser mais de um.`}
         isDirty={hasChanged}
         isSaving={save.isPending}
         submitLabel="Salvar os papéis"

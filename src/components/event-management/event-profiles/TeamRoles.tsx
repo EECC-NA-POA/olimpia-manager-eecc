@@ -18,12 +18,28 @@ interface TeamRolesProps {
   teamProfiles: Profile[];
 }
 
+const nameOf = ({ codigo, descricao }: ProfileType) => descricao || codigo;
+
 /** Papéis de quem trabalha no evento. Quem dá cada um é o Master. */
 export function TeamRoles({ eventId, profiles, teamProfiles }: TeamRolesProps) {
   const { user } = useAuth();
   const [isAdding, setIsAdding] = useState(false);
   const { data: types = [] } = useProfileTypes();
   const missingTypes = types.filter(({ id }) => !profiles.some(({ perfis_tipo }) => perfis_tipo.id === id));
+
+  const add = useSaveMutation<ProfileType>({
+    save: async type => {
+      const { error } = await supabase
+        .from('perfis')
+        .insert({ evento_id: eventId, perfil_tipo_id: type.id, nome: nameOf(type), descricao: type.descricao })
+        .select('id')
+        .single();
+      if (error) throw error;
+    },
+    getSuccessText: type => `${nameOf(type)}: papel adicionado`,
+    errorText: 'O papel não foi adicionado',
+    refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['event-profiles', eventId] }),
+  });
 
   return (
     <section aria-labelledby="papeis-da-equipe" className="space-y-3">
@@ -42,46 +58,40 @@ export function TeamRoles({ eventId, profiles, teamProfiles }: TeamRolesProps) {
       )}
       {missingTypes.length > 0 && (
         <div>
-          <Button variant="outline" onClick={() => setIsAdding(true)}>Adicionar papel que falta</Button>
+          <Button variant="outline" disabled={add.isPending} onClick={() => setIsAdding(true)}>Adicionar papel que falta</Button>
         </div>
       )}
-      {isAdding && <MissingRoleDialog eventId={eventId} types={missingTypes} onClose={() => setIsAdding(false)} />}
+      {isAdding && (
+        <MissingRoleDialog
+          types={missingTypes}
+          // Fecha na hora: um toque duplo criaria dois
+          onPick={type => { setIsAdding(false); add.mutate(type); }}
+          onClose={() => setIsAdding(false)}
+        />
+      )}
     </section>
   );
 }
 
-function MissingRoleDialog({ eventId, types, onClose }: { eventId: string; types: ProfileType[]; onClose: () => void }) {
-  const nameOf = ({ codigo, descricao }: ProfileType) => descricao || codigo;
-  const add = useSaveMutation<ProfileType>({
-    save: async type => {
-      const { error } = await supabase
-        .from('perfis')
-        .insert({ evento_id: eventId, perfil_tipo_id: type.id, nome: nameOf(type), descricao: type.descricao })
-        .select('id')
-        .single();
-      if (error) throw error;
-    },
-    getSuccessText: type => `${nameOf(type)}: papel adicionado`,
-    errorText: 'O papel não foi adicionado',
-    refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['event-profiles', eventId] }),
-  });
-
-  return (
-    <Dialog open onOpenChange={open => { if (!open && !add.isPending) onClose(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Qual papel falta?</DialogTitle>
-          <DialogDescription>Toque para adicionar ao evento.</DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={add.isPending} className="disabled:opacity-60">
-          <ChoiceList
-            label="Papéis que faltam"
-            choices={types.map(type => ({ value: type.id, label: nameOf(type), hint: ROLE_HINTS[type.codigo]?.does }))}
-            value={null}
-            onPick={id => add.mutate(types.find(type => type.id === id)!, { onSuccess: onClose })}
-          />
-        </fieldset>
-      </DialogContent>
-    </Dialog>
-  );
+interface MissingRoleDialogProps {
+  types: ProfileType[];
+  onPick: (type: ProfileType) => void;
+  onClose: () => void;
 }
+
+const MissingRoleDialog = ({ types, onPick, onClose }: MissingRoleDialogProps) => (
+  <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Qual papel falta?</DialogTitle>
+        <DialogDescription>Toque para adicionar ao evento.</DialogDescription>
+      </DialogHeader>
+      <ChoiceList
+        label="Papéis que faltam"
+        choices={types.map(type => ({ value: type.id, label: nameOf(type), hint: ROLE_HINTS[type.codigo]?.does }))}
+        value={null}
+        onPick={id => onPick(types.find(type => type.id === id)!)}
+      />
+    </DialogContent>
+  </Dialog>
+);
