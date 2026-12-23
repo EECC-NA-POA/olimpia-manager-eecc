@@ -5,7 +5,7 @@ import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { CreateEventForm } from '@/components/events/CreateEventForm';
 import { EventCreated } from '@/components/events/EventCreated';
-import type { CreatedEvent } from '@/components/events/services/eventCreationService';
+import { type CreatedEvent, NO_BRANCH_TEXT } from '@/components/events/services/eventCreationService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
@@ -37,11 +37,14 @@ export default function CreateEvent() {
     const isProfileMissing = user?.confirmado === undefined && !profileError;
     if (!user || isProfileMissing || isLoading || permission.isLoading) return <LoadingState />;
     if (permission.isError) return <ErrorState compact onRetry={permission.refetch} message="Não conseguimos conferir a sua permissão" />;
-    if (!permission.canCreateEvents) {
+    const hasNoBranch = !profileError && !user.filial_id && !user.user_metadata?.filial_id;
+    if (!permission.canCreateEvents || hasNoBranch) {
       return (
         <div className="space-y-3">
           {exitButton}
-          <p className="rounded-lg bg-muted p-3 text-base">A sua conta não pode criar eventos. Peça a permissão para quem administra o sistema.</p>
+          <p className="rounded-lg bg-muted p-3 text-base">
+            {permission.canCreateEvents ? NO_BRANCH_TEXT : 'A sua conta não pode criar eventos. Peça a permissão para quem administra o sistema.'}
+          </p>
         </div>
       );
     }

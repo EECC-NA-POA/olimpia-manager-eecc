@@ -42,13 +42,9 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
   const missing: { label: string; onOpen: () => void }[] = [
     ...(hasBranches === false
       ? [{ label: 'Marcar as sedes: sem isso ninguém se inscreve', onOpen: () => setParams({ [SECTION_PARAM]: 'branches' }) }] : []),
-    ...([
-      ['days', 'Dia do evento', !!values.data_inicio_evento],
-      ['place', 'Local e endereço', !!(values.info.place || values.info.address)],
-      ['type', 'Tipo', !!values.tipo],
-      ['about', 'Descrição', !!values.descricao.trim()],
-      ['photo', 'Foto', !!values.foto_evento],
-    ] as const).filter(([, , isFilled]) => !isFilled).map(([id, label]) => ({ label, onOpen: () => setEditing(id) })),
+    ...GROUPS.flatMap(({ questions }) => questions)
+      .filter(id => id === 'photo' ? !values.foto_evento : !getEventQuestion(id).describe(values))
+      .map(id => ({ label: getEventQuestion(id).label, onOpen: () => setEditing(id) })),
   ];
 
   return (

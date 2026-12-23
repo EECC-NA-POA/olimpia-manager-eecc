@@ -5,7 +5,7 @@ import type { EventFormValues } from '../EventFormSchema';
 import { toEventRow } from '../eventRow';
 import { type FeeKey, resolveFee } from '../feeQuestions';
 
-const NO_BRANCH_TEXT = 'A sua conta está sem sede. Peça para quem administra o sistema escolher a sua sede e tente de novo.';
+export const NO_BRANCH_TEXT = 'A sua conta está sem sede. Peça para quem administra o sistema escolher a sua sede e tente de novo.';
 
 // Function to ensure user exists in usuarios table
 async function ensureUserExistsInUsuarios(userId: string) {
