@@ -2,7 +2,7 @@ import type { MyPlace } from '@/lib/api/myPlaces';
 import { readGameKeys } from '@/lib/gameKeys';
 import { findGroup, type Game, getGroupLetter, listGames, listPhases, parseSlot, readSeats } from '@/lib/games';
 import { joinNames } from '@/lib/names';
-import { toSentence } from '@/lib/planText';
+import { getGameNoun, getSuitNames, toSentence } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 
 type MyGamesSource = Pick<MyPlace, 'plan' | 'scores' | 'entrantId' | 'team' | 'teamNames' | 'childName'>;
@@ -29,9 +29,6 @@ export function listMyGames({ plan, scores, entrantId }: MyGamesSource): MyGame[
   return [...games.filter(({ phase }) => !phase), ...knockout.slice(-1)];
 }
 
-/** De que cor é a roupa do primeiro e do segundo da luta */
-const getSuitNames = ({ venue }: GameRules) => [venue === 'judo' ? 'branco' : 'vermelho', 'azul'];
-
 export interface MyGamesText {
   /** Em letra grande */
   phrase: string;
@@ -50,7 +47,7 @@ export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGame
   const { plan, entrantId, team, teamNames, childName } = source;
   const { family, place: { one: place, isMasculine } } = rules.sport;
   const isFight = family === 'fight';
-  const noun = isFight ? 'luta' : 'jogo';
+  const noun = getGameNoun(rules).one;
   const own = listMyGames(source);
   const [next, ...others] = own;
   if (!next) return { phrase: `Sem ${noun} ${isFight ? 'marcada' : 'marcado'} agora`, lines: [`Se houver ${isFight ? 'outra luta, ela' : 'outro jogo, ele'} aparece aqui.`] };
