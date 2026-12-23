@@ -59,8 +59,8 @@ button.games-title { min-height: 44px; margin-bottom: -4px; padding-block: 4px; 
 .games-seat.is-ranked .board-plate { padding: 0 8px 0 15px; }
 .games-seat.is-ranked.is-right .board-plate { padding: 0 12px 0 13px; }
 .games-seat.is-ranked .board-piece .board-name { font-size: 15px; }
-/* "Cristiane O. e Guilherme C." do lado do placar */
-.games-seat.has-long-name .board-piece .board-name { -webkit-line-clamp: 3; }
+/* "Cristiane O. e Guilherme C." do lado do placar, sem deixar o "C." sozinho embaixo */
+.games-seat.has-long-name .board-piece .board-name { -webkit-line-clamp: 3; text-wrap: balance; }
 .is-courts .court-side .board-seal { left: -21px; }
 .is-courts .court-side.is-right .board-seal { right: -21px; left: auto; }
 .is-courts .court-side.is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
@@ -136,8 +136,11 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-standing > b { font-size: 20px; }
   .games-standing strong { font-size: 15px; }
 }
-/* "Vasconcellos" não cabe em uma linha da placa: melhor menor do que partido no meio */
-@media (max-width: 480px) { .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; } }
+/* "Vasconcellos" não cabe em uma linha da placa: melhor menor do que partido no meio. Entre 1024 e 1199, a placa é tão estreita quanto no celular */
+@media (max-width: 480px), (min-width: 1024px) and (max-width: 1199px) {
+  .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; }
+  .is-courts .court-side.is-tight .board-piece .board-name { font-size: 13px; line-height: 14px; -webkit-line-clamp: 3; }
+}
 @media (min-width: 1024px) {
   .board-tabs.is-games button { flex: 0 1 200px; }
   .games-hall { padding: 10px 6px 20px; }
