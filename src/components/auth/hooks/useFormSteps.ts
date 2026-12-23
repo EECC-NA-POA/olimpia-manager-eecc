@@ -17,6 +17,7 @@ const getFormStep = (locationState: unknown) =>
 /** Quantas entradas voltar para chegar à primeira do formulário */
 export const getFormDepth = (locationState: unknown) =>
   (locationState as StepLocationState | null)?.formDepth ?? 0;
+
 /** Lido na hora: quem voltou pelo celular enquanto gravava já está em um passo antes do que a tela desenhou */
 const getDepth = () => getFormDepth(window.history.state?.usr);
 
