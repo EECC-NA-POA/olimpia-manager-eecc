@@ -2,8 +2,10 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList } from '@/components/ui/choice-list';
 import type { PieceData } from '@/components/venue/Piece';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { Race } from '@/hooks/useRace';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { ignoreSecondTap } from '@/hooks/useSingleTap';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { listLanes } from '@/lib/heats';
 import { countEntrants, toSentence } from '@/lib/planText';
@@ -100,6 +102,11 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     .sort((a, b) => a.ms - b.ms);
   const back = () => setQuestion(null);
   const answer = (update: (draft: HeatDraft) => HeatDraft) => { change(update); back(); };
+  /** Dois nomes iguais, ou parecidos: a raia diz quem é */
+  const describeLane = (id: string, ...others: (string | false | undefined)[]) => {
+    const own = people.find(person => person.id === id)?.lane;
+    return [own && `Raia ${own}`, ...others].filter(Boolean).join(', ');
+  };
   /** Sem o "s", como em um placar */
   const showTime = (ms: number) => race.describeMark({ ms }).replace(' s', '');
 
@@ -197,7 +204,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       case 'owner': return choose('dono', `De quem é este tempo? ${race.describeMark(getMark(draft, asked.id)!)}`, [
         ...people.filter(({ id }) => id !== asked.id).map(({ id }) => {
           const mark = getMark(draft, id);
-          return { value: id, label: race.getName(id), hint: mark ? `Troca com ${race.describeMark(mark)}` : undefined };
+          return { value: id, label: race.getName(id), hint: describeLane(id, mark && `troca com ${race.describeMark(mark)}`) };
         }),
         { value: OUTSIDER, label: 'De quem não era desta bateria' },
       ], id => id === OUTSIDER ? setQuestion({ kind: 'outsider', id: asked.id }) : answer(current => swapMarks(current, asked.id, id)));
@@ -214,11 +221,11 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       case 'single': return search('quem', `Quem estava na raia ${lane}?`, [], id => answer(current => closeSingle(setLane(current, lane, id), id, asked.ms)));
       case 'other': return search('outra', pending > 0 ? namingTitle : 'Quem chegou sem toque?', timed, nameArrival);
       case 'extra': return listTaps('a-mais', 'Um toque foi a mais. Qual?', 'Procure dois tempos quase iguais de pessoas que não chegaram juntas.', taps.map((ms, index) => ({
-        key: String(ms), name: timed[index] ? race.getName(timed[index]) : 'Sem nome ainda', hint: getGap(index), time: showTime(ms),
+        key: String(ms), name: timed[index] ? race.getName(timed[index]) : 'Sem nome ainda', hint: describeLane(timed[index], getGap(index)), time: showTime(ms),
         onPick: () => answer(current => dropTap(current, ms)),
       })));
       case 'untimed': return listTaps('sem-toque', 'Quem ficou sem toque?', 'Procure duas pessoas que chegaram juntas.', [...timed, asked.id].map((id, index) => ({
-        key: id, name: race.getName(id), hint: getGap(index) ?? (index === timed.length ? 'Você tocou agora' : undefined), time: taps[index] === undefined ? '' : showTime(taps[index]),
+        key: id, name: race.getName(id), hint: describeLane(id, getGap(index) ?? (index === timed.length && 'você tocou agora')), time: taps[index] === undefined ? '' : showTime(taps[index]),
         onPick: () => answer(current => addArrival(current, asked.id, id)),
       })));
       case 'arrival': return listTaps('chegada', 'Qual foi a chegada?', 'Os outros toques não vão contar.', taps.map((ms, index) => ({
@@ -314,7 +321,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       body: (
         <>
           {showsSearch
-            ? <div className={SCROLL_AREA}><PersonPicker key={timed.length} people={race.listPeople(timed)} onPick={nameArrival} /></div>
+            ? <div className={SCROLL_AREA}><PersonPicker key={timed.length} people={race.listPeople(timed)} onPick={id => { ignoreSecondTap(); nameArrival(id); }} /></div>
             : drawBoard(({ id }) => {
               const mark = getMark(draft, id);
               const position = timed.indexOf(id);
@@ -323,7 +330,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
               return { onPick: () => nameArrival(id), badge: pending > 0 ? `${timed.length + 1}º` : undefined, ...(mark && { tone: 'muted', detail: race.describeMark(mark) }) };
             })}
           <div className="grid shrink-0 grid-cols-3 gap-2">
-            <Button variant="outline" className={THIRD_BUTTON} disabled={draft.said.length === 0} onClick={() => change(undo)}>Desfazer</Button>
+            <Button variant="outline" className={THIRD_BUTTON} disabled={draft.said.length === 0} onClick={() => { ignoreSecondTap(); change(undo); }}>Desfazer</Button>
             <Button variant="outline" className={THIRD_BUTTON} onClick={() => setQuestion({ kind: 'other' })}>Outra pessoa</Button>
             {pending > 0
               ? <Button variant={missing.length === 0 && !showsSearch ? 'default' : 'outline'} className={THIRD_BUTTON} onClick={() => setQuestion({ kind: 'extra' })}>Toque a mais</Button>
@@ -389,6 +396,9 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
     }
     : question ? getQuestion(question) : STEPS[step]();
   const context = `${toSentence(heatName)}, ${race.title}`;
+  // O voltar do celular faz o mesmo que o "Voltar" da tela: um passo por vez
+  const isInside = !sent && (!!question || step === 'reason' || step === 'review' || (step === 'running' && isNaming));
+  useBackButton(isInside ? 1 : 0, question ? back : step === 'running' ? () => setIsNaming(false) : goBack);
 
   return (
     <LauncherShell
@@ -397,7 +407,7 @@ export function HeatLauncher({ race, heat, draft, change, isStored, lane, isFirs
       screen={key}
       isTall
       // Com o relógio na tela não há como sair sem querer
-      onClose={step === 'running' && !isNaming && !question ? undefined : onClose}
+      onClose={question?.kind === 'time' ? back : step === 'running' && !isNaming && !question ? undefined : onClose}
       header={(
         <div aria-live="polite">
           <p className="min-h-5 truncate text-sm">{line ?? context}</p>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
+import { useBackButton } from '@/hooks/useBackButton';
 import type { Race } from '@/hooks/useRace';
 import { toSentence } from '@/lib/planText';
 import { type Mark, RACE_SITUATIONS, type RacePerson } from '@/lib/race';
@@ -76,7 +77,9 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
     setCurrent(people.find(person => person.id === id) ?? { id, lane: null });
     setQuestion(null);
   };
-  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion(null)}>Voltar</Button>;
+  const back = () => setQuestion(null);
+  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>Voltar</Button>;
+  useBackButton(question ? 1 : 0, back);
 
   return (
     <LauncherShell

@@ -1,4 +1,5 @@
 import { CloudOff, Loader2, TriangleAlert } from 'lucide-react';
+import { DetailActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
@@ -11,6 +12,8 @@ interface QueueNoticeProps {
   className?: string;
   /** Só o que pede ação: o resto já aparece em outro lugar da tela */
   onlyProblems?: boolean;
+  /** "Enviando..." dura um segundo: na barra do alto ele não empurra os botões da tela */
+  isInBar?: boolean;
 }
 
 /** Um jogo sobe em um pedido por atleta das duas equipes: para o juiz é um só. Quem só ganhou o lugar no mata-mata não é jogo a mais. */
@@ -18,7 +21,7 @@ const countGames = (waiting: QueuedScore[]) => new Set(waiting.flatMap(({ modali
   [...readGameKeys(changes)].filter(([, fields]) => 'placar' in fields).map(([number]) => `${modalityId}:${number}`))).size;
 
 /** O que ainda não chegou ao sistema. Não aparece quando está tudo enviado. */
-export function QueueNotice({ className, onlyProblems }: QueueNoticeProps) {
+export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticeProps) {
   const { waiting, refused, isOffline, isStored, retry } = useScoreQueue();
   const { currentEventId } = useAuth();
   const [first] = waiting;
@@ -30,7 +33,8 @@ export function QueueNotice({ className, onlyProblems }: QueueNoticeProps) {
   const owner = waiting.length > 1 ? `${waiting.length} pessoas` : athletes?.find(({ id }) => id === first.athleteId)?.name ?? '1 pessoa';
   const Icon = refused ? TriangleAlert : isOffline ? CloudOff : Loader2;
   if (!refused && !isOffline && isStored) {
-    return <p role="status" className={cn('flex items-center gap-2 text-sm', className)}><Icon className="h-4 w-4 shrink-0 animate-spin" />Enviando...</p>;
+    const sending = <p role="status" className={cn('flex items-center gap-2 text-sm', className)}><Icon className="h-4 w-4 shrink-0 animate-spin" />Enviando...</p>;
+    return isInBar ? <DetailActions>{sending}</DetailActions> : sending;
   }
   return (
     <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900', className)}>

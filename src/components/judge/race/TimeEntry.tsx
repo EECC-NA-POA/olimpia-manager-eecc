@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FlipTime } from '@/components/venue/FlipTime';
 import { digitsToTime, isOdd } from '@/lib/race';
 import { describeTime } from '@/lib/scoring';
+import { useUnsaved } from '../LauncherShell';
 import { MeasureKeypad } from '../MeasureKeypad';
 
 /** 12:34,56 */
@@ -25,6 +26,7 @@ export function TimeEntry({ name, decimals, others, isPaused = false, onSave }: 
   const [isDoubtful, setIsDoubtful] = useState(false);
   const ms = digitsToTime(digits, decimals);
   const text = ms === null ? '' : describeTime(ms, decimals);
+  const isLeaving = useUnsaved(text);
 
   const save = () => {
     if (ms === null) return;
@@ -39,7 +41,7 @@ export function TimeEntry({ name, decimals, others, isPaused = false, onSave }: 
       <div className="flex justify-center pb-1 [@media(max-height:620px)]:hidden">
         <FlipTime text={text || describeTime(0, decimals)} />
       </div>
-      <MeasureKeypad digits={digits} onChange={setDigits} onEnter={check} isPaused={isPaused || isDoubtful} maxDigits={MAX_DIGITS} />
+      <MeasureKeypad digits={digits} onChange={setDigits} onEnter={check} isPaused={isPaused || isDoubtful || isLeaving} maxDigits={MAX_DIGITS} />
       <Button className="h-14 text-lg font-bold" disabled={ms === null} onClick={check}>
         {text ? `Salvar ${text}` : digits ? 'Confira o tempo' : 'Digite o tempo, sem vírgula'}
       </Button>
