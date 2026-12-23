@@ -37,7 +37,7 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
   const id = useId();
   const format = getFieldFormat(field);
   const { min, max, placeholder, decide } = field.metadados ?? {};
-  const hint = placeholder || (decide ? GAME_HINT : !isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
+  const hint = placeholder || (decide ? GAME_HINT : !isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace(/\./g, ','));
   /** O tempo e a distância mostram embaixo como vão ficar. O lugar já existe, para nada pular na primeira tecla. */
   const hasPreview = format === 'tempo' || format === 'distancia';
   const canMiss = isPart && format === 'distancia';
