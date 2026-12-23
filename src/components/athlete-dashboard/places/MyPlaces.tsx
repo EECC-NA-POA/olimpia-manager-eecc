@@ -1,13 +1,19 @@
 import { useMyPlaces } from '@/hooks/useMyPlaces';
-import { useModalitySchedules } from '../hooks/useModalitySchedules';
+import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
 import { PlaceCard, type PlaceCardProps } from './PlaceCard';
 import { PLACE_CARDS } from './placeCards';
 import { getNextActivity } from './placeText';
 
+interface MyPlacesProps {
+  userId: string;
+  eventId: string;
+  /** O que `useModalitySchedules` já leu para a tela. Chamar de novo aqui leria o cronograma outra vez. */
+  schedules: ModalityScheduleItem[];
+}
+
 /** Onde a pessoa e as crianças dela competem. Sem nada montado, ou sem conseguir ler, o bloco não aparece. */
-export function MyPlaces({ userId, eventId }: { userId: string; eventId: string }) {
+export function MyPlaces({ userId, eventId, schedules }: MyPlacesProps) {
   const { data: places = [] } = useMyPlaces(userId, eventId);
-  const { data: schedules = [] } = useModalitySchedules(eventId);
   if (places.length === 0) return null;
 
   const cards = places

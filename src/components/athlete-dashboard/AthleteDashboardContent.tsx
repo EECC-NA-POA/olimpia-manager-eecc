@@ -126,7 +126,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         </div>
       </div>
 
-      {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} />}
+      {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} schedules={modalitySchedules} />}
 
       {isReadOnly && (
         <Alert className="border-warning bg-warning/10">
