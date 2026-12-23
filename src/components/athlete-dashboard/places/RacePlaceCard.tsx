@@ -16,7 +16,8 @@ export function RacePlaceCard(props: PlaceCardProps) {
   const { modality, fields, plan, place: { lane }, isWoman, number, childName, athleteId, entrantId } = props.item;
   const venue = getModalityVenue(modality, fields) as RaceVenue | null;
   const start = getSavedStart(modality, fields);
-  const leg = (plan.order?.[entrantId]?.indexOf(athleteId) ?? -1) + 1;
+  const order = plan.order?.[entrantId];
+  const leg = (order?.indexOf(athleteId) ?? -1) + 1;
   const legCount = getTeamSize(fields);
   const together = fields.find(({ chave_campo: key }) => key === 'baterias')?.metadados?.larga_com ?? [];
   return (
@@ -30,10 +31,11 @@ export function RacePlaceCard(props: PlaceCardProps) {
         )}
         {leg > 0 && (
           <div className="space-y-2">
-            <p className="text-lg">{childName ? 'Corre' : 'Você corre'} o <strong>trecho {leg} de {legCount}</strong>.</p>
+            <p className="text-lg">{childName ? 'Faz' : 'Você faz'} o <strong>trecho {leg} de {legCount}</strong>.</p>
             <LegMini count={legCount} you={leg} isWoman={isWoman} />
           </div>
         )}
+        {leg === 0 && order?.every(Boolean) && <p className="text-lg">{childName ? 'Está' : 'Você está'} na <strong>reserva</strong>.</p>}
       </div>
     </PlaceFrame>
   );

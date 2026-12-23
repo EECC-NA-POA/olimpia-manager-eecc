@@ -10,7 +10,7 @@ import { getHeatSettings, getResultText, getTimeField, parseTime } from '@/lib/s
 import { isSwimming } from '@/lib/templates/race';
 import type { FinalPickerProps } from './board';
 
-/** Quem corre a final. Já vem marcado quando todas as baterias têm resultado. */
+/** Quem faz a final. Já vem marcado quando todas as baterias têm resultado. */
 export function FinalPicker({ modality, fields, entrants, runners, size, onPick, onClose }: FinalPickerProps) {
   const field = getTimeField(fields);
   const getTime = (score?: Score) => {
@@ -44,7 +44,7 @@ export function FinalPicker({ modality, fields, entrants, runners, size, onPick,
       {/* Com o foco na busca, o teclado do celular abriria por cima da lista */}
       <DialogContent className="max-w-lg" onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}>
         <DialogHeader>
-          <DialogTitle>Quem corre a final?</DialogTitle>
+          <DialogTitle>Quem faz a final?</DialogTitle>
           <DialogDescription>
             {waiting.length > 0 && current.length === 0
               ? `Falta resultado ${waiting.length === 1 ? `da bateria ${waiting[0]}` : `das baterias ${joinNames(waiting.map(String))}`}. Por isso ninguém veio marcado.`

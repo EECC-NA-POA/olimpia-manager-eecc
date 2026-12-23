@@ -38,7 +38,7 @@ export function RelayOrder({ plan, entrants, handId, canEdit, onChange, place, l
       {hand || missing.length > 0 ? (
         <Button size="lg" variant="outline" className="h-auto min-h-[var(--tap-field)] w-full whitespace-normal border-primary py-2 text-base text-primary" onClick={() => setQueue(hand ? [hand.id] : missing.map(({ id }) => id))}>
           <ListOrdered className="mr-2 h-5 w-5 shrink-0" />
-          {hand ? `Quem corre cada trecho: ${hand.name}` : `Falta a ordem de ${countEntrants(missing.length, true)}`}
+          {hand ? `Quem faz cada trecho: ${hand.name}` : `Falta a ordem de ${countEntrants(missing.length, true)}`}
         </Button>
       ) : <p className="text-center text-sm">{short > 0 ? `Falta gente em ${countEntrants(short, true)}` : 'Toda equipe tem a ordem'}. Para mudar, toque na equipe.</p>}
       {team && (
@@ -104,12 +104,12 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
     isWoman: member.isWoman,
   });
   const hasTarget = typeof picked === 'string' || (typeof picked === 'number' && !!legs[picked]);
-  const help = picked !== null ? hasTarget ? 'Agora toque no trecho.' : `Quem corre o ${target + 1}º trecho?`
+  const help = picked !== null ? hasTarget ? 'Agora toque no trecho.' : `Quem faz o ${target + 1}º trecho?`
     : free === -1 ? 'Para trocar, toque em uma pessoa e depois no trecho.'
     : reserves.length === 0 ? `Falta ${legs.filter(leg => !leg).length === 1 ? 'uma pessoa' : 'gente'} nesta equipe.`
     : free === 0 ? 'Toque em quem larga.'
     : free === legCount - 1 ? 'Toque em quem chega.'
-    : `Toque em quem corre o ${free + 1}º trecho.`;
+    : `Toque em quem faz o ${free + 1}º trecho.`;
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
@@ -122,7 +122,7 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
         <DndContext>
           <RelayBoard
             place={place}
-            label="Quem corre cada trecho"
+            label="Quem faz cada trecho"
             legs={legs.map((member, leg): PieceData => ({
               ...(member && toPiece(member)),
               onPick: () => pickLeg(leg),
@@ -133,7 +133,7 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
             }))}
           >
             <Bench
-              title={reserves.length === 0 ? 'Ninguém na reserva' : free === -1 ? 'Reserva' : 'Quem corre?'}
+              title={reserves.length === 0 ? 'Ninguém na reserva' : free === -1 ? 'Reserva' : 'Quem entra?'}
               pose="stand"
               people={reserves.map(member => ({
                 ...toPiece(member), id: member.athleteId, onPick: () => pickReserve(member), tone: picked === member.athleteId ? 'selected' : undefined,
