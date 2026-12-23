@@ -30,6 +30,7 @@
 /* O selo fica do lado de fora, para não encostar na placa vizinha */
 .court-side .board-seal { right: auto; left: -17px; }
 .court-side.is-right .board-seal { right: -17px; left: auto; }
+.court-side.is-target:not(.is-right) .board-piece .board-plate { padding-left: 20px; }
 /* Só tem ranhura de pegar a placa que dá para arrastar */
 .court-side.is-fixed .board-piece .board-plate::after { display: none; }
 
@@ -39,6 +40,8 @@
 .is-mini .court-players { aspect-ratio: 164 / 184; }
 .is-mini .court-side.is-you { display: block; height: 100%; padding: 0; }
 .is-mini .court-side .board-spot { bottom: 7px; height: 27px; }
+/* Sozinho na quadra, o nome vai no alto, para não cobrir a pessoa */
+.is-mini.is-solo .court-side .board-spot { top: 8px; bottom: auto; }
 .is-mini .court-side .board-plate { flex: 0 1 auto; height: 100%; padding: 0 9px 0 14px; border-radius: 7px; box-shadow: 0 2px 0 var(--side); }
 .is-mini .court-side.is-you .board-plate { padding-left: 9px; }
 .is-mini .court-side .board-name { -webkit-line-clamp: 1; font: 700 17px/20px 'Barlow Condensed', sans-serif; }
