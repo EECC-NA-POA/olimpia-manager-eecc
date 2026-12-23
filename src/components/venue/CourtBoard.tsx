@@ -65,7 +65,7 @@ const ORANGE: Tint = ['#EE7E01', '#994F00'];
 const measure = (words: string[]) => [...words.join(' ')].reduce((sum, letter) => sum + (letter === letter.toLowerCase() ? 1 : 1.35), 0);
 /** Em tela estreita não cabe em duas linhas: vai em três, menores */
 export const isLongName = (name = '') => name.length > 20
-  || !name.split(/\s/).some((_, index, words) => [words.slice(0, index), words.slice(index)].every(line => measure(line) <= 13));
+  || !name.split(/\s/).some((_, index, words) => [words.slice(0, index), words.slice(index)].every(line => measure(line) <= 12));
 
 export interface CourtBoardProps {
   venue: SportVenue;
