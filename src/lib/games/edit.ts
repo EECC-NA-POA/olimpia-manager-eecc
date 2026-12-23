@@ -86,11 +86,11 @@ function seatPending(groups: string[][], games: Game[], played: Played, courts: 
   const pending = groups.map((_, group) => games.filter(game => !played.has(game.number) && findGroup(groups, game.slots) === group));
   const isStarted = groups.map((_, group) => games.some(game => played.has(game.number) && findGroup(groups, game.slots) === group));
   const tables = pending.map((own, group) => isStarted[group] ? [...new Set(own.map(({ court }) => court))].filter(court => court <= courts).sort((a, b) => a - b) : []);
-  const seated = pending.flatMap((own, group) => tables[group].length > 0 ? own.map((_, index) => ({ court: tables[group][index % tables[group].length] })) : []);
+  const seated = pending.flatMap((own, group) => tables[group].length > 0 ? spread(own, tables[group]) : []);
   pending.forEach((own, group) => {
     if (own.length === 0 || tables[group].length > 0) return;
     tables[group].push(getQuietest(seated, courts));
-    seated.push(...own.map(() => ({ court: tables[group][0] })));
+    seated.push(...spread(own, tables[group]));
   });
   Array.from({ length: courts }, (_, index) => index + 1).filter(court => !tables.flat().includes(court)).forEach(court => {
     const getLoad = (group: number) => pending[group].length / tables[group].length;
