@@ -1,75 +1,47 @@
 import { useState } from 'react';
-import { Copy, Settings } from 'lucide-react';
+import { Copy, ListChecks, SlidersHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
-import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
-import { useScoringModels } from '@/hooks/useScoringModels';
-import type { ScoringModelConfig } from '@/lib/api/scoringModels';
-import { getScoringFields } from '@/lib/scoring';
-import { type ModelForm, toForm } from '@/lib/scoringModelForm';
 import { matchesSearch } from '@/lib/text';
 import { CopyRulesDialog } from './CopyRulesDialog';
+import { RulesSummary } from './RulesSummary';
 import { ScoringRulesDialog } from './ScoringRulesDialog';
+import { getSetupSearch, type SetupLinkState } from './setupLink';
+import { isReady, type ModalityRules, useModalityRules } from './useModalityRules';
 
-export interface ModalityRules extends ScoringModelConfig {
-  name: string;
-}
+const SEARCH_FROM = 6;
 
-export const isReady = ({ fields }: ScoringModelConfig) => getScoringFields(fields).length > 0;
-
-const getWinnerText = ({ resultType, lowerWins }: ModelForm) =>
-  resultType === 'tempo' ? 'Tempo, o menor ganha'
-    : resultType === 'distancia' ? 'Distância, a maior ganha'
-    : `Pontos, ${lowerWins ? 'o menor' : 'o maior'} ganha`;
-
-const getHeatsText = ({ usesHeats, lanes, allowsFinal }: ModelForm) =>
-  usesHeats && ['Em baterias', lanes && `até ${lanes} raias`, allowsFinal && 'com final'].filter(Boolean).join(', ');
-
-function RulesSummary({ rules }: { rules: ModalityRules }) {
-  if (!isReady(rules)) return <span className="font-medium text-amber-800">Falta configurar. O juiz ainda não consegue dar nota.</span>;
-  const form = toForm(rules.fields);
-  const heats = getHeatsText(form);
-  return (
-    <span className="block space-y-1">
-      <span className="block font-medium">{getWinnerText(form)}</span>
-      {heats && <span className="block text-sm text-muted-foreground">{heats}</span>}
-      <span className="block break-words text-sm text-muted-foreground">O juiz preenche: {form.fields.map(({ label }) => label).join(', ')}</span>
-    </span>
-  );
-}
+const getProgressText = (missing: number, total: number) =>
+  missing === 0 ? 'Todas as modalidades já podem receber nota.'
+    : `${missing === 1 ? 'Falta 1' : `Faltam ${missing}`} de ${total} ${total === 1 ? 'modalidade' : 'modalidades'}.`;
 
 export function ScoringRulesSection({ eventId }: { eventId: string }) {
-  const modalities = useEventModalities(eventId);
-  const models = useScoringModels(eventId);
+  const query = useModalityRules(eventId);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<ModalityRules | null>(null);
   const [copying, setCopying] = useState<ModalityRules | null>(null);
-
-  const query = {
-    data: modalities.data && models.data && modalities.data.map((modality): ModalityRules => ({
-      modelId: null, modalityId: modality.id, fields: [], ...models.data.get(modality.id), name: getModalityLabel(modality),
-    })),
-    isError: modalities.isError || models.isError,
-    refetch: () => { modalities.refetch(); models.refetch(); },
-  };
 
   return (
     <div className="space-y-5">
       <div className="space-y-1">
         <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Regras de pontuação</h2>
-        <p className="text-muted-foreground">O que o juiz preenche em cada modalidade e quem ganha.</p>
+        <p className="text-muted-foreground">Escolha a modalidade e responda poucas perguntas. A ficha do juiz fica pronta.</p>
       </div>
 
       <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
         {data => {
           if (data.length === 0) return <EmptyState title="Nenhuma modalidade neste evento" description="Crie as modalidades antes, em Regras de Modalidades." />;
-          const found = data.filter(({ name }) => matchesSearch(name, search));
+          // Quem falta vem primeiro
+          const sorted = [...data].sort((a, b) => Number(isReady(a)) - Number(isReady(b)));
+          const found = sorted.filter(({ name }) => matchesSearch(name, search));
           return (
             <div className="space-y-4">
-              <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />
+              <p className="font-medium">{getProgressText(data.filter(rules => !isReady(rules)).length, data.length)}</p>
+              {data.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
               {found.length === 0 ? (
                 <p className="py-8 text-center text-muted-foreground">Nenhuma modalidade com este nome.</p>
               ) : (
@@ -78,20 +50,37 @@ export function ScoringRulesSection({ eventId }: { eventId: string }) {
                   rowKey={({ modalityId }) => String(modalityId)}
                   columns={[
                     { header: 'Modalidade', isTitle: true, cell: ({ name }) => <span className="font-medium">{name}</span> },
-                    { header: 'Regras', stacked: true, cell: rules => <RulesSummary rules={rules} /> },
+                    {
+                      header: 'Regras',
+                      stacked: true,
+                      cell: rules => isReady(rules)
+                        ? <RulesSummary fields={rules.fields} />
+                        : <span className="font-medium text-amber-800">Falta configurar. O juiz ainda não consegue dar nota.</span>,
+                    },
                     {
                       header: 'Ações',
                       stacked: true,
                       cell: rules => (
                         <div className="flex flex-wrap gap-2">
-                          <Button variant="outline" aria-label={`Configurar ${rules.name}`} onClick={() => setEditing(rules)}>
-                            <Settings className="mr-2 h-4 w-4" />
-                            Configurar
+                          <Button asChild variant={isReady(rules) ? 'outline' : 'default'}>
+                            <Link
+                              to={{ search: getSetupSearch(rules.modalityId) }}
+                              state={{ fromList: true } satisfies SetupLinkState}
+                              aria-label={`${isReady(rules) ? 'Mudar' : 'Configurar'} ${rules.name}`}>
+                              <ListChecks className="mr-2 h-4 w-4" />
+                              {isReady(rules) ? 'Mudar' : 'Configurar'}
+                            </Link>
                           </Button>
                           {isReady(rules) && data.length > 1 && (
-                            <Button variant="outline" aria-label={`Copiar as regras de ${rules.name} para outra modalidade`} onClick={() => setCopying(rules)}>
+                            <Button variant="outline" aria-label={`Copiar as regras de ${rules.name} para outras modalidades`} onClick={() => setCopying(rules)}>
                               <Copy className="mr-2 h-4 w-4" />
-                              Copiar para outra
+                              Copiar
+                            </Button>
+                          )}
+                          {isReady(rules) && (
+                            <Button variant="ghost" aria-label={`Ajustar os campos de ${rules.name}`} onClick={() => setEditing(rules)}>
+                              <SlidersHorizontal className="mr-2 h-4 w-4" />
+                              Ajustar campos
                             </Button>
                           )}
                         </div>
@@ -104,7 +93,7 @@ export function ScoringRulesSection({ eventId }: { eventId: string }) {
               {copying && (
                 <CopyRulesDialog
                   source={copying}
-                  targets={data.filter(({ modalityId }) => modalityId !== copying.modalityId)}
+                  targets={sorted.filter(({ modalityId }) => modalityId !== copying.modalityId)}
                   onClose={() => setCopying(null)}
                 />
               )}

@@ -1,12 +1,12 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ToggleList } from '@/components/ui/choice-list';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useSaveScoringModel } from '@/hooks/useScoringModels';
+import { useCopyScoringModel } from '@/hooks/useScoringModels';
 import { toCopiedRows } from '@/lib/scoringModelForm';
-import { isReady, type ModalityRules } from './ScoringRulesSection';
+import { normalizeText } from '@/lib/text';
+import { isReady, type ModalityRules } from './useModalityRules';
 
 interface CopyRulesDialogProps {
   source: ModalityRules;
@@ -14,44 +14,50 @@ interface CopyRulesDialogProps {
   onClose: () => void;
 }
 
+/** A mesma prova no masculino e no feminino quase sempre tem a mesma regra */
+const isSibling = (source: ModalityRules, target: ModalityRules) =>
+  normalizeText(source.modality.nome) === normalizeText(target.modality.nome) && !isReady(target);
+
 export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogProps) {
-  const id = useId();
-  const [targetId, setTargetId] = useState('');
-  const target = targets.find(({ modalityId }) => String(modalityId) === targetId);
-  const save = useSaveScoringModel(target?.name ?? '');
+  const [selected, setSelected] = useState(() => targets.filter(target => isSibling(source, target)).map(({ modalityId }) => String(modalityId)));
+  const copy = useCopyScoringModel();
+  const chosen = targets.filter(({ modalityId }) => selected.includes(String(modalityId)));
+  const replaced = chosen.filter(isReady);
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open onOpenChange={open => { if (!open && !copy.isPending) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Copiar regras</DialogTitle>
-          <DialogDescription>As regras de {source.name} vão valer também na modalidade que você escolher.</DialogDescription>
+          <DialogDescription>Marque onde as regras de {source.name} também vão valer.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2">
-          <Label htmlFor={id}>Copiar para</Label>
-          <Select value={targetId} onValueChange={setTargetId}>
-            <SelectTrigger id={id}><SelectValue placeholder="Escolha a modalidade" /></SelectTrigger>
-            <SelectContent>
-              {targets.map(({ modalityId, name }) => <SelectItem key={modalityId} value={String(modalityId)}>{name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          {target && isReady(target) && (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{target.name} já tem regras. Elas serão trocadas por estas.</p>
+        <ToggleList
+          label="Copiar para"
+          selected={selected}
+          onToggle={(value, isOn) => setSelected(current => isOn ? [...current, value] : current.filter(item => item !== value))}
+          options={targets.map(target => ({
+            value: String(target.modalityId),
+            label: target.name,
+            hint: isReady(target) ? 'Já tem regras' : 'Falta configurar',
+          }))}
+        />
+        <div className="sticky -bottom-6 space-y-3 bg-background py-3">
+          {replaced.length > 0 && (
+            <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              As regras atuais de {replaced.map(({ name }) => name).join(', ')} serão trocadas.
+            </p>
           )}
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose} disabled={copy.isPending}>Voltar</Button>
+            <Button
+              disabled={chosen.length === 0 || copy.isPending}
+              onClick={() => copy.mutate({ rows: toCopiedRows(source.fields), targets: chosen }, { onSuccess: onClose })}
+            >
+              {copy.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Copiar{chosen.length > 0 && ` para ${chosen.length}`}
+            </Button>
+          </DialogFooter>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Voltar</Button>
-          <Button
-            disabled={!target || save.isPending}
-            onClick={() => target && save.mutate(
-              { modelId: target.modelId, modalityId: target.modalityId, rows: toCopiedRows(source.fields) },
-              { onSuccess: onClose },
-            )}
-          >
-            {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Copiar regras
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

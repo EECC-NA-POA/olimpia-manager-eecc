@@ -15,7 +15,15 @@ export interface FormField {
   max: string;
   /** Uma opção por linha */
   options: string;
+  /** O que o modelo pronto gravou: a tela não mostra, mas a conta do resultado depende disto */
+  extras: TemplateMetadata;
+  /** Nome interno escolhido pelo modelo pronto. Sem ele, sai do que a organização escreveu. */
+  key?: string;
 }
+
+type Metadata = NonNullable<CampoModelo['metadados']>;
+const TEMPLATE_KEYS = ['modelo', 'calculo', 'tiros', 'decide', 'parte', 'peso', 'final'] as const;
+export type TemplateMetadata = Pick<Metadata, typeof TEMPLATE_KEYS[number] | 'formato_resultado'>;
 
 export interface ModelForm {
   resultType: ResultType;
@@ -32,11 +40,20 @@ const MAIN_KEY = 'resultado';
 
 let lastUid = 0;
 export const createField = (overrides: Partial<FormField> = {}): FormField => ({
-  uid: `novo-${lastUid += 1}`, label: '', type: 'number', required: false, min: '', max: '', options: '', ...overrides,
+  uid: `novo-${lastUid += 1}`, label: '', type: 'number', required: false, min: '', max: '', options: '', extras: {}, ...overrides,
 });
 const createMainField = () => createField({ label: 'Resultado', type: 'text', required: true });
 
 const toText = (value: unknown) => typeof value === 'number' ? String(value).replace('.', ',') : '';
+
+const splitMetadata = (metadata: CampoModelo['metadados']) => {
+  const isTemplate = (key: string) => (TEMPLATE_KEYS as readonly string[]).includes(key);
+  const entries = Object.entries(metadata ?? {});
+  return {
+    extras: Object.fromEntries(entries.filter(([key]) => isTemplate(key))) as TemplateMetadata,
+    others: Object.fromEntries(entries.filter(([key]) => !isTemplate(key))) as Metadata,
+  };
+};
 
 const toFormField = (source: CampoModelo): FormField => createField({
   source,
@@ -46,6 +63,7 @@ const toFormField = (source: CampoModelo): FormField => createField({
   min: toText(source.metadados?.min),
   max: toText(source.metadados?.max),
   options: source.metadados?.opcoes?.join('\n') ?? '',
+  extras: splitMetadata(source.metadados).extras,
 });
 
 const isOption = ({ chave_campo: key }: CampoModelo) => ['baterias', 'pontuacao'].includes(key);
@@ -80,7 +98,9 @@ export function changeResultType(form: ModelForm, resultType: ResultType): Model
   const main = form.fields.find(({ uid }) => uid === form.mainUid)!;
   const next = { ...form, resultType, lowerWins: false };
   if (!main.source || main.source.chave_campo === MAIN_KEY) {
-    return { ...next, fields: form.fields.map(field => field === main ? { ...field, min: '', max: '' } : field) };
+    return { ...next, fields: form.fields.map(field => field === main
+      ? { ...field, min: '', max: '', extras: {}, required: field.required || !!field.extras.calculo }
+      : field) };
   }
   const created = createMainField();
   return { ...next, mainUid: created.uid, fields: form.fields.map(field => field === main ? created : field) };
@@ -88,7 +108,9 @@ export function changeResultType(form: ModelForm, resultType: ResultType): Model
 
 const parseOptions = (options: string) => [...new Set(options.split('\n').map(option => option.trim()).filter(Boolean))];
 export const hasLimits = (form: ModelForm, field: FormField) =>
-  field.uid === form.mainUid ? form.resultType !== 'tempo' : ['number', 'integer'].includes(field.type);
+  field.uid === form.mainUid
+    ? form.resultType !== 'tempo' && !field.extras.calculo
+    : ['number', 'integer'].includes(field.type) || !!field.extras.parte;
 
 export function getFieldError(form: ModelForm, field: FormField): string | null {
   if (!field.label.trim()) return 'Escreva o nome do campo.';
@@ -112,7 +134,7 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
   const usedKeys = modelFields.map(({ chave_campo: key }) => key);
   const rows = form.fields.map((field, index): ModelFieldRow => {
     const isMain = field.uid === form.mainUid;
-    const { min: _min, max: _max, opcoes: _options, ...kept } = field.source?.metadados ?? {};
+    const { min: _min, max: _max, opcoes: _options, ...kept } = splitMetadata(field.source?.metadados ?? null).others;
     const isRetyped = !!field.source && field.source.tipo_input !== field.type;
     if (isRetyped && !isMain) delete kept.formato_resultado;
     // Exemplo do tipo antigo confundiria o juiz
@@ -120,7 +142,7 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
 
     let key = field.source?.chave_campo;
     if (!key) {
-      key = isMain ? MAIN_KEY : createFieldKey(field.label, [...usedKeys, MAIN_KEY]);
+      key = field.key ?? (isMain ? MAIN_KEY : createFieldKey(field.label, [...usedKeys, MAIN_KEY]));
       usedKeys.push(key);
     }
     const [min, max] = hasLimits(form, field) ? [field.min, field.max].map(text => text.trim() ? parseDecimal(text)! : undefined) : [];
@@ -137,6 +159,7 @@ export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldR
         ...(min !== undefined && { min }),
         ...(max !== undefined && { max }),
         ...(!isMain && field.type === 'select' && { opcoes: parseOptions(field.options) }),
+        ...field.extras,
       },
     };
   });

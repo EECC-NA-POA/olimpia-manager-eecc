@@ -79,7 +79,7 @@ const RESULT_KEY = /resultado|tempo|dist|marca|ponto|pontua/i;
 export function getFieldFormat({ chave_campo: key, tipo_input: type, metadados }: ScoringField): FieldFormat {
   const format = metadados?.formato_resultado;
   // Até 12/2026 a configuração carimbava um formato em todo campo, até nos de texto livre
-  if (format && (key === 'resultado' || key === format || (type === 'text' && RESULT_KEY.test(key)))) return format;
+  if (format && (key === 'resultado' || key === format || metadados?.parte || (type === 'text' && RESULT_KEY.test(key)))) return format;
   if (type === 'select') return metadados?.opcoes?.length ? 'select' : 'text';
   return type === 'number' || type === 'integer' ? type : 'text';
 }
@@ -168,7 +168,34 @@ export function parseField(field: ScoringField, input: string): ParsedField {
     return { error: `O maior valor aceito é ${toText(max)}.${format === 'distancia' && !/[.,]/.test(text) ? ' Faltou a vírgula?' : ''}` };
   }
 
-  return { value: { value, text: format === 'distancia' ? `${value.toFixed(2).replace('.', ',')} m` : toText(value) } };
+  return { value: toResultValue(value, format === 'distancia') };
+}
+
+const round = (value: number) => Math.round(value * 100) / 100;
+const toResultValue = (value: number, isDistance: boolean): FieldValue =>
+  ({ value, text: isDistance ? `${value.toFixed(2).replace('.', ',')} m` : toText(value) });
+
+/** Modalidade em que o juiz preenche as partes (tentativas, séries, critérios) e o sistema faz a conta */
+export function getCalculation<T extends ScoringField>(fields: T[]) {
+  const result = fields.find(({ metadados }) => metadados?.calculo);
+  const parts = fields.filter(({ metadados }) => metadados?.parte);
+  // Sem as partes não há o que calcular: o resultado volta a ser digitado
+  return result && parts.length > 0 ? { result, parts, type: result.metadados!.calculo! } : null;
+}
+
+/** Nulo enquanto falta uma parte obrigatória ou nada foi preenchido */
+export function calculateResult({ result, parts, type }: NonNullable<ReturnType<typeof getCalculation>>, values: Record<string, FieldValue | null>): FieldValue | null {
+  const filled = parts.flatMap(part => {
+    const saved = values[part.chave_campo];
+    return saved ? [{ value: saved.value, weight: part.metadados?.peso ?? 1 }] : [];
+  });
+  const isMissing = parts.some(part => part.obrigatorio && !values[part.chave_campo]);
+  if (filled.length === 0 || isMissing) return null;
+  const add = (numbers: number[]) => numbers.reduce((sum, number) => sum + number, 0);
+  const total = type === 'maior' ? Math.max(...filled.map(({ value }) => value))
+    : type === 'soma' ? add(filled.map(({ value }) => value))
+    : add(filled.map(({ value, weight }) => value * weight)) / add(filled.map(({ weight }) => weight));
+  return toResultValue(round(total), getFieldFormat(result) === 'distancia');
 }
 
 /** Medida sem vírgula costuma ser esquecimento: 53 no lugar de 5,3. Vale perguntar antes de gravar. */

@@ -11,7 +11,7 @@ import { useSaveScoringModel } from '@/hooks/useScoringModels';
 import { changeResultType, createField, type FormField, getFieldError, getLanesError, type ModelForm, type ResultType, toForm, toRows } from '@/lib/scoringModelForm';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { FieldCard } from './FieldCard';
-import type { ModalityRules } from './ScoringRulesSection';
+import type { ModalityRules } from './useModalityRules';
 
 interface SwitchRowProps {
   label: string;
@@ -40,7 +40,15 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 );
 
-export function ScoringRulesDialog({ rules, onClose }: { rules: ModalityRules; onClose: () => void }) {
+interface ScoringRulesDialogProps {
+  rules: ModalityRules;
+  onClose: () => void;
+  /** Quando salvar não é o mesmo que só fechar */
+  onSaved?: () => void;
+}
+
+/** Ajuste campo por campo, para o que as perguntas não cobrem */
+export function ScoringRulesDialog({ rules, onClose, onSaved = onClose }: ScoringRulesDialogProps) {
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [initial] = useState(() => toForm(rules.fields));
@@ -71,7 +79,7 @@ export function ScoringRulesDialog({ rules, onClose }: { rules: ModalityRules; o
       scrollToFirstError(formRef.current);
       return;
     }
-    save.mutate({ modelId: rules.modelId, modalityId: rules.modalityId, rows: toRows(form, rules.fields) }, { onSuccess: onClose });
+    save.mutate({ modelId: rules.modelId, modalityId: rules.modalityId, rows: toRows(form, rules.fields) }, { onSuccess: onSaved });
   };
 
   return (
