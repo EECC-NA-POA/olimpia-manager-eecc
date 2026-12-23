@@ -42,7 +42,6 @@ export function AthletesTab({ athletes, eventId, filters, onFiltersChange, enrol
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold text-olimpics-text md:text-2xl">Atletas</h2>
       <AthleteFilters filters={filters} onChange={onFiltersChange} branches={branches} />
       <PaginatedAthleteList athletes={filteredAthletes} currentUserId={user?.id} onSelect={setSelectedId} />
 

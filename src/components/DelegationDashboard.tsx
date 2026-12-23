@@ -1,12 +1,12 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { SectionTabs, type Section } from "@/components/ui/section-tabs";
-import { Users, ListChecks, BarChart, Bell, UserCheck, UserPlus, MessageCircle } from "lucide-react";
 import { EmptyState } from "./dashboard/components/EmptyState";
 import { LoadingState } from "./dashboard/components/LoadingState";
 import { ErrorState } from "./dashboard/components/ErrorState";
 import { QuerySection } from "./dashboard/components/QuerySection";
-import { DashboardHeader } from "./dashboard/components/DashboardHeader";
+import { SECTION_PARAM } from "./navigation/tasks";
+import { useSection } from "./navigation/useSection";
 import { RequireArea } from "./auth/RequireArea";
 import { hasRole } from "@/lib/access/roles";
 import { type AthleteFilterValues, NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
@@ -58,149 +58,88 @@ function DelegationScope() {
 
 function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
   const { user, currentEventId } = useAuth();
-
+  const section = useSection();
+  const navigate = useNavigate();
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
-  const [activeTab, setActiveTab] = useState("statistics");
+  const branches = useBranchesByIds(filialIds);
+  const { athletes, analytics, enrollments } = useDashboardData(currentEventId, filialIds);
 
-  const openFromStatistics = (section: string) => {
-    setActiveTab(section);
-    window.scrollTo(0, 0);
-  };
+  const openSection = (target: string) => navigate({ search: `?${SECTION_PARAM}=${target}` });
   const openAthletes = (filters: Partial<AthleteFilterValues>) => {
     setAthleteFilters({ ...NO_ATHLETE_FILTERS, ...filters });
-    openFromStatistics("athletes");
+    openSection("athletes");
   };
 
-  // Check if the user is a delegation representative
-  const isDelegationRep = hasRole(user, 'delegacao');
-  const isOrganizer = hasRole(user, 'organizador', 'admin');
-  const branches = useBranchesByIds(filialIds);
+  switch (section) {
+    case "statistics":
+      return (
+        <DelegationStatistics
+          eventId={currentEventId}
+          athletes={athletes}
+          analytics={analytics}
+          enrollments={enrollments}
+          hasManyBranches={filialIds.length > 1}
+          onOpenAthletes={openAthletes}
+          onOpenEnrollments={() => openSection("enrollments")}
+        />
+      );
 
-  const { athletes, analytics, enrollments, isRefreshing, handleRefresh } = useDashboardData(currentEventId, filialIds);
+    case "athletes":
+      return (
+        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+          {data => data.length === 0
+            ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
+            : (
+              <AthletesTab
+                athletes={data}
+                eventId={currentEventId}
+                filters={athleteFilters}
+                onFiltersChange={setAthleteFilters}
+                enrollmentType="delegacao"
+              />
+            )}
+        </QuerySection>
+      );
 
-  const renderTabContent = (tabName: string) => {
-    switch (tabName) {
-      case "statistics":
-        return (
-          <DelegationStatistics
-            eventId={currentEventId}
-            athletes={athletes}
-            analytics={analytics}
-            enrollments={enrollments}
-            hasManyBranches={filialIds.length > 1}
-            onOpenAthletes={openAthletes}
-            onOpenEnrollments={() => openFromStatistics("enrollments")}
-          />
-        );
+    case "enrollments":
+      return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
 
-      case "athletes":
-        return (
-          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-            {data => data.length === 0
-              ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
-              : (
-                <AthletesTab
-                  athletes={data}
-                  eventId={currentEventId}
-                  filters={athleteFilters}
-                  onFiltersChange={setAthleteFilters}
-                  enrollmentType="delegacao"
-                />
-              )}
-          </QuerySection>
-        );
+    case "bulk-enroll":
+      return (
+        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+          {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="delegacao" />}
+        </QuerySection>
+      );
 
-      case "enrollments":
-        return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
+    case "whatsapp-groups":
+      return (
+        <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
+          {data => <WhatsAppGroupsTab eventId={currentEventId} branches={data} />}
+        </QuerySection>
+      );
 
-      case "bulk-enroll":
-        return (
-          <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-            {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="delegacao" />}
-          </QuerySection>
-        );
+    case "representatives":
+      return hasRole(user, 'delegacao', 'organizador', 'admin') && (
+        <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
+          {data => <RepresentativesTab eventId={currentEventId} branches={data} canEdit={hasRole(user, 'admin', 'delegacao')} />}
+        </QuerySection>
+      );
 
-      case "whatsapp-groups":
-        return (
-          <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
-            {data => <WhatsAppGroupsTab eventId={currentEventId} branches={data} />}
-          </QuerySection>
-        );
+    case "teams":
+      return <TeamsTab eventId={currentEventId} filialIds={filialIds} />;
 
-      case "representatives":
-        return (
-          <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
-            {data => <RepresentativesTab eventId={currentEventId} branches={data} canEdit={hasRole(user, 'admin', 'delegacao')} />}
-          </QuerySection>
-        );
+    case "notifications":
+      return (
+        <NotificationManager
+          eventId={currentEventId}
+          userId={user?.id || ''}
+          userBranchIds={filialIds}
+          isRepresentanteDelegacao={hasRole(user, 'delegacao')}
+          isDelegationDashboard
+        />
+      );
 
-      case "teams":
-        return <TeamsTab eventId={currentEventId} filialIds={filialIds} />;
-
-      case "notifications":
-        return (
-          <DelegationNotificationManager
-            eventId={currentEventId}
-            userId={user?.id || ''}
-            userBranchIds={filialIds}
-            isRepresentanteDelegacao={isDelegationRep}
-            isOrganizer={false}
-          />
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  const sections: Section[] = [
-    { value: "statistics", label: "Estatísticas", icon: BarChart, content: renderTabContent("statistics") },
-    { value: "athletes", label: "Atletas", icon: Users, content: renderTabContent("athletes") },
-    { value: "enrollments", label: "Inscrições", icon: ListChecks, content: renderTabContent("enrollments") },
-    { value: "bulk-enroll", label: "Inscrição em lote", icon: UserPlus, content: renderTabContent("bulk-enroll") },
-    { value: "whatsapp-groups", label: "Grupos de WhatsApp", icon: MessageCircle, content: renderTabContent("whatsapp-groups") },
-    { value: "teams", label: "Equipes", icon: Users, content: renderTabContent("teams") },
-    ...(isDelegationRep || isOrganizer
-      ? [{ value: "representatives", label: "Representantes", icon: UserCheck, content: renderTabContent("representatives") }]
-      : []),
-    { value: "notifications", label: "Notificações", icon: Bell, content: renderTabContent("notifications") },
-  ];
-
-  return (
-    <div className="w-full space-y-4 md:space-y-6 md:px-4 md:py-6">
-      <DashboardHeader
-        onRefresh={handleRefresh}
-        isRefreshing={isRefreshing}
-        title="Painel da Delegação"
-      />
-
-      <SectionTabs sections={sections} value={activeTab} onValueChange={setActiveTab} />
-    </div>
-  );
-}
-
-// Componente específico para notificações da delegação que filtra apenas por tipo de autor
-function DelegationNotificationManager({
-  eventId,
-  userId,
-  userBranchIds,
-  isRepresentanteDelegacao = false,
-  isOrganizer = false
-}: {
-  eventId: string;
-  userId: string;
-  userBranchIds: string[];
-  isRepresentanteDelegacao?: boolean;
-  isOrganizer?: boolean;
-}) {
-  return (
-    <NotificationManager
-      eventId={eventId}
-      userId={userId}
-      userBranchIds={userBranchIds}
-      isRepresentanteDelegacao={isRepresentanteDelegacao}
-      isOrganizer={isOrganizer}
-      isDelegationDashboard={true}
-    />
-  );
+    default:
+      return null;
+  }
 }

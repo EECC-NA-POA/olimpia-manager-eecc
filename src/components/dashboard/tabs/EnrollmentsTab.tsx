@@ -1,9 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCancelledEnrollments } from '@/hooks/useCancelledEnrollments';
 import { usePendingEnrollments } from '@/hooks/usePendingEnrollments';
-import { cn } from '@/lib/utils';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
 import { CancelledEnrollmentsList } from '../enrollments/CancelledEnrollmentsList';
@@ -21,54 +19,37 @@ export function EnrollmentsTab({ confirmed, eventId, filialIds }: EnrollmentsTab
   const pending = usePendingEnrollments(eventId, filialIds);
   const cancelled = useCancelledEnrollments(eventId, filialIds);
 
-  const tabs = [
-    { value: 'pendentes', label: 'Pendentes', count: pending.data?.length, highlight: true },
-    { value: 'confirmadas', label: 'Confirmadas', count: confirmed.data?.length },
-    { value: 'canceladas', label: 'Canceladas e reprovadas', count: cancelled.data?.length },
-  ];
-
   return (
-    <div>
-      <h2 className="mb-4 text-xl font-bold text-olimpics-text md:text-2xl">Inscrições por modalidade</h2>
+    <Tabs defaultValue="pendentes">
+      <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm">
+        <TabsTrigger value="pendentes" count={pending.data?.length}>Pendentes</TabsTrigger>
+        <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
+        <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas e reprovadas</TabsTrigger>
+      </TabsList>
 
-      <Tabs defaultValue="pendentes">
-        <TabsList className="mb-4 grid h-auto grid-cols-3 sm:inline-grid sm:grid-cols-[repeat(3,auto)]">
-          {tabs.map(({ value, label, count, highlight }) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              className="flex h-full flex-col items-center justify-start gap-1 whitespace-normal px-1 leading-tight sm:flex-row sm:gap-2 sm:px-3"
-            >
-              {label}
-              {!!count && <Badge variant="secondary" className={cn('px-1.5', highlight && 'bg-red-700 text-white hover:bg-red-700')}>{count}</Badge>}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <TabsContent value="pendentes">
+        <QuerySection query={pending} errorMessage="Não foi possível carregar as inscrições pendentes">
+          {enrollments => enrollments.length === 0
+            ? <EmptyState title="Nenhuma inscrição pendente" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
+            : <PendingEnrollmentsList enrollments={enrollments} />}
+        </QuerySection>
+      </TabsContent>
 
-        <TabsContent value="pendentes">
-          <QuerySection query={pending} errorMessage="Não foi possível carregar as inscrições pendentes">
-            {enrollments => enrollments.length === 0
-              ? <EmptyState title="Nenhuma inscrição pendente" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
-              : <PendingEnrollmentsList enrollments={enrollments} />}
-          </QuerySection>
-        </TabsContent>
+      <TabsContent value="confirmadas">
+        <QuerySection query={confirmed} errorMessage="Não foi possível carregar as inscrições confirmadas">
+          {enrollments => enrollments.length === 0
+            ? <EmptyState title="Nenhuma inscrição confirmada" />
+            : <ModalityEnrollments enrollments={enrollments} />}
+        </QuerySection>
+      </TabsContent>
 
-        <TabsContent value="confirmadas">
-          <QuerySection query={confirmed} errorMessage="Não foi possível carregar as inscrições confirmadas">
-            {enrollments => enrollments.length === 0
-              ? <EmptyState title="Nenhuma inscrição confirmada" />
-              : <ModalityEnrollments enrollments={enrollments} />}
-          </QuerySection>
-        </TabsContent>
-
-        <TabsContent value="canceladas">
-          <QuerySection query={cancelled} errorMessage="Não foi possível carregar as canceladas e reprovadas">
-            {enrollments => enrollments.length === 0
-              ? <EmptyState title="Nenhuma inscrição cancelada ou reprovada" />
-              : <CancelledEnrollmentsList enrollments={enrollments} />}
-          </QuerySection>
-        </TabsContent>
-      </Tabs>
-    </div>
+      <TabsContent value="canceladas">
+        <QuerySection query={cancelled} errorMessage="Não foi possível carregar as canceladas e reprovadas">
+          {enrollments => enrollments.length === 0
+            ? <EmptyState title="Nenhuma inscrição cancelada ou reprovada" />
+            : <CancelledEnrollmentsList enrollments={enrollments} />}
+        </QuerySection>
+      </TabsContent>
+    </Tabs>
   );
 }

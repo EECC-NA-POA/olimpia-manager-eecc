@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Users, AlertCircle } from 'lucide-react';
 import { LoadingImage } from '@/components/ui/loading-image';
 import { useUserProfilesAlternative } from '@/hooks/useUserProfilesAlternative';
@@ -31,59 +31,41 @@ export function UserProfilesManagementSection({ eventId }: UserProfilesManagemen
     );
   }
 
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                Gerenciar Perfis de Usuários
-              </CardTitle>
-              <CardDescription>
-                Visualize e gerencie os perfis atribuídos aos usuários inscritos neste evento
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <LoadingImage text="Carregando usuários..." />
+      </div>
+    );
+  }
 
-        <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center p-8">
-              <LoadingImage text="Carregando usuários..." />
-            </div>
-          ) : error ? (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Erro ao carregar usuários: {error.message}
-              </AlertDescription>
-            </Alert>
-          ) : userProfiles.length === 0 ? (
-            <div className="text-center p-8">
-              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Nenhum usuário encontrado</h3>
-              <p className="text-muted-foreground">
-                Não há usuários inscritos neste evento ainda.
-              </p>
-            </div>
-          ) : (
-            <div>
-              <div className="mb-4 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-lg border">
-                <p className="text-sm text-blue-700 dark:text-blue-300">
-                  <strong>{userProfiles.length}</strong> usuário(s) encontrado(s) neste evento
-                </p>
-              </div>
-              
-              <UserProfilesTable 
-                userProfiles={userProfiles}
-                eventId={eventId}
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          Erro ao carregar usuários: {error.message}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (userProfiles.length === 0) {
+    return (
+      <div className="text-center p-8">
+        <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <h3 className="text-lg font-semibold mb-2">Nenhum usuário encontrado</h3>
+        <p className="text-muted-foreground">
+          Não há usuários inscritos neste evento ainda.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <p>{userProfiles.length === 1 ? '1 pessoa neste evento' : `${userProfiles.length} pessoas neste evento`}</p>
+      <UserProfilesTable userProfiles={userProfiles} eventId={eventId} />
     </div>
   );
 }
