@@ -1,4 +1,4 @@
-import type { Score, ScoreChanges } from '../api/scores';
+import { applyQueued, type Score, type ScoreChanges } from '../api/scores';
 import { type GameField, getTouchTime, readGameKeys, toChecked, toGameKeys } from '../gameKeys';
 import type { HeatPlan } from '../heats';
 import type { FieldValue } from '../scoring';
@@ -11,7 +11,7 @@ export interface NoteContext {
   /** Nulo quando ninguém montou: tudo é avulso */
   plan: Pick<HeatPlan, 'places' | 'groups'> | null;
   /** De todos os juízes, já com o que espera na fila deste aparelho */
-  scores: Pick<Score, 'athleteId' | 'teamId' | 'judgeId' | 'values'>[];
+  scores: Score[];
   players: Player[];
   judgeId: string;
   /** A hora do aparelho, em ISO */
@@ -39,57 +39,61 @@ const NOTHING = Object.fromEntries(FIELDS.map(field => [field, null]));
 /**
  * Tudo o que sobe com um toque do juiz, um pedido por pessoa. Lançar, corrigir, conferir e apagar são isto.
  * Vai a nota dos dois lados, cada um do lado dele, e o lugar no mata-mata de quem ganhou ou perdeu a vaga.
+ * Quem não vem mais perde todos os jogos que faltam em uma chamada só: um por vez, o grupo nunca pareceria completo.
  */
-export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteContext, { number, ids, outcome, isConfirmed }: GameNote): AthleteChanges[] {
-  const notes = scores.map(({ values }) => readGameKeys(values));
+export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteContext, ...notes: GameNote[]): AthleteChanges[] {
+  const saved = scores.map(({ values }) => readGameKeys(values));
   /** O toque é sempre depois de tudo o que a tela mostrava deste jogo */
-  const getTime = (game: number) => notes.reduce((time, games) => getTouchTime(games.get(game)?.conferida?.text, time), now);
+  const getTime = (game: number) => saved.reduce((time, games) => getTouchTime(games.get(game)?.conferida?.text, time), now);
   const findPlayer = (id: string) => players.find(player => player.id === id);
-  const listAthletes = (player: Player | undefined) => !player ? [] : player.members?.map(({ athleteId }) => athleteId) ?? [player.id];
   const toTeam = (player: Player): FieldValue | null => player.members ? { value: Number(player.id), text: getPlayerName(rules, player) } : null;
+  const listAthletes = (player: Player | undefined) => !player ? [] : player.members?.map(({ athleteId }) => athleteId) ?? [player.id];
   const write = (athleteId: string, player: Player, game: number, fields: Parameters<typeof toGameKeys>[1]): AthleteChanges => {
     // A linha que a pessoa já tem com este juiz manda na equipe: o banco não aceita uma segunda
     const row = scores.find(score => score.judgeId === judgeId && score.athleteId === athleteId);
     return { athleteId, teamId: row ? row.teamId : player.members ? Number(player.id) : null, changes: toGameKeys(game, fields) };
   };
 
-  const time = getTime(number);
-  const writeSide = (own: Player | undefined, otherId: string, view: Outcome) => listAthletes(own).map(athleteId => {
-    const other = findPlayer(otherId);
-    return write(athleteId, own!, number, {
-      ...toFields(rules, view),
-      equipe: toTeam(own!),
-      adversario: { value: Number(own!.members ? otherId : other?.number) || 0, text: other ? getPlayerName(rules, other) : '' },
-      conferida: toChecked(isConfirmed, time),
-    });
+  const results = notes.flatMap(({ number, ids, outcome, isConfirmed }) => {
+    const time = getTime(number);
+    const writeSide = (id: string, otherId: string, view: Outcome) => {
+      const [own, other] = [findPlayer(id), findPlayer(otherId)];
+      return listAthletes(own).map(athleteId => write(athleteId, own!, number, {
+        ...toFields(rules, view),
+        equipe: toTeam(own!),
+        adversario: { value: Number(own!.members ? otherId : other?.number) || 0, text: other ? getPlayerName(rules, other) : '' },
+        conferida: toChecked(isConfirmed, time),
+      }));
+    };
+    const written = outcome ? [...writeSide(ids[0], ids[1], outcome), ...writeSide(ids[1], ids[0], flipOutcome(outcome))] : [];
+    // Quem este juiz tinha posto neste jogo e não está mais nele
+    const erased = scores
+      .filter((score, index) => score.judgeId === judgeId && saved[index].get(number)?.resultado && !written.some(({ athleteId }) => athleteId === score.athleteId))
+      .map(({ athleteId, teamId }): AthleteChanges => ({ athleteId, teamId, changes: toGameKeys(number, { ...NOTHING, conferida: toChecked(false, time) }) }));
+    return [...written, ...erased];
   });
-  const written = outcome ? [...writeSide(findPlayer(ids[0]), ids[1], outcome), ...writeSide(findPlayer(ids[1]), ids[0], flipOutcome(outcome))] : [];
-  // Quem este juiz tinha posto neste jogo e não está mais nele
-  const erased = scores
-    .filter((score, index) => score.judgeId === judgeId && notes[index].get(number)?.resultado && !written.some(({ athleteId }) => athleteId === score.athleteId))
-    .map(({ athleteId, teamId }): AthleteChanges => ({ athleteId, teamId, changes: toGameKeys(number, { ...NOTHING, conferida: toChecked(false, time) }) }));
 
   // Quem passou só ganha o lugar depois de conferido. Uma correção tira de um e dá ao outro.
-  const played = readGames(rules, scores, players).filter(game => game.number !== number || game.judgeId !== judgeId);
-  const { games } = getTournament(rules, plan, outcome ? [...played, { ...outcome, number, ids, judgeId, isConfirmed, time }] : played);
-  const seats = readSeats(scores).filter(seat => seat.number !== number || !erased.some(({ athleteId }) => athleteId === seat.athleteId));
-  const moved = games.filter(({ phase, result }) => phase && !result).flatMap(({ number: next, court, sides }) => {
-    const held = seats.filter(seat => seat.number === next);
-    const conferida = toChecked(false, getTime(next));
+  const after = applyQueued(scores, judgeId, results.map(change => ({ ...change, fields: [] })));
+  const seats = readSeats(after);
+  const { games } = getTournament(rules, plan, readGames(rules, after, players));
+  const moved = games.filter(({ phase, result }) => phase && !result).flatMap(({ number, court, sides }) => {
+    const held = seats.filter(seat => seat.number === number);
+    const conferida = toChecked(false, getTime(number));
     const { one } = rules.sport.place;
     const left = held.filter(({ id }) => findPlayer(id) && !sides.some(side => side.id === id))
-      .map(({ athleteId, id }) => write(athleteId, findPlayer(id)!, next, { lugar: null, equipe: null, conferida }));
+      .map(({ athleteId, id }) => write(athleteId, findPlayer(id)!, number, { lugar: null, equipe: null, conferida }));
     const arrived = sides.flatMap(({ id, slot, isProvisional }, index) => {
       const player = id && id !== slot && !isProvisional ? findPlayer(id) : undefined;
       const lane = court * 2 - 1 + index;
       const lugar = { value: lane, text: `${one.charAt(0).toUpperCase()}${one.slice(1)} ${court}` };
       return listAthletes(player).filter(athleteId => !held.some(seat => seat.athleteId === athleteId && seat.lane === lane))
-        .map(athleteId => write(athleteId, player!, next, { lugar, equipe: toTeam(player!), conferida }));
+        .map(athleteId => write(athleteId, player!, number, { lugar, equipe: toTeam(player!), conferida }));
     });
     return [...left, ...arrived];
   });
 
   const changes = new Map<string, AthleteChanges>();
-  [...written, ...erased, ...moved].forEach(change => changes.set(change.athleteId, { ...change, changes: { ...changes.get(change.athleteId)?.changes, ...change.changes } }));
+  [...results, ...moved].forEach(change => changes.set(change.athleteId, { ...change, changes: { ...changes.get(change.athleteId)?.changes, ...change.changes } }));
   return [...changes.values()];
 }
