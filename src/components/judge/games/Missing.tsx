@@ -69,7 +69,7 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
       <Footer>
         <Main onClick={() => save([toNote({ number, ids }, present)])}>{later.length > 0 ? `${pairs[missing] ? 'Perdem' : 'Perde'} só ${noun.isMasculine ? 'este' : 'esta'} ${noun.one}` : 'Confirmar o W.O.'}</Main>
         {later.length > 0 && (
-          <Second className="min-h-16 text-lg" onClick={() => save([toNote({ number, ids }, present), ...laterNotes])}>
+          <Second className="min-h-[64px] text-lg leading-6" onClick={() => save([toNote({ number, ids }, present), ...laterNotes])}>
             {pairs[missing] ? 'Não vêm mais: perdem' : 'Não vem mais: perde'} {noun.isMasculine ? 'os' : 'as'} {later.length + 1} {noun.many} que faltam
           </Second>
         )}

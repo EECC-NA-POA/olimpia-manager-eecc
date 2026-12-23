@@ -3,7 +3,8 @@ import { useKeys } from '@/hooks/useKeys';
 import { cn } from '@/lib/utils';
 
 const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const KEY_CLASS = 'flex h-12 [@media(max-height:600px)]:h-11 [@media(min-height:720px)]:h-14 items-center justify-center rounded-lg border-2 border-input bg-white text-2xl font-semibold active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+// Em px: com a letra do aparelho maior, o OK embaixo continua na tela
+const KEY_CLASS = 'flex h-[48px] [@media(max-height:600px)]:h-[44px] [@media(min-height:720px)]:h-[56px] items-center justify-center rounded-lg border-2 border-input bg-white text-2xl font-semibold active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 interface MeasureKeypadProps {
   digits: string;
