@@ -16,8 +16,8 @@ interface ScreenProps {
   children: ReactNode;
 }
 
-/** Nome comprido não cabe em uma linha com a letra grande: passa para duas menores, sem mudar a altura do alto */
-const fitQuestion = (text: HTMLParagraphElement | null) => { text?.classList.toggle('is-long', text.scrollHeight > text.clientHeight); };
+/** Nome comprido não cabe em uma linha com a letra grande: passa para duas menores e, se ainda faltar, encolhe de novo, sem mudar a altura do alto */
+const fitQuestion = (text: HTMLParagraphElement | null) => ['is-long', 'is-longest'].forEach(size => text?.classList.toggle(size, text.scrollHeight > text.clientHeight));
 
 /** Uma tela do jogo. O alto tem sempre a mesma altura, longe do X de fechar. */
 export const Screen = ({ id, title, question, onBack, children }: ScreenProps) => (
