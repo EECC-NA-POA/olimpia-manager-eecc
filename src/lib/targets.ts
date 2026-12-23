@@ -1,7 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from './api/scores';
 import { mergeJudges } from './attempts';
-import { canMove, type FillOptions, getFreeLanes, getHeatNumbers, getHeatRunners, getRunnerId, type HeatPlan, listLanes, type Place, shuffle } from './heats';
+import { canMove, type FillOptions, getFreeLanes, getHeatNumbers, getHeatRunners, getRunnerId, type HeatPlan, listLanes, type Place, readHeatPlan, shuffle } from './heats';
 import type { PlanText } from './planText';
 import { calculateResult, type FieldValue, getCalculation, getScoringFields, MISSED, PASS, SITUATION_KEY } from './scoring';
 import type { Noun } from './sports';
@@ -70,6 +70,10 @@ export const PINS = 10;
 /** Dez pinos mais o bônus de duas bolas */
 export const FRAME_MAX = 30;
 
+/** O maior alvo em que a montagem pôs alguém. A tela antiga, ao salvar a regra, tira dela o número de alvos. */
+export const countPlacedTargets = (fields: CampoModelo[]) =>
+  Math.max(0, ...readHeatPlan(fields)?.places.map(({ lane }) => readLane(lane ?? 0).target) ?? []);
+
 /** Regra antiga não diz quantos alvos nem quantas pessoas: vale o mais comum */
 export function readTargetRules(fields: CampoModelo[], venue: RoundVenue | null): TargetRules {
   const calculation = getCalculation(getScoringFields(fields));
@@ -78,11 +82,11 @@ export function readTargetRules(fields: CampoModelo[], venue: RoundVenue | null)
   const shots = calculation?.result.metadados?.tiros ?? defaults.shots;
   return {
     venue,
-    targets: heats?.baterias && heats.num_raias || defaults.targets,
+    targets: heats?.baterias && heats.num_raias || Math.max(defaults.targets, countPlacedTargets(fields)),
     perTarget: heats?.por_raia || defaults.perTarget,
     rounds: calculation?.parts.length ?? 1,
     shots,
-    max: calculation?.parts[0].metadados?.max ?? shots * 10,
+    max: calculation?.parts[0]?.metadados?.max ?? shots * 10,
     values: calculation?.result.metadados?.valores ?? null,
   };
 }

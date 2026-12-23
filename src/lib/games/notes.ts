@@ -93,7 +93,8 @@ function readOutcome(rules: GameRules, { resultado, placar, penaltis, situacao, 
     winner,
     score: saved ?? (winner === null ? [0, 0] : getWalkover(rules, winner).score),
     ...(sets.length > 0 && { sets }),
-    ...(penaltis && { penalties: readPair(penaltis) }),
+    // A regra pode ter virado outro jogo depois, e nem todo jogo tem desempate
+    ...(penaltis && rules.sport.tieLabel && { penalties: readPair(penaltis) }),
     ...(reason && { reason }),
   };
 }

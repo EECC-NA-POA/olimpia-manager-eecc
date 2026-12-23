@@ -9,6 +9,8 @@ interface Props {
   resetKey?: string;
   /** Com o menu em volta: tenta só esta tela, sem recarregar o sistema */
   onRetry?: () => void;
+  /** Só um pedaço da tela: se parar, fica isto no lugar dele e o resto continua */
+  fallback?: ReactNode;
 }
 
 interface State {
@@ -39,6 +41,7 @@ class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (!this.state.error) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     const isMissing = this.state.error instanceof PageLoadError;
     // Tela que não baixou: só volta recarregando
     const onRetry = isMissing ? undefined : this.props.onRetry;

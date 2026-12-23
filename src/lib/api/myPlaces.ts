@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
 import { fetchModels } from './heatPlan';
-import { fetchAthleteNumbers } from './modalityEnrollments';
+import { readAthleteNumbers } from './modalityEnrollments';
 import { fetchAthleteScores, type Score } from './scores';
 
 /** Onde a pessoa logada, ou uma criança dela, compete em uma modalidade */
@@ -78,10 +78,16 @@ function findPlace(kind: TemplateKind | null, plan: HeatPlan, scores: Score[], i
   return toPlaces(getRunners(plan, scores, [id]).filter(runner => !isDone(runner))).at(-1);
 }
 
+/**
+ * Lê uma parte do bloco, das pessoas ou das modalidades destes ids. A que muda pouco (`isSteady`) não é relida toda vez.
+ * Se só uma falhar, vale o que já se sabia dela ou, na primeira vez, o `empty`: sem ele, falha o bloco.
+ */
+export type ReadPart = <T>(name: string, ids: (string | number)[], read: () => Promise<T>, options?: { isSteady?: boolean; empty?: T }) => Promise<T>;
+
 /** As modalidades confirmadas de cada pessoa que já foram montadas e mostradas aos atletas */
-export async function fetchMyPlaces(eventId: string, people: { id: string; childName?: string }[]): Promise<MyPlace[]> {
+export async function fetchMyPlaces(eventId: string, people: { id: string; childName?: string }[], readPart: ReadPart): Promise<MyPlace[]> {
   const athleteIds = people.map(({ id }) => id);
-  const enrollments = (await fetchAllPages<any>((from, to) =>
+  const enrollments = (await readPart('enrollments', athleteIds, () => fetchAllPages<any>((from, to) =>
     supabase
       .from('inscricoes_modalidades')
       .select(`
@@ -93,9 +99,10 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
       .in('atleta_id', athleteIds)
       .order('id')
       .range(from, to)
-  )).filter(({ status, modalidades }) => isConfirmedEnrollment(status) && !isCancelledModality(modalidades));
+  ), { isSteady: true })).filter(({ status, modalidades }) => isConfirmedEnrollment(status) && !isCancelledModality(modalidades));
 
-  const models = await fetchModels([...new Set<number>(enrollments.map(({ modalidades: { id } }) => id))]);
+  const modalityIds = [...new Set<number>(enrollments.map(({ modalidades: { id } }) => id))];
+  const models = await readPart('models', modalityIds, () => fetchModels(modalityIds));
   const mounted = [...models].flatMap(([modalityId, { fields }]) => {
     const kind = getRulesKind(fields);
     const saved = readHeatPlan(fields);
@@ -105,12 +112,11 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
   if (mounted.length === 0) return [];
 
   const queueIds = mounted.filter(({ kind }) => CLOSED_QUEUES.includes(kind)).map(({ modalityId }) => String(modalityId));
-  const teamGameIds = mounted
-    .filter(({ kind, modalityId }) => kind === 'games' && enrollments.some(({ modalidades: { id, tipo_modalidade } }) => id === modalityId && tipo_modalidade === 'coletivo'))
-    .map(({ modalityId }) => String(modalityId));
+  const teamModalities = mounted.filter(({ modalityId }) => enrollments.some(({ modalidades: { id, tipo_modalidade } }) => id === modalityId && tipo_modalidade === 'coletivo'));
+  const teamGameIds = teamModalities.filter(({ kind }) => kind === 'games').map(({ modalityId }) => String(modalityId));
   const hasOpenStart = mounted.some(({ fields }) => ['single', 'heats'].includes(getAskedStart(fields) ?? ''));
   const [memberships, scores, queues, numbers, teams] = await Promise.all([
-    fetchAllPages<any>((from, to) =>
+    teamModalities.length > 0 ? readPart('memberships', athleteIds, () => fetchAllPages<any>((from, to) =>
       supabase
         .from('atletas_equipes')
         .select('id, atleta_id, equipes!inner(id, nome, modalidade_id, evento_id)')
@@ -118,9 +124,9 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
         .in('atleta_id', athleteIds)
         .order('id')
         .range(from, to)
-    ),
-    fetchAthleteScores(eventId, athleteIds),
-    fetchByIds<EnrollmentRow>(queueIds, (ids, from, to) =>
+    ), { isSteady: true, empty: [] }) : [],
+    readPart('scores', athleteIds, () => fetchAthleteScores(eventId, athleteIds)),
+    readPart('queues', queueIds, () => fetchByIds<EnrollmentRow>(queueIds, (ids, from, to) =>
       supabase
         .from('inscricoes_modalidades')
         .select('id, atleta_id, modalidade_id, status')
@@ -128,11 +134,11 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
         .in('modalidade_id', ids)
         .order('id')
         .range(from, to)
-    ).catch(() => []),
-    hasOpenStart ? fetchAthleteNumbers(eventId, athleteIds) : new Map<string, string>(),
-    fetchByIds<{ id: number; nome: string }>(teamGameIds, (ids, from, to) =>
+    ), { empty: [] }),
+    hasOpenStart ? readPart('numbers', athleteIds, () => readAthleteNumbers(eventId, athleteIds), { isSteady: true, empty: new Map() }) : new Map<string, string>(),
+    readPart('teams', teamGameIds, () => fetchByIds<{ id: number; nome: string }>(teamGameIds, (ids, from, to) =>
       supabase.from('equipes').select('id, nome').eq('evento_id', eventId).in('modalidade_id', ids).order('id').range(from, to)
-    ).catch(() => []),
+    ), { isSteady: true, empty: [] }),
   ]);
   const teamNames = Object.fromEntries(teams.map(({ id, nome }) => [id, nome]));
 

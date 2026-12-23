@@ -22,7 +22,7 @@ export async function fetchModels(modalityIds: number[]): Promise<Map<number, Sc
   // Do mais novo para o mais antigo: no mapa, fica o último
   return new Map([...rows].sort((a, b) => b.id - a.id).map(({ id, modalidade_id: modalityId, campos_modelo: fields }) => [
     modalityId,
-    { id, fields: [...fields].sort((a, b) => a.ordem_exibicao - b.ordem_exibicao) },
+    { id, fields: [...(fields ?? [])].sort((a, b) => a.ordem_exibicao - b.ordem_exibicao) },
   ]));
 }
 
@@ -69,6 +69,8 @@ export async function saveHeatPlan({ modelId, before, next }: SaveHeatPlanParams
   const current = readHeatPlan(data);
   // A resposta do envio anterior pode ter se perdido no caminho
   if (isSamePlan(current, next)) return;
+  // A montagem que a tela já leu não veio agora: tratar como vazia apagaria a da tela
+  if (before && data.length === 0) throw new Error('A montagem salva não voltou na leitura');
   if (!isSamePlan(current, before)) throw new PlanConflictError(current);
 
   const metadados = toPlanMetadata(next);

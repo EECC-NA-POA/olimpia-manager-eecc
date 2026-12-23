@@ -107,7 +107,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         </div>
       </div>
 
-      {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} schedules={schedules.data ?? []} />}
+      {!isReadOnly && <MyPlaces userId={userId} eventId={eventId} dependents={dependents} schedules={schedules.data ?? []} />}
 
       {/* No computador, à esquerda o aviso, as modalidades e as crianças; à direita o pagamento e o evento */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">

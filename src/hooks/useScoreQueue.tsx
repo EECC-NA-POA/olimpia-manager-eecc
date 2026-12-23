@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { notifyManager, useQueryClient } from '@tanstack/react-query';
-import { ActionError, getActionErrorDescription } from '@/lib/api/actionErrors';
+import { getActionErrorDescription, isRefusal } from '@/lib/api/actionErrors';
 import { fetchScores, saveChanges, type ScoreChanges } from '@/lib/api/scores';
 import { addToQueue, listQueue, type QueuedScore, readQueue, removeFromQueue, type ScoreQueue, writeQueue } from '@/lib/scoreQueue';
 
@@ -35,9 +35,6 @@ const ScoreQueueContext = createContext<ScoreQueueValue | null>(null);
 
 const getId = ({ modalityId, athleteId }: Pick<QueuedScore, 'modalityId' | 'athleteId'>) => `${modalityId}:${athleteId}`;
 
-/** O banco leu e não aceitou. O resto é internet, login a renovar ou servidor cheio: tentar de novo resolve. */
-const isRefusal = (error: unknown) => error instanceof ActionError || /^(22|23|42|P0)/.test((error as { code?: string } | null)?.code ?? '');
-
 const withTimeout = <T,>(request: Promise<T>): Promise<T> => {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Tempo esgotado')), TIMEOUT_MS); });
@@ -60,6 +57,8 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
   const isStoredRef = useRef(true);
   const isSendingRef = useRef(false);
   const isOpenRef = useRef(true);
+  /** Falharam no último envio, sem o banco dizer por quê: vão por último, para não segurar as outras */
+  const failedRef = useRef(new Set<string>());
 
   useEffect(() => {
     isOpenRef.current = true;
@@ -80,16 +79,21 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
     if (isSendingRef.current) return;
     isSendingRef.current = true;
     const refused = new Map<string, unknown>();
+    const last = failedRef.current;
+    failedRef.current = new Set();
     let isOffline = false;
     const fail = (scores: QueuedScore[], error: unknown) => {
       console.error('Marca não enviada', error);
-      if (isRefusal(error)) scores.forEach(score => refused.set(getId(score), error));
-      else isOffline = true;
+      if (isRefusal(error)) return scores.forEach(score => refused.set(getId(score), error));
+      scores.forEach(score => failedRef.current.add(getId(score)));
+      isOffline = true;
     };
     /** Tudo o que espera da primeira modalidade da fila */
     const getBatch = () => {
       const open = listQueue(queueRef.current).filter(score => !refused.has(getId(score)));
-      return open.filter(({ modalityId }) => modalityId === open[0].modalityId);
+      const fresh = open.filter(score => !last.has(getId(score)));
+      const next = fresh.length > 0 ? fresh : open;
+      return next.filter(({ modalityId }) => modalityId === next[0].modalityId);
     };
     const sendBatch = async (batch: QueuedScore[]) => {
       const { modalityId } = batch[0];

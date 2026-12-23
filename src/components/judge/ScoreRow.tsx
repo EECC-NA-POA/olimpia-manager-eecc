@@ -19,7 +19,7 @@ export interface ListedEntry {
   /** Conferida, com as notas de todos os juízes */
   isConfirmed: boolean;
   isWaiting: boolean;
-  /** O que este juiz digitou ainda não está no banco */
+  /** O que este juiz digitou ainda não está no banco, ou só entrou para parte da equipe */
   isUnsaved?: boolean;
   /** Uma frase só, a mais importante */
   note?: string | null;
@@ -38,7 +38,7 @@ interface ScoreRowProps {
 }
 
 export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
-  const { name, number, details, score, isMine, isConfirmed, isWaiting, note, news, onOpen } = entry;
+  const { name, number, details, score, isMine, isConfirmed, isWaiting, isUnsaved, note, news, onOpen } = entry;
   const result = score && (score.situation ?? score.main);
   // Regra sem um resultado claro: tudo o que foi lançado, embaixo do nome
   const lines = [...details, ...(score && !result ? [score.rest] : [])].filter(Boolean);
@@ -63,7 +63,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
         </span>
         {(isWaiting || note) && (
           // Deste juiz e ainda na lista de quem falta: acabou de subir
-          <span className={cn('flex items-start gap-1 text-sm font-medium leading-snug', isMine && !score ? 'text-green-800' : 'text-amber-800')}>
+          <span className={cn('flex items-start gap-1 text-sm font-medium leading-snug', isMine && !score && !isUnsaved ? 'text-green-800' : 'text-amber-800')}>
             {isWaiting && <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
             <span className="min-w-0 break-words">{isWaiting ? 'Falta enviar' : note}</span>
           </span>

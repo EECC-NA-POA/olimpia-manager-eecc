@@ -9,9 +9,11 @@ const CONNECTION_HINT = 'Confira a internet e tente de novo. Se continuar, fale 
 
 export const useModalityMutations = (userId: string, eventId: string) => {
   const queryClient = useQueryClient();
-  const refresh = () => Promise.all(
-    AFFECTED_QUERIES.map(key => queryClient.invalidateQueries({ queryKey: [key] }))
-  );
+  const refresh = () => {
+    // O lugar na prova se atualiza por fora: a pessoa não espera por ele para ver a inscrição mudar
+    queryClient.invalidateQueries({ queryKey: ['my-places'] });
+    return Promise.all(AFFECTED_QUERIES.map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+  };
 
   const withdrawMutation = useMutation({
     mutationFn: async ({ inscricaoId, justificativa }: { inscricaoId: number; justificativa: string }) => {

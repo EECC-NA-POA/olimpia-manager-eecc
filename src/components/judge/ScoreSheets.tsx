@@ -92,7 +92,8 @@ export function ScoreSheets({
   };
   const listed = entries.map((entry): ScoreListEntry => {
     const { id, name, number, detail, all, own, mine, isWaiting, target } = entry;
-    const isDoubtful = hasTwoAnswers(fields, all);
+    // Na banca, cada jurado dá a dele
+    const isDoubtful = getRulesKind(modelFields) !== 'criteria' && hasTwoAnswers(fields, all);
     // Com marca na fila, a ficha mostraria o valor antigo. Sem atletas não há em quem gravar.
     const canOpen = canEdit ? target.athleteIds.length > 0 && (!isWaiting || !!onEdit) : all.length > 0;
     return {
@@ -103,7 +104,7 @@ export function ScoreSheets({
       isMine: !!mine,
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       hasTwoAnswers: isDoubtful,
-      isUnsaved: isSending(entry) || isUnsaved(entry),
+      isUnsaved: isSending(entry) || isUnsaved(entry) || entry.isIncomplete,
       note: getNote(entry, isDoubtful),
       onOpen: canOpen ? () => canEdit && onEdit ? onEdit(id) : panel.open(target) : undefined,
     };

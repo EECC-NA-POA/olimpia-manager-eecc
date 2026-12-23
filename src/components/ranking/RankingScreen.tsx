@@ -86,7 +86,7 @@ const holdTogether = (text: string) => text.replace(/ (?=- |\S$)/g, '\u00a0');
 
 function RankingContent({ item: { modality, fields }, entrants, scores }: Pick<RankingScreenProps, 'item'> & { entrants: Entrant[]; scores: Score[] }) {
   const { ranked, groups, doubts, missing, out, situations, hasResults } = getRanking({ modality, fields, entrants, scores });
-  if (!hasResults) return <EmptyState title="Nenhum resultado lançado ainda" description="A classificação aparece aqui conforme os juízes lançam." />;
+  if (!hasResults) return <EmptyState title="Nenhum resultado chegou aqui ainda" description="A classificação aparece conforme os juízes lançam. Se eles já lançaram e nada aparece, fale com quem administra o evento." />;
 
   const people = new Map(entrants.map(entrant => [entrant.id, { ...entrant, name: holdTogether(entrant.name), branchName: holdTogether(entrant.branchName) }]));
   const named = listNamed(ranked);

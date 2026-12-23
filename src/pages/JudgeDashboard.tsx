@@ -31,8 +31,9 @@ function JudgeDashboardContent() {
   const { user, currentEventId } = useAuth();
   const modalityPanel = useUrlPanel('modalidade');
   const modalities = useEventModalities(currentEventId!);
-  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, currentEventId);
-  const canEdit = !!readOnlyEvent && !readOnlyEvent.isReadOnly;
+  const { data: readOnlyEvent, isError: hasCheckFailed } = useReadOnlyEvent(user?.id, currentEventId);
+  // Sem conseguir conferir se o evento fechou, o juiz lança assim mesmo: quem aceita ou recusa a nota é o servidor
+  const canEdit = readOnlyEvent ? !readOnlyEvent.isReadOnly : hasCheckFailed;
 
   if (!user || !currentEventId) return null;
 
