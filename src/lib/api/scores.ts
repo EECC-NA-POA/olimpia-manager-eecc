@@ -47,13 +47,17 @@ interface Attempt {
   valor_formatado: string | null;
 }
 
-/** Se um campo se repetir, vale o lançamento mais novo. Vazio é campo apagado (`removeAttempts`). */
+/** Marca apagada: fica no lugar quando o banco não deixa tirar a linha (`removeAttempts`), e a leitura pula */
+const ERASED: FieldValue = { value: 0, text: '' };
+const isErased = ({ value, text }: FieldValue) => value === ERASED.value && text === ERASED.text;
+
+/** Se um campo se repetir, vale o lançamento mais novo */
 function readAttempts(attempts: Attempt[]): Score['values'] {
   const newest = Object.fromEntries([...attempts].sort((a, b) => a.id - b.id).map(({ chave_campo, valor, valor_formatado }): [string, FieldValue] => [
     chave_campo,
     { value: Number(valor), text: String(valor_formatado ?? valor ?? '') },
   ]));
-  return Object.fromEntries(Object.entries(newest).filter(([, { text }]) => text !== ''));
+  return Object.fromEntries(Object.entries(newest).filter(([, field]) => !isErased(field)));
 }
 
 /** Uma linha do banco vira duas notas quando a pessoa também fez a final */
@@ -167,7 +171,7 @@ export const isScoreOf = (score: Score, target: ScoreTarget) =>
 export type ScoreChanges = Record<string, FieldValue | null>;
 
 export const applyChanges = (values: Score['values'], changes: ScoreChanges | undefined): Score['values'] =>
-  Object.fromEntries(Object.entries({ ...values, ...changes }).filter((entry): entry is [string, FieldValue] => entry[1] !== null));
+  Object.fromEntries(Object.entries({ ...values, ...changes }).filter((entry): entry is [string, FieldValue] => entry[1] !== null && !isErased(entry[1])));
 
 interface ScoreOwner {
   eventId: string;
@@ -213,6 +217,13 @@ const updateAttempts = async (scoreIds: number[], key: string, field: FieldValue
   const unchanged = scoreIds.filter(id => !data?.some(({ pontuacao_id }) => pontuacao_id === id));
   await Promise.all(unchanged.map(id => insertAttempts(id, [[key, field]])));
 };
+
+/** Campo que a nota não tinha. Se o banco só aceita uma linha por campo, o apagado ainda ocupa a dele: ela muda em vez de entrar outra. */
+const addAttempts = (scoreId: number, attempts: [string, FieldValue][]) =>
+  insertAttempts(scoreId, attempts).catch(async error => {
+    if (error.code !== '23505') throw error;
+    await Promise.all(attempts.map(([key, field]) => updateAttempts([scoreId], key, field)));
+  });
 
 interface WriteParams extends ScoreOwner {
   modelId: number;
@@ -260,14 +271,18 @@ async function createScore(params: WriteParams, parts: ScorePart[]) {
   }
 }
 
-const touchScore = async (scoreId: number, { modelId, notes }: Pick<WriteParams, 'modelId' | 'notes'>) =>
-  assertChanged(await supabase
+/** Com a marca já gravada, só a observação perdida é erro: a data e o modelo podem ficar os de antes */
+const touchScore = async ({ id, notes: saved }: Pick<Score, 'id' | 'notes'>, { modelId, notes }: Pick<WriteParams, 'modelId' | 'notes'>) => {
+  const { data, error } = await supabase
     .from('pontuacoes')
     .update({ modelo_id: modelId, observacoes: notes || null, data_registro: new Date().toISOString() })
-    .eq('id', scoreId)
-    .select('id'));
+    .eq('id', id)
+    .select('id');
+  const isNotAllowed = error ? error.code === NOT_ALLOWED.code : data.length === 0;
+  if (!isNotAllowed || notes !== saved) assertChanged({ data, error });
+};
 
-/** Se o banco não deixar apagar, entra uma marca vazia por cima: na leitura dá no mesmo */
+/** Se o banco não deixar apagar a linha, ela fica com a marca apagada: na leitura dá no mesmo */
 const removeAttempts = async (scoreId: number, keys: string[]) => {
   const { data, error } = await supabase
     .from('tentativas_pontuacao')
@@ -277,20 +292,21 @@ const removeAttempts = async (scoreId: number, keys: string[]) => {
     .select('chave_campo');
   if (error && error.code !== NOT_ALLOWED.code) throw error;
   const kept = keys.filter(key => !data?.some(({ chave_campo }) => chave_campo === key));
-  await insertAttempts(scoreId, kept.map(key => [key, { value: 0, text: '' }]));
+  await Promise.all(kept.map(key => updateAttempts([scoreId], key, ERASED)));
 };
 
 /** Grava só o que é diferente. Repetir com os mesmos valores não mexe em nada, nem no que já foi conferido. */
 async function updateScore(params: WriteParams, { id, prefix, notes, values: saved }: Score, values: ScoreChanges) {
-  const attempts = Object.entries(applyChanges({}, values));
+  const filled = applyChanges({}, values);
+  const attempts = Object.entries(filled);
   const isNew = ([key, { value, text }]: [string, FieldValue]) => saved[key]?.value !== value || saved[key].text !== text;
-  const cleared = Object.keys(values).filter(key => values[key] === null && saved[key]);
+  const cleared = Object.keys(values).filter(key => !filled[key] && saved[key]);
   const isSameResult = !attempts.some(isNew) && cleared.length === 0;
   if (isSameResult && params.notes === notes) return;
 
   const write = async (entries: [string, FieldValue][]) => {
     await Promise.all(entries.filter(([key]) => saved[key]).map(([key, value]) => updateAttempts([id], prefix + key, value)));
-    await insertAttempts(id, entries.filter(([key]) => !saved[key]).map(([key, value]) => [prefix + key, value]));
+    await addAttempts(id, entries.filter(([key]) => !saved[key]).map(([key, value]) => [prefix + key, value]));
   };
   // Primeiro deixa de ser oficial, depois muda e só no fim volta a ser: o atleta não pode ver como oficial um valor que ninguém conferiu
   const isCheck = ([key]: [string, FieldValue]) => key === CONFIRMED_KEY || key.endsWith(`__${CONFIRMED_KEY}`);
@@ -300,7 +316,7 @@ async function updateScore(params: WriteParams, { id, prefix, notes, values: sav
   await write(attempts.filter(entry => !isCheck(entry) && isNew(entry)));
   if (cleared.length > 0) await removeAttempts(id, cleared.map(key => prefix + key));
   await write(checks.filter(([, { value }]) => value !== 0));
-  await touchScore(id, params);
+  await touchScore({ id, notes }, params);
 }
 
 /** Linha que a pessoa já tem e que aceita mais esta parte. Vazia é a que sobrou de um envio que caiu no meio. */
@@ -313,8 +329,8 @@ async function writeScore(params: WriteParams, part: ScorePart, current: Score |
   if (current) return updateScore(params, current, part.values);
   const row = findRow(own, part.prefix);
   if (!row) return createScore(params, [part]);
-  await insertAttempts(row.id, listAttempts(part));
-  await touchScore(row.id, { ...params, notes: params.notes || row.notes });
+  await addAttempts(row.id, listAttempts(part));
+  await touchScore(row, { ...params, notes: params.notes || row.notes });
 }
 
 /**
