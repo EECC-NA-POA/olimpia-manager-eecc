@@ -1,5 +1,5 @@
-import { type FormEvent, type ReactNode, type Ref, forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { type FormEvent, type ReactNode, type Ref, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { type FieldValues, get, type Path, type UseFormReturn } from 'react-hook-form';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
@@ -18,7 +18,14 @@ export interface FormStep<T extends FieldValues> {
   focus?: Path<T>;
   /** O título já faz a pergunta: o nome do campo fica só para leitores de tela */
   hideLabels?: boolean;
-  content: ReactNode;
+  /** Não aparece no caminho normal: não se aplica, ou só se muda pela revisão */
+  skip?: boolean;
+  /** Só existe por causa da resposta deste outro passo: corrigindo aquele, passa por aqui também */
+  follows?: number;
+  /** Responde com um toque na opção, sem "Continuar" */
+  isChoice?: boolean;
+  /** `answer` grava a opção tocada e já segue */
+  content: ReactNode | ((answer: (apply: () => void) => void) => ReactNode);
 }
 
 interface StepFormProps<T extends FieldValues> {
@@ -43,7 +50,7 @@ function StepFormInner<T extends FieldValues>(
   { form, steps, navigation, startLabel, submitLabel, submittingLabel, isSubmitting, error, onSubmit }: StepFormProps<T>,
   ref: Ref<HTMLFormElement>
 ) {
-  const { step, goBack, goNext, correct } = navigation;
+  const { step, correctingFrom, goBack, goNext, correct, continueCorrection, finishCorrection } = navigation;
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const shownStepRef = useRef(step);
@@ -52,6 +59,8 @@ function StepFormInner<T extends FieldValues>(
 
   const current = steps[step];
   const isLastStep = step === steps.length - 1;
+  const shownSteps = steps.filter(({ skip }) => !skip);
+  const position = shownSteps.indexOf(current) + 1;
 
   // Antes de a tela aparecer: assim o teclado continua aberto de uma pergunta para a outra
   useLayoutEffect(() => {
@@ -62,20 +71,50 @@ function StepFormInner<T extends FieldValues>(
     else titleRef.current?.focus();
   }, [step, current.focus, form]);
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (Date.now() - stepShownAtRef.current < DOUBLE_TAP_MS) return;
+  const isDoubleTap = () => Date.now() - stepShownAtRef.current < DOUBLE_TAP_MS;
 
+  const isAdvancingRef = useRef(false);
+  const advance = async () => {
+    if (isAdvancingRef.current) return;
+    isAdvancingRef.current = true;
+    try {
+      await checkAndGo();
+    } finally {
+      isAdvancingRef.current = false;
+    }
+  };
+
+  const checkAndGo = async () => {
     if (!(await form.trigger(current.fields))) {
       scrollToFirstError(formRef.current);
     } else if (isLastStep) {
       await form.handleSubmit(onSubmit, errors => {
-        correct(steps.findIndex(({ fields }) => fields.some(field => field in errors)));
+        correct(steps.findIndex(({ fields }) => fields.some(field => get(errors, field))));
       })();
     } else {
-      goNext();
+      const next = steps.findIndex(({ skip }, index) => index > step && !skip);
+      if (correctingFrom === null) goNext(next);
+      else if (steps[next].follows === correctingFrom) continueCorrection(next);
+      else finishCorrection();
     }
   };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isDoubleTap()) void advance();
+  };
+
+  const [answered, setAnswered] = useState(0);
+  const answer = (apply: () => void) => {
+    if (isDoubleTap()) return;
+    apply();
+    setAnswered(count => count + 1);
+  };
+  // Depois de redesenhar: a resposta pode ter mudado quais são os próximos passos
+  useEffect(() => {
+    if (answered > 0) void advance();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answered]);
 
   return (
     <Form {...form}>
@@ -88,9 +127,11 @@ function StepFormInner<T extends FieldValues>(
                 Voltar
               </Button>
             ) : startLabel}
-            <span className="text-sm text-gray-700" aria-live="polite">Passo {step + 1} de {steps.length}</span>
+            <span className="text-sm text-gray-700" aria-live="polite">
+              {position > 0 ? `Passo ${position} de ${shownSteps.length}` : 'Correção'}
+            </span>
           </div>
-          <Progress value={((step + 1) / steps.length) * 100} className="h-2" aria-hidden />
+          <Progress value={((position || shownSteps.length) / shownSteps.length) * 100} className="h-2" aria-hidden />
         </div>
 
         <div>
@@ -103,16 +144,20 @@ function StepFormInner<T extends FieldValues>(
         {/* Todos os passos ficam montados: nada do que foi digitado se perde e as listas carregam antes da hora */}
         {steps.map(({ title, hideLabels, content }, index) => (
           <div key={title} hidden={index !== step}>
-            <div className={cn("space-y-4", hideLabels && "[&_label]:sr-only")}>{content}</div>
+            <div className={cn("space-y-4", hideLabels && "[&_label]:sr-only")}>
+              {typeof content === 'function' ? content(answer) : content}
+            </div>
           </div>
         ))}
 
         {isLastStep && error && <FormAlert message={error} />}
 
-        <Button type="submit" className="w-full text-base" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {!isLastStep ? 'Continuar' : isSubmitting ? submittingLabel : submitLabel}
-        </Button>
+        {!current.isChoice && (
+          <Button type="submit" className="w-full text-base" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {!isLastStep ? 'Continuar' : isSubmitting ? submittingLabel : submitLabel}
+          </Button>
+        )}
       </form>
     </Form>
   );

@@ -1,8 +1,9 @@
 import { supabase } from '@/lib/supabase';
 import { ActionError } from '@/lib/api/actionErrors';
-import { composeEventDescription } from '@/lib/eventInfo';
 import type { Event } from '@/lib/types/database';
-import { EventFormValues } from '../EventFormSchema';
+import type { EventFormValues } from '../EventFormSchema';
+import { toEventRow } from '../eventRow';
+import { type FeeKey, resolveFee } from '../feeQuestions';
 
 // Function to ensure user exists in usuarios table
 async function ensureUserExistsInUsuarios(userId: string) {
@@ -152,26 +153,6 @@ async function ensureUserExistsInUsuarios(userId: string) {
 const PROFILES_ATTEMPTS = 6;
 const PROFILES_DELAY_MS = 2000;
 
-const orUndefined = (text: string | undefined) => text?.trim() || undefined;
-
-const getEventRow = (data: EventFormValues) => ({
-  nome: data.nome.trim(),
-  descricao: composeEventDescription(data.descricao, data.info),
-  tipo: data.tipo,
-  data_inicio_inscricao: data.data_inicio_inscricao,
-  data_fim_inscricao: data.data_fim_inscricao,
-  data_inicio_evento: orUndefined(data.data_inicio_evento),
-  data_fim_evento: orUndefined(data.data_fim_evento),
-  status_evento: data.status_evento,
-  visibilidade_publica: data.visibilidade_publica,
-  has_scores: data.has_scores,
-  has_attendance: data.has_attendance,
-  foto_evento: orUndefined(data.foto_evento),
-  pais: orUndefined(data.pais),
-  estado: orUndefined(data.estado),
-  cidade: orUndefined(data.cidade),
-});
-
 type ProfileIds = Partial<Record<string, number>>;
 
 /** Os perfis do evento nascem sozinhos no banco. Devolve o id de cada um pelo código do papel. */
@@ -187,20 +168,11 @@ async function waitForProfiles(eventId: string): Promise<ProfileIds> {
   throw lastError ?? new Error('Os perfis do evento não foram criados');
 }
 
-async function saveFee(eventId: string, profileId: number | undefined, fee: EventFormValues['fees']['athlete']) {
+async function saveFee(eventId: string, profileId: number | undefined, data: EventFormValues, key: FeeKey) {
   if (!profileId) throw new Error('Perfil não encontrado');
-  const { error } = await supabase.from('taxas_inscricao').upsert({
-    evento_id: eventId,
-    perfil_id: profileId,
-    valor: fee.isento ? 0 : fee.valor,
-    isento: fee.isento,
-    mostra_card: fee.mostra_card,
-    pix_key: orUndefined(fee.pix_key),
-    data_limite_inscricao: orUndefined(fee.data_limite_inscricao),
-    contato_nome: orUndefined(fee.contato_nome),
-    contato_telefone: orUndefined(fee.contato_telefone),
-    link_formulario: orUndefined(fee.link_formulario),
-  }, { onConflict: 'perfil_id' });
+  const { error } = await supabase
+    .from('taxas_inscricao')
+    .upsert({ evento_id: eventId, perfil_id: profileId, mostra_card: false, ...resolveFee(data, key) }, { onConflict: 'perfil_id' });
   if (error) throw error;
 }
 
@@ -239,7 +211,7 @@ export interface CreatedEvent {
 export async function createEventWithProfiles(data: EventFormValues, userId: string): Promise<CreatedEvent> {
   await ensureUserExistsInUsuarios(userId);
 
-  const { data: event, error } = await supabase.from('eventos').insert(getEventRow(data)).select().single();
+  const { data: event, error } = await supabase.from('eventos').insert(toEventRow(data)).select().single();
   if (error) throw error;
 
   const missing: string[] = [];
@@ -253,8 +225,8 @@ export async function createEventWithProfiles(data: EventFormValues, userId: str
   };
 
   const profiles = await attempt('Perfis de quem participa', () => waitForProfiles(event.id)) ?? {};
-  await attempt('Valor para competir', () => saveFee(event.id, profiles.ATL, data.fees.athlete));
-  await attempt('Valor para assistir', () => saveFee(event.id, profiles.PGR, data.fees.audience));
+  await attempt('Valor para competir', () => saveFee(event.id, profiles.ATL, data, 'athlete'));
+  await attempt('Valor para assistir', () => saveFee(event.id, profiles.PGR, data, 'audience'));
   await attempt('Sedes que participam', () => linkBranches(event.id, data.selectedBranches));
   if (profiles.ADM && profiles.ATL) {
     await attempt('Seu acesso de administrador', () => assignCreatorRoles(event.id, userId, profiles));

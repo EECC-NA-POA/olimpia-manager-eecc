@@ -25,7 +25,7 @@ export function EventPublicPage({ event }: { event: Event }) {
     return (
       <section className="space-y-2 rounded-md bg-amber-100 p-4 text-base text-amber-950">
         <h3 className="text-lg font-semibold">A página do evento está desligada</h3>
-        <p>{event.visibilidade_publica ? 'A situação “Encerrado e escondido” tira o evento do ar.' : 'Ligue “Página pública” no fim desta tela e salve, para poder compartilhar.'}</p>
+        <p>{event.visibilidade_publica ? 'A situação “Encerrado e escondido” tira o evento do ar.' : 'Para compartilhar, toque em “Mudar” em Página pública, aqui embaixo.'}</p>
       </section>
     );
   }

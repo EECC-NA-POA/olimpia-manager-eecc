@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { AnswerReview, formatReviewDate, type ReviewItem } from '@/components/auth/AnswerReview';
 import { BirthDateField } from '@/components/auth/form-sections/personal-info/BirthDateField';
 import { DocumentFields } from '@/components/auth/form-sections/personal-info/DocumentFields';
 import { FullNameField } from '@/components/auth/form-sections/personal-info/FullNameField';
@@ -9,7 +10,6 @@ import { useFormSteps } from '@/components/auth/hooks/useFormSteps';
 import { type FormStep, StepForm } from '@/components/auth/StepForm';
 import { type DependentRegisterFormData, dependentRegisterSchema } from '@/components/auth/types/form-types';
 import { getModalityLabel } from '@/hooks/useEventModalities';
-import { DependentReview, formatReviewDate, type ReviewItem } from './DependentReview';
 import { ModalitiesField } from './ModalitiesField';
 import { useChildrenModalities } from './useChildrenModalities';
 import { useDependentRegistration } from './useDependentRegistration';
@@ -113,7 +113,7 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered }:
       title: 'Está tudo certo?',
       hint: 'Confira antes de cadastrar. A criança fica na mesma sede que você.',
       fields: [],
-      content: <DependentReview items={reviewItems} disabled={isSubmitting} onCorrect={navigation.correct} />,
+      content: <AnswerReview items={reviewItems} disabled={isSubmitting} onCorrect={navigation.correct} />,
     },
   ];
 

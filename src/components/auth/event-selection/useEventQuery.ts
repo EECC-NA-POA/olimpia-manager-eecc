@@ -4,7 +4,6 @@ import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
 import { parseDateOnly } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { getEnrollmentStatus } from '@/lib/eventEnrollment';
-import { useEffect } from 'react';
 import type { PerfilTipo } from '@/lib/types/database';
 
 type EventRole = { nome: string; codigo: string };
@@ -132,16 +131,6 @@ export const useEventQuery = (userId: string | undefined, enabled: boolean = tru
     refetchOnMount: 'always',
     staleTime: 0,
   });
-
-  // Listen for custom event to refetch when a new event is created
-  useEffect(() => {
-    const handleEventCreated = () => {
-      query.refetch();
-    };
-
-    window.addEventListener('eventCreated', handleEventCreated);
-    return () => window.removeEventListener('eventCreated', handleEventCreated);
-  }, [query.refetch]);
 
   return {
     ...query,
