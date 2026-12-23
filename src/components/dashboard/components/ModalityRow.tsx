@@ -8,7 +8,7 @@ import { keepNumbersTogether } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
-const ROW = 'flex h-full min-h-20 w-full items-center text-left transition-colors hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+const ROW = 'flex h-full w-full items-center text-left transition-colors hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 interface ModalityRowProps {
   modality: EventModality;
@@ -27,7 +27,7 @@ interface ModalityRowProps {
 
 /** Uma modalidade em qualquer lista: o desenho do lugar, o nome, a categoria e o que falta saber. Vai dentro de `RowBox`. */
 export function ModalityRow({ modality: { nome, categoria }, modality, fields, to, state, onClick, isCompact, detail, children }: ModalityRowProps) {
-  const className = cn(ROW, isCompact ? 'gap-2.5 py-2 pl-2.5 pr-2 md:gap-3 md:px-3' : 'gap-3 p-3');
+  const className = cn(ROW, isCompact ? 'min-h-16 gap-2.5 py-2 pl-2.5 pr-2 md:gap-3 md:px-3' : 'min-h-20 gap-3 p-3');
   const content = (
     <>
       <ModalityMini modality={modality} fields={fields} className={cn(isCompact && 'max-md:h-[2.625rem] max-md:w-14')} />

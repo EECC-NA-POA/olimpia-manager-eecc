@@ -41,19 +41,19 @@ const drawRace: DrawRules = (answers, { rules, others, isLarge }) => {
 };
 const drawPlace: DrawRules = ({ venue }) => <VenueMini venue={venue} isWide className="h-24 w-full rounded-lg" />;
 
-/** Vazio no misto: ali o desenho escolhe */
-const isWomenOnly = ({ modality }: ModalityRules) => nameRaces([modality])[0].isWoman;
+/** Sozinho na tela, o lugar do jogo fica em cima e o placar embaixo */
+const LARGE_GAME = '[&>div]:flex-col [&_svg]:mt-3 [&_svg]:h-40 [&_svg]:w-auto [&_svg]:rounded-md lg:[&_svg]:h-64 [&_ul]:flex [&_ul]:flex-wrap [&_ul]:justify-center [&_ul]:gap-x-4';
 
 /** O desenho pronto de cada jeito de ganhar, com o que foi respondido */
 const DRAWINGS: Record<TemplateKind, DrawRules> = {
   race: drawRace,
-  attempts: ({ venue, attempts, extraAttempts }, { rules }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} isWoman={isWomenOnly(rules)} />,
-  height: ({ venue, barStart }, { rules }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} isWoman={isWomenOnly(rules)} />,
+  attempts: ({ venue, attempts, extraAttempts }) => <AttemptsPreview place={venue as MarkPlace | null} attempts={Math.min(6, attempts + extraAttempts)} />,
+  height: ({ venue, barStart }, { rules }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} isWoman={nameRaces([rules.modality])[0].isWoman} />,
   rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
   games: (answers, props) => {
     const rules = getGameRules(answers);
-    return rules ? <GamePreview rules={rules} isLarge={props.isLarge} /> : drawPlace(answers, props);
+    return rules ? <div className={cn(props.isLarge && LARGE_GAME)}><GamePreview rules={rules} /></div> : drawPlace(answers, props);
   },
   chess: ({ boards }) => <div className="flex h-40 flex-col justify-center"><ChessPreview boards={boards || 10} /></div>,
 };
