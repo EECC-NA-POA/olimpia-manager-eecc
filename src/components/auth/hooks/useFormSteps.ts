@@ -11,8 +11,12 @@ interface StepLocationState {
 }
 
 /** Passo guardado nesta entrada do histórico */
-export const getFormStep = (locationState: unknown) =>
+const getFormStep = (locationState: unknown) =>
   (locationState as StepLocationState | null)?.formStep ?? 0;
+
+/** Quantas entradas voltar para chegar à primeira do formulário */
+export const getFormDepth = (locationState: unknown) =>
+  (locationState as StepLocationState | null)?.formDepth ?? 0;
 
 /**
  * Cada passo é uma entrada no histórico: o "voltar" do celular volta uma pergunta em vez de sair do formulário.

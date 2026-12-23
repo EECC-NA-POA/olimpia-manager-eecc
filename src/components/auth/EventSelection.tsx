@@ -79,7 +79,7 @@ export const EventSelection = () => {
       <div className="space-y-2 text-base">
         <p>
           Não achou o seu evento?{' '}
-          <Link to="/events" className="tap-area font-medium text-primary underline">Veja os eventos de todas as sedes</Link>.
+          <Link to="/events?outras=1" className="tap-area font-medium text-primary underline">Veja os eventos de outras sedes</Link>.
         </p>
         <p>A sua sede está errada? Fale com a organização.</p>
       </div>
