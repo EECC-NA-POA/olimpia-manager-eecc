@@ -25,30 +25,35 @@ export const getDraftMode = ({ touches }: GameDraft): Mode => touches.some(({ ty
 
 const getPrefix = (judgeId: string, modalityId: number) => `jogo:${judgeId}:${modalityId}:`;
 
+/** O que o aparelho não deixou guardar: o jogo anda do mesmo jeito, até fechar a página */
+const unsaved = new Map<string, GameDraft>();
+
 export function readDraft(judgeId: string, modalityId: number, number: number): GameDraft | null {
-  try { return JSON.parse(localStorage.getItem(getPrefix(judgeId, modalityId) + number) ?? 'null'); } catch { return null; }
+  const key = getPrefix(judgeId, modalityId) + number;
+  try { return unsaved.get(key) ?? JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
 }
 
-/** Nulo apaga. Falso quando o aparelho não deixa guardar: fechar a tela perde o jogo. */
-export function writeDraft(judgeId: string, modalityId: number, number: number, draft: GameDraft | null): boolean {
+/** Nulo apaga */
+export function writeDraft(judgeId: string, modalityId: number, number: number, draft: GameDraft | null) {
   const key = getPrefix(judgeId, modalityId) + number;
+  unsaved.delete(key);
   try {
     if (draft) localStorage.setItem(key, JSON.stringify(draft));
     else localStorage.removeItem(key);
-    return true;
   } catch {
-    return false;
+    if (draft) unsaved.set(key, draft);
   }
 }
+
+/** Falso quando fechar a página perde o jogo */
+export const isDraftSaved = (judgeId: string, modalityId: number, number: number) => !unsaved.has(getPrefix(judgeId, modalityId) + number);
 
 /** Os números dos jogos começados neste aparelho */
 export function listDrafts(judgeId: string, modalityId: number): number[] {
   const prefix = getPrefix(judgeId, modalityId);
-  try {
-    return Object.keys(localStorage).filter(key => key.startsWith(prefix)).map(key => Number(key.slice(prefix.length))).sort((a, b) => a - b);
-  } catch {
-    return [];
-  }
+  let saved: string[] = [];
+  try { saved = Object.keys(localStorage); } catch { /* Só os da memória */ }
+  return [...saved, ...unsaved.keys()].filter(key => key.startsWith(prefix)).map(key => Number(key.slice(prefix.length))).sort((a, b) => a - b);
 }
 
 /** No lugar da quadra do juiz: marca todas sozinho e, a cada jogo, diz qual acabou */
