@@ -125,10 +125,10 @@ export const getRaceQuestions: GetQuestions = ({ values, set, venue, rules, othe
       id: 'perTeam',
       // O 4 x 100 já diz: só se muda pela revisão
       skip: true,
-      title: 'Quantos correm em cada equipe?',
+      title: 'Quantos competem em cada equipe?',
       fields: [],
       content: <Stepper label="Pessoas em cada equipe" unit="pessoas" min={2} max={10} value={perTeam} onChange={value => set('perTeam', value)} />,
-      answer: isTeam ? { label: 'Correm em cada equipe', value: perTeam } : undefined,
+      answer: isTeam ? { label: 'Competem em cada equipe', value: perTeam } : undefined,
     },
   ];
 };

@@ -18,7 +18,7 @@ export function WhoRan({ members, size, ran = [], onSave, onBack }: WhoRanProps)
   const [ids, setIds] = useState(ran);
   return (
     <>
-      <p className="shrink-0">O tempo vai só para quem correu. Marque&nbsp;{size}.</p>
+      <p className="shrink-0">O tempo vai só para quem competiu. Marque&nbsp;{size}.</p>
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
         <ToggleList
           label="Pessoas da equipe"

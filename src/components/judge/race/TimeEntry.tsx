@@ -49,7 +49,7 @@ export function TimeEntry({ name, decimals, others, isPaused = false, onSave }: 
       {isDoubtful && ms !== null && (
         <ConfirmDialog
           title={`É ${text} mesmo?`}
-          description={`Os outros tempos desta prova vão de ${describeTime(Math.min(...others), decimals)} a ${describeTime(Math.max(...others), decimals)}. Confira o tempo de ${name}.`}
+          description={`${others.length === 1 ? 'O outro tempo desta prova é' : `Os outros tempos desta prova vão de ${describeTime(Math.min(...others), decimals)} a`} ${describeTime(Math.max(...others), decimals)}. Confira o tempo de ${name}.`}
           confirmLabel={`É ${text}`}
           cancelLabel="Corrigir"
           onConfirm={save}

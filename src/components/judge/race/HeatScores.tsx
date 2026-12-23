@@ -208,8 +208,8 @@ export function HeatScores(props: LauncherProps) {
           </h3>
           {canEdit && heat !== null && (heat === FINAL_HEAT && people.length === 0 ? (
             <>
-              <p>Depois das baterias, escolha quem corre a final. Os melhores já vêm marcados.</p>
-              <Button className={BIG_BUTTON} onClick={() => setQuestion('final')}>Escolher quem corre a final</Button>
+              <p>Depois das baterias, escolha quem vai para a final. Os melhores já vêm marcados.</p>
+              <Button className={BIG_BUTTON} onClick={() => setQuestion('final')}>Escolher quem faz a final</Button>
             </>
           ) : draft && isPending(heat) ? (
             <div className="space-y-3 rounded-xl bg-amber-50 p-3 text-amber-950 ring-2 ring-olimpics-orange-primary">
@@ -266,8 +266,9 @@ export function HeatScores(props: LauncherProps) {
       </section>
 
       {canEdit && (
+        // Irmãos com a mesma chave deixariam na tela cópias velhas deste botão
         <ConfirmScores
-          key={toParam(heat)}
+          key={`conferir:${toParam(heat)}`}
           eventId={eventId}
           modalityId={modality.id}
           judgeId={judgeId}
@@ -279,7 +280,7 @@ export function HeatScores(props: LauncherProps) {
 
       {canEdit && kind === 'cronometro' && heat !== null && (
         <HeatLauncher
-          key={launch}
+          key={`cronometro:${launch}`}
           race={race}
           heat={heat}
           draft={getDraft(draft)}
@@ -301,7 +302,7 @@ export function HeatScores(props: LauncherProps) {
       )}
       {canEdit && kind === 'papel' && heat !== null && (
         <HeatPaper
-          key={toParam(heat)}
+          key={`papel:${toParam(heat)}`}
           race={race}
           heat={heat}
           people={own}

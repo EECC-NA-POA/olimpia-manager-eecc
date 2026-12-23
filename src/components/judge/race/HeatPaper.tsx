@@ -78,7 +78,7 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
     : isAsking === 'decimals' ? 'Como estão os tempos na folha?'
     : isAsking === 'person' ? (isListed ? 'De quem é este tempo?' : 'De quem é a próxima linha?')
     : isAsking === 'reason' ? `O que houve com ${race.getCall(current.id)}?`
-    : isAsking === 'ran' ? `Quem correu pela ${race.getName(current.id)}?`
+    : isAsking === 'ran' ? `Quem competiu pela ${race.getName(current.id)}?`
     : `${current.lane === null ? '' : `Raia ${current.lane}: `}${race.getName(current.id)}`;
   const context = `${toSentence(heatName)}, ${race.title}`;
 
