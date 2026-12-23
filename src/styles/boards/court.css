@@ -35,7 +35,7 @@
 .court-side.is-fixed .board-piece .board-plate::after { display: none; }
 
 /* Desenho pequeno do atleta: só a faixa em que as pessoas estão, com os nomes embaixo */
-.court.is-mini { max-width: 360px; height: 100px; margin: 0; overflow: hidden; aspect-ratio: auto; border-radius: 12px; box-shadow: none; }
+.court.is-mini { max-width: none; margin: 0; overflow: hidden; aspect-ratio: 3; border-radius: 12px; box-shadow: none; }
 .is-mini .court-ground, .is-mini .court-players { top: -14px; height: auto; aspect-ratio: 328 / 184; }
 .is-mini .court-players { aspect-ratio: 164 / 184; }
 .is-mini .court-side.is-you { display: block; height: 100%; padding: 0; }

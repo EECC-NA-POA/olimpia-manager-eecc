@@ -25,6 +25,6 @@ export function describeWhen({ kind, plan, place }: MyPlace, activity?: Modality
   const start = activity?.horario_inicio?.slice(0, 5);
   return toSentence([
     formatDateOnly(activity?.dia, "EEEE, d 'de' MMMM"),
-    plan.times?.[place.heat] ?? (start && kind === 'games' ? `a partir das ${start}` : start),
+    plan.times?.[place.heat] ?? (start && kind === 'games' ? `a partir das\u00a0${start}` : start),
   ].filter(Boolean).join(', '));
 }
