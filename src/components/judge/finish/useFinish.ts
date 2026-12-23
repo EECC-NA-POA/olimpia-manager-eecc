@@ -66,8 +66,8 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
   const group = isFinal ? [] : getStartGroup(modality.id, [{ modalityId: modality.id, modality, fields: context.modelFields }, ...others]);
   const draft = stored ?? newFinish([modality.id, ...group]);
   const loaded = useFinishRaces(props, others.filter(({ modalityId }) => draft.races.includes(modalityId)));
-  // Sem internet, o que está na fila também conta
-  const races = loaded.races.map(race => ({
+  // Na ordem do rascunho, que é a das faixas dos papéis. Sem internet, o que está na fila também conta.
+  const races = draft.races.flatMap(id => loaded.races.filter(race => race.modality.id === id)).map(race => ({
     ...race, scores: applyQueued(race.scores, judgeId, queue.waiting.filter(({ modalityId }) => modalityId === race.modality.id)),
   }));
 

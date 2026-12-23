@@ -128,7 +128,7 @@ button.board-row:active .board-piece { translate: 0 2px; }
 .is-away .board-piece:not(.is-hole) { visibility: hidden; }
 .is-over .board-plate, .board-bench.is-over .board-bench-floor { outline: 3px solid #EE7E01; }
 .board-drag { display: flex; justify-content: center; }
-.board-drag .board-piece { flex: none; width: clamp(150px, 100%, 230px); height: 42px; translate: 0 -30px; animation: none; }
+.board-drag .board-piece { flex: none; width: clamp(180px, 100%, 230px); height: 42px; translate: 0 -30px; animation: none; }
 
 /* Chegou: a placa vira, toma o lugar de quem saiu, e o corredor passa para a chegada */
 .is-done .board-piece .board-plate { --face: #12402A; --ink-soft: #DCE9E1; margin-left: 2px; padding: 0 22px 0 12px; color: #fff; box-shadow: 0 0 0 1.5px #0003; animation: board-turn .3s ease-out; }

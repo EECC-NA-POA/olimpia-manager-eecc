@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { ArrowLeft, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { type Choice, ChoiceList, NumberChoice } from '@/components/ui/choice-list';
+import { getInitials } from '@/components/venue/Bib';
 import { type FinishBib, FinishFunnel } from '@/components/venue/FinishBoard';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import {
@@ -149,7 +150,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const inFunnel = !target || first.includes(target) ? first : [...first.slice(0, -1), target];
   const toBib = (arrival: Arrival): FinishBib => {
     const racer = getRacer(arrival.owner);
-    const number = racer ? racer.number ?? labelRacer(racer).slice(0, 3) : arrival.number ?? '?';
+    const number = racer ? racer.number ?? getInitials(racer.name) : arrival.number ?? '?';
     const time = showArrival(arrival);
     const isTarget = arrival === target;
     return {
@@ -185,16 +186,19 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
         {usesNames
           ? <NameGrid finish={finish} showArrival={showArrival} onPick={(racer, at) => give(racer, target, at)} />
           : (
-            <MeasureKeypad
-              digits={digits}
-              onChange={value => {
-                setDigits(value);
-                // Pode ter sido confirmado agora há pouco, com a prova andando
-                if (value && readLine(draft, racers, value, target, 0).kind === 'unknown') finish.refreshPeople();
-              }}
-              onEnter={() => shown.onConfirm?.(readInstant())}
-              isPaused={question !== null}
-            />
+            // Depois de uma pergunta, um algarismo perdido seria outra pessoa: 57 viraria 7
+            <div data-instant={draft.arrivals.length > 0 ? '' : undefined}>
+              <MeasureKeypad
+                digits={digits}
+                onChange={value => {
+                  setDigits(value);
+                  // Pode ter sido confirmado agora há pouco, com a prova andando
+                  if (value && readLine(draft, racers, value, target, 0).kind === 'unknown') finish.refreshPeople();
+                }}
+                onEnter={() => shown.onConfirm?.(readInstant())}
+                isPaused={question !== null}
+              />
+            </div>
           )}
         {question && (
           <div className="finish-question">

@@ -47,7 +47,7 @@ const getButton = (target: EventTarget) => (target as Element).closest('button')
 /**
  * O dedo que tocou na tela anterior sobe em cima do botão que acabou de nascer ali. Por isso o
  * toque só vale se começou nesta tela, depois de meio segundo, e no mesmo botão. Teclado e leitor
- * de tela passam sempre. Botão com `data-instant` (o CHEGOU) vale desde o primeiro instante.
+ * de tela passam sempre. O que está em `data-instant` (o CHEGOU) vale desde o primeiro instante.
  */
 function useTapGuard(screen: string) {
   const shownAt = useRef(0);
@@ -58,7 +58,7 @@ function useTapGuard(screen: string) {
   return {
     onPointerDownCapture: (event: PointerEvent) => {
       const button = getButton(event.target);
-      const isEarly = !button?.hasAttribute('data-instant') && performance.now() - shownAt.current < DOUBLE_TAP_MS;
+      const isEarly = !button?.closest('[data-instant]') && performance.now() - shownAt.current < DOUBLE_TAP_MS;
       press.current = { screen: isEarly ? null : screen, button };
       if (isEarly) event.stopPropagation();
     },

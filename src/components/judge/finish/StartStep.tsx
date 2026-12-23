@@ -21,8 +21,8 @@ interface StartStepProps {
   onQuestion: (question: StartQuestion) => void;
 }
 
-/** Três linhas de papéis no celular mais estreito */
-const CROWD_LIMIT = 27;
+/** No celular mais estreito, uma linha de papéis. O LARGOU não pode sair da tela. */
+const ROW = 9;
 
 /** Antes da largada: quem está na linha e o LARGOU */
 export function StartStep({ finish, question, onQuestion }: StartStepProps) {
@@ -108,8 +108,8 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
         onClick={() => onQuestion('absent')}
         className="-mx-4 shrink-0 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring sm:mx-0"
       >
-        <StartScene venue={venue} hasCourse={false} races={races.length > 1 ? races.map(({ modality }) => raceNames.get(modality.id)!) : undefined}>
-          <SmallCrowd limit={CROWD_LIMIT} people={turn.racers.map(toBib)} />
+        <StartScene venue={venue} hasCourse={false}>
+          <SmallCrowd limit={ROW * Math.max(1, 4 - draft.races.length)} people={turn.racers.map(toBib)} />
         </StartScene>
         <span className="mt-2 block px-4 sm:px-0">
           <strong>{turn.wave !== null && `${toSentence(describeTurn(text, turn.wave))}, `}{count}</strong>{absentCount > 0 && `, ${absentCount === 1 ? '1 faltou' : `${absentCount} faltaram`}`}.{' '}
@@ -118,7 +118,7 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
       </button>
       {draft.races.length > 1 && (
         <div role="group" aria-label="Quem larga agora" className="grid shrink-0 grid-cols-2 gap-2">
-          {races.map(({ modality, entrants }) => {
+          {races.map(({ modality, entrants }, index) => {
             const isOn = !isApart(modality.id);
             return (
               <button
@@ -129,7 +129,7 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
                 disabled={isOn && draft.races.filter(id => !isApart(id)).length === 1}
                 onClick={() => change(current => ({ ...current, apart: isOn ? [...current.apart, modality.id] : current.apart.filter(id => id !== modality.id) }))}
                 className={cn(
-                  'flex min-h-12 items-center gap-2 rounded-lg border-2 px-3 text-left font-semibold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex min-h-12 items-center gap-2 rounded-lg border-2 px-2 py-1 text-left font-semibold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isOn ? 'border-primary bg-primary/10' : 'border-input bg-white',
                 )}
               >
@@ -137,8 +137,8 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
                   {isOn && <Check className="h-4 w-4" />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate">{raceNames.get(modality.id)!.name}</span>
-                  <span className="block text-sm font-medium">{countEntrants(entrants.length, isTeam)}</span>
+                  <span className="line-clamp-2 break-words">{raceNames.get(modality.id)!.name}</span>
+                  <span className="flex items-center gap-1.5 text-sm font-medium"><span aria-hidden className={`start-stripe is-race-${Math.min(index, 3)}`} />{countEntrants(entrants.length, isTeam)}</span>
                 </span>
               </button>
             );
@@ -152,9 +152,9 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
       >
         {finish.isReady ? 'Largou' : 'Carregando'}
       </InstantButton>
-      <div className="grid shrink-0 grid-cols-2 gap-2">
-        <Button variant="ghost" className="h-11 whitespace-normal px-1 leading-tight" onClick={() => onQuestion('hour')}>Já largou? Dizer a hora</Button>
-        {!finish.isFinal && <Button variant="ghost" className="h-11 whitespace-normal px-1 leading-tight" onClick={() => onQuestion('other')}>Outra prova larga junto</Button>}
+      <div className="flex shrink-0 gap-2">
+        <Button variant="ghost" className="h-11 flex-1 whitespace-normal px-1 leading-tight" onClick={() => onQuestion('hour')}>Já largou? Dizer a hora</Button>
+        {!finish.isFinal && <Button variant="ghost" className="h-11 flex-1 whitespace-normal px-1 leading-tight" onClick={() => onQuestion('other')}>Outra prova larga junto</Button>}
       </div>
     </>
   );
