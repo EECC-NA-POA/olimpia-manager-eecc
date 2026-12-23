@@ -37,26 +37,36 @@ export function Paper({ isLandscape, children }: { isLandscape?: boolean; childr
   );
 }
 
-interface PaperPageProps {
+interface PaperTitleProps {
   title: string;
   heading: string;
   /** Como preencher */
   hint?: string;
   printedAt: Date;
-  children: ReactNode;
 }
 
-/** Uma folha, com o nome da prova, o que ela traz e a hora em que saiu. O `px-px` guarda a borda da tabela, que a margem cortaria. */
-export const PaperPage = ({ title, heading, hint, printedAt, children }: PaperPageProps) => (
-  <section className="px-px text-black" style={{ breakAfter: 'page' }}>
+/** O nome da prova, o que a folha traz e a hora em que saiu */
+export const PaperTitle = ({ title, heading, hint, printedAt }: PaperTitleProps) => (
+  <>
     <h1 className="text-2xl font-bold">{title}</h1>
     <p className="flex justify-between gap-4 text-lg">
       <strong>{heading}</strong>
       <span className="shrink-0 text-base">Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
     </p>
     {hint && <p>{hint}</p>}
+  </>
+);
+
+/** Uma folha em branco. O `px-px` guarda a borda da tabela, que a margem cortaria. */
+export const PaperSheet = ({ children }: { children: ReactNode }) => (
+  <section className="px-px text-black" style={{ breakAfter: 'page' }}>{children}</section>
+);
+
+export const PaperPage = ({ children, ...head }: PaperTitleProps & { children: ReactNode }) => (
+  <PaperSheet>
+    <PaperTitle {...head} />
     <div className="mt-3">{children}</div>
-  </section>
+  </PaperSheet>
 );
 
 /** Uma folha por vez, para anotar à mão */

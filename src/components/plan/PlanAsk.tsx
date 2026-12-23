@@ -18,7 +18,8 @@ export function PlanAsk({ question, text, status, onRetry, onCancel, onUndo }: P
     return (
       <div className="board-ask is-hand">
         <p className="min-w-0 flex-1 font-display text-[26px] font-bold leading-[25px]" aria-live="polite">
-          {question.map(line => <span key={line} className="block truncate">{line}</span>)}
+          {/* A folga embaixo é para o corte não comer a perna do "g" e do "j" */}
+          {question.map(line => <span key={line} className="-mb-1 block truncate pb-1">{line}</span>)}
         </p>
         <button type="button" className="board-chip" onClick={onCancel}>Desistir</button>
       </div>
