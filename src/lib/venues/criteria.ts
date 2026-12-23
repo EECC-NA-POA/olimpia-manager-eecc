@@ -7,7 +7,7 @@ export type CriteriaVenue = 'gym' | 'mat' | 'kata' | 'wall' | 'mic' | 'stage' | 
 export const criteriaVenues: VenueOption<CriteriaVenue>[] = [
   named('gym', 'Ginástica', /ginastica/),
   named('mat', 'Dança', /danca|coreografia/),
-  named('kata', 'Kata', /kata\b/),
+  named('kata', 'Kata', /katas?\b/),
   named('wall', 'Desenho ou foto', /desenho|foto|pintura|escultura|artes (plasticas|visuais)/),
   named('mic', 'Declamação ou canto', /declama|oratoria|falad|recital|contacao|\bcant|coral|music/),
   named('stage', 'Teatro ou show', /teatro/),

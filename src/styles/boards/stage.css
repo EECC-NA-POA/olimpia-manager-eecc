@@ -51,6 +51,7 @@
 
 /* A tela do jurado: quem está na vez, uma placa por critério e as teclas. Nada muda de lugar. */
 .stage-now { flex: none; display: block; width: 100%; margin-bottom: 4px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 4px 0 #3F240D; }
+.stage-now.is-gym { box-shadow: 0 4px 0 #07343C; } .stage-now.is-kata { box-shadow: 0 4px 0 #561610; }
 .stage-now .stage-scene { aspect-ratio: auto; height: 80px; } .stage-now .stage-sign { box-shadow: none; }
 .marks { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 3px; }
 .marks button { display: grid; grid-template-rows: 24px 28px; height: 58px; padding: 0 2px; border-radius: 9px; text-align: center; background: #FFFDF6; color: #15241C; border: 2px solid #CDBE9F; box-shadow: 0 3px 0 #CDBE9F; }

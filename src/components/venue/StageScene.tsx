@@ -66,7 +66,7 @@ const SCENES: Record<Exclude<CriteriaVenue, 'wall' | 'poem'>, SceneArt> = {
     floor: (
       <>
         <rect width="328" height="84" fill="#0B4B57" />
-        <path d="M11 8H328" stroke="#5FA9B1" strokeWidth="10" strokeDasharray="24 2 24 14" />
+        <path d="M11 9H328" stroke="#9FD3D8" strokeWidth="13" strokeDasharray="24 2 24 14" /><path d="M0 9H328" stroke="#0B4B57" strokeWidth="1.400" />
         <path d="M76 36H252L312 84H16Z" fill="#1593A3" />
         <path d="M89 41H239L277 79H51Z" fill="#EAD9B4" stroke="#fff" strokeWidth="2.200" />
       </>
@@ -144,7 +144,7 @@ interface StageSceneProps {
 /** O lugar visto da mesa dos jurados, com quem está se apresentando. Só enfeite: o texto ao lado já diz tudo. */
 export function StageScene({ place, cast, queue = [], hasDone = false, className, children }: StageSceneProps) {
   const isWork = place === 'poem' || place === 'wall';
-  const { floor, prop, pose = 'stand' } = SCENES[!place || isWork ? 'stage' : place];
+  const { floor, prop, pose = 'stand' } = SCENES[place as keyof typeof SCENES] ?? SCENES.stage;
   const isPair = cast.length > 1;
   return (
     <div className={cn('stage-scene', `is-${place ?? 'stage'}`, className)} aria-hidden>
