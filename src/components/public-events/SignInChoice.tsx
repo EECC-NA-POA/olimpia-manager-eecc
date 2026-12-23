@@ -23,6 +23,7 @@ export function SignInChoice({ eventName, returnTo, onClose }: SignInChoiceProps
         </DialogHeader>
         <Button size="lg" className="h-14 text-base" onClick={() => goTo('login')}>Já tenho conta</Button>
         <Button size="lg" variant="outline" className="h-14 text-base" onClick={() => goTo('register')}>É a minha primeira vez</Button>
+        <p>Vai inscrever uma criança de até 12 anos? Entre com a sua conta: o cadastro dela vem depois.</p>
       </DialogContent>
     </Dialog>
   );

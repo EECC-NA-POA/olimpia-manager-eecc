@@ -1,7 +1,8 @@
 import { differenceInCalendarDays } from 'date-fns';
 import { endOfDateOnly, formatDateOnly, parseDateOnly } from './dates';
-import { getStateName } from './brazilStates';
+import { getStateCode, getStateName } from './brazilStates';
 import { getEnrollmentStatus } from './eventEnrollment';
+import { parseEventDescription } from './eventInfo';
 import { normalizeText } from './text';
 import type { Event } from './types/database';
 
@@ -20,21 +21,41 @@ export type ChosenBranch = Pick<PublicBranch, 'id'> & Partial<PublicBranch>;
 export type EventBranchLinks = Map<string, string[]> | null;
 
 const LONG_DATE = "d 'de' MMMM";
-const LAST_DAYS = 3;
 
-/** "13 de março de 2027", "10 a 12 de abril de 2027", "30 de abril a 2 de maio de 2027" */
-export function formatEventDates({ data_inicio_evento, data_fim_evento }: Pick<Event, 'data_inicio_evento' | 'data_fim_evento'>): string {
+/** Nome sem linha começando em hífen: "2027 - Edição" quebra depois do traço */
+export const keepHyphen = (name: string) => name.replace(/ - /g, '\u00a0- ');
+
+/** "sábado, 13 de março de 2027", "10 a 12 de abril de 2027", "30 de abril a 2 de maio de 2027". Na lista, sem o ano: "quinta, 11 de março" */
+export function formatEventDates({ data_inicio_evento, data_fim_evento }: Pick<Event, 'data_inicio_evento' | 'data_fim_evento'>, isInList = false): string {
   const start = data_inicio_evento || data_fim_evento;
   const end = data_fim_evento || data_inicio_evento;
   if (!start || !end) return '';
-  if (formatDateOnly(start) === formatDateOnly(end)) return formatDateOnly(start, "EEEE, d 'de' MMMM 'de' yyyy");
+  const fullDate = isInList ? LONG_DATE : `${LONG_DATE} 'de' yyyy`;
+  if (formatDateOnly(start) === formatDateOnly(end)) {
+    const date = formatDateOnly(start, `EEEE, ${fullDate}`);
+    return isInList ? date.replace('-feira', '') : date;
+  }
   const sameYear = formatDateOnly(start, 'yyyy') === formatDateOnly(end, 'yyyy');
   const sameMonth = sameYear && formatDateOnly(start, 'MM') === formatDateOnly(end, 'MM');
-  const startPattern = sameMonth ? 'd' : sameYear ? LONG_DATE : `${LONG_DATE} 'de' yyyy`;
-  return `${formatDateOnly(start, startPattern)} a ${formatDateOnly(end, `${LONG_DATE} 'de' yyyy`)}`;
+  return `${formatDateOnly(start, sameMonth ? 'd' : sameYear ? LONG_DATE : fullDate)} a ${formatDateOnly(end, fullDate)}`;
 }
 
 export type SituationKind = 'open' | 'happening' | 'upcoming' | 'closed' | 'suspended' | 'testing' | 'finished';
+
+export interface PublicSituation {
+  kind: SituationKind;
+  /** Frase inteira, para a página do evento */
+  text: string;
+  /** Prazo em poucas palavras, para a lista */
+  deadline: string;
+  /** "Faltam 3 dias": só nos últimos dias */
+  countdown: string;
+  canEnroll: boolean;
+}
+
+const LAST_DAYS = 3;
+/** Até quantos dias antes a lista conta os que faltam */
+const COUNTED_DAYS = 14;
 
 const isHappening = (event: Event, now: Date) => {
   const start = parseDateOnly(event.data_inicio_evento);
@@ -42,105 +63,122 @@ const isHappening = (event: Event, now: Date) => {
   return !!start && !!end && now >= start && now <= end;
 };
 
-const describeDeadline = (event: Event, now: Date) => {
-  const deadline = parseDateOnly(event.data_fim_inscricao);
-  if (!deadline) return 'Inscrições abertas';
-  const daysLeft = differenceInCalendarDays(deadline, now);
-  if (daysLeft === 0) return 'Último dia de inscrição: hoje';
-  if (daysLeft <= LAST_DAYS) return `Últimos dias: inscrições até ${formatDateOnly(event.data_fim_inscricao, `EEEE, ${LONG_DATE}`)}`;
-  return `Inscrições abertas até ${formatDateOnly(event.data_fim_inscricao, LONG_DATE)}`;
+const describeDeadline = ({ data_fim_inscricao }: Event, now: Date): Pick<PublicSituation, 'text' | 'deadline' | 'countdown'> => {
+  const lastDay = parseDateOnly(data_fim_inscricao);
+  if (!lastDay) return { text: 'Inscrições abertas', deadline: 'Inscrições abertas', countdown: '' };
+  const daysLeft = differenceInCalendarDays(lastDay, now);
+  const day = formatDateOnly(data_fim_inscricao, 'dd/MM');
+  const fullDay = formatDateOnly(data_fim_inscricao, `EEEE, ${LONG_DATE}`);
+  if (daysLeft === 0) return { text: 'Inscrições só até hoje', deadline: 'Último dia: hoje', countdown: 'Último dia' };
+  if (daysLeft === 1) return { text: `Inscrições até amanhã, ${fullDay}`, deadline: `Só até amanhã, ${day}`, countdown: 'Falta 1 dia' };
+  if (daysLeft > COUNTED_DAYS) return { text: `Inscrições abertas até ${formatDateOnly(data_fim_inscricao, LONG_DATE)}`, deadline: `Inscrições até ${day}`, countdown: '' };
+  return {
+    text: `Inscrições até ${fullDay}`,
+    deadline: `Até ${day}, faltam ${daysLeft} dias`,
+    countdown: daysLeft <= LAST_DAYS ? `Faltam ${daysLeft} dias` : '',
+  };
 };
 
 /** A situação do evento em uma frase, para quem ainda não entrou */
-export function getPublicSituation(event: Event, now = new Date()): { kind: SituationKind; text: string; canEnroll: boolean } {
-  // Antes do resto: para as inscrições, "Em teste" conta como aberto
-  if (event.status_evento === 'em_teste') return { kind: 'testing', text: 'Página em preparação', canEnroll: false };
-
+export function getPublicSituation(event: Event, now = new Date()): PublicSituation {
   const status = getEnrollmentStatus(event, now);
-  const canEnroll = status === 'open';
-  if (status === 'suspended') return { kind: 'suspended', text: 'Evento suspenso pela organização', canEnroll };
-  if (status === 'event_closed') return { kind: 'finished', text: 'Este evento já terminou', canEnroll };
+  const deadline = describeDeadline(event, now);
+  const blocked = (kind: SituationKind, text: string) => ({ kind, text, deadline: text, countdown: '', canEnroll: false });
+
+  // Antes do resto: para as inscrições, "Em teste" conta como aberto
+  if (event.status_evento === 'em_teste') return blocked('testing', 'Página em preparação');
+  if (status === 'suspended') return blocked('suspended', 'Evento suspenso pela organização');
+  if (status === 'event_closed') return blocked('finished', 'Este evento já terminou');
   if (isHappening(event, now)) {
-    const deadline = event.data_fim_inscricao && formatDateOnly(event.data_fim_inscricao, LONG_DATE);
-    return { kind: 'happening', text: canEnroll && deadline ? `Acontecendo agora. Inscrições até ${deadline}` : 'Acontecendo agora', canEnroll };
+    if (status !== 'open') return blocked('happening', 'Acontecendo agora');
+    return { ...deadline, kind: 'happening', text: `Acontecendo agora. ${deadline.text}`, canEnroll: true };
   }
   if (status === 'upcoming') {
-    return { kind: 'upcoming', text: `Inscrições abrem em ${formatDateOnly(event.data_inicio_inscricao, LONG_DATE)}`, canEnroll };
+    return {
+      ...blocked('upcoming', `Inscrições abrem em ${formatDateOnly(event.data_inicio_inscricao, LONG_DATE)}`),
+      deadline: `Inscrições a partir de ${formatDateOnly(event.data_inicio_inscricao, 'dd/MM')}`,
+    };
   }
   if (status === 'closed') {
     // Sem data de término, um evento antigo ficaria no ar para sempre
     const start = endOfDateOnly(event.data_inicio_evento);
-    if (!event.data_fim_evento && (!start || now > start)) return { kind: 'finished', text: 'Este evento já terminou', canEnroll };
-    return { kind: 'closed', text: `Inscrições encerradas em ${formatDateOnly(event.data_fim_inscricao, LONG_DATE)}`, canEnroll };
+    if (!event.data_fim_evento && (!start || now > start)) return blocked('finished', 'Este evento já terminou');
+    return blocked('closed', `Inscrições encerradas em ${formatDateOnly(event.data_fim_inscricao, LONG_DATE)}`);
   }
-  return { kind: 'open', text: describeDeadline(event, now), canEnroll };
+  return { ...deadline, kind: 'open', canEnroll: true };
 }
 
-const LIST_ORDER: SituationKind[] = ['open', 'happening', 'upcoming', 'closed'];
+type BlockKind = 'open' | 'happening' | 'upcoming' | 'closed';
 
-/** Eventos para divulgar: primeiro os abertos, com o prazo mais próximo na frente */
-export function getListedEvents(events: Event[], now = new Date()): Event[] {
-  const order = (event: Event) => LIST_ORDER.indexOf(getPublicSituation(event, now).kind);
-  const nextDate = (event: Event) =>
-    (getPublicSituation(event, now).kind === 'open' ? event.data_fim_inscricao : event.data_inicio_evento) || '9999';
-  return events
-    .filter(event => order(event) >= 0)
-    .sort((a, b) => order(a) - order(b) || nextDate(a).localeCompare(nextDate(b)) || a.nome.localeCompare(b.nome));
-}
-
-export interface EventGroup {
+export interface EventBlock {
+  kind: BlockKind;
   title: string;
-  note?: string;
   events: Event[];
 }
 
-const SEVERAL_BRANCHES = 'Várias sedes';
-const NATIONAL = 'Nacionais e internacionais';
-const OTHERS = 'Outros eventos';
+/** Cada bloco segue a data que importa nele: o prazo, o fim do evento, a abertura, o dia do evento */
+const BLOCKS: { kind: BlockKind; title: string; date: keyof Event }[] = [
+  { kind: 'open', title: 'Inscrições abertas', date: 'data_fim_inscricao' },
+  { kind: 'happening', title: 'Acontecendo agora', date: 'data_fim_evento' },
+  { kind: 'upcoming', title: 'Abrem em breve', date: 'data_inicio_inscricao' },
+  { kind: 'closed', title: 'Inscrições encerradas', date: 'data_inicio_evento' },
+];
 
-const isNational = ({ tipo }: Event) => tipo === 'nacional' || tipo === 'internacional';
-
-const groupBy = (events: Event[], getTitle: (event: Event) => string): EventGroup[] => {
-  const groups = new Map<string, Event[]>();
-  events.forEach(event => groups.set(getTitle(event), [...(groups.get(getTitle(event)) ?? []), event]));
-  const rank = (title: string) => (title === SEVERAL_BRANCHES || title === NATIONAL ? 0 : title === OTHERS ? 2 : 1);
-  return [...groups]
-    .map(([title, grouped]) => ({ title, events: grouped }))
-    .sort((a, b) => rank(a.title) - rank(b.title) || a.title.localeCompare(b.title));
-};
-
-/** Separa a lista por sede. Sem saber as sedes de cada evento, separa por estado. */
-export function groupEvents(events: Event[], branches: PublicBranch[], links: EventBranchLinks, chosen: PublicBranch | null): EventGroup[] {
-  if (!links) {
-    if (!chosen) return groupBy(events, event => (isNational(event) ? NATIONAL : getStateName(event.estado) || OTHERS));
-    const state = normalizeText(getStateName(chosen.estado));
-    return groupBy(
-      events.filter(event => isNational(event) || normalizeText(getStateName(event.estado)) === state),
-      event => (isNational(event) ? NATIONAL : getStateName(event.estado))
-    );
-  }
-
-  if (chosen) {
-    const own = events.filter(event => links.get(event.id)?.includes(chosen.id));
-    return own.length > 0 ? [{ title: chosen.nome, events: own }] : [];
-  }
-  return groupBy(events, event => {
-    const names = getBranchNames(event.id, branches, links);
-    if (names.length === 0) return OTHERS;
-    return names.length === 1 ? names[0] : SEVERAL_BRANCHES;
-  });
+/** Eventos para divulgar, separados pela situação. Em cada bloco, os da sede da pessoa vêm na frente. */
+export function getEventBlocks(events: Event[], isOwn: (event: Event) => boolean = () => false, now = new Date()): EventBlock[] {
+  const getBlock = (event: Event) => {
+    const { kind, canEnroll } = getPublicSituation(event, now);
+    return canEnroll ? 'open' : kind;
+  };
+  return BLOCKS
+    .map(({ kind, title, date }) => ({
+      kind,
+      title,
+      events: events
+        .filter(event => getBlock(event) === kind)
+        .sort((a, b) =>
+          Number(isOwn(b)) - Number(isOwn(a))
+          || String(a[date] || '9999').localeCompare(String(b[date] || '9999'))
+          || a.nome.localeCompare(b.nome)),
+    }))
+    .filter(block => block.events.length > 0);
 }
 
-export function getBranchNames(eventId: string, branches: PublicBranch[], links: EventBranchLinks): string[] {
-  const ids = links?.get(eventId) ?? [];
-  return branches.filter(({ id }) => ids.includes(id)).map(({ nome }) => nome);
+const NATIONAL_LABEL: Partial<Record<Event['tipo'], string>> = { nacional: 'Nacional', internacional: 'Internacional' };
+
+/** O formulário do evento grava o nome exato da sede que organiza */
+export const isHostedBy = (event: Event, { nome }: ChosenBranch) =>
+  !!nome && normalizeText(parseEventDescription(event.descricao).info.hostBranch) === normalizeText(nome);
+
+/** Os eventos da sede. Sem saber de quais ela participa: os que ela organiza, os do estado dela e os nacionais. */
+export function filterByBranch(events: Event[], links: EventBranchLinks, branch: ChosenBranch): Event[] {
+  if (links) return events.filter(({ id }) => links.get(id)?.includes(branch.id));
+  if (!branch.nome) return events;
+  const state = getStateName(branch.estado);
+  return events.filter(event => !!NATIONAL_LABEL[event.tipo] || isHostedBy(event, branch) || getStateName(event.estado) === state);
 }
 
-/** "Moinhos de Vento, Pelotas e mais 3 sedes" */
-export function describeBranches(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? '';
-  if (names.length <= 3) return `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
-  return `${names.slice(0, 2).join(', ')} e mais ${names.length - 2} sedes`;
+export const getEventBranches = (eventId: string, branches: PublicBranch[], links: EventBranchLinks): PublicBranch[] =>
+  branches.filter(({ id }) => links?.get(eventId)?.includes(id));
+
+export function describeBranches(chosen: PublicBranch[], all: PublicBranch[]): string {
+  const names = chosen.map(({ nome }) => nome);
+  if (names.length <= 1) return names.length ? `Sede ${names[0]}` : '';
+  if (names.length === all.length) return 'Todas as sedes';
+  const state = getStateName(chosen[0].estado);
+  const inState = all.filter(({ estado }) => getStateName(estado) === state);
+  if (state && inState.length === names.length && chosen.every(branch => inState.includes(branch))) return `${state}: todas as sedes`;
+  return names.length === 2 ? `Sedes ${names.join(' e ')}` : `${names.length} sedes`;
+}
+
+/** De quem é o evento. Sem saber as sedes que participam, diz quem organiza ou onde é. */
+export function describeEventOwner(event: Event, branches: PublicBranch[], links: EventBranchLinks): string {
+  const { hostBranch } = parseEventDescription(event.descricao).info;
+  const city = getEventCity(event);
+  const reach = NATIONAL_LABEL[event.tipo];
+  return describeBranches(getEventBranches(event.id, branches, links), branches)
+    || (hostBranch && `Organizado pela sede ${hostBranch}`)
+    || (reach && city ? `${reach}, em ${city}` : reach || city);
 }
 
 const SHORT_ID_LENGTH = 8;
@@ -161,13 +199,21 @@ export function findEventByAddress<T extends Pick<Event, 'id' | 'slug_pagina' | 
     ?? (shortId.length === SHORT_ID_LENGTH ? events.find(({ id }) => id.startsWith(shortId)) : undefined);
 }
 
-export const getEventCity = ({ cidade, estado }: Pick<Event, 'cidade' | 'estado'>) => [cidade?.trim(), estado?.trim()].filter(Boolean).join(', ');
+export const getEventCity = ({ cidade, estado }: Pick<Event, 'cidade' | 'estado'>) => [cidade?.trim(), getStateCode(estado)].filter(Boolean).join(', ');
 
-/** Mensagem pronta para mandar no grupo: a prévia do link é igual para todos os eventos */
+/** "Bosque 950, Caxias do Sul, RS" */
+export const getEventPlace = (event: Event) => [parseEventDescription(event.descricao).info.place, getEventCity(event)].filter(Boolean).join(', ');
+
+/**
+ * Mensagem pronta para mandar no grupo: a prévia do link é igual para todos os eventos.
+ * Só com datas: "hoje" e "faltam 3 dias" ficam errados para quem lê no dia seguinte.
+ */
 export function getShareMessage(event: Event, url: string): string {
   const dates = formatEventDates(event);
-  const city = getEventCity(event);
+  const place = getEventPlace(event);
   const { kind, text, canEnroll } = getPublicSituation(event);
-  const details = [dates && `Quando: ${dates}`, city && `Onde: ${city}`, kind !== 'testing' && text].filter(Boolean);
+  const deadline = formatDateOnly(event.data_fim_inscricao, `EEEE, ${LONG_DATE}`);
+  const situation = canEnroll ? deadline && `Inscrições até ${deadline}` : !['testing', 'happening'].includes(kind) && text;
+  const details = [dates && `Quando: ${dates}`, place && `Onde: ${place}`, situation].filter(Boolean);
   return [`*${event.nome}*`, ...details, '', `${canEnroll ? 'Veja tudo e se inscreva' : 'Veja o evento'}: ${url}`].join('\n');
 }
