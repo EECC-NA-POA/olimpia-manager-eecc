@@ -1,18 +1,18 @@
 import { Button } from '@/components/ui/button';
-import { describeTargetLane } from '@/lib/targets';
 import { PersonPicker } from '../PersonPicker';
+import { describeSpot } from './roundEntry';
 import type { Seat, TargetLaunch } from './useTargetLaunch';
 
 interface WhoPickerProps {
   launch: TargetLaunch;
-  turn: number;
   seat: Seat;
   onPick: (id: string) => void;
   onNobody: () => void;
 }
 
 /** Quem está nesta letra, quando a montagem não diz ou quando a pessoa trocou de lugar */
-export function WhoPicker({ launch: { shooters, findSeat, rules }, turn, seat, onPick, onNobody }: WhoPickerProps) {
+export function WhoPicker({ launch, seat, onPick, onNobody }: WhoPickerProps) {
+  const { shooters, findSeat } = launch;
   const people = shooters
     .filter(({ id }) => id !== seat.shooter?.id)
     .map(shooter => ({ shooter, place: findSeat(shooter.id) }))
@@ -24,7 +24,7 @@ export function WhoPicker({ launch: { shooters, findSeat, rules }, turn, seat, o
         people={people.map(({ shooter: { id, name, number, branchName }, place }) => ({
           id,
           label: number ? `Nº ${number}, ${name}` : name,
-          hint: place ? `${place.turn === turn ? '' : `Turno ${place.turn}, `}${describeTargetLane(rules, place.lane)}` : branchName || 'Sem lugar ainda',
+          hint: place ? describeSpot(launch, place) : branchName || 'Sem lugar ainda',
           number,
         }))}
         onPick={onPick}

@@ -82,7 +82,7 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-crowd .board-fig { width: 44px; height: 40px; }
 .range-crowd b { display: grid; place-items: center; min-width: 26px; height: 24px; margin-top: 1px; padding: 0 5px; border-radius: 12px; background: #fff; color: #12402A; font: 700 18px/1 'Barlow Condensed', sans-serif; box-shadow: 0 2px 0 #0004; }
 .is-range-preview { padding-top: 0; }
-.is-range-preview .range-face { width: min(var(--size), 76px, calc(100% - 6px)); }
+.is-range-preview .range-face { width: min(var(--size), 64px, calc(100% - 6px)); }
 .is-range-preview .range-target { animation: board-land .18s ease-out; }
 .is-range-preview .range-row.has-two .range-people { display: none; }
 
@@ -204,6 +204,10 @@ button.range-target:active .range-face { translate: 0 2px; }
 .range-result-total strong { font: 700 54px/52px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .range-result-total b { font-size: 17px; line-height: 22px; }
 
+@media (min-width: 360px) {
+  .range-result + .range-table .range-strip > span { min-width: 32px; height: 32px; font-size: 21px; }
+}
+
 /* Na janela do computador, que tem a altura do que há nela */
 @media (min-width: 640px) {
   .range-stage { flex: none; height: clamp(104px, 100dvh - 590px, 230px); }
@@ -222,7 +226,8 @@ button.range-target:active .range-face { translate: 0 2px; }
   .range-letters button { height: 44px; }
   .range-name { min-height: 28px; }
   .range-name p + p { display: none; }
-  .range-squares > * { height: 40px; }
+  .range-squares > * { height: 44px; }
+  .range-keys button { height: clamp(56px, calc(168px / var(--rows)), 84px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .range-name, .range-squares button, .range-keys .is-hint { animation: none; }

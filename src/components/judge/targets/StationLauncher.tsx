@@ -62,11 +62,11 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   // A série do título não pode mudar sozinha quando chega a nota de outro juiz
   useEffect(() => { if (!saved) update({}); });
 
-  /** De quem é a vez, em roda, depois de `after`. Sem montagem, a letra que ninguém disse de quem é também chama. */
-  const findNext = (next: StationState, after: number | null = null, doneId?: string): number | null => {
-    const start = seats.findIndex(({ lane }) => lane === after) + 1;
-    return [...seats.slice(start), ...seats.slice(0, start)].find(({ shooter, isNobody }) => shooter
-      ? shooter.id !== doneId && isPending(shooter, next, next.round)
+  /** De quem é a vez, em roda, depois de `after`, que já acabou. Sem montagem, a letra que ninguém disse de quem é também chama. */
+  const findNext = (next: StationState, after: number | null = null): number | null => {
+    const start = seats.findIndex(({ lane }) => lane === after);
+    return [...seats.slice(start + 1), ...seats.slice(0, Math.max(start, 0))].find(({ shooter, isNobody }) => shooter
+      ? isPending(shooter, next, next.round)
       : !hasPlan && !isNobody && shooters.length < launch.shooters.length)?.lane ?? null;
   };
   const [lane, setLane] = useState(() =>
@@ -92,12 +92,12 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     const { isOver: isComplete, saved: changed } = writeShots(launch, shooter, { turn, lane: seat.lane }, round, shots);
     update({ steps: addStep(shooter.id, entry.shots, changed) });
     setHint([]);
-    if (isComplete && !entry.saved) goTo(findNext(state, seat.lane, shooter.id));
+    if (isComplete && !entry.saved) goTo(findNext(state, seat.lane));
   };
   const typeSum = (sum: number) => {
     if (!shooter || !entry || !seat) return;
     update({ steps: addStep(shooter.id, entry.shots, writeSum(launch, shooter, { turn, lane: seat.lane }, round, sum)) });
-    goTo(findNext(state, seat.lane, shooter.id));
+    goTo(findNext(state, seat.lane));
   };
   const undo = () => {
     const step = steps.at(-1);
@@ -124,7 +124,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     // Sem ninguém ter atirado, a série certa é a de quem está na linha: é o que acerta quem trocou de aparelho
     const next = { ...state, absent, round: hasStarted ? round : getOpenRound(others, rounds, line) ?? round };
     update({ ...next, steps: addStep(shooter.id, entry?.shots ?? [], {}) });
-    goTo(findNext(next, seat.lane, shooter.id));
+    goTo(findNext(next, seat.lane));
   };
   const goToRound = (next: number) => {
     const state2 = { ...state, round: next, steps: [] };
@@ -142,7 +142,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
     if (!shooter || !seat) return;
     const changed = save(shooter, { turn, lane: seat.lane }, { [SITUATION_KEY]: { value: 0, text } });
     update({ steps: addStep(shooter.id, entry?.shots ?? [], changed) });
-    goTo(findNext(state, seat.lane, shooter.id));
+    goTo(findNext(state, seat.lane));
   };
   const pickPerson = (id: string) => {
     if (!seat) return;
@@ -253,7 +253,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
       <LauncherShell title={title} description={`Quem está em ${letterName}?`} screen={`quem:${stationKey}:${lane}`} header={<LaunchHeader title={title} detail={turnText} />} onClose={onClose}>
         {letters}
         <p className="text-lg font-bold">{getWhoQuestion(rules, lane)}</p>
-        <WhoPicker launch={launch} turn={turn} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />
+        <WhoPicker launch={launch} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />
       </LauncherShell>
     );
   }
@@ -294,8 +294,8 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
       <div className="grid grid-cols-3 gap-2">
         <Button type="button" variant="outline" className="h-12 px-1" data-instant disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
         {entry.isDone || isAbsent || shooter.situation
-          ? <Button type="button" className="h-12 px-1" onClick={() => goTo(findNext(state, lane, shooter.id))}>Pronto</Button>
-          : <Button type="button" variant="outline" className="h-12 px-1" onClick={markAbsent}>Não está aqui</Button>}
+          ? <Button type="button" className="h-12 px-1" onClick={() => goTo(findNext(state, lane))}>Pronto</Button>
+          : <Button type="button" variant="outline" className="h-12 whitespace-normal px-1 leading-tight" onClick={markAbsent}>Não está aqui</Button>}
         <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setQuestion('more')}>Mais</Button>
       </div>
 
@@ -308,7 +308,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
             </DialogHeader>
             {question === 'more'
               ? <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
-              : <WhoPicker launch={launch} turn={turn} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />}
+              : <WhoPicker launch={launch} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />}
           </DialogContent>
         </Dialog>
       )}
