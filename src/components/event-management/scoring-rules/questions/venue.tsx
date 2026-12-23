@@ -21,13 +21,15 @@ const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
   chess: { title: 'Que jogo é?', label: 'Jogo' },
 };
 const OTHER = 'other';
+/** A coluna tem a largura da maior palavra: com a letra grande do celular, as três viram duas e nada parte no meio */
+const DENSE_GRID = 'tracking-tight max-sm:-mx-2 [&_button>span]:px-1 min-[350px]:grid-cols-[repeat(auto-fill,minmax(max(5.8rem,(100%-1.1rem)/3),1fr))]';
 
 /** O desenho sai daqui. Só pergunta quando o nome da modalidade não diz, e na revisão dá para trocar. */
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
   // Xadrez e dama têm o próprio jeito de ganhar: nos jogos, só aparecem em regra antiga
   const options = kind ? VENUES[kind].filter(option => kind !== 'games' || option.venue !== 'chess' || venue === 'chess') : [];
-  // São oito, com gente no desenho: três por linha cabem sem rolar, e a figura não perde a cabeça
+  // Os dos jurados são oito: três por linha cabem sem rolar, com o desenho inteiro
   const isDense = kind === 'criteria';
   const pick = (next: Venue | null) => {
     if (next === venue) return;
@@ -55,10 +57,11 @@ export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupC
     content: answer => kind === 'games' ? <GameGrid options={options} venue={venue} onPick={value => answer(() => pick(value))} /> : (
       <ChoiceGrid<Venue | typeof OTHER>
         isDense={isDense}
+        className={isDense ? DENSE_GRID : undefined}
         label={label}
         value={venue}
         choices={[
-          ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className={cn('h-auto w-full rounded-none', isDense ? 'aspect-[5/3]' : 'aspect-[5/2]')} /> })),
+          ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className={cn('h-auto w-full rounded-none', isDense ? 'aspect-[4/3]' : 'aspect-[5/2]')} /> })),
           // Mais alto é sempre uma barra
           ...(kind === 'height' ? [] : [{ value: OTHER, label: 'Outro' } as const]),
         ]}

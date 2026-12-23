@@ -60,12 +60,13 @@ interface ChoiceGridProps<T extends string> {
   label: string
   /** Três por linha, para nome curto */
   isDense?: boolean
+  className?: string
 }
 
 /** Muitas opções que se reconhecem pelo desenho: duas por linha, sem rolar a tela */
-export function ChoiceGrid<T extends string>({ choices, value, onPick, label, isDense }: ChoiceGridProps<T>) {
+export function ChoiceGrid<T extends string>({ choices, value, onPick, label, isDense, className }: ChoiceGridProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn("grid grid-cols-2 gap-2", isDense && "min-[350px]:grid-cols-3")}>
+    <div role="group" aria-label={label} className={cn("grid grid-cols-2 gap-2", isDense && "min-[350px]:grid-cols-3", className)}>
       {choices.map(choice => (
         <button
           key={choice.value}
@@ -76,8 +77,7 @@ export function ChoiceGrid<T extends string>({ choices, value, onPick, label, is
         >
           {choice.art}
           <span className={cn("flex flex-1 flex-col justify-center py-1.5", isDense ? "px-1.5" : "px-2.5")}>
-            {/* Em três colunas, a palavra comprida aperta para não partir no meio no celular estreito */}
-            <span className={cn("block break-words font-semibold leading-tight", isDense ? "text-sm" : "text-[15px]", isDense && /\S{10}/.test(choice.label) && "max-[389px]:text-[13px] max-[389px]:tracking-tight")}>{choice.label}</span>
+            <span className={cn("block break-words font-semibold leading-tight", isDense ? "text-sm" : "text-[15px]")}>{choice.label}</span>
             {choice.hint && <span className="mt-0.5 block text-xs text-gray-700">{choice.hint}</span>}
           </span>
         </button>
