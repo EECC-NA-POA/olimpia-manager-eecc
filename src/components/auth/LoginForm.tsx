@@ -11,6 +11,7 @@ import { Loader2 } from "lucide-react";
 import { Link } from 'react-router-dom';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { FormAlert } from './FormAlert';
+import { ResendEmailButton } from './ResendEmailButton';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Confira o e-mail: ele precisa ter @ e um ponto depois'),
@@ -22,7 +23,7 @@ export const LoginForm = ({ initialEmail }: { initialEmail: string }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<{ message: string; unconfirmedEmail?: string } | null>(null);
   const submittingRef = useRef(false);
-  const { signIn, resendVerificationEmail } = useAuth();
+  const { signIn } = useAuth();
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -96,16 +97,7 @@ export const LoginForm = ({ initialEmail }: { initialEmail: string }) => {
         />
         {error && (
           <FormAlert message={error.message}>
-            {error.unconfirmedEmail && (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => resendVerificationEmail(error.unconfirmedEmail!)}
-              >
-                Reenviar e-mail de confirmação
-              </Button>
-            )}
+            {error.unconfirmedEmail && <ResendEmailButton email={error.unconfirmedEmail} />}
           </FormAlert>
         )}
         <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={isSubmitting}>

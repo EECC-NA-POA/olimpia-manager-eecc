@@ -26,7 +26,6 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
           onClick={() => setShowPassword(!showPassword)}
           aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
           className="tap-area absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-          tabIndex={-1}
         >
           {showPassword ? (
             <EyeOff className="h-4 w-4" />
