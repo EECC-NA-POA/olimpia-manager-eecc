@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { RowBox } from '@/components/ui/row-box';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import { useConfirmScores, useIsConfirming } from '@/hooks/useScoring';
+import { useConfirmScores, useIsConfirming, useSendingScores } from '@/hooks/useScoring';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
@@ -67,6 +67,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
   /** Pelo que estava escrito: quem teve a nota corrigida depois volta a ficar sem marcar */
   const [marked, setMarked] = useState<string[]>([]);
   const id = String(props.modalityId);
+  const isBlocked = useSendingScores(props.modalityId).length > 0 || waitingCount > 0;
   const scored = props.entries.filter(({ scores }) => scores.length > 0);
   const pending = scored.filter(isPending);
 
@@ -86,7 +87,8 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
   const count = pending.length === 1 ? 'Conferir 1 resultado' : `Conferir ${pending.length === progress?.total ? 'os ' : ''}${pending.length} resultados`;
   return (
     <div {...tapGuard}>
-      <div className="flex items-center justify-between gap-3">
+      {/* Com a altura do botão mesmo sem ele: a primeira nota não pode empurrar a lista */}
+      <div className={cn('flex items-center justify-between gap-3', progress && 'min-h-12')}>
         {isAllDone ? (
           <p className="flex items-center gap-2 font-medium text-green-800">
             <CheckCheck aria-hidden className="h-5 w-5 shrink-0" />
@@ -95,9 +97,9 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
         ) : progress && !(isAllScored && pending.length > 0) && <p>{describeProgress(progress)}</p>}
         {pending.length > 0 && (
           <Button
-            variant={isAllScored && waitingCount === 0 ? 'default' : 'outline'}
+            variant={isAllScored && !isBlocked ? 'default' : 'outline'}
             className={cn('min-h-12 text-base', progress && !isAllScored ? 'shrink-0' : 'h-auto w-full whitespace-normal sm:w-auto')}
-            disabled={waitingCount > 0}
+            disabled={isBlocked}
             onClick={() => { clearSavedNotices(); panel.open(id); }}
           >
             <CheckCheck aria-hidden className="mr-2 h-5 w-5" />
@@ -108,7 +110,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
       {waitingCount > 0 && pending.length > 0 && (
         <p className="mt-1 text-sm">Espere o envio de {waitingCount === 1 ? '1 marca' : `${waitingCount} marcas`} para conferir.</p>
       )}
-      {panel.value === id && waitingCount === 0 && (
+      {panel.value === id && !isBlocked && (
         <ConfirmScreen {...props} entries={pending} marked={marked} onMark={setMarked} onClose={panel.close} />
       )}
     </div>
