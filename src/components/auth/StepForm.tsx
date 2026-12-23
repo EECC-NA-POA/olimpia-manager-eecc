@@ -20,8 +20,8 @@ export interface FormStep<T extends FieldValues> {
   hideLabels?: boolean;
   /** Não aparece no caminho normal: não se aplica, ou só se muda pela revisão */
   skip?: boolean;
-  /** Só existe por causa da resposta deste outro passo: corrigindo aquele, passa por aqui também */
-  follows?: number;
+  /** Só existe por causa da resposta destes outros passos: corrigindo um deles, passa por aqui também */
+  follows?: number | number[];
   /** Responde com um toque na opção, sem "Continuar" */
   isChoice?: boolean;
   /** `answer` grava a opção tocada e já segue */
@@ -94,7 +94,7 @@ function StepFormInner<T extends FieldValues>(
     } else {
       const next = steps.findIndex(({ skip }, index) => index > step && !skip);
       if (correctingFrom === null) goNext(next);
-      else if (steps[next].follows === correctingFrom) continueCorrection(next);
+      else if ([steps[next].follows].flat().includes(correctingFrom)) continueCorrection(next);
       else finishCorrection();
     }
   };

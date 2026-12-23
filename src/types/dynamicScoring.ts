@@ -29,5 +29,14 @@ export interface CampoModelo {
     permite_final?: boolean;
     max_baterias?: number;
     allows_final?: boolean;
+    // Modelo pronto. No resultado: qual modelo e como o sistema calcula
+    modelo?: 'race' | 'attempts' | 'rounds' | 'criteria' | 'games';
+    calculo?: 'maior' | 'soma' | 'media';
+    tiros?: number;
+    decide?: 'wins' | 'points' | 'match';
+    // Nos campos que entram na conta
+    parte?: boolean;
+    peso?: number;
+    final?: boolean;
   } | null;
 }

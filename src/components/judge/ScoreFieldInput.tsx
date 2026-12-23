@@ -10,6 +10,8 @@ interface ScoreFieldInputProps {
   value: string;
   onChange: (value: string) => void;
   error: string | null;
+  /** Entra na conta do resultado: a ficha já explica como preencher, uma vez só */
+  isPart?: boolean;
   /** Como o valor digitado será gravado */
   preview?: string;
 }
@@ -19,15 +21,16 @@ const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
   pontos: 'Exemplo: 8,5',
 };
 
-export function ScoreFieldInput({ field, value, onChange, error, preview }: ScoreFieldInputProps) {
+export function ScoreFieldInput({ field, value, onChange, error, preview, isPart }: ScoreFieldInputProps) {
   const id = useId();
   const format = getFieldFormat(field);
-  const hint = field.metadados?.placeholder || HINTS[format];
+  const { min, max, placeholder } = field.metadados ?? {};
+  const hint = placeholder || (!isPart ? HINTS[format] : format === 'distancia' || max === undefined ? undefined : `De ${min ?? 0} a ${max}`.replace('.', ','));
   const described = { 'aria-invalid': !!error, 'aria-describedby': `${id}-help` };
   const label = (
     <>
       {field.rotulo_campo}
-      {!field.obrigatorio && <span className="font-normal text-muted-foreground"> (opcional)</span>}
+      {!field.obrigatorio && !isPart && <span className="font-normal text-muted-foreground"> (opcional)</span>}
     </>
   );
   const help = (

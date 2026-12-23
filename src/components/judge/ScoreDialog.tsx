@@ -8,13 +8,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useDeleteScore, useSaveScore } from '@/hooks/useScoring';
 import type { SaveScoreParams, Score } from '@/lib/api/scores';
-import { type FieldValue, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
+import { calculateResult, type FieldValue, getCalculation, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ScoreFieldInput } from './ScoreFieldInput';
 
 /** O seletor não aceita opção com valor vazio */
 const HAS_RESULT = 'teve';
+
+/** O que fazer com o campo que ficou sem valor */
+const CALCULATION_HINTS = {
+  maior: 'Em metros. Queimou ou não fez? Deixe em branco.',
+  soma: 'Dá para salvar agora e completar as outras depois.',
+  media: null,
+};
 
 interface ScoreDialogProps {
   /** De quem é a nota, como a pessoa lê */
@@ -33,8 +40,10 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
   const isSending = useRef(false);
   const save = useSaveScore(name);
   const remove = useDeleteScore(name);
+  const calculation = getCalculation(fields);
+  const typedFields = calculation ? fields.filter(field => field !== calculation.result) : fields;
   const [initial] = useState(() => ({
-    texts: Object.fromEntries(fields.map(field => {
+    texts: Object.fromEntries(typedFields.map(field => {
       const saved = score?.values[field.chave_campo];
       return [field.chave_campo, saved ? toInputText(field, saved.text) : ''];
     })),
@@ -48,8 +57,10 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
   const [showErrors, setShowErrors] = useState(false);
   const [question, setQuestion] = useState<'delete' | 'leave' | 'comma' | null>(null);
 
-  const parsed = fields.map(field => ({ field, result: parseField(field, texts[field.chave_campo]) }));
-  const isDirty = notes !== initial.notes || situation !== initial.situation || fields.some(({ chave_campo: key }) => texts[key] !== initial.texts[key]);
+  const parsed = typedFields.map(field => ({ field, result: parseField(field, texts[field.chave_campo]) }));
+  const isDirty = notes !== initial.notes || situation !== initial.situation || typedFields.some(({ chave_campo: key }) => texts[key] !== initial.texts[key]);
+  const typedValues = Object.fromEntries(parsed.map(({ field, result }) => [field.chave_campo, 'value' in result ? result.value : null]));
+  const calculated = calculation && calculateResult(calculation, typedValues);
   const isEmpty = parsed.every(({ result }) => 'value' in result && result.value === null);
 
   const handleClose = () => {
@@ -64,9 +75,8 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
   const send = () => {
     if (isSending.current) return;
     const values: Record<string, FieldValue | null> = { [SITUATION_KEY]: situation ? { value: 0, text: situation } : null };
-    parsed.forEach(({ field, result }) => {
-      values[field.chave_campo] = !situation && 'value' in result ? result.value : null;
-    });
+    Object.entries(typedValues).forEach(([key, value]) => { values[key] = situation ? null : value; });
+    if (calculation) values[calculation.result.chave_campo] = situation ? null : calculated;
     isSending.current = true;
     save.mutate({ ...target, values, notes: notes.trim() }, { onSuccess: onClose, onSettled: () => { isSending.current = false; } });
   };
@@ -97,16 +107,28 @@ export function ScoreDialog({ name, detail, fields, score, target, onClose }: Sc
                 Este resultado já foi conferido. Se você salvar de novo, ele volta a aparecer para o atleta como não conferido.
               </p>
             )}
-            {!situation && parsed.map(({ field, result }) => (
-              <ScoreFieldInput
-                key={field.id}
-                field={field}
-                value={texts[field.chave_campo]}
-                onChange={text => setTexts(current => ({ ...current, [field.chave_campo]: text }))}
-                error={showErrors && 'error' in result ? result.error : null}
-                preview={'value' in result ? result.value?.text : undefined}
-              />
-            ))}
+            {!situation && calculation && CALCULATION_HINTS[calculation.type] && <p className="text-sm">{CALCULATION_HINTS[calculation.type]}</p>}
+            {!situation && (
+              <div className={calculation && calculation.type !== 'media' ? 'grid grid-cols-2 items-start gap-x-3 gap-y-4' : 'space-y-5'}>
+                {parsed.map(({ field, result }) => (
+                  <ScoreFieldInput
+                    key={field.id}
+                    field={field}
+                    isPart={field.metadados?.parte}
+                    value={texts[field.chave_campo]}
+                    onChange={text => setTexts(current => ({ ...current, [field.chave_campo]: text }))}
+                    error={showErrors && 'error' in result ? result.error : null}
+                    preview={'value' in result ? result.value?.text : undefined}
+                  />
+                ))}
+              </div>
+            )}
+            {!situation && calculation && (
+              <p role="status" className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-primary/10 px-4 py-3">
+                <span>{calculation.result.rotulo_campo}</span>
+                <strong className="text-2xl">{calculated?.text ?? '-'}</strong>
+              </p>
+            )}
             {showErrors && isEmpty && !situation && <p role="alert" data-form-error className="text-sm text-red-700">Preencha pelo menos um campo.</p>}
 
             <div className="space-y-2">

@@ -28,6 +28,7 @@ const TYPES = [
 export function FieldCard({ form, field, error, onChange, onMoveUp, onMoveDown, onRemove }: FieldCardProps) {
   const id = useId();
   const isMain = field.uid === form.mainUid;
+  const isCalculated = !!field.extras.calculo;
   const name = field.label.trim() || 'campo novo';
 
   return (
@@ -57,7 +58,7 @@ export function FieldCard({ form, field, error, onChange, onMoveUp, onMoveDown, 
             aria-describedby={error ? `${id}-error` : undefined}
           />
         </div>
-        {!isMain && (
+        {!isMain && !field.extras.parte && (
           <div className="space-y-2">
             <Label htmlFor={`${id}-type`}>O que se preenche</Label>
             <Select value={field.type} onValueChange={type => onChange({ type })}>
@@ -86,10 +87,14 @@ export function FieldCard({ form, field, error, onChange, onMoveUp, onMoveDown, 
           ))}
         </div>
       )}
-      <div className="flex min-h-[var(--tap-field)] items-center justify-between gap-4">
-        <Label htmlFor={`${id}-required`}>O juiz é obrigado a preencher</Label>
-        <Switch id={`${id}-required`} checked={field.required} onCheckedChange={required => onChange({ required })} />
-      </div>
+      {isCalculated ? (
+        <p className="text-sm">O sistema calcula com o que o juiz preenche nos outros campos.</p>
+      ) : (
+        <div className="flex min-h-[var(--tap-field)] items-center justify-between gap-4">
+          <Label htmlFor={`${id}-required`}>O juiz é obrigado a preencher</Label>
+          <Switch id={`${id}-required`} checked={field.required} onCheckedChange={required => onChange({ required })} />
+        </div>
+      )}
       {error && <p id={`${id}-error`} role="alert" data-form-error className="text-sm text-red-700">{error}</p>}
     </li>
   );

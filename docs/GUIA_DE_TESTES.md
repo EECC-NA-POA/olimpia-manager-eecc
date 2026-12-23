@@ -34,7 +34,7 @@ Checklist do organizador antes de todos começarem:
   - **Página pública** ligada (para aparecer na seleção de eventos e ter o link para compartilhar).
   - Em **Recursos**, **Pontuação** e **Chamada** **ligadas** — sem eles, os menus **Juiz** e **Filósofo Monitor** não aparecem.
 - [ ] **Conferir Perfis e Taxas.** *Administração → Perfis e Taxas*: existem perfis com taxa (ex.: **Atleta**, **Público Geral**) e o perfil **Juiz** cadastrado.
-- [ ] **Conferir as regras de pontuação.** *Administração → Regras de Pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Sem regras, o juiz não consegue dar nota.
+- [ ] **Conferir as regras de pontuação.** *Administração → Regras de Pontuação*: as modalidades que o juiz vai testar não podem estar com "Falta configurar". Toque em **Configurar** e responda às perguntas (de 1 a 5, quase todas de um toque). Sem regras, o juiz não consegue dar nota.
 - [ ] **Atribuir papéis aos voluntários.** *Administração → Perfis de usuários*: abra o usuário-voluntário e marque **Juiz** / **Rep. de Delegação** / **Filósofo Monitor** conforme a estação dele. (Salvar → o papel vale no próximo login/carregamento.)
 - [ ] **(Se for testar Delegação/Monitor)**:
   - *Administração → Delegações*: crie uma delegação, vincule **sedes** e adicione o **Rep. de Delegação**.

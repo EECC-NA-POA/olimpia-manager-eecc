@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +14,8 @@ import { ScheduleSection } from '@/components/event-management/schedule/Schedule
 import { EventModalitiesSection } from '@/components/event-management/EventModalitiesSection';
 import { EventRegulationsSection } from '@/components/event-management/EventRegulationsSection';
 import { ScoringRulesSection } from '@/components/event-management/scoring-rules/ScoringRulesSection';
+import { ScoringSetup } from '@/components/event-management/scoring-rules/ScoringSetup';
+import { MODALITY_PARAM, SCORING_SECTION, SECTION_PARAM } from '@/components/event-management/scoring-rules/setupLink';
 import { EventProfilesSection } from '@/components/event-management/EventProfilesSection';
 import { EventAdministrationSection } from '@/components/event-management/EventAdministrationSection';
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
@@ -28,7 +30,9 @@ export default function Administration() {
 
 function AdministrationContent() {
   const { currentEventId } = useAuth();
-  const [activeTab, setActiveTab] = useState('basic-info');
+  // Na URL: recarregar ou voltar não perde a seção
+  const [params, setParams] = useSearchParams();
+  const setupModalityId = Number(params.get(MODALITY_PARAM));
   const { data: eventData, isLoading: isLoadingEvent, refetch } = useEventData(currentEventId);
   
   // Loading state
@@ -54,6 +58,9 @@ function AdministrationContent() {
     );
   }
 
+  // Perguntas em tela cheia, sem o menu das seções em cima
+  if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={currentEventId} modalityId={setupModalityId} />;
+
   const sections: Section[] = [
     { value: 'basic-info', label: 'Informações Básicas', icon: FileText, content: <EventBasicInfo eventData={eventData} /> },
     { value: 'profiles', label: 'Perfis e Taxas', icon: UserCheck, content: <EventProfilesSection eventId={currentEventId} /> },
@@ -61,9 +68,12 @@ function AdministrationContent() {
     { value: 'regulations', label: 'Regulamento', icon: BookOpen, content: <EventRegulationsSection eventId={currentEventId} /> },
     { value: 'schedule', label: 'Cronograma', icon: CalendarIcon, content: <ScheduleSection eventId={currentEventId} canEdit /> },
     { value: 'modalities', label: 'Regras de Modalidades', icon: Calendar, content: <EventModalitiesSection eventId={currentEventId} /> },
-    { value: 'modelo-configuration', label: 'Regras de Pontuação', icon: Settings, content: <ScoringRulesSection eventId={currentEventId} /> },
+    { value: SCORING_SECTION, label: 'Regras de Pontuação', icon: Settings, content: <ScoringRulesSection eventId={currentEventId} /> },
     { value: 'documentations', label: 'Documentações', icon: Library, content: <EventDocumentationsSection /> },
   ];
+
+  const requestedSection = params.get(SECTION_PARAM);
+  const activeTab = sections.some(({ value }) => value === requestedSection) ? requestedSection! : 'basic-info';
 
   return (
     <div className="md:pb-6">
@@ -85,7 +95,7 @@ function AdministrationContent() {
             <SectionTabs
               sections={sections}
               value={activeTab}
-              onValueChange={setActiveTab}
+              onValueChange={section => setParams({ [SECTION_PARAM]: section }, { replace: true })}
               listClassName="mb-2 grid w-full grid-cols-4"
               triggerClassName="gap-1"
             />
