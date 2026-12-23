@@ -20,6 +20,11 @@
 .field-tag, .field-plate { position: absolute; z-index: 1; white-space: nowrap; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; line-height: 1; }
 .field-tag { translate: -50% -50%; padding: 4px 7px 5px; border-radius: 5px; background: #EE7E01; color: #201400; box-shadow: 0 2.5px 0 #994F00; font-size: 15px; }
 .field-plate { right: 3%; translate: 0 -50%; padding: 4px 9px 6px; border-radius: 8px; background: #12402A; color: #fff; box-shadow: 0 3px 0 #082516; font-size: clamp(22px, 8cqw, 34px); }
+button.field-plate::after { content: ''; position: absolute; inset: -8px -10px; }
+button.field-plate:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* Na tela do juiz o desenho encolhe para caber na sobra, sem cortar */
+.field-slot { display: flex; flex: 1 1 auto; min-height: 72px; max-height: 172px; justify-content: center; }
+.field-slot .field-bar { height: calc(100% - 5px); max-width: 100%; aspect-ratio: 328 / 136; }
 
 /* A régua embaixo do campo */
 .field-ruler { position: absolute; inset: auto 0 0; height: 13.333%; font: 700 13px/1 'Barlow Condensed', sans-serif; color: #fff; }

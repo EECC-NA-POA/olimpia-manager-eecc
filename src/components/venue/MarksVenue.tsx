@@ -47,6 +47,9 @@ const ROOM = 0.86;
 /** Sem marca nenhuma, o desenho mostra até aqui */
 const EMPTY_PIT = { sand: 6, triple: 12 };
 
+const JUMPS: MarkPlace[] = ['sand', 'triple', 'bar', 'pole'];
+/** O resto é lançamento */
+export const isJump = (place: MarkPlace) => JUMPS.includes(place);
 export const isPit = (place: MarkPlace): place is PitPlace => place === 'sand' || place === 'triple';
 
 /** Quantos metros cabem no desenho */

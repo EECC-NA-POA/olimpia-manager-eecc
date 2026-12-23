@@ -6,7 +6,7 @@ import { type FieldValue, getHeightKey, parseHeightKey, SITUATION_KEY } from './
 type Values = Score['values'];
 
 const CLEARED = 'O';
-const MISSED = 'X';
+export const MISSED = 'X';
 /** Deixou para a próxima altura */
 export const SKIPPED = '-';
 /** Parou de saltar, sem ter errado três vezes */
@@ -24,6 +24,8 @@ export interface HeightMark {
 export const getHeightField = <T extends Pick<CampoModelo, 'metadados'>>(fields: T[]) => fields.find(({ metadados }) => metadados?.barra);
 
 export const formatBar = (bar: number) => formatMeters(bar / 100);
+/** Onde o "m" já está dito: "1,10" */
+export const formatShortBar = (bar: number) => formatBar(bar).replace(' m', '');
 
 /** As alturas de uma pessoa, da mais baixa para a mais alta */
 export const getHeightMarks = (values: Values): HeightMark[] =>
@@ -44,11 +46,44 @@ const countMisses = (marks: HeightMark[]) => marks.reduce((sum, { text }) => sum
 export const getMisses = (marks: HeightMark[]) =>
   [...marks.map(({ text }) => text).join('')].reduce((misses, jump) => jump === MISSED ? misses + 1 : jump === CLEARED ? 0 : misses, 0);
 
+const isLast = (marks: HeightMark[]) => getMisses(marks) >= CHANCES || !!marks.at(-1)?.text.endsWith(STOPPED);
 /** Três erros seguidos, ou parou. O motivo de não ter resultado também encerra. */
-export const isOut = (values: Values) => {
-  const marks = getHeightMarks(values);
-  return !!values[SITUATION_KEY] || getMisses(marks) >= CHANCES || marks.some(({ text }) => text.endsWith(STOPPED));
-};
+export const isOut = (values: Values) => !!values[SITUATION_KEY] || isLast(getHeightMarks(values));
+
+/** Tudo o que pode acontecer em uma altura com quem já traz erros das anteriores: passar, não passar ou nem tentar */
+export function listJumps(misses: number): string[] {
+  const left = CHANCES - misses;
+  return [...Array.from({ length: left }, (_, index) => MISSED.repeat(index) + CLEARED), MISSED.repeat(left), SKIPPED];
+}
+
+const listMarksBelow = (values: Values, bar: number) => getHeightMarks(values).filter(mark => mark.bar < bar);
+/** Quantos erros seguidos a pessoa traz para esta altura */
+export const getCarried = (values: Values, bar: number) => getMisses(listMarksBelow(values, bar));
+
+/** Corrige uma altura. Se com isto as de cima não podem mais ter acontecido, elas saem. */
+export function changeJump(values: Values, bar: number, text: string): ScoreChanges {
+  const marks = [...listMarksBelow(values, bar), ...(text ? [{ bar, text }] : []), ...getHeightMarks(values).filter(mark => mark.bar > bar)];
+  const isPossible = marks.every((mark, index) => {
+    const before = marks.slice(0, index);
+    const misses = getMisses(before) + countMisses([mark]);
+    return !isLast(before) && (misses < CHANCES || (misses === CHANCES && mark.text.endsWith(MISSED)));
+  });
+  const above = isPossible ? [] : marks.filter(mark => mark.bar > bar);
+  return Object.assign({ [SITUATION_KEY]: null }, toJump(bar, text), ...above.map(mark => toJump(mark.bar, '')));
+}
+
+/** Parou de saltar. Quem já resolveu esta altura para na próxima, senão perderia o que passou nela. */
+export function toStop(values: Values, bar: number, nextBar: number): ScoreChanges {
+  const text = values[getHeightKey(bar)]?.text ?? '';
+  const isSettled = isCleared(text) || text.endsWith(SKIPPED);
+  return toJump(isSettled ? nextBar : bar, (isSettled ? '' : text) + STOPPED);
+}
+
+/** Na folha, a próxima coluna de uma pessoa: as que a prova já tem e, depois da última, mais um degrau */
+export function getNextColumn(values: Values, columns: number[], start: number, step: number): number {
+  const last = getHeightMarks(values).at(-1)?.bar;
+  return columns.find(bar => bar > (last ?? 0)) ?? (last ? last + step : start);
+}
 
 export interface HeightEntry {
   id: string;
@@ -111,6 +146,13 @@ export function hasHeightConflict(judges: Values[]): boolean {
     key === SITUATION_KEY ? text !== merged[key].text : !!parseHeightKey(key) && !merged[key].text.startsWith(text)
   ));
 }
+
+/** As alturas que já apareceram na prova */
+export const listColumns = (people: Values[]) => [...new Set(people.flatMap(values => getHeightMarks(values).map(({ bar }) => bar)))].sort((a, b) => a - b);
+
+/** A linha da folha: "1,00 O, 1,05 XO" */
+export const describeRow = (values: Values) => values[SITUATION_KEY]?.text
+  ?? (getHeightMarks(values).map(({ bar, text }) => `${formatShortBar(bar)} ${text}`).join(', ') || 'Nenhuma altura ainda');
 
 /** Como o atleta lê: "passou na 2ª". Nulo para o que não é um salto. */
 export function describeJump(text: string): string | null {

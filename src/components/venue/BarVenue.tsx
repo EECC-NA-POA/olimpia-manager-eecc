@@ -24,17 +24,19 @@ interface BarVenueProps {
   isWoman?: boolean;
   color?: number;
   className?: string;
+  /** Tocar na placa, para acertar a altura */
+  onPickBar?: () => void;
 }
 
 /** A barra entre os postes, com o colchão atrás. Quando ela sobe, a pessoa e a placa sobem junto. */
-export function BarVenue({ place, bar, label = `Barra em ${formatBar(bar)}`, isWoman, color = 0, className }: BarVenueProps) {
+export function BarVenue({ place, bar, label = `Barra em ${formatBar(bar)}`, isWoman, color = 0, className, onPickBar }: BarVenueProps) {
   const id = useId().replace(/:/g, '');
   const isPole = place === 'pole';
   const y = GROUND - ROOM * bar / Math.max(TOPS[place ?? 'bar'], bar);
   const mat = isPole ? 18 : 26;
-  const top = `${y / HEIGHT * 100}%`;
+  const plate = { className: 'field-plate field-moving', style: { top: `${y / HEIGHT * 100}%` } };
   return (
-    <div className={cn('field field-bar', className)} role="img" aria-label={label} style={paint(color)}>
+    <div className={cn('field field-bar', className)} {...(!onPickBar && { role: 'img', 'aria-label': label })} style={paint(color)}>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden>
         <defs>
           <pattern id={`${id}b`} width="26" height="8" patternUnits="userSpaceOnUse"><rect width="26" height="8" fill={M.focus} /><rect x="13" width="13" height="8" fill="#fff" /></pattern>
@@ -60,8 +62,10 @@ export function BarVenue({ place, bar, label = `Barra em ${formatBar(bar)}`, isW
           {POSTS.map(x => <rect key={x} x={x - 6} y="1.500" width="12" height="5" rx="1.500" fill={M.ink} />)}
         </g>
       </svg>
-      <span className="field-athlete field-moving" style={{ top }}><Figure pose="flop" isWoman={isWoman} /></span>
-      {bar > 0 && <span className="field-plate field-moving" style={{ top }}>{formatBar(bar)}</span>}
+      <span className="field-athlete field-moving" style={plate.style}><Figure pose="flop" isWoman={isWoman} /></span>
+      {onPickBar
+        ? <button type="button" {...plate} aria-label={`${label}. Mudar a altura`} onClick={onPickBar}>{formatBar(bar)}</button>
+        : bar > 0 && <span {...plate}>{formatBar(bar)}</span>}
     </div>
   );
 }

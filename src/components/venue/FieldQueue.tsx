@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import '@/styles/boards/fieldQueue.css';
 import type { Lane } from './LaneBoard';
 import { MATERIALS as M } from './materials';
-import type { MarkPlace } from './MarksVenue';
+import { isJump, type MarkPlace } from './MarksVenue';
 import { Figure, paint, Spot } from './Piece';
 import { ThrowField, THROWS, WIDTH } from './ThrowField';
 
@@ -61,7 +61,7 @@ const Scene = ({ place }: { place: MarkPlace }) => {
 };
 
 /** A grama ou o corredor em que a fila espera */
-export const getQueueSurface = (place: MarkPlace) => ['sand', 'triple', 'bar', 'pole'].includes(place) ? 'runway' : 'infield';
+export const getQueueSurface = (place: MarkPlace) => isJump(place) ? 'runway' : 'infield';
 
 interface FieldQueueProps {
   place: MarkPlace;
