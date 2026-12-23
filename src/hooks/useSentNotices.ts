@@ -3,6 +3,7 @@ import { submitNotification } from '@/components/notifications/services/createNo
 import { ActionError } from '@/lib/api/actionErrors';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
 import { parseTimestamp } from '@/lib/dates';
+import { isFromStaff } from '@/lib/notices';
 import { supabase } from '@/lib/supabase';
 import type { CreateNotificationData, NotificationAuthorType } from '@/types/notifications';
 import { useSaveMutation } from './useSaveMutation';
@@ -38,13 +39,12 @@ async function fetchSentNotices(eventId: string, userId: string): Promise<SentNo
       .from('notificacoes')
       .select('id, titulo, mensagem, autor_id, autor_nome, tipo_autor, criado_em, visivel, notificacao_destinatarios(filial_id, modalidade_id)')
       .eq('evento_id', eventId)
-      .neq('tipo_autor', 'atleta')
       .order('id')
       .range(from, to)
   );
 
   return rows
-    .filter(({ visivel, autor_id }) => visivel || autor_id === userId)
+    .filter(({ visivel, autor_id, tipo_autor }) => isFromStaff(tipo_autor) && (visivel || autor_id === userId))
     .map(row => {
       const recipients: { filial_id: string | null; modalidade_id: number | null }[] = row.notificacao_destinatarios;
       return {
