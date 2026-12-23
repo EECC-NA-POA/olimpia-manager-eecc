@@ -119,7 +119,7 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
 
 /** "Bia Rocha (nº 101), Ana Prates (nº 102) e mais 2" */
 function describeNames(entries: ListedEntry[]) {
-  const names = entries.slice(0, MAX_NAMES).map(({ name, number }) => number ? `${name} (nº ${number})` : name);
+  const names = entries.slice(0, MAX_NAMES).map(({ name, number }) => number ? `${name} (nº\u00A0${number})` : name);
   const rest = entries.length - names.length;
   return rest > 0 ? `${names.join(', ')} e mais ${rest}` : joinNames(names);
 }

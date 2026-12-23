@@ -157,7 +157,7 @@ export function ScoreSheets({
           peers={entries.filter(({ id }) => id !== open.id).flatMap(({ all }) => all.map(({ values }) => values))}
           target={{ eventId, modalityId, modelId, judgeId, target: open.target, heatKey }}
           isSending={isSending(open)}
-          draft={drafts.get(openId!, saved) ?? saved}
+          unsaved={drafts.get(openId!, saved)}
           onDraft={draft => drafts.set(openId!, saved, draft)}
           onClose={panel.close}
         />

@@ -38,8 +38,8 @@ export const isSameDraft = (fields: CampoModelo[], a: ScoreDraft, b: ScoreDraft)
   && a.notes.trim() === b.notes.trim()
   && (a.situation !== null || getTypedFields(fields).every(field => read(field, a.texts[field.chave_campo] ?? '') === read(field, b.texts[field.chave_campo] ?? '')));
 
-/** De quem é a nota → o que foi digitado. `base`: a nota que estava gravada, no que veio do aparelho. */
-type Drafts = Record<string, { draft: ScoreDraft; base?: string }>;
+/** De quem é a nota → o que foi digitado, e a nota que estava gravada nessa hora */
+type Drafts = Record<string, { draft: ScoreDraft; base: string }>;
 
 const readDrafts = (key: string): Drafts => {
   try {
@@ -64,15 +64,12 @@ export function useScoreDrafts(key: string) {
   const [drafts, setDrafts] = useState(() => readDrafts(key));
 
   return {
-    /** O que veio do aparelho só vale por cima da mesma nota: depois disso ela pode ter sido salva de outro lugar */
-    get: (id: string, saved: ScoreDraft) => {
-      const typed = drafts[id];
-      return typed && (!typed.base || typed.base === JSON.stringify(saved)) ? typed.draft : null;
-    },
+    /** Só vale por cima da mesma nota: se ela mudou, o digitado já subiu ou outro aparelho salvou por cima */
+    get: (id: string, saved: ScoreDraft) => drafts[id]?.base === JSON.stringify(saved) ? drafts[id].draft : null,
     set: (id: string, saved: ScoreDraft, draft: ScoreDraft | null) => {
-      const change = (base?: string) => ({ [id]: _old, ...rest }: Drafts): Drafts => draft ? { ...rest, [id]: { draft, base } } : rest;
-      writeDrafts(key, change(JSON.stringify(saved))(readDrafts(key)));
-      setDrafts(change());
+      const change = ({ [id]: _old, ...rest }: Drafts): Drafts => draft ? { ...rest, [id]: { draft, base: JSON.stringify(saved) } } : rest;
+      writeDrafts(key, change(readDrafts(key)));
+      setDrafts(change);
     },
   };
 }
