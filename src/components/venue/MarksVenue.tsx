@@ -145,7 +145,7 @@ function ThrowMarks({ id, place, marks, scale = getScale(place, marks.map(({ met
       {points.map(({ number, x, y }) => (
         <span key={number} className={cn('field-mark', number === focus && 'is-focus')} style={{ left: percent(x, WIDTH), top: percent(MIDDLE + y, height) }}>{number}</span>
       ))}
-      {target && tag && <Tag from={x0} to={{ x: target.x, y: MIDDLE + target.y * 0.3 }} part={0.3} height={height}>{tag}</Tag>}
+      {target && tag && <Tag from={x0} to={{ x: target.x, y: MIDDLE + target.y * 0.3 }} part={0.26} height={height}>{tag}</Tag>}
     </>
   );
 }
