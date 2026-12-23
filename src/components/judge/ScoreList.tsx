@@ -8,6 +8,7 @@ import { joinNames } from '@/lib/names';
 import { searchPeople } from '@/lib/text';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type ConfirmableEntry, ConfirmScores } from './ConfirmScores';
+import { describeScore } from './readScore';
 import { type ListedEntry, ScoreRow } from './ScoreRow';
 
 const STEP = 30;
@@ -90,7 +91,7 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
       ) : side === 'scored' ? (
         <>
           {scored.length > 0 && correctHint && <p className="text-sm text-muted-foreground">{correctHint}</p>}
-          <Rows key={side} entries={entries} isShown={({ score }) => !!score} emptyText={isTeam ? 'Nenhuma equipe com nota ainda.' : 'Ninguém com nota ainda.'} />
+          <Rows key={side} entries={entries} side={side} emptyText={isTeam ? 'Nenhuma equipe com nota ainda.' : 'Ninguém com nota ainda.'} />
         </>
       ) : missingCount === 0 && canEdit ? (
         <div className="space-y-4 py-8 text-center">
@@ -98,7 +99,7 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
           <Button variant="outline" className="h-12 text-base" onClick={() => setChosenSide('scored')}>Ver os resultados</Button>
         </div>
       ) : (
-        <Rows key={side} entries={entries} isShown={({ score }) => !score} keepsFirst emptyText={isTeam ? 'Todas estão com nota.' : 'Todos estão com nota.'} />
+        <Rows key={side} entries={entries} side={side} emptyText={isTeam ? 'Todas estão com nota.' : 'Todos estão com nota.'} />
       )}
     </div>
   );
@@ -113,15 +114,22 @@ function describeNames(entries: ListedEntry[]) {
 
 interface RowsProps {
   entries: ScoreListEntry[];
-  isShown?: (entry: ScoreListEntry) => boolean;
-  /** Quem ganha nota de outro juiz com esta lista aberta continua no lugar, agora com o resultado: a lista não pula embaixo do dedo */
-  keepsFirst?: boolean;
+  /** Sem isto, mostra todos */
+  side?: Side;
   emptyText?: string;
 }
 
-function Rows({ entries, isShown = () => true, keepsFirst = false, emptyText }: RowsProps) {
-  const [firstIds] = useState(() => new Set(entries.filter(isShown).map(({ id }) => id)));
-  const shown = entries.filter(entry => isShown(entry) || (keepsFirst && !entry.isMine && firstIds.has(entry.id)));
+/** O que outro juiz lança com a lista aberta não tira nenhuma linha do lugar: o dedo já está indo nela */
+function Rows({ entries, side, emptyText }: RowsProps) {
+  const isHere = ({ score }: ScoreListEntry) => !side || !!score === (side === 'scored');
+  const [firstIds] = useState(() => new Set(entries.filter(isHere).map(({ id }) => id)));
+  const isLate = (entry: ScoreListEntry) => isHere(entry) && !entry.isMine && !firstIds.has(entry.id);
+  const inPlace = entries.flatMap((entry): ScoreListEntry[] => {
+    if (isHere(entry)) return isLate(entry) ? [] : [entry];
+    const isNews = side === 'missing' && !entry.isMine && firstIds.has(entry.id);
+    return isNews ? [{ ...entry, score: null, note: null, news: `Outro juiz: ${describeScore(entry.score!)}` }] : [];
+  });
+  const shown = [...inPlace, ...entries.filter(isLate)];
   const hasNumbers = entries.some(({ number }) => number);
   if (shown.length === 0) return <p className="py-8 text-center">{emptyText}</p>;
   return (

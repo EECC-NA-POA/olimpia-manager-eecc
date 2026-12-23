@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
@@ -35,6 +35,8 @@ function JudgeDashboardContent() {
   const { user, currentEventId } = useAuth();
   // Na URL, o botão voltar do celular volta para a lista de modalidades
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const modalityId = Number(params.get(MODALITY_PARAM));
   const modalities = useEventModalities(currentEventId!);
   const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, currentEventId);
@@ -43,6 +45,10 @@ function JudgeDashboardContent() {
   useEffect(() => { window.scrollTo(0, 0); }, [modalityId]);
 
   if (!user || !currentEventId) return null;
+
+  const choose = (id: number) => setParams({ [MODALITY_PARAM]: id.toString() }, { state: { fromList: true } });
+  /** Volta de verdade: empilhar a lista faria o voltar do celular passar de novo por cada modalidade aberta */
+  const leave = () => state?.fromList ? navigate(-1) : setParams({}, { replace: true });
 
   return (
     <ScoreQueueProvider key={`${user.id}:${currentEventId}`} eventId={currentEventId} judgeId={user.id}>
@@ -58,14 +64,14 @@ function JudgeDashboardContent() {
                 <>
                   <RunningNotice eventId={currentEventId} judgeId={user.id} modalities={data} />
                   <FinishNotice judgeId={user.id} modalities={data} />
-                  <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => setParams({ [MODALITY_PARAM]: id.toString() })} />
+                  <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={choose} />
                 </>
               );
             }
             return (
               <section key={modality.id} className="space-y-4">
                 <div className="space-y-2">
-                  <Button variant="outline" onClick={() => setParams({})}>
+                  <Button variant="outline" onClick={leave}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Trocar modalidade
                   </Button>

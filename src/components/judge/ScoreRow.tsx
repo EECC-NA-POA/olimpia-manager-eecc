@@ -19,6 +19,8 @@ export interface ListedEntry {
   isWaiting: boolean;
   /** Uma frase só, a mais importante */
   note?: string | null;
+  /** Chegou com a lista aberta: fica por cima da sede, para a linha não mudar de altura */
+  news?: string;
   hasTwoAnswers: boolean;
   /** O que a linha abre. Sem isto ela é só para ler. */
   onOpen?: () => void;
@@ -27,7 +29,7 @@ export interface ListedEntry {
 const GRID = 'grid min-h-16 w-full items-center gap-3 px-3 py-2 text-left';
 
 export function ScoreRow({ entry, hasNumbers }: { entry: ListedEntry; hasNumbers: boolean }) {
-  const { name, number, details, score, isMine, isConfirmed, isWaiting, note, onOpen } = entry;
+  const { name, number, details, score, isMine, isConfirmed, isWaiting, note, news, onOpen } = entry;
   const columns = hasNumbers ? 'grid-cols-[minmax(2.75rem,auto)_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]';
   const large = score && !score.situation ? score.main : null;
   const small = score && !large ? score.situation : null;
@@ -38,7 +40,12 @@ export function ScoreRow({ entry, hasNumbers }: { entry: ListedEntry; hasNumbers
       {hasNumbers && <span className="font-display text-2xl font-bold leading-none tabular-nums text-olimpics-green-deep">{number}</span>}
       <span className="min-w-0">
         <span className="block break-words font-semibold leading-snug">{name}</span>
-        {lines.map(line => <span key={line} className="block break-words text-sm leading-snug text-muted-foreground">{line}</span>)}
+        <span className="grid text-sm leading-snug">
+          <span className={cn('col-start-1 row-start-1 min-w-0 text-muted-foreground', news && 'invisible')}>
+            {lines.map(line => <span key={line} className="block break-words">{line}</span>)}
+          </span>
+          {news && <span className="col-start-1 row-start-1 min-w-0 break-words font-medium text-amber-800">{news}</span>}
+        </span>
         {(isWaiting || note) && (
           <span className="flex items-start gap-1 text-sm font-medium leading-snug text-amber-800">
             {isWaiting && <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -63,7 +70,7 @@ export function ScoreRow({ entry, hasNumbers }: { entry: ListedEntry; hasNumbers
         type="button"
         aria-label={[
           `${isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, large ?? small,
-          isConfirmed && 'conferido', isWaiting ? 'falta enviar' : note,
+          isConfirmed && 'conferido', isWaiting ? 'falta enviar' : news ?? note,
         ].filter(Boolean).join(', ')}
         className={cn(GRID, columns, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
         onClick={onOpen}
