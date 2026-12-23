@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Check, CheckCheck, Loader2 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { RowBox } from '@/components/ui/row-box';
@@ -70,6 +70,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
   const isBlocked = useSendingScores(props.modalityId).length > 0 || waitingCount > 0;
   const scored = props.entries.filter(({ scores }) => scores.length > 0);
   const pending = scored.filter(isPending);
+  const { key: address } = useLocation();
 
   // Quem acabou de enviar: abre sozinha uma vez, depois que a tela de lançar saiu e as notas chegaram
   const hasStarted = useRef(!startsOpen);
@@ -107,9 +108,7 @@ export function ConfirmScores({ startsOpen, progress, waitingCount = 0, ...props
           </Button>
         )}
       </div>
-      {waitingCount > 0 && pending.length > 0 && (
-        <p className="mt-1 text-sm">Espere o envio de {waitingCount === 1 ? '1 marca' : `${waitingCount} marcas`} para conferir.</p>
-      )}
+      {pending.length > 0 && <WaitingNotice key={address} count={waitingCount} />}
       {panel.value === id && !isBlocked && (
         <ConfirmScreen {...props} entries={pending} marked={marked} onMark={setMarked} onClose={panel.close} />
       )}
@@ -226,4 +225,11 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Fica até o juiz abrir ou fechar alguma coisa (`key`): sumindo sozinho, puxaria a lista embaixo do dedo */
+function WaitingNotice({ count }: { count: number }) {
+  const [isShown] = useState(count > 0);
+  if (!isShown) return null;
+  return <p className="mt-1 text-sm">{count === 0 ? 'Já dá para conferir.' : `Espere o envio de ${count === 1 ? '1 marca' : `${count} marcas`} para conferir.`}</p>;
 }
