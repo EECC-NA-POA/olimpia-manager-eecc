@@ -13,6 +13,7 @@ import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { LoadingState } from "@/components/dashboard/components/LoadingState";
 import { EventsHome } from "@/components/public-events/EventsHome";
 import { isPublicPath } from "@/constants/routes";
+import { getHomePath } from "@/lib/access/roles";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { toast } from "sonner";
@@ -20,7 +21,7 @@ import { toast } from "sonner";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import PublicEventPage from "./pages/PublicEventPage";
-import { ForgotPasswordPage, getNextPages, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, ResetPasswordPage } from "./pages/lazyPages";
+import { ForgotPasswordPage, getNextPages, getPagesAt, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, ResetPasswordPage } from "./pages/lazyPages";
 
 import { ActionError } from '@/lib/api/actionErrors';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
@@ -85,6 +86,12 @@ const PRELOAD_DELAY_MS = 2_000;
 function AppContent() {
   const { pathname, search, hash } = useLocation();
   const { user, isProfileLoading } = useAuth();
+
+  useEffect(() => {
+    // /dashboard é só passagem: com os papéis já dá para saber qual é a tela da pessoa
+    const isPassing = pathname === '/dashboard' && user && !isProfileLoading;
+    getPagesAt(isPassing ? getHomePath(user) : pathname).forEach(page => page.preload());
+  }, [user, isProfileLoading, pathname]);
 
   // Depois da tela aberta e uma por vez, para não disputar a internet com ela
   useEffect(() => {

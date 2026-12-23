@@ -1,6 +1,8 @@
 import { differenceInYears } from 'date-fns';
-import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
 import { parseDateOnly } from '@/lib/dates';
+
+/** Até esta idade a criança é inscrita por um responsável */
+export const MAX_DEPENDENT_AGE = 12;
 
 interface ModalityRules {
   status: string | null;

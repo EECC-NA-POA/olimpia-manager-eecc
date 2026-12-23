@@ -1,3 +1,4 @@
+import { matchPath } from 'react-router-dom';
 import { CREATE_EVENT_ROUTE, EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { AREAS, type RestrictedArea, showsInMenu } from '@/lib/access/roles';
 import { lazyPage } from '@/lib/lazyPage';
@@ -40,6 +41,14 @@ export const MENU_PAGES: AppPage[] = [
   { path: AREAS.administracao.path, area: 'administracao', Page: lazyPage(() => import('./Administration')) },
   { path: AREAS.master.path, area: 'master', Page: lazyPage(() => import('./Master')) },
 ];
+
+/** O que forma a tela deste endereço, para baixar tudo de uma vez: a tela não espera o menu nem os dados da pessoa */
+export function getPagesAt(pathname: string) {
+  const isHere = ({ path }: AppPage) => matchPath(path, pathname);
+  const inMenu = MENU_PAGES.find(isHere);
+  const page = inMenu ?? PLAIN_PAGES.find(isHere);
+  return [...(inMenu ? [MenuShell] : []), ...(page ? [page.Page] : [])];
+}
 
 /** O que a pessoa pode abrir a seguir. Baixar antes evita espera, e deixa o juiz trabalhar sem internet. */
 export function getNextPages(user: AuthUser | null, pathname: string) {

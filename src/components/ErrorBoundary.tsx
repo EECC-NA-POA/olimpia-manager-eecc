@@ -39,13 +39,14 @@ class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (!this.state.error) return this.props.children;
+    const isMissing = this.state.error instanceof PageLoadError;
     // Tela que não baixou: só volta recarregando
-    const onRetry = this.state.error instanceof PageLoadError ? undefined : this.props.onRetry;
+    const onRetry = isMissing ? undefined : this.props.onRetry;
 
     return (
       <div role="alert" className="flex flex-col items-center justify-center min-h-[70vh] gap-4 px-4 text-center">
         <AlertTriangle className="h-12 w-12 text-amber-500" />
-        <h2 className="font-display text-[1.75rem] font-semibold leading-tight">Esta tela parou de funcionar</h2>
+        <h2 className="font-display text-[1.75rem] font-semibold leading-tight">{isMissing ? 'Não foi possível abrir esta tela' : 'Esta tela parou de funcionar'}</h2>
         <p className="max-w-md">
           O que você já tinha salvo está guardado. {onRetry ? 'Tente de novo ou escolha outra tela no menu.' : 'Toque no botão para carregar de novo.'}
         </p>

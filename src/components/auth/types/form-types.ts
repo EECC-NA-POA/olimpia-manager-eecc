@@ -1,9 +1,8 @@
 import { differenceInYears } from 'date-fns';
 import { z } from 'zod';
 import { isValidCpf, onlyDigits } from '@/lib/masks';
+import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import { isStrongPassword } from '@/lib/passwordRules';
-
-export const MAX_DEPENDENT_AGE = 12;
 
 /** Nome e sobrenome. Aceita os curtos, como "José Sá". */
 const isFullName = (value: string) => {
