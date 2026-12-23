@@ -42,7 +42,7 @@ export function RulesOverview({ rules, others, isSaved, onAnswer, onCopy, onAdju
       )}
       <div className="grid gap-4 lg:grid-cols-[6fr_5fr] lg:items-start lg:gap-8">
         {answers ? <RulesArt answers={answers} rules={rules} others={others} isLarge />
-          : venue && <VenueMini venue={venue} isWide className="h-40 w-full rounded-xl" />}
+          : venue && <VenueMini venue={venue} className="h-auto w-full max-w-sm rounded-xl max-lg:mx-auto" />}
         <div className="space-y-4">
           <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
           <div className="grid gap-3">
