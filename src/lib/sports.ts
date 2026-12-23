@@ -1,5 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
-import type { GameVenue } from './venues';
+import type { GameVenue, Venue } from './venues';
 
 /** Os lugares com jogo de placar. O xadrez tem o motor dele. */
 export type SportVenue = Exclude<GameVenue, 'chess'>;
@@ -78,6 +78,7 @@ const GOL: Noun = { one: 'gol', many: 'gols', isMasculine: true };
 const GAME: Noun = { one: 'game', many: 'games', isMasculine: true };
 const SET: Noun = { one: 'set', many: 'sets', isMasculine: true };
 const PUXADA: Noun = { one: 'puxada', many: 'puxadas' };
+const LUTA: Noun = { one: 'luta', many: 'lutas' };
 
 const sum = ([a, b]: Pair) => a + b;
 /** O primeiro a chegar na metade do set */
@@ -97,7 +98,7 @@ const TENNIS: Sport = {
   decider: 10, limits: { 6: 7, 4: 5 }, serve: 'games', switchesAfter: score => sum(score) % 2 === 1,
 };
 const FIGHT: Sport = {
-  family: 'fight', place: { one: 'tatame', many: 'tatames', isMasculine: true }, courts: 1, unit: PONTO, usual: { melhor_de: 1 }, options: {}, points: WINS,
+  family: 'fight', place: { one: 'tatame', many: 'tatames', isMasculine: true }, courts: 1, unit: PONTO, part: LUTA, usual: { melhor_de: 1 }, options: {}, points: WINS,
 };
 
 /** Tudo o que muda de um jogo para outro está aqui, uma vez só */
@@ -139,6 +140,8 @@ export const SPORTS: Record<SportVenue, Sport> = {
   wrestling: { ...FIGHT, moves: [{ label: 'Encostamento', value: 5 }, { label: 'Superioridade técnica', value: 4 }, { label: 'Por pontos', value: 3 }] },
 };
 
+export const isSport = (venue: Venue | string | null | undefined): venue is SportVenue => !!venue && venue in SPORTS;
+
 export interface GameRules {
   venue: SportVenue;
   sport: Sport;
@@ -158,12 +161,26 @@ export const toGameRules = (venue: SportVenue, answer?: GameFormat): GameRules =
 /** Nulo na regra antiga, sem `jogo`, e no jogo que não está na tabela: esses seguem na ficha de sempre */
 export function readGameRules(fields: Pick<CampoModelo, 'metadados'>[]): GameRules | null {
   const { local, jogo } = fields.find(({ metadados }) => metadados?.modelo === 'games')?.metadados ?? {};
-  return jogo && local in SPORTS ? toGameRules(local as SportVenue, jogo as GameFormat) : null;
+  return jogo && isSport(local) ? toGameRules(local, jogo as GameFormat) : null;
 }
 
 /** "set", "partida", "puxada", "tempo" ou "quarto" */
 export const getPart = ({ sport, format: { tempos } }: GameRules): Noun =>
   tempos ? { one: tempos === 4 ? 'quarto' : 'tempo', many: tempos === 4 ? 'quartos' : 'tempos', isMasculine: true } : sport.part ?? SET;
+
+/** "1 set", "Melhor de 3 sets", "2 tempos" ou "4 quartos" */
+export function describeParts(rules: GameRules) {
+  const { melhor_de, tempos } = rules.format;
+  const count = tempos ?? melhor_de;
+  const { one, many } = getPart(rules);
+  return `${melhor_de > 1 ? 'Melhor de ' : ''}${count} ${count === 1 ? one : many}`;
+}
+
+/** "Melhor de 3 sets até 25", "1 set até 6 games" ou "2 tempos de 15 minutos" */
+export function describeFormat(rules: GameRules) {
+  const { sport: { unit }, format: { ate, tempos, minutos } } = rules;
+  return [describeParts(rules), tempos && `de ${minutos} minutos`, ate && `até ${ate}`, ate && unit === GAME && GAME.many].filter(Boolean).join(' ');
+}
 
 /** Quantos sets fazem ganhar o jogo */
 export const getNeeded = ({ format: { melhor_de } }: GameRules) => Math.ceil(melhor_de / 2);

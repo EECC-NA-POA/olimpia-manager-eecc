@@ -12,10 +12,6 @@ interface ScoreFieldInputProps {
   error: string | null;
   /** Entra na conta do resultado: a ficha já explica como preencher, uma vez só */
   isPart?: boolean;
-  /** Onde a digitação começa */
-  isFirst?: boolean;
-  /** No tempo, começar pelos minutos. Sem isto, pelos segundos. */
-  startsWithMinutes?: boolean;
   /** Como o valor digitado será gravado */
   preview?: string;
 }
@@ -25,7 +21,7 @@ const HINTS: Partial<Record<ReturnType<typeof getFieldFormat>, string>> = {
   pontos: 'Exemplo: 8,5',
 };
 
-export function ScoreFieldInput({ field, value, onChange, error, preview, isPart, isFirst, startsWithMinutes }: ScoreFieldInputProps) {
+export function ScoreFieldInput({ field, value, onChange, error, preview, isPart }: ScoreFieldInputProps) {
   const id = useId();
   const format = getFieldFormat(field);
   const { min, max, placeholder } = field.metadados ?? {};
@@ -56,13 +52,12 @@ export function ScoreFieldInput({ field, value, onChange, error, preview, isPart
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label htmlFor={`${id}-minutes`} className="font-normal">Minutos</Label>
-            <Input id={`${id}-minutes`} data-start={isFirst && startsWithMinutes || undefined} inputMode="numeric" autoComplete="off" value={minutes} onChange={event => change(event.target.value.replace(/\D/g, ''), seconds)} {...described} />
+            <Input id={`${id}-minutes`} inputMode="numeric" autoComplete="off" value={minutes} onChange={event => change(event.target.value.replace(/\D/g, ''), seconds)} {...described} />
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-seconds`} className="font-normal">Segundos</Label>
             <Input
               id={`${id}-seconds`}
-              data-start={isFirst && !startsWithMinutes || undefined}
               inputMode="decimal"
               autoComplete="off"
               placeholder="12,5"

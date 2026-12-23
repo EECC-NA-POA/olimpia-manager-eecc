@@ -1,5 +1,3 @@
-
-import React from 'react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +33,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
         name="tipo_documento"
         render={({ field }) => (
           <FormItem className={formColumn}>
-            <FormLabel className="text-gray-700">Tipo de Documento</FormLabel>
+            <FormLabel className="text-gray-700">Tipo de documento</FormLabel>
             <Select
               onValueChange={handleDocTypeChange}
               value={field.value || 'CPF'}
@@ -62,7 +60,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
         render={({ field }) => (
           <FormItem className={formColumn}>
             <FormLabel className="text-gray-700">
-              {showsOnlyCpf ? 'CPF' : tipoDocumento === 'PASSAPORTE' ? 'Número do Passaporte' : 'Número do Documento'}
+              {showsOnlyCpf ? 'CPF' : tipoDocumento === 'PASSAPORTE' ? 'Número do passaporte' : 'Número do documento'}
               {optional && ' (se tiver)'}
             </FormLabel>
             <FormControl>
@@ -98,7 +96,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
               <Button
                 type="button"
                 variant="link"
-                className="h-auto self-start px-0"
+                className="min-h-12 self-start px-0 text-base underline"
                 onClick={() => handleDocTypeChange('PASSAPORTE')}
               >
                 {optional ? 'Usar outro documento' : 'Não tenho CPF'}

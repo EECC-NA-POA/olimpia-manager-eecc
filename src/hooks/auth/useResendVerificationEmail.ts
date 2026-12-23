@@ -9,7 +9,11 @@ export const useResendVerificationEmail = () => {
   const resendVerificationEmail = useCallback(async (email: string): Promise<void> => {
     setLoading(true);
     try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email });
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/login` },
+      });
       if (error) throw error;
       toast.success('E-mail enviado de novo. Olhe também na caixa de spam.');
     } catch (error) {

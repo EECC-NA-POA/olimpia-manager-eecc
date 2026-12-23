@@ -127,11 +127,13 @@ function StepFormInner<T extends FieldValues>(
                 Voltar
               </Button>
             ) : startLabel}
-            <span className="text-sm text-gray-700" aria-live="polite">
-              {position > 0 ? `Passo ${position} de ${shownSteps.length}` : 'Correção'}
-            </span>
+            {shownSteps.length > 1 && (
+              <span className="text-sm text-gray-700" aria-live="polite">
+                {position > 0 ? `Passo ${position} de ${shownSteps.length}` : 'Correção'}
+              </span>
+            )}
           </div>
-          <Progress value={((position || shownSteps.length) / shownSteps.length) * 100} className="h-2" aria-hidden />
+          {shownSteps.length > 1 && <Progress value={((position || shownSteps.length) / shownSteps.length) * 100} className="h-2" aria-hidden />}
         </div>
 
         <div>

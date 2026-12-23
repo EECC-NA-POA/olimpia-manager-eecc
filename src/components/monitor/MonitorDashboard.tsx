@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { AttendanceReport } from '@/components/attendance/AttendanceReport';
+import { NoRollCalls } from '@/components/attendance/NoRollCalls';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
+import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
@@ -10,13 +11,11 @@ import { useSection } from '@/components/navigation/useSection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRollCalls } from '@/hooks/useAttendance';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { MonitorModalities } from './MonitorModalities';
 import { MonitorNotifications } from './MonitorNotifications';
-import { RollCallList } from './RollCallList';
+import { RollCallList, type RollCallView } from './RollCallList';
 import { RollCallScreen } from './RollCallScreen';
-
-const ROLL_CALL_PARAM = 'chamada';
-const NEW_PARAM = 'nova';
 
 export default function MonitorDashboard() {
   const { user, currentEventId } = useAuth();
@@ -29,10 +28,10 @@ export default function MonitorDashboard() {
 
 function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId: string }) {
   const section = useSection();
-  // Na URL, o botão voltar do celular volta para a lista de chamadas
-  const [params, setParams] = useSearchParams();
-  const rollCallId = params.get(ROLL_CALL_PARAM);
-  const newFor = params.get(NEW_PARAM);
+  // Na URL: recarregar ou voltar não perde a chamada aberta
+  const rollCallPanel = useUrlPanel('chamada');
+  const newPanel = useUrlPanel('nova');
+  const [listView, setListView] = useState<RollCallView>({ modalityId: 'all', pages: 1 });
   const event = useReadOnlyEvent(userId, eventId);
   const isOrganizer = event.data?.hasPrivilegedRole;
   const rollCalls = useRollCalls(eventId, userId, isOrganizer);
@@ -42,13 +41,18 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
     refetch: () => { event.refetch(); if (event.data) rollCalls.refetch(); },
   };
 
-  useEffect(() => { window.scrollTo(0, 0); }, [rollCallId, newFor]);
+  // A chamada foi excluída, por esta pessoa ou por outra
+  const isGone = !!rollCallPanel.value && !!rollCalls.data && !rollCalls.data.rollCalls.some(({ id }) => id === rollCallPanel.value);
+  useEffect(() => {
+    if (isGone) rollCallPanel.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGone]);
 
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
       {({ mine, rollCalls: calls, isReadOnly }) => {
-        const rollCall = calls.find(({ id }) => id === rollCallId) ?? null;
-        const representation = rollCall?.representation ?? mine.find(({ id }) => id === newFor);
+        const rollCall = calls.find(({ id }) => id === rollCallPanel.value) ?? null;
+        const representation = rollCall?.representation ?? mine.find(({ id }) => id === newPanel.value);
         if (representation && (rollCall || !isReadOnly)) {
           return (
             <RollCallScreen
@@ -59,7 +63,15 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
               representation={representation}
               rollCall={rollCall}
               canEdit={!isReadOnly}
-              onClose={() => setParams({}, { replace: true })}
+              onClose={rollCall ? rollCallPanel.close : newPanel.close}
+            />
+          );
+        }
+        if (mine.length === 0 && !isOrganizer) {
+          return (
+            <EmptyState
+              title="Você ainda não é monitor de nenhuma modalidade"
+              description="Peça à organização ou à sua delegação para colocar você em Representantes."
             />
           );
         }
@@ -76,14 +88,22 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
                 mine={mine}
                 rollCalls={calls}
                 canEdit={!isReadOnly}
-                onOpen={id => setParams({ [ROLL_CALL_PARAM]: id })}
-                onCreate={id => setParams({ [NEW_PARAM]: id })}
+                view={listView}
+                onViewChange={setListView}
+                onOpen={rollCallPanel.open}
+                onCreate={newPanel.open}
               />
             )}
             {section === 'modalidades' && <MonitorModalities eventId={eventId} mine={mine} />}
             {section === 'cronograma' && <ScheduleSection eventId={eventId} canEdit={!isReadOnly} ownModalityIds={myModalityIds} />}
             {section === 'notificacoes' && !isReadOnly && <MonitorNotifications eventId={eventId} userId={userId} options={options} />}
-            {section === 'relatorios' && <AttendanceReport eventId={eventId} rollCalls={calls} />}
+            {section === 'relatorios' && (
+              <AttendanceReport
+                eventId={eventId}
+                rollCalls={calls}
+                emptyState={<NoRollCalls mine={mine} canEdit={!isReadOnly} onCreate={newPanel.open} />}
+              />
+            )}
           </div>
         );
       }}

@@ -7,14 +7,15 @@ import { useEventData } from '@/hooks/useEventData';
 import { EventBasicInfo } from '@/components/event-management/EventBasicInfo';
 import { EventBranchesSection } from '@/components/event-management/EventBranchesSection';
 import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
-import { EventModalitiesSection } from '@/components/event-management/EventModalitiesSection';
-import { EventRegulationsSection } from '@/components/event-management/EventRegulationsSection';
+import { EventModalitiesSection, NEW_MODALITY_PARAM, NewModality } from '@/components/event-management/EventModalitiesSection';
+import { EventRegulationsSection, REGULATION_PARAM, RegulationEditor } from '@/components/event-management/EventRegulationsSection';
 import { ScoringRulesSection } from '@/components/event-management/scoring-rules/ScoringRulesSection';
 import { ScoringSetup } from '@/components/event-management/scoring-rules/ScoringSetup';
 import { MODALITY_PARAM, SCORING_SECTION } from '@/components/event-management/scoring-rules/setupLink';
-import { EventProfilesSection } from '@/components/event-management/EventProfilesSection';
+import { EventProfilesSection } from '@/components/event-management/event-profiles/EventProfilesSection';
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
 import { useSection } from '@/components/navigation/useSection';
+import type { Event } from '@/lib/types/database';
 
 export default function Administration() {
   return (
@@ -27,24 +28,38 @@ export default function Administration() {
 function AdministrationContent() {
   const { currentEventId } = useAuth();
   const [params] = useSearchParams();
-  const section = useSection();
   const setupModalityId = Number(params.get(MODALITY_PARAM));
-  const { data: eventData, isLoading, refetch } = useEventData(currentEventId);
+  const { data: event, isLoading, refetch } = useEventData(currentEventId);
 
   if (isLoading) return <LoadingState />;
-  if (!eventData) return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar as informações do evento" />;
+  if (!event) return <ErrorState message="Não foi possível carregar o evento" onRetry={() => refetch()} />;
 
   // Perguntas em tela cheia
-  if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={currentEventId} modalityId={setupModalityId} />;
+  if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={event.id} modalityId={setupModalityId} />;
+  if (params.has(NEW_MODALITY_PARAM)) return <NewModality eventId={event.id} />;
+  if (params.has(REGULATION_PARAM)) return <RegulationEditor eventId={event.id} />;
 
-  switch (section) {
-    case 'basic-info': return <EventBasicInfo eventData={eventData} />;
-    case 'profiles': return <EventProfilesSection eventId={currentEventId} />;
-    case 'branches': return <EventBranchesSection eventId={currentEventId} />;
-    case 'regulations': return <EventRegulationsSection eventId={currentEventId} />;
-    case 'schedule': return <ScheduleSection eventId={currentEventId} canEdit />;
-    case 'modalities': return <EventModalitiesSection eventId={currentEventId} />;
-    case SCORING_SECTION: return <ScoringRulesSection eventId={currentEventId} />;
+  return (
+    <div className="space-y-4">
+      {['encerrado', 'encerrado_oculto'].includes(event.status_evento) && (
+        <p className="rounded-lg bg-amber-100 p-3 text-base text-amber-950">
+          Este evento está encerrado. O que você mudar aqui ainda aparece para os atletas.
+        </p>
+      )}
+      <ActiveSection event={event} />
+    </div>
+  );
+}
+
+function ActiveSection({ event }: { event: Event }) {
+  switch (useSection()) {
+    case 'basic-info': return <EventBasicInfo eventData={event} />;
+    case 'profiles': return <EventProfilesSection eventId={event.id} />;
+    case 'branches': return <EventBranchesSection eventId={event.id} />;
+    case 'regulations': return <EventRegulationsSection eventId={event.id} />;
+    case 'schedule': return <ScheduleSection eventId={event.id} canEdit />;
+    case 'modalities': return <EventModalitiesSection eventId={event.id} />;
+    case SCORING_SECTION: return <ScoringRulesSection eventId={event.id} />;
     case 'documentations': return <EventDocumentationsSection />;
     default: return null;
   }

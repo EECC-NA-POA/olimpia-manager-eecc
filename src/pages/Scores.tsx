@@ -1,18 +1,18 @@
-import { Clock } from 'lucide-react';
 import { RESULT_ART } from '@/components/athlete-dashboard/results/resultArt';
 import { ResultStatus } from '@/components/athlete-dashboard/results/ResultStatus';
+import { CARD, Section } from '@/components/athlete-dashboard/components/Section';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { useAuth } from '@/contexts/AuthContext';
-import { type ModalityResults, useAthleteResults } from '@/hooks/useAthleteResults';
+import { type AthleteResult, type ModalityResults, useAthleteResults } from '@/hooks/useAthleteResults';
 import { useDependents } from '@/hooks/useDependents';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
-import { isFinished as isTournamentOver } from '@/lib/boardGames';
-import { getPlacementRule, isConfirmed } from '@/lib/scoring';
+import { hasRole } from '@/lib/access/roles';
+import { SITUATION_KEY } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
+import { cn } from '@/lib/utils';
 
 const FINISHED = ['encerrado', 'encerrado_oculto'];
 
@@ -21,11 +21,7 @@ const getResultArt = ({ fields }: ModalityResults) => {
   return kind ? RESULT_ART[kind] : undefined;
 };
 
-/** No xadrez, a nota de quem só ajudou a lançar fica sem conferir: vale a disputa encerrada */
-const isOfficial = ({ fields, scores }: ModalityResults) =>
-  scores.every(({ values }) => isConfirmed(values))
-  || (getRulesKind(fields) === 'chess' && isTournamentOver(scores, getPlacementRule(fields)?.key ?? 'resultado'));
-
+/** O resultado de cada prova, da pessoa e das crianças dela. A colocação não aparece aqui de propósito. */
 export default function Scores() {
   const { user, currentEventId } = useAuth();
   const { data: event } = useReadOnlyEvent(user?.id, currentEventId);
@@ -42,76 +38,65 @@ export default function Scores() {
     isError: dependents.isError || results.isError,
     refetch: () => { if (dependents.isError) dependents.refetch(); results.refetch(); },
   };
+  const hasDependents = !!dependents.data?.length;
 
   return (
     <div className="max-w-5xl">
       <QuerySection query={query} errorMessage="Não foi possível carregar as pontuações">
-        {data => {
-          if (data.length === 0) {
-            return (
-              <EmptyState
-                title="Ainda não há pontuações para mostrar"
-                description="Elas aparecem aqui assim que os juízes lançarem os resultados. Não precisa atualizar a página."
-              />
-            );
-          }
-          const isProvisional = !isFinished && data.some(({ modalities }) =>
-            modalities.some(item => !isOfficial(item))
-          );
-          return (
-            <div className="space-y-6">
-              {isProvisional && (
-                <div className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-                  <Clock className="mt-0.5 h-5 w-5 shrink-0" />
-                  <div>
-                    <p className="font-semibold">Ainda não é o resultado final</p>
-                    <p>Os juízes ainda vão conferir. O resultado pode mudar até aparecer como “Oficial”.</p>
-                  </div>
-                </div>
-              )}
-              {data.map(({ id, name, modalities }) => (
-                <section key={id} aria-label={name} className="space-y-3">
-                  {!!dependents.data?.length && <h2 className="break-words text-xl font-semibold">{name}</h2>}
-                  <div className="grid items-start gap-4 sm:grid-cols-2">
-                    {modalities.map(item => <ModalityCard key={item.modality.id} item={item} isFinished={isFinished} />)}
-                  </div>
-                </section>
-              ))}
-            </div>
-          );
-        }}
+        {data => data.length === 0 ? (
+          <EmptyState
+            title={hasDependents && !hasRole(user, 'atleta') ? 'O resultado das crianças aparece aqui' : 'O seu resultado aparece aqui'}
+            description="Assim que o juiz lançar, ele surge nesta tela. Não precisa atualizar."
+          />
+        ) : (
+          <div className="space-y-8">
+            {data.map(({ id, name, modalities }) => hasDependents
+              ? <Section key={id} title={name}><ResultList modalities={modalities} isFinished={isFinished} /></Section>
+              : <ResultList key={id} modalities={modalities} isFinished={isFinished} />)}
+          </div>
+        )}
       </QuerySection>
     </div>
   );
 }
 
-function ModalityCard({ item, isFinished }: { item: ModalityResults; isFinished: boolean }) {
-  const { modality, fields, resultados } = item;
-  const ResultArt = getResultArt(item);
+const ResultList = ({ modalities, isFinished }: { modalities: ModalityResults[]; isFinished: boolean }) => (
+  <ul className="grid items-start gap-4 sm:grid-cols-2">
+    {modalities.map(item => {
+      const { modality, fields, resultados } = item;
+      const ResultArt = getResultArt(item);
+      return (
+        <li key={modality.id} className={cn(CARD, 'p-4 text-base')}>
+          <h3 className="mb-4 flex items-center gap-3 text-lg font-semibold leading-snug">
+            <ModalityMini modality={modality} fields={fields} />
+            <span className="min-w-0 break-words">{getModalityLabel(modality)}</span>
+          </h3>
+          {ResultArt ? <ResultArt {...item} isFinished={isFinished} /> : (
+            <ul className="divide-y">
+              {resultados.map(result => <PlainResult key={result.id} result={result} isFinished={isFinished} />)}
+            </ul>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+);
+
+/** Modalidade sem desenho próprio */
+function PlainResult({ result: { lugar, conferido, valores }, isFinished }: { result: AthleteResult; isFinished: boolean }) {
+  const situation = valores.find(({ chave }) => chave === SITUATION_KEY);
+  const main = situation ?? valores[0];
+  const others = valores.filter(value => value !== main).map(({ rotulo, valor }) => `${rotulo}: ${valor}`).join(', ');
+
   return (
-    <Card className="border-border/50 shadow-sm">
-      <CardHeader className="px-4 pb-2 sm:px-6">
-        <CardTitle className="flex items-center gap-3 text-lg font-semibold">
-          <ModalityMini modality={modality} fields={fields} />
-          <span className="min-w-0 break-words">{getModalityLabel(modality)}</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="divide-y px-4 sm:px-6">
-        {ResultArt ? <ResultArt {...item} isFinished={isFinished} /> : resultados.map(({ id, lugar, conferido, valores }) => (
-          <div key={id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-            {lugar && <p className="text-sm font-semibold text-foreground">{lugar}</p>}
-            <dl className="space-y-1">
-              {valores.map(({ chave, rotulo, valor }) => (
-                <div key={chave} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <dt className="text-sm text-muted-foreground">{rotulo}</dt>
-                  <dd className="break-words text-lg font-bold text-foreground">{valor}</dd>
-                </div>
-              ))}
-            </dl>
-            <ResultStatus isConfirmed={conferido} isFinished={isFinished} />
-          </div>
-        ))}
-      </CardContent>
-    </Card>
+    <li className="space-y-2 break-words py-4 text-muted-foreground first:pt-0 last:pb-0">
+      {lugar && <p className="font-semibold text-foreground">{lugar}</p>}
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className={cn('min-w-0 font-display font-bold leading-none text-olimpics-green-deep', situation ? 'text-[1.75rem]' : 'text-[2.75rem]')}>{main.valor}</span>
+        {!situation && main.rotulo}
+      </p>
+      {others && <p>{others}</p>}
+      <ResultStatus isConfirmed={conferido} isFinished={isFinished} />
+    </li>
   );
 }

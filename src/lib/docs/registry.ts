@@ -1,4 +1,4 @@
-// Registro central da documentação do sistema exibida na aba "Documentações"
+// Registro central da documentação do sistema exibida em Documentações
 // (Administração). Para adicionar um novo documento:
 //   1. Crie o arquivo .md em docs/
 //   2. Importe-o aqui com o sufixo ?raw e adicione uma entrada em DOCS
@@ -8,7 +8,7 @@ import papeisPermissoes from '../../../docs/PAPEIS_E_PERMISSOES.md?raw';
 import modeloPagamento from '../../../docs/MODELO_DE_PAGAMENTO.md?raw';
 import guiaDeTestes from '../../../docs/GUIA_DE_TESTES.md?raw';
 
-export type DocCategory = 'Referência' | 'Atualização' | 'Melhoria' | 'Correção';
+type DocCategory = 'Referência' | 'Atualização' | 'Melhoria' | 'Correção';
 
 export interface DocEntry {
   slug: string;
@@ -25,7 +25,7 @@ export const DOCS: DocEntry[] = [
     title: 'Guia de Teste de Fluxo',
     description: 'Roteiro da reunião de validação: papéis, setup, rodadas de teste e como registrar bugs.',
     category: 'Referência',
-    updatedAt: '2026-07-02',
+    updatedAt: '2026-12-23',
     content: guiaDeTestes,
   },
   {
@@ -41,7 +41,7 @@ export const DOCS: DocEntry[] = [
     title: 'Papéis e Permissões',
     description: 'Papéis de usuário (ADM/ORG/RDD/…) e a permissão de isenção.',
     category: 'Referência',
-    updatedAt: '2026-12-22',
+    updatedAt: '2026-12-23',
     content: papeisPermissoes,
   },
 ];

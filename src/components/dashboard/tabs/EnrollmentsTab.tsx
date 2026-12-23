@@ -1,55 +1,81 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCancelledEnrollments } from '@/hooks/useCancelledEnrollments';
 import { usePendingEnrollments } from '@/hooks/usePendingEnrollments';
+import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
+import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
 import { CancelledEnrollmentsList } from '../enrollments/CancelledEnrollmentsList';
 import { PendingEnrollmentsList } from '../enrollments/PendingEnrollmentsList';
 import { ModalityEnrollments } from '../ModalityEnrollments';
+import type { AthleteManagement } from '@/types/api';
 import type { EnrolledUser } from '../types/enrollmentTypes';
 
 interface EnrollmentsTabProps {
+  athletes: UseQueryResult<AthleteManagement[]>;
   confirmed: UseQueryResult<EnrolledUser[]>;
   eventId: string;
   filialIds?: string[];
 }
 
-export function EnrollmentsTab({ confirmed, eventId, filialIds }: EnrollmentsTabProps) {
+export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: EnrollmentsTabProps) {
+  const { user } = useAuth();
+  const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, eventId);
   const pending = usePendingEnrollments(eventId, filialIds);
   const cancelled = useCancelledEnrollments(eventId, filialIds);
+  // Na URL, recarregar ou voltar não troca a parte aberta
+  const [params, setParams] = useSearchParams();
+  const chosen = params.get('inscricoes');
+  const toReview = {
+    data: pending.data && athletes.data && { enrollments: pending.data, athletes: athletes.data },
+    isError: pending.isError || athletes.isError,
+    refetch: () => { pending.refetch(); athletes.refetch(); },
+  };
+
+  // Pessoas, e não pedidos: é o que a lista mostra
+  const peopleToReview = pending.data && new Set(pending.data.map(({ atleta_id }) => atleta_id)).size;
 
   return (
-    <Tabs defaultValue="pendentes">
-      <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm">
-        <TabsTrigger value="pendentes" count={pending.data?.length}>Pendentes</TabsTrigger>
-        <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
-        <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas e reprovadas</TabsTrigger>
-      </TabsList>
+    <div className="space-y-4">
+      {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
-      <TabsContent value="pendentes">
-        <QuerySection query={pending} errorMessage="Não foi possível carregar as inscrições pendentes">
-          {enrollments => enrollments.length === 0
-            ? <EmptyState title="Nenhuma inscrição pendente" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
-            : <PendingEnrollmentsList enrollments={enrollments} />}
-        </QuerySection>
-      </TabsContent>
+      <Tabs
+        value={chosen === 'confirmadas' || chosen === 'canceladas' ? chosen : 'pendentes'}
+        onValueChange={inscricoes => setParams({ ...Object.fromEntries(params), inscricoes }, { replace: true })}
+      >
+        <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm max-[339px]:text-[0.8125rem] max-[339px]:[&>*]:px-0">
+          <TabsTrigger value="pendentes" count={peopleToReview}>Para aprovar</TabsTrigger>
+          <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
+          <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas</TabsTrigger>
+        </TabsList>
 
-      <TabsContent value="confirmadas">
-        <QuerySection query={confirmed} errorMessage="Não foi possível carregar as inscrições confirmadas">
-          {enrollments => enrollments.length === 0
-            ? <EmptyState title="Nenhuma inscrição confirmada" />
-            : <ModalityEnrollments enrollments={enrollments} />}
-        </QuerySection>
-      </TabsContent>
+        <TabsContent value="pendentes">
+          <QuerySection query={toReview} errorMessage="Não foi possível carregar as inscrições para aprovar">
+            {data => data.enrollments.length === 0
+              ? <EmptyState title="Nada para aprovar" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
+              : <PendingEnrollmentsList {...data} readOnly={!!readOnlyEvent?.isReadOnly} />}
+          </QuerySection>
+        </TabsContent>
 
-      <TabsContent value="canceladas">
-        <QuerySection query={cancelled} errorMessage="Não foi possível carregar as canceladas e reprovadas">
-          {enrollments => enrollments.length === 0
-            ? <EmptyState title="Nenhuma inscrição cancelada ou reprovada" />
-            : <CancelledEnrollmentsList enrollments={enrollments} />}
-        </QuerySection>
-      </TabsContent>
-    </Tabs>
+        <TabsContent value="confirmadas">
+          <QuerySection query={confirmed} errorMessage="Não foi possível carregar as inscrições confirmadas">
+            {enrollments => enrollments.length === 0
+              ? <EmptyState title="Nenhuma inscrição confirmada" />
+              : <ModalityEnrollments enrollments={enrollments} />}
+          </QuerySection>
+        </TabsContent>
+
+        <TabsContent value="canceladas">
+          <QuerySection query={cancelled} errorMessage="Não foi possível carregar as canceladas e reprovadas">
+            {enrollments => enrollments.length === 0
+              ? <EmptyState title="Nenhuma inscrição cancelada ou reprovada" />
+              : <CancelledEnrollmentsList enrollments={enrollments} />}
+          </QuerySection>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

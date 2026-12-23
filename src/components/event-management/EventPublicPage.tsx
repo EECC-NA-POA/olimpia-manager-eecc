@@ -1,60 +1,50 @@
-import { useQuery } from '@tanstack/react-query';
-import { ExternalLink } from 'lucide-react';
-import { ShareEvent } from '@/components/public-events/ShareEvent';
+import { ArrowRight } from 'lucide-react';
+import { EventShareButtons } from '@/components/events/EventShareButtons';
+import type { EventQuestionId } from '@/components/events/eventQuestions';
 import { Button } from '@/components/ui/button';
-import { parseEventDescription } from '@/lib/eventInfo';
-import { getEventPath } from '@/lib/publicEvents';
-import { supabase } from '@/lib/supabase';
+import { formatDateOnly } from '@/lib/dates';
+import { getEnrollmentStatus } from '@/lib/eventEnrollment';
 import type { Event } from '@/lib/types/database';
+import { cn } from '@/lib/utils';
 
-const fetchHasBranches = async (eventId: string) => {
-  const { data, error } = await supabase.from('eventos_filiais').select('filial_id').eq('evento_id', eventId).limit(1);
-  if (error) throw error;
-  return data.length > 0;
-};
-
-/** Link da página de divulgação, com o que ainda falta nela */
-export function EventPublicPage({ event }: { event: Event }) {
-  const { data: hasBranches } = useQuery({
-    queryKey: ['event-has-branches', event.id],
-    queryFn: () => fetchHasBranches(event.id),
-    refetchOnMount: 'always',
-  });
-
-  if (!event.visibilidade_publica || event.status_evento === 'encerrado_oculto') {
-    return (
-      <section className="space-y-2 rounded-md bg-amber-100 p-4 text-base text-amber-950">
-        <h3 className="text-lg font-semibold">A página do evento está desligada</h3>
-        <p>{event.visibilidade_publica ? 'A situação “Encerrado e escondido” tira o evento do ar.' : 'Para compartilhar, toque em “Mudar” em Página pública, aqui embaixo.'}</p>
-      </section>
-    );
+function describeLink(event: Event): string {
+  if (event.status_evento === 'em_teste') return 'O evento está em teste: a página diz que ainda está em preparação.';
+  switch (getEnrollmentStatus(event)) {
+    case 'open': return 'Mande este link para os atletas se inscreverem.';
+    case 'upcoming': return `As inscrições abrem em ${formatDateOnly(event.data_inicio_inscricao)}. O link já pode ser divulgado.`;
+    case 'closed': return `As inscrições terminaram em ${formatDateOnly(event.data_fim_inscricao)}. O link continua abrindo.`;
+    case 'suspended': return 'As inscrições estão suspensas. O link continua abrindo.';
+    case 'event_closed': return 'O evento já acabou. O link continua abrindo.';
   }
+}
 
-  const { info } = parseEventDescription(event.descricao);
-  const missing = [
-    hasBranches === false && 'Nenhuma sede marcada em Sedes que participam: ninguém consegue se inscrever.',
-    !event.data_inicio_evento && 'O dia do evento.',
-    !(info.place || info.address) && 'O local e o endereço, para o mapa abrir no lugar certo.',
-    !event.foto_evento && 'Uma foto. Sem ela aparece a ilustração da escola.',
-  ].filter(Boolean);
+/** O link da página de divulgação */
+export function EventPublicPage({ event, onEdit }: { event: Event; onEdit: (questionId: EventQuestionId) => void }) {
+  const isHidden = event.status_evento === 'encerrado_oculto';
+  const isOn = !!event.visibilidade_publica && !isHidden;
 
   return (
-    <section className="space-y-4 rounded-md border border-primary/30 bg-primary/5 p-4">
-      <div>
-        <h3 className="text-lg font-semibold">Página do evento</h3>
-        <p className="text-base">Mande este link para os atletas se inscreverem.</p>
+    <section className="space-y-3 rounded-xl border bg-card p-4 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:space-y-0">
+      <div className="min-w-0 space-y-1">
+        <h2 className="flex items-center gap-3 text-lg font-semibold">
+          Página do evento
+          <span className={cn('rounded-full px-3 py-0.5 text-sm font-semibold', isOn ? 'bg-primary/10 text-primary' : 'bg-olimpics-orange-primary/20 text-foreground')}>
+            {isOn ? 'Ligada' : 'Desligada'}
+          </span>
+        </h2>
+        <p className="text-base">
+          {isOn ? describeLink(event) : isHidden
+            ? 'A situação "Encerrado e escondido" tira a página do ar. Só a organização vê o evento.'
+            : 'A página está desligada. Só a organização vê o evento.'}
+        </p>
       </div>
-      <div className="flex flex-col gap-3 lg:flex-row">
-        <ShareEvent event={event} />
-        <Button asChild variant="outline" size="lg" className="text-base">
-          <a href={getEventPath(event)} target="_blank" rel="noopener noreferrer"><ExternalLink />Ver a página</a>
+      {isOn ? (
+        <EventShareButtons event={event} isMain className="lg:w-80 lg:shrink-0" />
+      ) : (
+        <Button className="w-full lg:w-auto" onClick={() => onEdit(isHidden ? 'status' : 'publishing')}>
+          {isHidden ? 'Mudar a situação' : 'Ligar a página'}
+          <ArrowRight />
         </Button>
-      </div>
-      {missing.length > 0 && (
-        <div className="text-base">
-          <p className="font-semibold">Falta na página:</p>
-          <ul className="list-disc pl-5">{missing.map(item => <li key={item as string}>{item}</li>)}</ul>
-        </div>
       )}
     </section>
   );

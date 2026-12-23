@@ -9,10 +9,10 @@ import { SECTION_PARAM } from "./navigation/tasks";
 import { useSection } from "./navigation/useSection";
 import { RequireArea } from "./auth/RequireArea";
 import { hasRole } from "@/lib/access/roles";
-import { NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
+import { type AthleteFilterValues, NO_ATHLETE_FILTERS } from "./dashboard/AthleteFilters";
 import { AthletesTab } from "./dashboard/tabs/AthletesTab";
 import { EnrollmentsTab } from "./dashboard/tabs/EnrollmentsTab";
-import { StatisticsTab } from "./dashboard/tabs/StatisticsTab";
+import { DelegationStatistics } from "./dashboard/statistics/DelegationStatistics";
 import { RepresentativesTab } from "./dashboard/tabs/RepresentativesTab";
 import { TeamsTab } from "./dashboard/tabs/TeamsTab";
 import { NotificationManager } from "./notifications/NotificationManager";
@@ -30,7 +30,7 @@ export default function DelegationDashboard() {
   );
 }
 
-// Resolve as filiais da delegação ANTES de montar o painel: sem isso as
+// Resolve as sedes da delegação ANTES de montar o painel: sem isso as
 // consultas sairiam sem filtro e trariam os atletas do evento inteiro.
 function DelegationScope() {
   const { user, currentEventId } = useAuth();
@@ -61,23 +61,31 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
   const section = useSection();
   const navigate = useNavigate();
   const [athleteFilters, setAthleteFilters] = useState(NO_ATHLETE_FILTERS);
+  const [bulkChosenIds, setBulkChosenIds] = useState<string[]>([]);
   const branches = useBranchesByIds(filialIds);
   const { athletes, analytics, enrollments } = useDashboardData(currentEventId, filialIds);
 
-  // Clicar num card de status na Visão geral abre Atletas já filtrado
-  const handleStatusCardClick = (status: string) => {
-    setAthleteFilters({ ...NO_ATHLETE_FILTERS, payment: status });
-    navigate({ search: `?${SECTION_PARAM}=athletes` });
+  const openSection = (target: string) => navigate({ search: `?${SECTION_PARAM}=${target}` });
+  const openAthletes = (filters: Partial<AthleteFilterValues>) => {
+    setAthleteFilters({ ...NO_ATHLETE_FILTERS, ...filters });
+    openSection("athletes");
   };
+  // Fechar a ficha volta para a Visão geral, de onde a pessoa saiu
+  const openPerson = (id: string) => navigate({ search: `?${SECTION_PARAM}=athletes&atleta=${id}` }, { state: { fromList: true } });
 
   switch (section) {
     case "statistics":
       return (
-        <QuerySection query={analytics} errorMessage="Não foi possível carregar as estatísticas">
-          {data => data.length === 0
-            ? <EmptyState title="Ainda não há estatísticas" description="Elas aparecem quando o evento tiver inscrições." />
-            : <StatisticsTab data={data} onStatusClick={handleStatusCardClick} />}
-        </QuerySection>
+        <DelegationStatistics
+          eventId={currentEventId}
+          athletes={athletes}
+          analytics={analytics}
+          enrollments={enrollments}
+          hasManyBranches={filialIds.length > 1}
+          onOpenAthletes={openAthletes}
+          onOpenPerson={openPerson}
+          onOpenEnrollments={() => openSection("enrollments")}
+        />
       );
 
     case "athletes":
@@ -98,12 +106,20 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
       );
 
     case "enrollments":
-      return <EnrollmentsTab confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
+      return <EnrollmentsTab athletes={athletes} confirmed={enrollments} eventId={currentEventId} filialIds={filialIds} />;
 
     case "bulk-enroll":
       return (
         <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-          {data => <BulkEnrollTab eventId={currentEventId} athletes={data} enrollmentType="delegacao" />}
+          {data => (
+            <BulkEnrollTab
+              eventId={currentEventId}
+              athletes={data}
+              enrollmentType="delegacao"
+              chosenIds={bulkChosenIds}
+              onChosenIdsChange={setBulkChosenIds}
+            />
+          )}
         </QuerySection>
       );
 
@@ -125,15 +141,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
       return <TeamsTab eventId={currentEventId} filialIds={filialIds} />;
 
     case "notifications":
-      return (
-        <NotificationManager
-          eventId={currentEventId}
-          userId={user?.id || ''}
-          userBranchIds={filialIds}
-          isRepresentanteDelegacao={hasRole(user, 'delegacao')}
-          isDelegationDashboard
-        />
-      );
+      return <NotificationManager eventId={currentEventId} userId={user?.id || ''} filialIds={filialIds} />;
 
     default:
       return null;

@@ -21,7 +21,7 @@ export interface CallGroup<T extends Person = Person> {
   people: T[];
 }
 
-export const byNumber = (a: Omit<Person, 'id'>, b: Omit<Person, 'id'>) =>
+const byNumber = (a: Person, b: Person) =>
   Number(a.number || Infinity) - Number(b.number || Infinity) || a.name.localeCompare(b.name, 'pt-BR');
 
 /** Quem o juiz chama, na ordem montada. Quem ainda não tem vez vai para o fim do último grupo. Sem nada montado, vale o número. */

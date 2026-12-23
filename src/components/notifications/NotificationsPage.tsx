@@ -1,70 +1,83 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { NotificationCard } from '@/components/athlete/notifications/NotificationCard';
 import { NotificationDetailDialog } from '@/components/athlete/notifications/NotificationDetailDialog';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
-import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { ErrorState } from '@/components/dashboard/components/ErrorState';
+import { LoadingState } from '@/components/dashboard/components/LoadingState';
+import { Pager } from '@/components/dashboard/components/Pager';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
+import { toPlainText } from '@/lib/security/htmlSanitizer';
 import { matchesSearch } from '@/lib/text';
-import type { Notification } from '@/types/notifications';
-
-/** Com menos que isso, achar com os olhos é mais rápido que digitar */
-const SEARCH_FROM = 6;
 
 interface NotificationsPageProps {
   eventId: string;
   userId: string;
 }
 
+const PAGE_SIZE = 20;
+
+/** Avisos que a pessoa recebeu, do mais novo para o mais antigo. O que já foi lido continua no lugar. */
 export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
-  const [opened, setOpened] = useState<Notification | null>(null);
+  const panel = useUrlPanel('aviso');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const query = useNotifications({ eventId, userId });
+  const { data: notifications } = query;
+
+  const found = useMemo(() => {
+    if (!search.trim()) return notifications ?? [];
+    return (notifications ?? []).filter(({ titulo, mensagem, autor_nome }) =>
+      matchesSearch(`${titulo} ${toPlainText(mensagem)} ${autor_nome}`, search)
+    );
+  }, [notifications, search]);
+
+  if (hasLoadFailed(query)) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar as notificações" />;
+  if (!notifications) return <LoadingState />;
+  if (notifications.length === 0) {
+    return (
+      <EmptyState
+        title="Nenhum aviso por enquanto"
+        description="Quando a organização, a delegação ou o monitor mandar um aviso, ele aparece aqui."
+      />
+    );
+  }
+
+  const opened = notifications.find(({ id }) => id === panel.value) ?? null;
+  const unreadCount = notifications.filter(({ lida }) => !lida).length;
+  const totalPages = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+
+  const goToPage = (target: number) => {
+    setPage(target);
+    window.scrollTo({ top: 0 });
+  };
 
   return (
-    <>
-      <QuerySection query={query} errorMessage="Não foi possível carregar as notificações">
-        {all => {
-          const found = all.filter(({ titulo, mensagem, autor_nome }) => matchesSearch([titulo, mensagem, autor_nome].join(' '), search));
-          const unread = found.filter(({ lida }) => !lida);
-          return (
-            <Tabs defaultValue="unread" className="max-w-4xl">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <TabsList aria-label="Quais notificações">
-                  <TabsTrigger value="unread" count={unread.length}>Não lidas</TabsTrigger>
-                  <TabsTrigger value="all" count={found.length}>Todas</TabsTrigger>
-                </TabsList>
-                {all.length > SEARCH_FROM && (
-                  <div className="sm:w-80"><SearchInput label="Buscar notificação" value={search} onChange={setSearch} /></div>
-                )}
-              </div>
-              <TabsContent value="unread">
-                <List notifications={unread} emptyTitle={search ? 'Nenhuma notificação encontrada' : 'Você já leu tudo'} onOpen={setOpened} />
-              </TabsContent>
-              <TabsContent value="all">
-                <List notifications={found} emptyTitle={search ? 'Nenhuma notificação encontrada' : 'Nenhuma notificação neste evento'} onOpen={setOpened} />
-              </TabsContent>
-            </Tabs>
-          );
-        }}
-      </QuerySection>
-
-      <NotificationDetailDialog notification={opened} userId={userId} isOpen={!!opened} onClose={() => setOpened(null)} />
-    </>
+    <div className="max-w-3xl space-y-3">
+      {unreadCount > 0 && <p className="font-semibold">{unreadCount === 1 ? '1 não lida' : `${unreadCount} não lidas`}</p>}
+      {notifications.length > PAGE_SIZE && (
+        <SearchInput label="Buscar aviso" value={search} onChange={value => { setSearch(value); setPage(1); }} />
+      )}
+      {found.length === 0 ? (
+        <EmptyState
+          title="Nenhum aviso com essa palavra"
+          action={<Button variant="outline" onClick={() => setSearch('')}>Limpar busca</Button>}
+        />
+      ) : (
+        <ul className="border-t">
+          {found.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(notification => (
+            <li key={notification.id}>
+              <NotificationCard notification={notification} onClick={() => panel.open(notification.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Pager page={currentPage} totalPages={totalPages} onChange={goToPage} />
+      <NotificationDetailDialog notification={opened} userId={userId} isOpen={!!opened} onClose={panel.close} />
+    </div>
   );
 }
-
-interface ListProps {
-  notifications: Notification[];
-  emptyTitle: string;
-  onOpen: (notification: Notification) => void;
-}
-
-const List = ({ notifications, emptyTitle, onOpen }: ListProps) => notifications.length === 0 ? <EmptyState title={emptyTitle} /> : (
-  <div className="space-y-3">
-    {notifications.map(notification => (
-      <NotificationCard key={notification.id} notification={notification} onClick={() => onOpen(notification)} />
-    ))}
-  </div>
-);

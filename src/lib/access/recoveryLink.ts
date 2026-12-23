@@ -22,3 +22,14 @@ export const parseRecoveryLink = (search: string, hash: string): RecoveryLink =>
 
 export const isRecoveryLink = (search: string, hash: string): boolean =>
   parseRecoveryLink(search, hash) !== null;
+
+/** Volta do link que confirma a conta. Também chega na página inicial, em e-mail pedido de novo. */
+export const isSignUpLink = (hash: string): boolean =>
+  new URLSearchParams(hash.replace(/^#/, '')).get('type') === 'signup';
+
+/** O servidor já confirmou (ou recusou) o e-mail antes de abrir a página, e responde no endereço */
+export const readConfirmation = (search: string, hash: string): 'confirmed' | 'expired' | null => {
+  const link = parseRecoveryLink(search, hash);
+  if (link?.kind === 'error') return 'expired';
+  return link?.kind === 'code' || isSignUpLink(hash) ? 'confirmed' : null;
+};

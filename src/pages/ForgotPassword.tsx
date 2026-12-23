@@ -1,151 +1,90 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
-import { supabase } from '@/lib/supabase';
+import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2, MailCheck } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { Link, useLocation } from 'react-router-dom';
+import * as z from 'zod';
+import { AuthLayout, AuthTitle } from '@/components/auth/AuthLayout';
+import { FormAlert } from '@/components/auth/FormAlert';
+import { EmailField } from '@/components/auth/form-sections/EmailField';
+import { Button } from '@/components/ui/button';
+import { Form } from '@/components/ui/form';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
-import { Loader2, Mail, MailCheck } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 const forgotPasswordSchema = z.object({
   email: z.string().trim().email('Confira o e-mail: ele precisa ter @ e um ponto depois'),
 });
 
+type ForgotPasswordData = z.infer<typeof forgotPasswordSchema>;
+
 export default function ForgotPassword() {
-  const navigate = useNavigate();
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [sentTo, setSentTo] = React.useState<string | null>(null);
+  const typedEmail = (useLocation().state as { email?: string } | null)?.email ?? '';
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const form = useForm<z.infer<typeof forgotPasswordSchema>>({
+  const form = useForm<ForgotPasswordData>({
     resolver: zodResolver(forgotPasswordSchema),
-    defaultValues: {
-      email: '',
-    },
+    defaultValues: { email: typedEmail },
   });
+  const { isSubmitting } = form.formState;
 
-  const onSubmit = async ({ email }: z.infer<typeof forgotPasswordSchema>) => {
-    setIsSubmitting(true);
+  const onSubmit = async ({ email }: ForgotPasswordData) => {
+    setError(null);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
       setSentTo(email);
+      window.scrollTo({ top: 0 });
     } catch (error) {
-      console.error('Erro ao pedir recuperação de senha:', error);
-      toast.error(getAuthErrorMessage(error, 'Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.'), { duration: 8000 });
-    } finally {
-      setIsSubmitting(false);
+      console.error('Erro ao pedir o link da senha:', error);
+      setError(getAuthErrorMessage(error, 'Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.'));
     }
   };
 
   if (sentTo) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-olimpics-background p-4">
-        <Card className="w-full max-w-md shadow-lg">
-          <CardHeader>
-            <div className="flex justify-center pb-2">
-              <MailCheck className="h-12 w-12 text-olimpics-green-primary" />
-            </div>
-            <CardTitle className="text-2xl font-bold text-olimpics-green-primary text-center">
-              Veja o seu e-mail
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-base">
-            <p>
-              Se <strong className="break-all">{sentTo}</strong> estiver cadastrado, você vai receber
-              um e-mail em alguns minutos.
-            </p>
-            <ol className="list-decimal pl-5 space-y-2">
-              <li>Abra o e-mail.</li>
-              <li>Toque no link para criar uma senha nova.</li>
-              <li>Não achou? Olhe também na pasta de spam ou lixo eletrônico.</li>
-            </ol>
-            <Button
-              size="lg"
-              className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
-              onClick={() => navigate('/login')}
-            >
-              Voltar para entrar
-            </Button>
-            <Button size="lg" variant="outline" className="w-full" onClick={() => setSentTo(null)}>
+      <AuthLayout>
+        <div className="space-y-4" role="status">
+          <MailCheck className="h-12 w-12 text-primary" />
+          <AuthTitle>Veja o seu e-mail</AuthTitle>
+          <p>
+            Se <strong className="break-words">{sentTo}</strong> estiver cadastrado, você vai receber
+            um e-mail em alguns minutos.
+          </p>
+          <ol className="list-decimal space-y-2 pl-5">
+            <li>Abra o e-mail.</li>
+            <li>Toque no link para criar uma senha nova.</li>
+            <li>Não achou? Olhe também na pasta de spam ou lixo eletrônico.</li>
+          </ol>
+          <div className="space-y-3">
+            <Button asChild size="lg" className="min-h-12 w-full text-base"><Link to="/login">Voltar para entrar</Link></Button>
+            <Button size="lg" variant="outline" className="h-auto min-h-12 w-full whitespace-normal text-base" onClick={() => setSentTo(null)}>
               Não recebi, quero tentar de novo
             </Button>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-olimpics-background p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold text-olimpics-green-primary text-center">
-            Recuperar Senha
-          </CardTitle>
-          <CardDescription className="text-center text-olimpics-text">
-            Digite seu email para receber instruções de recuperação
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex justify-center">
-            <Mail className="h-12 w-12 text-olimpics-green-primary" />
-          </div>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        inputMode="email"
-                        autoCapitalize="none"
-                        autoComplete="email"
-                        placeholder="seu@email.com"
-                       
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button
-                type="submit"
-                className="w-full bg-olimpics-green-primary hover:bg-olimpics-green-secondary"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Enviando...
-                  </>
-                ) : (
-                  'Enviar Email de Recuperação'
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => navigate('/')}
-              >
-                Voltar para a Tela Inicial
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout>
+      <Form {...form}>
+        <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <AuthTitle>Esqueci a senha</AuthTitle>
+          <p>Digite o seu e-mail. Vamos mandar um link para você criar uma senha nova.</p>
+          <EmailField form={form} />
+          {error && <FormAlert message={error} />}
+          <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="animate-spin" />}
+            {isSubmitting ? 'Enviando...' : 'Enviar o link'}
+          </Button>
+          <Button asChild variant="link" className="min-h-12 w-full text-base underline"><Link to="/login">Voltar para entrar</Link></Button>
+        </form>
+      </Form>
+    </AuthLayout>
   );
 }

@@ -1,5 +1,4 @@
-
-import React from 'react';
+import eeccLogo from '@/assets/brand/eecc.webp';
 
 interface LoadingImageProps {
   text?: string;
@@ -12,15 +11,9 @@ export function LoadingImage({ text = "Carregando...", size = 'md' }: LoadingIma
 
   return (
     <div className="flex flex-col items-center justify-center gap-3">
-      <div className="relative flex items-center justify-center">
-        <div
-          className={`absolute ${ringSize} rounded-full border-[3px] border-olimpics-green-primary/20 border-t-olimpics-green-primary animate-spin`}
-        />
-        <img
-          src="/lovable-uploads/EECC_marca_portugues_cores_RGB.png"
-          alt="EECC"
-          className={`${imgSize} object-contain`}
-        />
+      <div className={`relative flex items-center justify-center ${ringSize}`}>
+        <div className="absolute inset-0 rounded-full border-[3px] border-olimpics-green-primary/20 border-t-olimpics-green-primary animate-spin" />
+        <img src={eeccLogo} alt="" className={`${imgSize} object-contain`} />
       </div>
       {text && (
         <p className="text-sm font-medium text-olimpics-green-primary">{text}</p>

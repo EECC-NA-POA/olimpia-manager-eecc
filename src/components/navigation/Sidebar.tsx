@@ -1,169 +1,98 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { ArrowLeftRight, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeftRight, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import eeccLogo from '@/assets/brand/eecc.webp';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Skeleton } from '@/components/ui/skeleton';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDisplayName, getInitials } from '@/lib/userDisplay';
 import { cn } from '@/lib/utils';
-import { FOCUS_RING, UnreadBadge, useLogout } from './parts';
-import type { MenuGroup, TaskMenu } from './useTaskMenu';
+import { FOCUS_RING, useLogout } from './parts';
+import { NARROW_ITEM, NarrowGroups, OpenGroups } from './SidebarGroups';
+import type { TaskMenu } from './useTaskMenu';
 
 const COLLAPSED_KEY = 'olimpia_menu_recolhido';
 
-/** O menu inteiro aberto cabe na tela? A conta usa a altura das linhas, dos títulos e do que fica em volta. */
-const fitsOpen = (groups: MenuGroup[]) =>
-  groups.reduce((height, { tasks }) => height + 46 + tasks.length * 42, 340) <= window.innerHeight;
-
-const rowClass = (isCollapsed: boolean) => cn(
-  'flex min-h-[max(2.5rem,var(--tap))] w-full items-center gap-3 rounded-lg text-left text-[0.9375rem] font-medium leading-tight transition-colors',
-  FOCUS_RING,
-  isCollapsed ? 'justify-center' : 'px-3'
-);
-
-const ON_GREEN = 'text-white hover:bg-white/15 focus-visible:ring-white focus-visible:ring-offset-0';
-
-/** Menu recolhido: o nome aparece ao passar o mouse ou ao chegar pelo teclado */
-const Named = ({ name, isCollapsed, children }: { name: string; isCollapsed: boolean; children: ReactNode }) => isCollapsed ? (
-  <Tooltip delayDuration={0}>
-    <TooltipTrigger asChild>{children}</TooltipTrigger>
-    <TooltipContent side="right" className="text-base font-medium">{name}</TooltipContent>
-  </Tooltip>
-) : children;
+const ON_GREEN = 'rounded-lg transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
+const ON_CREAM = cn('rounded-lg text-gray-900 transition-colors hover:bg-olimpics-green-deep/10', FOCUS_RING);
 
 /** Menu do computador */
 export function Sidebar({ menu }: { menu: TaskMenu }) {
   const { user } = useAuth();
   const logout = useLogout();
-  const [isCollapsed, setIsCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
+  const [isNarrow, setIsNarrow] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
 
   const toggle = () => {
-    localStorage.setItem(COLLAPSED_KEY, isCollapsed ? '0' : '1');
-    setIsCollapsed(!isCollapsed);
+    localStorage.setItem(COLLAPSED_KEY, isNarrow ? '0' : '1');
+    setIsNarrow(!isNarrow);
   };
-  const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
-  const toggleLabel = isCollapsed ? 'Abrir o menu' : 'Recolher o menu';
+  const ToggleIcon = isNarrow ? PanelLeftOpen : PanelLeftClose;
+  const toggleLabel = isNarrow ? 'Abrir o menu' : 'Recolher o menu';
+  // Enquanto o perfil não chega, no lugar do nome viria o e-mail
+  const name = user && !menu.isLoading ? getDisplayName(user) : undefined;
 
   return (
-    <aside
-      className={cn(
-        'sticky top-0 hidden h-screen shrink-0 flex-col bg-olimpics-cream lg:flex',
-        isCollapsed ? 'w-[4.75rem]' : 'w-[17.5rem]'
-      )}
-    >
-      <div className="bg-olimpics-green-deep px-3 pb-3 pt-3 text-white">
-        <div className={cn('flex items-center gap-2.5', isCollapsed ? 'flex-col' : 'pl-1')}>
-          <img src={eeccLogo} alt="" className="h-10 w-10 rounded-lg bg-white object-contain p-1" />
-          {!isCollapsed && <p className="min-w-0 flex-1 text-sm font-semibold">Olímpia Manager</p>}
-          <Named name={toggleLabel} isCollapsed={isCollapsed}>
-            <button type="button" aria-label={toggleLabel} onClick={toggle} className={cn(rowClass(true), ON_GREEN, 'w-11')}>
-              <ToggleIcon className="h-5 w-5" />
-            </button>
-          </Named>
+    <aside className={cn('sticky top-0 z-30 hidden h-dvh shrink-0 flex-col bg-olimpics-cream lg:flex', isNarrow ? 'w-[5.75rem]' : 'w-[17.5rem]')}>
+      <div className={cn('bg-olimpics-green-deep pb-2 pt-2.5 text-white', isNarrow ? 'px-1.5' : 'px-3')}>
+        <div className={cn('flex items-center gap-2', isNarrow ? 'flex-col' : 'pl-1')}>
+          <img src={eeccLogo} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
+          {!isNarrow && <p className="min-w-0 flex-1 text-sm font-semibold">Olímpia Manager</p>}
+          <button
+            type="button"
+            title={toggleLabel}
+            aria-label={toggleLabel}
+            onClick={toggle}
+            className={cn('flex h-[max(2.25rem,var(--tap))] w-[max(2.25rem,var(--tap))] items-center justify-center', ON_GREEN)}
+          >
+            <ToggleIcon className="h-5 w-5" />
+          </button>
         </div>
-        {!isCollapsed && <p className="text-pretty px-1 pb-2 pt-3 font-display text-2xl font-semibold leading-[1.1]">{menu.eventName}</p>}
-        <Named name={`Trocar de evento (${menu.eventName ?? ''})`} isCollapsed={isCollapsed}>
-          <Link to={EVENT_SELECTION_ROUTE} className={cn(rowClass(isCollapsed), ON_GREEN, !isCollapsed && 'px-1')}>
-            <ArrowLeftRight className="h-5 w-5 shrink-0" />
-            <span className={cn(isCollapsed && 'sr-only')}>Trocar de evento</span>
-          </Link>
-        </Named>
+        {!isNarrow && (
+          <p title={menu.eventName} className="line-clamp-3 min-h-[1.875rem] text-pretty px-1 pt-2 font-display text-xl font-semibold leading-[1.1]">{menu.eventName}</p>
+        )}
+        <Link
+          to={EVENT_SELECTION_ROUTE}
+          title={isNarrow ? menu.eventName : undefined}
+          className={cn(ON_GREEN, isNarrow ? NARROW_ITEM : 'mt-1 flex min-h-[max(2rem,var(--tap))] items-center gap-2 px-1 text-sm font-medium')}
+        >
+          <ArrowLeftRight className="h-4 w-4 shrink-0" />
+          Trocar de evento
+        </Link>
       </div>
 
-      <nav aria-label="Menu principal" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
-        <Groups menu={menu} isCollapsed={isCollapsed} />
+      <nav aria-label="Menu principal" className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain py-2', isNarrow ? 'px-1.5' : 'px-3')}>
+        {menu.isLoading ? (
+          <div aria-hidden className="space-y-3 p-2">
+            {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} className="h-7 bg-olimpics-green-deep/10" />)}
+          </div>
+        ) : isNarrow ? <NarrowGroups menu={menu} /> : <OpenGroups key={menu.groups.map(({ title }) => title).join()} menu={menu} />}
       </nav>
 
-      <div className="mx-3 border-t border-olimpics-green-deep/15 py-3">
-        <Named name="Meu perfil" isCollapsed={isCollapsed}>
-          <NavLink
-            to="/athlete-profile"
-            className={cn(rowClass(isCollapsed), 'py-1.5 text-gray-900 hover:bg-olimpics-green-deep/10 aria-[current=page]:bg-olimpics-green-deep/10', !isCollapsed && 'px-1.5')}
-          >
-            <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-olimpics-green-deep text-sm font-semibold text-white">
-              {user && getInitials(user)}
-            </span>
-            <span className={cn('min-w-0', isCollapsed && 'sr-only')}>
-              <span className="block truncate" title={user && getDisplayName(user)}>{user && getDisplayName(user)}</span>
-              <span className="mt-0.5 block text-sm font-normal text-gray-700">Meu perfil</span>
-            </span>
-          </NavLink>
-        </Named>
-        <Named name="Sair" isCollapsed={isCollapsed}>
-          <button type="button" onClick={logout} className={cn(rowClass(isCollapsed), 'text-gray-800 hover:bg-olimpics-green-deep/10')}>
-            <LogOut className="h-5 w-5 shrink-0" />
-            <span className={cn(isCollapsed && 'sr-only')}>Sair</span>
-          </button>
-        </Named>
+      <div className={cn('flex items-center gap-1 border-t border-olimpics-green-deep/15 py-2', isNarrow ? 'flex-col px-1.5' : 'px-2')}>
+        <NavLink
+          to="/athlete-profile"
+          title={name}
+          className={cn(ON_CREAM, 'aria-[current=page]:bg-olimpics-green-deep/10', isNarrow ? NARROW_ITEM : 'flex min-w-0 flex-1 items-center gap-2.5 p-1.5')}
+        >
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-olimpics-green-deep text-sm font-semibold text-white">
+            {user && name && getInitials(user)}
+          </span>
+          <span className="min-w-0 text-xs">
+            {!isNarrow && (name
+              ? <span className="line-clamp-2 break-words text-sm font-semibold leading-tight">{name}</span>
+              : <Skeleton className="mb-1.5 h-3.5 w-28 bg-olimpics-green-deep/10" />)}
+            Meu perfil
+          </span>
+        </NavLink>
+        <button
+          type="button"
+          onClick={logout}
+          className={cn(ON_CREAM, isNarrow ? NARROW_ITEM : 'flex min-h-[max(2.25rem,var(--tap))] shrink-0 items-center gap-1.5 px-2 text-sm font-medium')}
+        >
+          <LogOut className="h-[1.125rem] w-[1.125rem] shrink-0" />
+          Sair
+        </button>
       </div>
     </aside>
   );
 }
-
-function Groups({ menu: { groups, current }, isCollapsed }: { menu: TaskMenu; isCollapsed: boolean }) {
-  const currentTitle = groups.find(({ tasks }) => tasks.includes(current))?.title;
-  const [opened, setOpened] = useState<Record<string, boolean>>({});
-
-  // O grupo visitado continua aberto: se fechasse sozinho, o menu andaria debaixo do mouse
-  useEffect(() => {
-    if (currentTitle) setOpened(previous => ({ ...previous, [currentTitle]: true }));
-  }, [currentTitle]);
-
-  return groups.map((group, index) => (
-    <Group
-      key={group.title}
-      group={group}
-      current={current?.id}
-      isFirst={index === 0}
-      isCollapsed={isCollapsed}
-      isOpen={opened[group.title] ?? (group.title === currentTitle || fitsOpen(groups))}
-      onToggle={isOpen => setOpened(previous => ({ ...previous, [group.title]: isOpen }))}
-    />
-  ));
-}
-
-interface GroupProps {
-  group: MenuGroup;
-  current?: string;
-  isFirst: boolean;
-  isOpen: boolean;
-  isCollapsed: boolean;
-  onToggle: (isOpen: boolean) => void;
-}
-
-const Group = ({ group: { title, tasks }, current, isFirst, isOpen, isCollapsed, onToggle }: GroupProps) => (
-  <div className={cn(isCollapsed && !isFirst && 'mt-2 border-t border-olimpics-green-deep/15 pt-2')}>
-    {!isCollapsed && (
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={() => onToggle(!isOpen)}
-        className={cn('flex min-h-[max(2.5rem,var(--tap))] w-full items-center gap-2 rounded-lg px-3 text-left font-display text-xl font-semibold text-olimpics-green-deep hover:bg-olimpics-green-deep/5', FOCUS_RING)}
-      >
-        <span className="flex-1">{title}</span>
-        {!isOpen && <UnreadBadge count={tasks.reduce((total, { badge }) => total + badge, 0)} className="font-sans" />}
-        <ChevronDown className={cn('h-5 w-5 shrink-0 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} />
-      </button>
-    )}
-    {(isOpen || isCollapsed) && (
-      <ul aria-label={title} className="space-y-0.5 pb-1">
-        {tasks.map(({ id, label, icon: Icon, to, badge }) => (
-          <li key={id}>
-            <Named name={label} isCollapsed={isCollapsed}>
-              <Link
-                to={to}
-                aria-current={id === current ? 'page' : undefined}
-                className={cn(rowClass(isCollapsed), 'relative', id === current ? 'bg-olimpics-green-deep text-white' : 'text-gray-800 hover:bg-olimpics-green-deep/10')}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className={cn('min-w-0 flex-1', isCollapsed && 'sr-only')}>{label}</span>
-                <UnreadBadge count={badge} className={cn(isCollapsed && 'absolute right-0.5 top-0')} />
-              </Link>
-            </Named>
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-);

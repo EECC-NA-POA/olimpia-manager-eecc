@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { ExternalLink, MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { BranchOption } from '@/hooks/useBranchOptions';
 import { getModalityLabel, useEventModalities } from '@/hooks/useEventModalities';
 import { useDeleteWhatsAppGroup, useWhatsAppGroupsByFilial, type WhatsAppGroup } from '@/hooks/useModalityGroups';
 import { EmptyState } from '../components/EmptyState';
+import { NewButton } from '../components/NewButton';
 import { QuerySection } from '../components/QuerySection';
 import { GroupDialog } from './GroupDialog';
 
@@ -32,87 +32,82 @@ export function BranchGroups({ eventId, branch, readOnly }: BranchGroupsProps) {
 
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar os grupos">
-      {data => (
-        <div className="space-y-4">
-          {!readOnly && (
-            <Button className="w-full sm:w-auto" onClick={() => setEditing('new')}>
-              <Plus className="mr-2 h-4 w-4" />
-              Novo grupo
-            </Button>
-          )}
+      {data => {
+        const active = data.modalities.filter(({ status }) => status === 'Ativa');
+        const hasFreeModality = active.some(({ id }) => !data.groups.some(({ modalidade_ids }) => modalidade_ids.includes(id)));
+        const newButton = !readOnly && hasFreeModality && <NewButton label="Novo grupo" onClick={() => setEditing('new')} />;
 
-          {data.groups.length === 0 ? (
-            <EmptyState title="Nenhum grupo ainda" description={`Os grupos de ${branch.nome} aparecem aqui.`} />
-          ) : (
-            <ul className="grid gap-4 md:grid-cols-2">
-              {data.groups.map(group => (
-                <li key={group.id} className="space-y-3 rounded-xl border bg-card p-4">
-                  <h3 className="flex items-start gap-2 font-semibold">
-                    <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-green-700" />
-                    <span className="min-w-0 break-words">{group.nome}</span>
-                  </h3>
-                  {group.modalidade_ids.length === 0 ? (
-                    <p className="text-sm font-medium text-amber-800">Sem modalidade: ninguém vê este grupo. Toque em Editar e escolha.</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {data.modalities.filter(({ id }) => group.modalidade_ids.includes(id)).map(modality => (
-                        <Badge key={modality.id} variant="secondary">{getModalityLabel(modality)}</Badge>
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" className="flex-1 px-3" asChild>
-                      <a href={group.link_grupo} target="_blank" rel="noopener noreferrer" aria-label={`Abrir o grupo ${group.nome}`}>
-                        <ExternalLink className="mr-1.5 h-4 w-4" />
-                        Abrir
-                      </a>
-                    </Button>
-                    {!readOnly && (
-                      <>
-                        <Button variant="outline" className="flex-1 px-3" aria-label={`Editar o grupo ${group.nome}`} onClick={() => setEditing(group)}>
-                          <Pencil className="mr-1.5 h-4 w-4" />
-                          Editar
+        return (
+          <div className="space-y-4">
+            {data.groups.length === 0 ? (
+              <EmptyState
+                title={`Nenhum grupo em ${branch.nome}`}
+                description={hasFreeModality
+                  ? 'Com o grupo salvo, o atleta confirmado passa a ver o link na tela dele.'
+                  : 'O evento ainda não tem modalidade ativa.'}
+                action={newButton}
+              />
+            ) : (
+              <>
+                {newButton}
+                {!readOnly && !hasFreeModality && <p className="text-sm text-muted-foreground">Todas as modalidades já têm grupo nesta sede.</p>}
+                <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                  {data.groups.map(group => (
+                    <li key={group.id} className="flex flex-col rounded-xl border bg-card p-4">
+                      <div className="flex items-start justify-between gap-1">
+                        <h3 className="min-w-0 break-words font-semibold leading-snug">{group.nome}</h3>
+                        {!readOnly && (
+                          <div className="-mr-2 -mt-2.5 flex shrink-0 text-muted-foreground">
+                            <Button variant="ghost" size="icon" aria-label={`Editar o grupo ${group.nome}`} onClick={() => setEditing(group)}><Pencil /></Button>
+                            <Button variant="ghost" size="icon" aria-label={`Remover o grupo ${group.nome}`} onClick={() => setRemoving(group)}><Trash2 /></Button>
+                          </div>
+                        )}
+                      </div>
+                      {group.modalidade_ids.length === 0 ? (
+                        <p className="text-sm font-medium text-amber-800">Sem modalidade: ninguém vê este grupo. Toque no lápis e escolha.</p>
+                      ) : (
+                        <p className="line-clamp-2 break-words text-sm text-muted-foreground">
+                          {data.modalities.filter(({ id }) => group.modalidade_ids.includes(id)).map(getModalityLabel).join(', ')}
+                        </p>
+                      )}
+                      <div className="mt-auto pt-3">
+                        <Button variant="outline" className="w-full" asChild>
+                          <a href={group.link_grupo} target="_blank" rel="noopener noreferrer" aria-label={`Abrir o grupo ${group.nome} no WhatsApp`}>
+                            <ExternalLink />
+                            Abrir no WhatsApp
+                          </a>
                         </Button>
-                        <Button
-                          variant="outline"
-                          className="flex-1 border-red-600 px-3 text-red-700 hover:bg-red-50 hover:text-red-700"
-                          aria-label={`Remover o grupo ${group.nome}`}
-                          onClick={() => setRemoving(group)}
-                        >
-                          <Trash2 className="mr-1.5 h-4 w-4" />
-                          Remover
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
 
-          {editing && (
-            <GroupDialog
-              eventId={eventId}
-              branch={branch}
-              group={editing === 'new' ? null : editing}
-              otherGroups={data.groups.filter(group => group !== editing)}
-              modalities={data.modalities}
-              onClose={() => setEditing(null)}
-            />
-          )}
-          {removing && (
-            <ConfirmDialog
-              title={`Remover o grupo ${removing.nome}?`}
-              description="Os atletas deixam de ver o link. O grupo continua existindo no WhatsApp."
-              confirmLabel="Remover grupo"
-              destructive
-              isSaving={remove.isPending}
-              onConfirm={() => remove.mutate(removing, { onSettled: () => setRemoving(null) })}
-              onClose={() => setRemoving(null)}
-            />
-          )}
-        </div>
-      )}
+            {editing && (
+              <GroupDialog
+                eventId={eventId}
+                branch={branch}
+                group={editing === 'new' ? null : editing}
+                otherGroups={data.groups.filter(({ id }) => editing === 'new' || id !== editing.id)}
+                modalities={data.modalities}
+                onClose={() => setEditing(null)}
+              />
+            )}
+            {removing && (
+              <ConfirmDialog
+                title={`Remover o grupo ${removing.nome}?`}
+                description="Os atletas deixam de ver o link. O grupo continua existindo no WhatsApp."
+                confirmLabel="Remover grupo"
+                destructive
+                isSaving={remove.isPending}
+                onConfirm={() => remove.mutate(removing, { onSettled: () => setRemoving(null) })}
+                onClose={() => setRemoving(null)}
+              />
+            )}
+          </div>
+        );
+      }}
     </QuerySection>
   );
 }

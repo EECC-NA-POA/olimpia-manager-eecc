@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorState } from './ErrorState';
 import { LoadingState } from './LoadingState';
 
-interface QuerySectionProps<T> {
+export interface QuerySectionProps<T> {
   query: { data: T | undefined; isError: boolean; refetch: () => unknown };
   errorMessage: string;
   children: (data: T) => ReactNode;

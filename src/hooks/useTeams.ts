@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { addTeamMembers, createTeam, deleteTeam, fetchTeams, removeTeamMember, type Team, type TeamMember } from '@/lib/api/teams';
+import { addTeamMembers, createTeam, deleteTeam, fetchTeams, removeTeamMember, type Team, type TeamKey, type TeamMember } from '@/lib/api/teams';
 import { type RefetchInterval, useRefreshedQuery } from './useRefreshedQuery';
 import { useSaveMutation } from './useSaveMutation';
 
@@ -13,18 +13,18 @@ export const useTeams = (eventId: string, refetchInterval?: RefetchInterval) =>
 
 const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ['teams'] });
 
-export const useCreateTeam = () =>
+export const useCreateTeam = (hasNextQuestion: boolean) =>
   useSaveMutation({
     save: createTeam,
-    getSuccessText: ({ name }) => `Equipe ${name} criada`,
+    getSuccessText: ({ name }) => hasNextQuestion ? '' : `Equipe ${name} criada`,
     errorText: 'A equipe não foi criada',
     refresh,
   });
 
-export const useAddTeamMembers = (team: Team, eventId: string) =>
+export const useAddTeamMembers = (eventId: string) =>
   useSaveMutation({
-    save: (athleteIds: string[]) => addTeamMembers(team, eventId, athleteIds),
-    getSuccessText: ({ length }) => `${length === 1 ? '1 pessoa entrou' : `${length} pessoas entraram`} na equipe ${team.name}`,
+    save: ({ team, athleteIds }: { team: TeamKey; athleteIds: string[] }) => addTeamMembers(team, eventId, athleteIds),
+    getSuccessText: ({ team, athleteIds: { length } }) => `${length === 1 ? '1 pessoa entrou' : `${length} pessoas entraram`} na equipe ${team.name}`,
     errorText: 'Ninguém entrou na equipe',
     refresh,
   });

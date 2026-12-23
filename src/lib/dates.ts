@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format, isThisYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 /**
@@ -24,8 +24,18 @@ export function formatDateOnly(value: string | null | undefined, pattern = 'dd/M
   return date ? format(date, pattern, { locale: ptBR }) : '';
 }
 
+/** Instante gravado pelo servidor. Sem o fuso escrito, ele está em UTC. */
+export const parseTimestamp = (value: string) =>
+  new Date(/(Z|[+-]\d{2}(:?\d{2})?)$/.test(value) ? value : `${value.replace(' ', 'T')}Z`);
+
 /** Instante → valor de um campo `datetime-local`, na hora do aparelho */
 export const toDateTimeInput = (value: string | Date) => format(new Date(value), "yyyy-MM-dd'T'HH:mm");
 
 /** Valor de um campo `datetime-local` → texto com o fuso. Sem ele o banco pode entender a hora como UTC. */
 export const fromDateTimeInput = (value: string) => format(new Date(value), "yyyy-MM-dd'T'HH:mm:ssxxx");
+
+/** "22/12 às 15:20". O ano só aparece quando não é este. */
+export const formatMoment = (value: string) => {
+  const date = parseTimestamp(value);
+  return format(date, isThisYear(date) ? "dd/MM 'às' HH:mm" : "dd/MM/yyyy 'às' HH:mm");
+};

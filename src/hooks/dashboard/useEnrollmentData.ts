@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
+import { getModalityLabel } from '@/hooks/useEventModalities';
 import { EnrolledUser } from '@/components/dashboard/types/enrollmentTypes';
 
 /** Inscrições confirmadas. `filialIds` undefined = evento inteiro; lista vazia = nenhuma sede. */
@@ -13,9 +14,9 @@ export const useEnrollmentData = (eventId: string | null, filialIds?: string[]) 
       const enrollments = await fetchAllPages<any>((from, to) =>
         supabase
           .from('inscricoes_modalidades')
-          .select('id, modalidades(nome), usuarios!atleta_id(nome_completo, tipo_documento, numero_documento, telefone, email, filial_id, filiais(nome))')
+          .select('id, modalidades(nome, categoria), usuarios!atleta_id(nome_completo, tipo_documento, numero_documento, telefone, email, filial_id, filiais(nome))')
           .eq('evento_id', eventId!)
-          .eq('status', 'confirmado')
+          .in('status', ['confirmado', 'confirmada'])
           .order('id')
           .range(from, to)
       );
@@ -29,7 +30,7 @@ export const useEnrollmentData = (eventId: string | null, filialIds?: string[]) 
           numero_documento: person.numero_documento || '',
           telefone: person.telefone || '',
           email: person.email || '',
-          modalidade_nome: modalidades?.nome || 'Modalidade não informada',
+          modalidade_nome: modalidades ? getModalityLabel(modalidades) : 'Modalidade não informada',
           filial: person.filiais?.nome || 'Sede não informada',
         }));
     },

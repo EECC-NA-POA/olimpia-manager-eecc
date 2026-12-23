@@ -1,11 +1,11 @@
-import { useQueuedScores } from '@/hooks/useScoreQueue';
-import { applyQueued, isScoreOf, type Score } from '@/lib/api/scores';
+import { isScoreOf, type Score } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
 import { getTeamSize } from '@/lib/relay';
-import { summarizeScore } from '@/lib/scoring';
+import { getPlacementRule, getPlacements, isConfirmed, summarizeScore } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
+import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
-import { type ScoredEntry, ScoreSheets } from './ScoreSheets';
+import { ScoreCard } from './ScoreCard';
 import { type ScoringContext, ScoringData } from './ScoringData';
 import { useHeat } from './useHeat';
 
@@ -13,14 +13,11 @@ interface TeamScoresProps {
   eventId: string;
   judgeId: string;
   modalityId: number;
-  /** Sem isto, a ficha e a tela de conferir dizem só "Nota da equipe" */
-  modalityName?: string;
+  /** Todas as equipes da modalidade: a colocação sai delas */
   teams: Team[];
-  /** As que a página filtrou. Sem isto, todas. */
+  /** Quais aparecem, quando a tela filtra */
   shownIds?: number[];
   canEdit: boolean;
-  /** Busca e troca "Sem nota / Com nota", quando são muitas */
-  hasFilters?: boolean;
 }
 
 export function TeamScores(props: TeamScoresProps) {
@@ -31,9 +28,10 @@ export function TeamScores(props: TeamScoresProps) {
   );
 }
 
+type Rules = Pick<ScoringContext, 'fields' | 'modelFields'>;
+
 /** A nota da equipe é gravada em cada atleta dela: quem entrou depois fica sem, até salvar de novo */
-const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick<ScoringContext, 'fields' | 'modelFields'>) => {
-  if (scores.length === 0) return false;
+const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Rules) => {
   const signatures = team.members.map(({ athleteId }) => {
     const score = scores.find(current => current.athleteId === athleteId);
     return score && summarizeScore(fields, score.values);
@@ -43,57 +41,71 @@ const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick
   return new Set(scored.length === getTeamSize(modelFields) ? scored : signatures).size > 1;
 };
 
-function TeamScoreList({
-  eventId, judgeId, modalityId, modalityName = 'Nota da equipe', teams, shownIds, canEdit, hasFilters = false, modelId, modelFields, fields, scores,
-}: TeamScoresProps & ScoringContext) {
-  const queued = useQueuedScores(modalityId);
-  const waitingTeams = new Set(queued.map(({ teamId }) => teamId));
+const getWarning = (team: Team, mine: Score[], rules: Rules) => {
+  if (team.members.length === 0) return 'Esta equipe está sem atletas. Coloque os atletas antes de dar a nota.';
+  if (mine.length > 0 && isIncomplete(team, mine, rules)) return 'Nem todos os atletas da equipe estão com esta nota. Abra a nota e salve de novo.';
+};
 
-  // Na banca, um jurado não vê a nota do outro
+function TeamScoreList({ eventId, judgeId, modalityId, teams, shownIds, canEdit, modelId, modelFields, fields, scores }: TeamScoresProps & ScoringContext) {
+  // Na banca, um jurado não vê a nota do outro nem a colocação
   const isPanel = getRulesKind(modelFields) === 'criteria';
-  const teamScores = applyQueued(scores.filter(({ teamId, judgeId: owner }) => teamId !== null && (!isPanel || owner === judgeId)), judgeId, queued);
+  const teamScores = scores.filter(({ teamId, judgeId: owner }) => teamId !== null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: teamScores, canEdit });
+  const context = heatLabel ? `Nota da equipe, ${heatLabel}` : 'Nota da equipe';
 
-  const entries = teams.filter(({ id }) => !shownIds || shownIds.includes(id)).map((team): ScoredEntry => {
+  const entries = teams.map(team => {
     const target = { athleteIds: team.members.map(({ athleteId }) => athleteId), teamId: team.id, heat };
     const current = teamScores.filter(score => isScoreOf(score, target));
     // A mais nova de cada atleta: em registro antigo pode haver mais de uma
-    const own = [...new Map(current.filter(score => score.judgeId === judgeId).map(score => [score.athleteId, score])).values()];
-    const count = team.members.length;
-    return {
-      id: String(team.id),
-      name: team.name,
-      detail: count === 0 ? '' : count === 1 ? '1 atleta' : `${count} atletas`,
-      members: team.members.map(({ name }) => name),
-      target,
-      ...latestByJudge(current, judgeId),
-      own,
-      otherHeats: getOtherHeats(teamScores.filter(({ teamId }) => teamId === team.id)),
-      isWaiting: waitingTeams.has(team.id),
-      isIncomplete: isIncomplete(team, own, { fields, modelFields }),
-    };
+    const memberScores = [...new Map(current.filter(score => score.judgeId === judgeId).map(score => [score.athleteId, score])).values()];
+    return { team, target, memberScores, ...latestByJudge(current, judgeId) };
   });
+  const rule = getPlacementRule(modelFields);
+  // Com duas notas para a mesma equipe não há como saber qual vale
+  const placements = rule && !isPanel && entries.every(({ all }) => all.length <= 1)
+    ? getPlacements(entries.map(({ team, all }) => ({ id: team.id.toString(), saved: all[0]?.values[rule.key] })), rule)
+    : null;
+  const shown = shownIds ? entries.filter(({ team }) => shownIds.includes(team.id)) : entries;
 
   return (
     <div className="space-y-4">
       {picker}
-      <ScoreSheets
-        eventId={eventId}
-        judgeId={judgeId}
-        modalityId={modalityId}
-        modelId={modelId}
-        modelFields={modelFields}
-        fields={fields}
-        context={heatLabel ? `${modalityName}, ${heatLabel}` : modalityName}
-        heat={heat}
-        heatLabel={heatLabel}
-        heatKey={heatKey}
-        entries={entries}
-        canEdit={canEdit}
-        isTeam
-        hasFilters={hasFilters}
-        waitingCount={waitingTeams.size}
-      />
+      {canEdit && (
+        <ConfirmScores
+          eventId={eventId}
+          modalityId={modalityId}
+          judgeId={judgeId}
+          context={context}
+          fields={fields}
+          entries={shown.map(({ team, memberScores }) => ({ id: team.id.toString(), name: team.name, scores: memberScores }))}
+        />
+      )}
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {shown.map(({ team, target, memberScores, mine, others }) => {
+          const otherHeats = getOtherHeats(teamScores.filter(({ teamId }) => teamId === team.id));
+          return (
+            <ScoreCard
+              key={team.id}
+              name={team.name}
+              detail=""
+              context={context}
+              fields={fields}
+              mine={mine}
+              isChecked={memberScores.length > 0 && memberScores.every(({ values }) => isConfirmed(values))}
+              others={others}
+              placement={placements?.get(team.id.toString())}
+              warning={getWarning(team, memberScores, { fields, modelFields })}
+              canEdit={canEdit && team.members.length > 0}
+              target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}
+            >
+              {team.members.length > 0 && (
+                <p className="break-words text-sm text-muted-foreground">{team.members.map(({ name }) => name).join(', ')}</p>
+              )}
+              {otherHeats && <p className="text-sm text-muted-foreground">{otherHeats}</p>}
+            </ScoreCard>
+          );
+        })}
+      </ul>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BarVenue } from '@/components/venue/BarVenue';
 import { ChessPreview } from '@/components/venue/ChessHall';
+import { GamePreview } from '@/components/venue/GamePreview';
 import { LanePreview } from '@/components/venue/LaneBoard';
 import { AttemptsPreview, type MarkPlace } from '@/components/venue/MarksVenue';
 import { RelayPreview } from '@/components/venue/RelayTrack';
@@ -11,6 +12,7 @@ import { VenueMini } from '@/components/venue/VenueMini';
 import { isTeamModality } from '@/hooks/useEventModalities';
 import type { TemplateAnswers, TemplateKind } from '@/lib/scoringTemplates';
 import { getTogether, nameRaces } from '@/lib/raceStart';
+import { getGameRules } from '@/lib/templates/games';
 import { getRaceStart } from '@/lib/templates/race';
 import { toTargetRules } from '@/lib/templates/rounds';
 import type { CriteriaVenue, HeightVenue, RaceVenue, RoundVenue } from '@/lib/venues';
@@ -43,7 +45,10 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
   height: ({ venue, barStart }) => <BarVenue place={venue as HeightVenue | null} bar={barStart} />,
   rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
-  games: drawPlace,
+  games: (answers, props) => {
+    const rules = getGameRules(answers);
+    return rules ? <GamePreview rules={rules} /> : drawPlace(answers, props);
+  },
   chess: ({ boards }) => <div className="flex h-40 flex-col justify-center"><ChessPreview boards={boards || 10} /></div>,
 };
 

@@ -1,9 +1,9 @@
 import type { Score } from '../api/scores';
-import { readGameKeys, toChecked, toGameKeys } from '../gameKeys';
+import { readGameKeys } from '../gameKeys';
 import { getRunnerId, type HeatPlan } from '../heats';
 import type { GameRules } from '../sports';
-import { type AthleteChanges, byWeight, flipOutcome, getNoteTime, getRowTeam, type NoteContext, type PlayedGame } from './notes';
-import { findGroup, type Game, getGroupLetter, listGames, listPhases, parseSlot } from './plan';
+import { byWeight, flipOutcome, type PlayedGame } from './notes';
+import { findGroup, FIRST_EXTRA, type Game, getGroupLetter, listGames, listPhases, parseSlot } from './plan';
 import { rankGroup, type TableRow } from './table';
 
 /** Quem está de um lado do jogo */
@@ -32,6 +32,8 @@ export interface TournamentGame extends Game {
   result?: PlayedGame;
   /** As versões de outros juízes que dizem outra coisa */
   conflicts: PlayedGame[];
+  /** Quem tem o lugar e não jogou: uma correção mudou quem passou depois deste jogo. A organização decide se apaga e joga de novo. */
+  bypassed: string[];
 }
 
 export interface Tournament {
@@ -43,15 +45,23 @@ export interface Tournament {
   tables: TableRow[][];
 }
 
-/** O lugar que o juiz deu a quem passou: o atleta não lê a nota dos outros, e só assim sabe onde joga */
+/** O lugar que o juiz deu a quem passou: o atleta pode não ler a nota dos outros, e só assim sabe onde joga */
 export interface Seat {
+  athleteId: string;
+  /** Pessoa ou equipe */
   id: string;
   number: number;
   lane: number;
 }
 
-export const readSeats = (scores: Score[]): Seat[] =>
-  scores.flatMap(score => [...readGameKeys(score.values)].flatMap(([number, { lugar }]) => lugar ? [{ id: getRunnerId(score), number, lane: lugar.value }] : []));
+/** Entre os juízes, vale o último toque: um deu o lugar, e outro pode ter tirado */
+export function readSeats(scores: Pick<Score, 'athleteId' | 'teamId' | 'values'>[]): Seat[] {
+  const lines = scores.flatMap(score => [...readGameKeys(score.values)].map(([number, { lugar, equipe, conferida }]) => (
+    { athleteId: score.athleteId, number, id: equipe ? String(equipe.value) : getRunnerId(score), lane: lugar?.value, time: conferida?.text ?? '' }
+  )));
+  return lines.flatMap(({ time, lane, ...line }) =>
+    lane && !lines.some(other => other.athleteId === line.athleteId && other.number === line.number && other.time > time) ? [{ ...line, lane }] : []);
+}
 
 /** A versão com os lados na ordem do jogo montado. Sem o adversário na nota, vale o do plano. */
 function orient(game: PlayedGame, [first, second]: [string | null, string | null]): PlayedGame {
@@ -72,6 +82,10 @@ function getPasser({ number, result, sides }: TournamentGame, takesWinner: boole
   if (empty < 0) return { id: null, waitsFor: [number] };
   return takesWinner ? sides[1 - empty] : { id: null, isEmpty: true };
 }
+
+/** Fora do que foi montado: vale para quem jogou, mas não conta no grupo */
+const toExtra = (number: number, ids: [string, string]): TournamentGame =>
+  ({ number, court: 0, group: -1, slots: ids, sides: ids.map(id => ({ slot: id, id: id || null })) as [GameSide, GameSide], conflicts: [], bypassed: [] });
 
 /**
  * O plano e os resultados juntos: quem está em cada jogo, com as vagas já abertas, o que vale, o que falta e a tabela.
@@ -109,12 +123,13 @@ export function getTournament(rules: GameRules, plan: Pick<HeatPlan, 'places' | 
     return { ...(source ? getPasser(openGame(source), parsed.takesWinner) : { id: null, waitsFor: [parsed.number] }), slot };
   };
   const openGame = (game: Game): TournamentGame => {
-    const { number, court, slots } = game;
+    const { number, slots } = game;
     if (games.has(number)) return games.get(number)!;
     const opened = slots.map((slot, index): GameSide => {
       const side = openSlot(slot);
-      const seat = side.id ? undefined : seats.find(other => other.number === number && other.lane === court * 2 - 1 + index);
-      return seat ? { slot, id: seat.id, isProvisional: true } : side;
+      // Só o lado: a mesa pode ter mudado depois
+      const seat = side.id ? undefined : seats.find(other => other.number === number && (other.lane - 1) % 2 === index);
+      return seat ? { slot, id: seat.id } : side;
     });
     const [result, ...others] = listVersions(number).map(version => orient(version, [opened[0].id, opened[1].id]));
     const full: TournamentGame = {
@@ -124,6 +139,7 @@ export function getTournament(rules: GameRules, plan: Pick<HeatPlan, 'places' | 
       sides: (result ? result.ids.map((id, index) => ({ slot: slots[index], id: id || null })) : opened) as [GameSide, GameSide],
       result,
       conflicts: result ? others.filter(other => isDifferent(other, result)) : [],
+      bypassed: result ? opened.flatMap(({ id }) => id && !result.ids.includes(id) ? [id] : []) : [],
     };
     games.set(number, full);
     return full;
@@ -139,8 +155,7 @@ export function getTournament(rules: GameRules, plan: Pick<HeatPlan, 'places' | 
   return {
     games: planned.map(({ number }) => games.get(number)!),
     extras: [...extras.values()].map(([result, ...others]): TournamentGame => ({
-      number: result.number, court: 0, group: -1, slots: result.ids, sides: result.ids.map(id => ({ slot: id, id: id || null })) as [GameSide, GameSide], result,
-      conflicts: others.map(other => orient(other, result.ids)).filter(other => isDifferent(other, result)),
+      ...toExtra(result.number, result.ids), result, conflicts: others.map(other => orient(other, result.ids)).filter(other => isDifferent(other, result)),
     })).sort((a, b) => a.number - b.number),
     tables,
   };
@@ -157,6 +172,12 @@ export function getNextOnCourt({ games }: Tournament, court: number): Tournament
   const pending = games.filter(game => game.court === court && isPending(game));
   const ready = pending.filter(isReady);
   return ready.find(({ group }) => group >= 0) ?? ready[0] ?? pending[0];
+}
+
+/** O juiz tocou nos dois: o jogo que falta entre eles, o que já fizeram ou, se não estava marcado, um avulso novo */
+export function getGameOf({ games, extras }: Tournament, ids: [string, string]): TournamentGame {
+  const own = [...games, ...extras].filter(({ sides }) => ids.every(id => sides.some(side => side.id === id)));
+  return own.find(isPending) ?? own.at(-1) ?? toExtra(Math.max(FIRST_EXTRA - 1, ...extras.map(({ number }) => number)) + 1, ids);
 }
 
 export interface Medal {
@@ -183,29 +204,4 @@ export function getPodium({ games, tables }: Tournament): Medal[] {
   if (tables.length !== 1 || games.length === 0 || games.some(isPending)) return [];
   const isProvisional = games.some(({ result }) => !result!.isConfirmed);
   return tables[0].filter(({ position, isOut }) => position <= 3 && !isOut).map(({ id, position }) => ({ id, position: position as Medal['position'], isProvisional }));
-}
-
-/**
- * Quem ganhou ou perdeu um lugar no mata-mata entre um lançamento e outro: vai junto com `toChanges`.
- * Uma correção tira o lugar de um e dá ao outro. Jogo que já tem resultado não muda.
- */
-export function toSeatChanges(context: NoteContext, before: Tournament, after: Tournament): AthleteChanges[] {
-  const { rules: { sport: { place } }, players } = context;
-  const write = (id: string | null, number: number, court: number, lane: number | null) => {
-    const player = players.find(other => other.id === id);
-    return !player ? [] : (player.members ?? [{ athleteId: player.id }]).map(({ athleteId }): AthleteChanges => ({
-      athleteId,
-      teamId: getRowTeam(context, athleteId, player),
-      changes: toGameKeys(number, {
-        lugar: lane && { value: lane, text: `${place.one.charAt(0).toUpperCase()}${place.one.slice(1)} ${court}` },
-        conferida: toChecked(false, getNoteTime(context, number)),
-      }),
-    }));
-  };
-  return after.games.filter(({ phase, result }) => phase && !result).flatMap(({ number, court, sides }) => {
-    const oldIds = before.games.find(game => game.number === number)?.sides.map(({ id }) => id) ?? [];
-    const left = oldIds.filter(id => !sides.some(side => side.id === id));
-    const arrived = sides.flatMap(({ id, slot }, index) => id && id !== slot && id !== oldIds[index] ? [{ id, lane: court * 2 - 1 + index }] : []);
-    return [...left.flatMap(id => write(id, number, court, null)), ...arrived.flatMap(({ id, lane }) => write(id, number, court, lane))];
-  });
 }

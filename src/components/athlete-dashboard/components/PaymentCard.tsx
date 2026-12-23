@@ -1,168 +1,123 @@
-import { ReactNode } from 'react';
-import { CreditCard, ExternalLink, MessageCircle } from 'lucide-react';
-import { CopyButton } from '@/components/CopyButton';
+import type { ReactNode } from 'react';
+import { isPast, isToday } from 'date-fns';
+import { MessageCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { endOfDateOnly, formatDateOnly } from '@/lib/dates';
-import { getPixCodeAmount } from '@/lib/pix';
+import { cn } from '@/lib/utils';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { formatToCurrency } from '@/utils/formatters';
-import { AthletePaymentStatus } from '../hooks/useAthletePaymentStatus';
+import type { AthletePaymentStatus } from '../hooks/useAthletePaymentStatus';
+import { PaymentDialog, getPixOptions } from './PaymentDialog';
+import { PENDING_CARD } from './Section';
 
-const Step = ({ number, title, children }: { number: number; title: string; children: ReactNode }) => (
-  <li className="flex gap-3">
-    <span
-      aria-hidden
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-olimpics-green-primary text-sm font-bold text-white"
-    >
-      {number}
-    </span>
-    <div className="min-w-0 flex-1 space-y-3">
-      <h3 className="pt-0.5 font-semibold text-foreground">{title}</h3>
-      {children}
-    </div>
-  </li>
-);
+const LONG_DATE = "d 'de' MMMM";
 
-interface PaymentCardProps {
-  payment: AthletePaymentStatus;
-  amount: number;
-}
+/** Uma linha quando está tudo certo. Quando falta pagar, o valor, o prazo e um botão. */
+export function PaymentCard({ payment }: { payment: AthletePaymentStatus }) {
+  const panel = useUrlPanel('pagar');
+  const amount = payment.valor ?? 0;
 
-/** O que falta para o pagamento ser confirmado, em passos. Só para quem tem taxa a pagar. */
-export function PaymentCard({ payment, amount }: PaymentCardProps) {
+  if (payment.isento || payment.status_pagamento === 'confirmado' || !amount) {
+    return <PaymentLine payment={payment} />;
+  }
+
   const contactName = payment.contato_nome || 'a organização';
-  const contactUrl = payment.contato_telefone &&
-    getWhatsAppUrl(payment.contato_telefone, 'Olá! Preciso de ajuda com o pagamento da taxa de inscrição.');
-
-  const contactButton = contactUrl && (
-    <Button asChild variant="outline" className="h-auto w-full whitespace-normal text-green-800">
-      <a href={contactUrl} target="_blank" rel="noopener noreferrer">
+  const contactButton = payment.contato_telefone && (
+    <Button asChild variant="outline" className="h-auto min-h-12 w-full whitespace-normal text-base text-green-800">
+      <a
+        href={getWhatsAppUrl(payment.contato_telefone, 'Olá! Preciso de ajuda com o pagamento da taxa de inscrição.')}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         <MessageCircle />
-        Falar com {contactName} no WhatsApp
+        Falar com {contactName}
       </a>
     </Button>
   );
 
-  const deadline = endOfDateOnly(payment.data_limite);
-  const isLate = !!deadline && deadline < new Date();
-
-  // Se a organização ajustou o valor da pessoa, o código e o QR da taxa cobram o valor antigo
-  const codeAmount = payment.qr_code_codigo ? getPixCodeAmount(payment.qr_code_codigo) : null;
-  const isCodeUsable = codeAmount === null || Math.abs(codeAmount - amount) < 0.005;
-  const pixCode = isCodeUsable ? payment.qr_code_codigo : null;
-  // Só com a imagem não dá para saber que valor ela cobra: com valor ajustado, a chave é mais segura
-  const isImageDoubtful = !payment.qr_code_codigo && !!payment.pix_key && payment.valor_taxa !== amount;
-  const qrCodeImage = isCodeUsable && !isImageDoubtful ? payment.qr_code_image : null;
-  const hasPix = !!(pixCode || payment.pix_key || qrCodeImage);
-
   if (payment.status_pagamento === 'cancelado') {
+    return <PendingPayment title="Pagamento cancelado" amount={amount} action={contactButton} text={`Fale com ${contactName} para saber o motivo.`} />;
+  }
+  if (payment.comprovante_url) {
+    return <PendingPayment title="Comprovante recebido" amount={amount} text="Agora é só aguardar: a organização confere e confirma aqui." />;
+  }
+
+  const deadline = endOfDateOnly(payment.data_limite);
+  if (deadline && isPast(deadline)) {
     return (
-      <PaymentFrame title="Pagamento cancelado" amount={amount}>
-        <p>Fale com {contactName} para saber o motivo e o que fazer.</p>
-        {contactButton}
-      </PaymentFrame>
+      <PendingPayment
+        title="Falta pagar"
+        amount={amount}
+        deadline={<span className="font-semibold text-red-700">o prazo era {formatDateOnly(payment.data_limite, LONG_DATE)}</span>}
+        action={contactButton}
+        text={`Já pagou e mandou o comprovante? É só aguardar. Se ainda não pagou, fale antes com ${contactName}.`}
+      />
     );
   }
 
-  if (payment.comprovante_url) {
+  const deadlineText = deadline && (isToday(deadline) ? <strong className="font-semibold">até hoje</strong> : `até ${formatDateOnly(payment.data_limite, LONG_DATE)}`);
+  const pix = getPixOptions(payment, amount);
+  if (!pix) {
     return (
-      <PaymentFrame title="Comprovante recebido" amount={amount}>
-        <p>Agora é só aguardar: a organização vai conferir e confirmar o seu pagamento aqui.</p>
-        {contactButton}
-      </PaymentFrame>
+      <PendingPayment
+        title="Falta pagar"
+        amount={amount}
+        deadline={deadlineText}
+        action={contactButton}
+        text={`Os dados do PIX ainda não estão aqui. Peça para ${contactName}.`}
+      />
     );
   }
 
   return (
-    <PaymentFrame title="Pagamento ainda não confirmado" amount={amount}>
-      <p>
-        <strong>Já pagou e enviou o comprovante?</strong> É só aguardar a organização confirmar.
-        <br />
-        <strong>Ainda não pagou?</strong> Siga os passos.
-      </p>
-      {deadline && (
-        <p className={isLate ? 'font-semibold text-red-700' : undefined}>
-          {isLate
-            ? `O prazo para pagar era ${formatDateOnly(payment.data_limite)}. Antes de pagar, fale com ${contactName}.`
-            : <>Pague até <strong>{formatDateOnly(payment.data_limite)}</strong>.</>}
-        </p>
+    <>
+      <PendingPayment
+        title="Falta pagar"
+        amount={amount}
+        deadline={deadlineText}
+        action={<Button className="h-12 w-full text-base" onClick={() => panel.open('1')}>Pagar com PIX</Button>}
+        text="Já pagou e mandou o comprovante? É só aguardar: a organização confirma aqui."
+      />
+      {panel.value && (
+        <PaymentDialog payment={payment} amount={amount} pix={pix} contactName={contactName} contactButton={contactButton} onClose={panel.close} />
       )}
-
-      <ol className="space-y-6 pt-2">
-        <Step number={1} title={`Pague ${formatToCurrency(amount)} por PIX`}>
-          {pixCode && (
-            <>
-              <CopyButton text={pixCode} size="lg" className="w-full text-base">Copiar código PIX</CopyButton>
-              <p className="text-sm text-muted-foreground">
-                Abra o aplicativo do seu banco, escolha "PIX Copia e Cola" e cole o código.
-              </p>
-            </>
-          )}
-          {payment.pix_key && (
-            <div className="space-y-2 rounded-lg border bg-background p-3">
-              <p className="text-sm text-muted-foreground">
-                {pixCode ? 'Se preferir, use a chave PIX:' : 'Chave PIX:'}
-              </p>
-              <p className="select-all break-all font-medium text-foreground">{payment.pix_key}</p>
-              <CopyButton text={payment.pix_key} variant={pixCode ? 'outline' : 'default'} className="w-full">
-                Copiar chave PIX
-              </CopyButton>
-            </div>
-          )}
-          {qrCodeImage && (
-            <figure className="rounded-lg border bg-background p-3 text-center">
-              <img src={qrCodeImage} alt="QR Code do PIX" className="mx-auto w-full max-w-[200px]" />
-              <figcaption className="mt-2 text-sm text-muted-foreground">
-                Ou leia o QR Code com o aplicativo do banco em outro celular.
-              </figcaption>
-            </figure>
-          )}
-          {!hasPix && (
-            <p className="text-sm text-muted-foreground">
-              Os dados do PIX ainda não estão aqui. Peça para {contactName}.
-            </p>
-          )}
-        </Step>
-
-        <Step number={2} title="Envie o comprovante">
-          {payment.link_formulario ? (
-            <Button
-              asChild
-              size="lg"
-              className="w-full bg-olimpics-orange-primary text-base text-foreground hover:bg-olimpics-orange-secondary"
-            >
-              <a href={payment.link_formulario} target="_blank" rel="noopener noreferrer">
-                <ExternalLink />
-                Enviar comprovante
-              </a>
-            </Button>
-          ) : (
-            <p className="text-sm text-muted-foreground">Mande o comprovante para {contactName}.</p>
-          )}
-        </Step>
-
-        <Step number={3} title="Aguarde a confirmação">
-          <p className="text-sm text-muted-foreground">
-            A organização confere o pagamento e a situação muda para "Pago" nesta tela.
-          </p>
-        </Step>
-      </ol>
-
-      {contactButton}
-    </PaymentFrame>
+    </>
   );
 }
 
-const PaymentFrame = ({ title, amount, children }: { title: string; amount: number; children: ReactNode }) => (
-  <Card className="border-yellow-500/50 bg-yellow-50/50 shadow-sm">
-    <CardHeader className="px-4 pb-3 sm:px-6">
-      <CardTitle className="flex items-start gap-2 text-lg font-semibold">
-        <CreditCard className="mt-1 h-5 w-5 shrink-0 text-amber-700" />
-        {title}
-      </CardTitle>
-      <p className="text-2xl font-bold text-foreground">{formatToCurrency(amount)}</p>
-    </CardHeader>
-    <CardContent className="max-w-xl space-y-4 px-4 text-base text-foreground sm:px-6 md:text-sm">{children}</CardContent>
-  </Card>
+const FREE = { ...getPaymentStatusDisplay('confirmado'), label: 'Gratuito' };
+const NO_AMOUNT = { label: 'A definir', className: 'bg-muted text-foreground' };
+
+const PaymentLine = ({ payment: { isento, status_pagamento, valor } }: { payment: AthletePaymentStatus }) => {
+  const isSettled = isento || status_pagamento === 'confirmado';
+  const { label, className } = isSettled ? getPaymentStatusDisplay(isento ? 'isento' : status_pagamento) : valor === 0 ? FREE : NO_AMOUNT;
+  return (
+    <p className="flex min-h-11 items-center justify-between gap-3 text-base">
+      Pagamento da inscrição
+      <Badge variant="outline" className={cn('shrink-0 border-transparent text-sm', className)}>{label}</Badge>
+    </p>
+  );
+};
+
+interface PendingPaymentProps {
+  title: string;
+  amount: number;
+  deadline?: ReactNode;
+  action?: ReactNode;
+  text: string;
+}
+
+const PendingPayment = ({ title, amount, deadline, action, text }: PendingPaymentProps) => (
+  <section className={PENDING_CARD}>
+    <h2 className="text-base font-semibold">{title}</h2>
+    <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <span className="font-display text-4xl font-bold leading-none">{formatToCurrency(amount)}</span>
+      {deadline && <span className="text-base">{deadline}</span>}
+    </p>
+    {action && <div className="mt-4">{action}</div>}
+    <p className="mt-3 text-sm text-muted-foreground">{text}</p>
+  </section>
 );

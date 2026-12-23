@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { SessionTimeoutProvider } from "@/components/providers/SessionTimeoutProvider";
 import { GlobalHeader } from "@/components/GlobalHeader";
@@ -12,6 +12,7 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { EventsHome } from "@/components/public-events/EventsHome";
 import { CREATE_EVENT_ROUTE, isPublicPath } from "@/constants/routes";
+import { useAuth } from "@/contexts/AuthContext";
 import { AREAS } from "@/lib/access/roles";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { toast } from "sonner";
@@ -31,8 +32,6 @@ import EventRegulations from "./pages/EventRegulations";
 import Cronograma from "./pages/Cronograma";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
-import VerifyEmail from "./pages/VerifyEmail";
-import RejectedAccess from "./pages/RejectedAccess";
 import AthleteProfile from "./pages/AthleteProfile";
 import DependentRegistration from "./pages/DependentRegistration";
 import Notifications from "./pages/Notifications";
@@ -45,6 +44,7 @@ import DelegationDashboard from "@/components/DelegationDashboard";
 // Import Filosofo Monitor component
 import MonitorDashboard from "@/components/monitor/MonitorDashboard";
 
+import { ActionError } from '@/lib/api/actionErrors';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
 
 // Global error handler for queries and mutations
@@ -88,6 +88,8 @@ const queryClient = new QueryClient({
           console.error('🚫 Query failed due to authentication error - will not retry:', error);
           return false;
         }
+        // Recusa que a própria tela identificou: tentar de novo dá no mesmo
+        if (error instanceof ActionError) return false;
         // Sem internet, o cliente do Supabase já tentou 4 vezes: repetir aqui só atrasa o aviso
         if (getAuthErrorKind(error) === 'offline') return false;
         return failureCount < 2; // Reduzido para 2 tentativas
@@ -101,7 +103,8 @@ const queryClient = new QueryClient({
 });
 
 function AppContent() {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const { user } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -122,9 +125,10 @@ function AppContent() {
             <Route path="/esqueci-senha" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/redefinir-senha" element={<ResetPassword />} />
-            <Route path="/verify-email" element={<VerifyEmail />} />
-            <Route path="/verificar-email" element={<VerifyEmail />} />
-            <Route path="/acesso-negado" element={<RejectedAccess />} />
+            {/* Endereços de e-mails antigos: o que veio neles é lido em /login */}
+            {['/verify-email', '/verificar-email', '/acesso-negado'].map(path => (
+              <Route key={path} path={path} element={<Navigate to={{ pathname: '/login', search, hash }} replace />} />
+            ))}
 
             {/* Com login, sem menu */}
             <Route path="/events/:eventId" element={<RequireAuth><EventDetailsPage /></RequireAuth>} />
@@ -154,7 +158,10 @@ function AppContent() {
               <Route path="/master" element={<Master />} />
             </Route>
 
-            <Route path="*" element={<NotFound />} />
+            {/* Quem já entrou continua com o menu em volta */}
+            <Route element={user ? <MainNavigation /> : <Outlet />}>
+              <Route path="*" element={<NotFound />} />
+            </Route>
           </Routes>
         </ErrorBoundary>
       </main>

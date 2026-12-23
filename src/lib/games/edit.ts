@@ -81,7 +81,7 @@ function spread(games: Game[], courts: number[]): Game[] {
   });
 }
 
-/** Grupo que já começou fica onde está, se a mesa ainda existe. Mesa que sobra vai para o grupo com mais jogos por mesa. */
+/** Grupo que já começou fica onde está, se a mesa ainda existe. Só com duas mesas ou mais por grupo ele se divide, como no sorteio. */
 function seatPending(groups: string[][], games: Game[], played: Played, courts: number): Game[] {
   const pending = groups.map((_, group) => games.filter(game => !played.has(game.number) && findGroup(groups, game.slots) === group));
   const isStarted = groups.map((_, group) => games.some(game => played.has(game.number) && findGroup(groups, game.slots) === group));
@@ -95,7 +95,7 @@ function seatPending(groups: string[][], games: Game[], played: Played, courts: 
   Array.from({ length: courts }, (_, index) => index + 1).filter(court => !tables.flat().includes(court)).forEach(court => {
     const getLoad = (group: number) => pending[group].length / tables[group].length;
     const [busiest] = groups.map((_, group) => group)
-      .filter(group => pending[group].length > 0 && tables[group].length < Math.floor(groups[group].length / 2))
+      .filter(group => pending[group].length > 0 && tables[group].length < Math.floor(Math.min(courts / groups.length, groups[group].length / 2)))
       .sort((a, b) => getLoad(b) - getLoad(a));
     if (busiest !== undefined) tables[busiest].push(court);
   });

@@ -16,7 +16,7 @@ import { getTeamSize, isOrderMissing } from '@/lib/relay';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
 import { getPlanPath, type PlanLinkState } from './planLinks';
-import { PLANNERS } from './planners';
+import { getPlanner } from './planners';
 
 const SEARCH_FROM = 8;
 
@@ -80,7 +80,8 @@ function describe(item: PlanItem, teams: Team[]): PlanCardData {
   const plan = readHeatPlan(fields);
   const runners = getRunners(plan, [], ids);
   const missing = getUnplaced(ids.map(id => ({ id })), runners).length;
-  const turns = getHeatNumbers(runners).length;
+  // Nos jogos, cada um está em vários: conta pela montagem, e não por quem compete
+  const turns = kind === 'games' ? new Set(plan?.places.map(({ heat }) => heat)).size : getHeatNumbers(runners).length;
   /** Todos largam juntos: não há o que montar */
   const isTogether = kind === 'race' && getSavedStart(modality, fields) === 'single';
   const unordered = kind === 'race' ? ownTeams.filter(team => isOrderMissing(team, plan, getTeamSize(fields))).length : 0;
@@ -88,7 +89,7 @@ function describe(item: PlanItem, teams: Team[]): PlanCardData {
   return {
     item,
     name: getModalityLabel(modality),
-    group: !kind ? 'noRules' : !PLANNERS[kind] ? null : turns > 0 || isTogether ? 'ready' : 'missing',
+    group: !kind ? 'noRules' : !getPlanner(fields) ? null : turns > 0 || isTogether ? 'ready' : 'missing',
     text: isTogether && ids.length > 1 ? `${count} largam juntas` : turns > 1 ? `${count}, ${countNoun(turns, getPlanText(fields).turn)}` : count,
     notes: [
       kind && turns > 0 && missing > 0 && `${countEntrants(missing, isTeam)} sem lugar`,

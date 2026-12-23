@@ -8,7 +8,7 @@ import { TeamScores } from './TeamScores';
 
 export type DefaultScoresProps = Pick<LauncherProps, 'eventId' | 'judgeId' | 'modality' | 'canEdit'>;
 
-/** Serve para qualquer modalidade: uma linha por pessoa ou por equipe */
+/** Serve para qualquer modalidade: um cartão por pessoa ou por equipe */
 export function DefaultScores({ eventId, judgeId, modality, canEdit }: DefaultScoresProps) {
   if (isTeamModality(modality)) return <ModalityTeams eventId={eventId} judgeId={judgeId} modality={modality} canEdit={canEdit} />;
   return <AthleteScores eventId={eventId} judgeId={judgeId} modalityId={modality.id} modalityName={getModalityLabel(modality)} canEdit={canEdit} />;
@@ -24,15 +24,7 @@ function ModalityTeams({ eventId, judgeId, modality, canEdit }: DefaultScoresPro
         return modalityTeams.length === 0 ? (
           <EmptyState title="Nenhuma equipe nesta modalidade" description="A organização ou a delegação precisa montar as equipes antes." />
         ) : (
-          <TeamScores
-            eventId={eventId}
-            judgeId={judgeId}
-            modalityId={modality.id}
-            modalityName={getModalityLabel(modality)}
-            teams={modalityTeams}
-            canEdit={canEdit}
-            hasFilters
-          />
+          <TeamScores eventId={eventId} judgeId={judgeId} modalityId={modality.id} teams={modalityTeams} canEdit={canEdit} />
         );
       }}
     </QuerySection>
