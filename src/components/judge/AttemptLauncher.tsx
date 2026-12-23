@@ -72,10 +72,8 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
   const [savedFinalists, setSavedFinalists] = useState(() => readFinalists(finalKey));
 
   const finals = parts.filter(({ metadados }) => metadados?.final);
-  /** Disse que não vai fazer mais: a final inteira já está passada */
-  const hasLeft = ({ values }: MarkEntry) => finals.every(({ chave_campo: key }) => values[key]?.text === PASS.text);
   // Quem já tem marca da final está nela, mesmo que tenha sido lançada em outro aparelho
-  const started = entries.filter(entry => !hasLeft(entry) && finals.some(({ chave_campo: key }) => entry.values[key])).map(({ id }) => id);
+  const started = entries.filter(({ values }) => finals.some(({ chave_campo: key }) => values[key])).map(({ id }) => id);
   const finalists = savedFinalists ? [...new Set([...savedFinalists, ...started])] : null;
 
   const order = {
@@ -102,7 +100,6 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
   const undo = () => { marks.undo(); goTo(null); };
 
   if (!turn || turn === 'final' || !entry) {
-    const able = entries.filter(item => !hasLeft(item));
     return (
       <LauncherShell
         title={title}
@@ -113,13 +110,13 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
       >
         {turn === 'final' ? (
           <FinalistPicker
-            people={able
+            people={entries
               .flatMap(({ id, person, values }) => {
                 const best = getBest(calculation, values);
                 return best ? [{ id, name: person.name, detail: best.text, value: best.value }] : [];
               })
               .sort((a, b) => b.value - a.value)}
-            suggested={started.length > 0 ? started : suggestFinalists(able, calculation)}
+            suggested={started.length > 0 ? started : suggestFinalists(entries, calculation)}
             onPick={ids => { writeFinalists(finalKey, ids); setSavedFinalists(ids); }}
           />
         ) : (
@@ -188,7 +185,8 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
     else if (option === 'clear') save({ [key]: null }, 'marca apagada');
     else if (option === 'missing') saveMissing();
     else {
-      const open = parts.filter(({ chave_campo }) => !entry.values[chave_campo]);
+      // Parou antes da final: uma marca lá diria que a final já começou
+      const open = parts.filter(({ chave_campo, metadados }) => !entry.values[chave_campo] && (!metadados?.final || part.metadados?.final));
       save(Object.fromEntries(open.map(({ chave_campo }) => [chave_campo, PASS])), 'não vai fazer mais');
     }
   };
@@ -283,7 +281,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
             { keys: ['Enter'], label: 'salva' },
             { keys: ['X'], label: 'queimou', onPress: () => saveFoul(true) },
             { keys: ['-'], label: 'passou a vez', onPress: () => savePass(true) },
-            ...(hasMarks ? [] : [{ keys: ['F'], label: 'não compareceu', onPress: () => saveMissing(true) }]),
+            ...(hasMarks ? [] : [{ keys: ['F'], label: 'faltou', onPress: () => saveMissing(true) }]),
           ]}
         />
       </SheetColumns>
@@ -342,6 +340,5 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
 
 const describeMarks = (parts: CampoModelo[], values: Score['values']) => {
   if (values[SITUATION_KEY]) return values[SITUATION_KEY].text;
-  const marks = parts.filter(({ chave_campo: key }) => values[key]).map(part => formatSaved(part, values[part.chave_campo].text));
-  return marks.length > 0 ? marks.join(', ') : 'Nenhuma marca ainda';
+  return parts.filter(({ chave_campo: key }) => values[key]).map(part => formatSaved(part, values[part.chave_campo].text)).join(', ');
 };

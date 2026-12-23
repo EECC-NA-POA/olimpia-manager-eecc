@@ -279,13 +279,13 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
             isPaused={question !== null}
             hints={[
               ...(jumps.length === 0 ? [] : [
-                { keys: clears.map((_, index) => String(index + 1)), label: 'em que tentativa passou', onPress: (key: string) => answer(clears[Number(key) - 1], true) },
+                { keys: clears.map((_, index) => String(index + 1)), label: 'passou nesta tentativa', onPress: (key: string) => answer(clears[Number(key) - 1], true) },
                 { keys: ['X'], label: 'não passou', onPress: () => answer(jumps[clears.length], true) },
                 { keys: ['-'], label: 'não tentou', onPress: () => answer(SKIPPED, true) },
               ]),
               ...(editing || nextBar === null ? [] : own.length > 0
                 ? [{ keys: ['R'], label: 'acabou a linha', onPress: () => stop(true) }]
-                : [{ keys: ['F'], label: 'não compareceu', onPress: () => setSituation(NOT_PRESENT, 'não compareceu', true) }]),
+                : [{ keys: ['F'], label: 'faltou', onPress: () => setSituation(NOT_PRESENT, 'não compareceu', true) }]),
             ]}
           />
         </SheetColumns>

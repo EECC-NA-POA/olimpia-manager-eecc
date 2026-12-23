@@ -35,10 +35,10 @@ export function SheetColumns({ slot, people, currentId, onPick, isPaused, childr
                 type="button"
                 aria-pressed={id === currentId}
                 onClick={() => onPick(id)}
-                className={cn('block min-h-14 w-full border-b px-3 py-1.5 text-left last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', id === currentId ? 'bg-primary/10' : 'hover:bg-muted')}
+                className={cn('flex min-h-14 w-full flex-col justify-center border-b px-3 py-1.5 text-left last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', id === currentId ? 'bg-primary/10' : 'hover:bg-muted')}
               >
-                <span className="block truncate font-semibold">{label}</span>
-                <span className="block truncate text-sm text-gray-700">{hint}</span>
+                <span className="w-full truncate font-semibold">{label}</span>
+                {hint && <span className="w-full truncate text-sm text-gray-700">{hint}</span>}
               </button>
             ))}
           </div>

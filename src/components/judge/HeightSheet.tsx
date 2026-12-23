@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BarVenue } from '@/components/venue/BarVenue';
-import { formatBar, formatShortBar, getCarried, getHeightMarks, isCleared, listJumps, SKIPPED, STOPPED } from '@/lib/heights';
+import { formatBar, formatShortBar, getCarried, getHeightMarks, isCleared, listColumns, listJumps, SKIPPED, STOPPED } from '@/lib/heights';
 import { getHeightKey } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import type { HeightVenue } from '@/lib/venues';
@@ -48,12 +48,12 @@ export function HeightSheet({ entry: { values, person }, place, color, bar, next
             className={cn('h-12 min-w-16 shrink-0 rounded-lg border-2 px-1 leading-tight', column === bar ? 'border-primary bg-primary/10' : 'border-input bg-white')}
           >
             <span className="block text-sm">{formatShortBar(column)}</span>
-            <span className="block font-bold">{getText(column) ?? (column === bar ? 'agora' : '...')}</span>
+            <span className="block font-bold">{getText(column) === STOPPED ? 'parou' : getText(column) ?? (column === bar ? 'agora' : '...')}</span>
           </button>
         ))}
       </div>
       <div className="field-slot">
-        <BarVenue place={place} bar={bar ?? marks.at(-1) ?? 0} isWoman={person.isWoman} color={color} onPickBar={bar === null || saved ? undefined : onChangeBar} />
+        <BarVenue place={place} bar={bar ?? listColumns([values]).at(-1) ?? 0} isWoman={person.isWoman} color={color} onPickBar={bar === null || saved ? undefined : onChangeBar} />
       </div>
       {bar === null ? (
         <p className="flex h-[136px] shrink-0 items-center justify-center text-balance text-center text-lg">{next === null && 'A linha acabou. '}Para corrigir, toque em uma altura.</p>

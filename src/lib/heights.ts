@@ -153,7 +153,7 @@ export const listColumns = (people: Values[]) => [...new Set(listBars(people))].
 
 /** A linha da folha: "1,00 O, 1,05 XO, 1,10 parou" */
 export const describeRow = (values: Values) => values[SITUATION_KEY]?.text
-  ?? (getHeightMarks(values).map(({ bar, text }) => `${formatShortBar(bar)} ${text === STOPPED ? 'parou' : text}`).join(', ') || 'Nenhuma altura ainda');
+  ?? getHeightMarks(values).map(({ bar, text }) => `${formatShortBar(bar)} ${text === STOPPED ? 'parou' : text}`).join(', ');
 
 /** Como o atleta lê: "passou na 2ª". Nulo para o que não é um salto. */
 export function describeJump(text: string): string | null {
