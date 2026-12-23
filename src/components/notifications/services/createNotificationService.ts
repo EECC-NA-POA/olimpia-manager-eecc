@@ -10,18 +10,22 @@ const getRecipients = ({ destinatarios, modalidades }: CreateNotificationData) =
 
 export const submitNotification = async (data: CreateNotificationData, userId: string, tipoAutor: NotificationAuthorType) => {
   // O nome do autor é preenchido pelo banco
-  const { data: notification, error } = await supabase
+  const insertNotice = (tipo_autor: NotificationAuthorType) => supabase
     .from('notificacoes')
     .insert({
       evento_id: data.eventId,
       autor_id: userId,
-      tipo_autor: tipoAutor,
+      tipo_autor,
       titulo: data.titulo,
       mensagem: data.mensagem,
       visivel: true,
     })
     .select('id')
     .single();
+
+  let { data: notification, error } = await insertNotice(tipoAutor);
+  // O tipo é uma lista fechada no banco, que pode não conhecer o monitor. O nome de quem escreveu não muda.
+  if (error?.code === '22P02') ({ data: notification, error } = await insertNotice('organizador'));
   if (error) throw error;
 
   const { error: recipientsError } = await supabase

@@ -20,10 +20,12 @@ interface BranchRepresentativesProps {
   eventId: string;
   branch: BranchOption;
   canEdit: boolean;
+  /** Se esta conta vê todos os representantes da sede: sem isso, lista vazia não quer dizer que falta gente */
+  canTell: boolean;
 }
 
 /** Representantes de uma sede, por modalidade */
-export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepresentativesProps) {
+export function BranchRepresentatives({ eventId, branch, canEdit, canTell }: BranchRepresentativesProps) {
   const modalities = useEventModalities(eventId);
   const representatives = useRepresentatives(branch.id, eventId);
   const [choosingFor, setChoosingFor] = useState<EventModality | null>(null);
@@ -45,12 +47,18 @@ export function BranchRepresentatives({ eventId, branch, canEdit }: BranchRepres
         const covered = data.modalities.filter(({ id }) => getRepresentatives(id).length > 0);
         const missing = data.modalities.filter(({ id, status }) => status === 'Ativa' && getRepresentatives(id).length === 0);
         if (covered.length + missing.length === 0) return <EmptyState title="Nenhuma modalidade ativa neste evento" />;
+        const isUnknown = covered.length === 0 && !canTell;
 
         return (
           <div className={cn('grid gap-5', covered.length > 0 && missing.length > 0 && 'xl:grid-cols-2 xl:items-start xl:gap-6')}>
             {missing.length > 0 && (
               <section className="min-w-0 space-y-2">
-                <h3 className="font-semibold text-amber-800">Faltam ({missing.length})</h3>
+                {isUnknown && (
+                  <p className="rounded-lg bg-muted p-3">
+                    Nenhum representante apareceu nesta sede. Se ela já tem, o seu acesso não consegue ver quem são: pergunte à administração.
+                  </p>
+                )}
+                <h3 className={cn('font-semibold', !isUnknown && 'text-amber-800')}>{isUnknown ? 'Modalidades' : 'Faltam'} ({missing.length})</h3>
                 <RowBox>
                   {missing.map(modality => canEdit
                     ? <ListRow key={modality.id} title={getModalityLabel(modality)} action="Escolher" onClick={() => setChoosingFor(modality)} />

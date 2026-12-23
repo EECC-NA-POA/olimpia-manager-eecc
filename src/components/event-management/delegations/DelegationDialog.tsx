@@ -130,7 +130,7 @@ export function DelegationDialog({ eventId, delegations, delegation, question: f
             if (people.length === 0) {
               return (
                 <p className="py-2">
-                  Não encontramos ninguém com o papel Representante de Delegação neste evento. Peça a quem tem o acesso Master para dar esse papel à pessoa.
+                  Não encontramos ninguém com o papel Representante de Delegação. Se o evento já tem representantes, o seu acesso não consegue ver quem são. Se não tem, peça a quem tem o acesso Master para dar esse papel à pessoa.
                 </p>
               );
             }
