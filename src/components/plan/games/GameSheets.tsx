@@ -73,9 +73,9 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
                 return (
                   <tr key={row} style={{ breakInside: 'avoid' }}>
                     {cells.map((cell, index) => <td key={index} className={cn(cellClass, 'h-12', index === 0 && 'text-lg font-bold')}>{cell}</td>)}
-                    <td className={cn(cellClass, 'min-w-32')}>{game && describeSide(game, 0)}</td>
-                    {listScores(game?.result).map((score, index) => <td key={index} className={cn(cellClass, 'min-w-20 text-center')}>{score}</td>)}
-                    <td className={cn(cellClass, 'min-w-32')}>{game && describeSide(game, 1)}</td>
+                    <td className={cn(cellClass, 'min-w-28')}>{game && describeSide(game, 0)}</td>
+                    {listScores(game?.result).map((score, index) => <td key={index} className={cn(cellClass, 'min-w-16 text-center')}>{score}</td>)}
+                    <td className={cn(cellClass, 'min-w-28')}>{game && describeSide(game, 1)}</td>
                   </tr>
                 );
               })}

@@ -78,7 +78,7 @@ export function SetupForm({ rules, others, judgeCount, onCustom, onSaved }: Setu
     fields: [],
     isChoice: true,
     content: answer => <KindQuestion kind={kind} venue={venue} onPick={value => answer(() => pickKind(value))} onCustom={onCustom} />,
-    answer: { label: 'Quem ganha', value: getKindLabel(kind) },
+    answer: { label: 'Quem ganha', value: getKindLabel(kind, venue) },
   };
   // As de outro jeito de ganhar só guardam o lugar na lista. Trocar o jeito na revisão passa pelas dele.
   const kindQuestions = (Object.keys(QUESTIONS) as TemplateKind[]).flatMap(owner =>
