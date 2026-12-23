@@ -61,7 +61,7 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
         venue={rules.venue} label={title} className="game-board"
         sides={desk.getPieces(ids).map((piece, side) => side === missing ? markMissing(piece) : markWinner(piece)) as [CourtSide, CourtSide]}
       >
-        <FlipWord>W.O.</FlipWord>
+        <FlipWord side={missing}>W.O.</FlipWord>
       </CourtBoard>
       <Footer>
         <Main onClick={() => save([toNote({ number, ids }, present)])}>{later.length > 0 ? `Perde só ${noun.isMasculine ? 'este' : 'esta'} ${noun.one}` : 'Confirmar o W.O.'}</Main>

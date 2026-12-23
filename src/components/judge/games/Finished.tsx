@@ -64,7 +64,7 @@ export function Finished({ desk, launch, game, isMine = false, left = 0, onUndo,
         venue={rules.venue} label={question} className="game-board"
         sides={order.map(side => side === winner ? markWinner(pieces[side]) : isMissed ? markMissing(pieces[side]) : pieces[side]) as [CourtSide, CourtSide]}
       >
-        {isMissed ? <FlipWord>W.O.</FlipWord> : !rules.sport.moves && <ScoreFlips score={score} left={left} />}
+        {isMissed ? <FlipWord side={winner === null ? undefined : winner === order[0] ? 1 : 0}>W.O.</FlipWord> : !rules.sport.moves && <ScoreFlips score={score} left={left} />}
       </CourtBoard>
       <div className="min-h-0 space-y-1.5 overflow-y-auto text-base">
         {sets && <p className="font-semibold">{describeSets(sets, left)}</p>}
