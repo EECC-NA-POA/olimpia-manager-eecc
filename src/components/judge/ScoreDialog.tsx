@@ -156,11 +156,11 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
           <div className="space-y-1 border-b px-4 py-3 pr-14 sm:px-6">
             <DialogTitle className="break-words text-xl leading-tight">{title}</DialogTitle>
             <DialogDescription className="break-words">{context}</DialogDescription>
-            {members && <p className="break-words text-sm text-muted-foreground">{members.join(', ')}</p>}
           </div>
 
           <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
+              {members && <p className="break-words text-sm text-muted-foreground">{members.join(', ')}</p>}
               {hints.map(hint => <p key={hint} className="text-sm font-medium">{hint}</p>)}
               {warning && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{warning}</p>}
               {score && isConfirmed(score.values) && (
