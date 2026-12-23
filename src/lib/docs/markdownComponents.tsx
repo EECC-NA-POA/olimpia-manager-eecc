@@ -3,10 +3,11 @@ import { ExternalLink } from 'lucide-react';
 
 // Aparência de cada parte do texto das Documentações: tabela que rola sozinha no celular, código e links em nova aba
 export const markdownComponents: Components = {
+  // O h1 é o nome da tela. Sem a lista ao lado, esse nome já é o do documento.
   h1: ({ children }) => (
-    <h1 className="font-display text-3xl font-bold mt-8 mb-3 first:mt-0">
+    <h2 className="font-display text-3xl font-bold mb-3 max-xl:hidden">
       {children}
-    </h1>
+    </h2>
   ),
   h2: ({ children }) => (
     <h2 className="font-display text-2xl font-bold text-primary mt-8 mb-2">

@@ -52,7 +52,8 @@ function AdministrationContent() {
 }
 
 function ActiveSection({ event }: { event: Event }) {
-  switch (useSection()) {
+  const section = useSection();
+  switch (section) {
     case 'basic-info': return <EventBasicInfo eventData={event} />;
     case 'profiles': return <EventProfilesSection eventId={event.id} />;
     case 'branches': return <EventBranchesSection eventId={event.id} />;
@@ -61,6 +62,7 @@ function ActiveSection({ event }: { event: Event }) {
     case 'modalities': return <EventModalitiesSection eventId={event.id} />;
     case SCORING_SECTION: return <ScoringRulesSection eventId={event.id} />;
     case 'documentations': return <EventDocumentationsSection />;
-    default: return null;
+    // Está no menu (tasks.ts) e ninguém fez a tela: melhor o aviso de erro do que uma tela em branco
+    default: throw new Error(`Seção sem tela: ${section}`);
   }
 }

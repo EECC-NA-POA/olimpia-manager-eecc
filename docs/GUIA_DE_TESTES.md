@@ -15,7 +15,7 @@ Distribua os papéis entre os participantes (1 ou mais pessoas por papel). Todos
 | Papel | O que vai testar | Pré-requisito |
 |---|---|---|
 | **Atleta** | Inscrição no evento, modalidades, pagamento, cronograma, ver resultado | Nenhum (auto-serviço) |
-| **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, estatísticas | Papel ADM/ORG já atribuído |
+| **Organizador / Admin** | Confirmar pagamentos, gerir atletas, atribuir papéis, configurar, visão geral | Papel ADM/ORG já atribuído |
 | **Juiz** | Dar nota aos atletas e às equipes, ver a colocação | Papel **atribuído** por ADM/ORG |
 | **Rep. de Delegação** | Atletas das sedes da delegação, inscrição em lote, representantes | Papel + delegação configurada |
 | **Filósofo Monitor** | Criar chamada, registrar presença, histórico | Ser **representante de modalidade** |
@@ -71,8 +71,8 @@ Cada passo traz **onde** acontece e **⚠️ o que observar** (onde é mais prov
 
 | # | Ação | Onde | Resultado esperado | ⚠️ Observar |
 |---|---|---|---|---|
-| 2.1 | Inscrever-se em modalidades | Painel do atleta | Modalidades adicionadas | Modalidade coletiva (Vôlei) vs individual |
-| 2.2 | Enviar comprovante de pagamento | Painel do atleta / Pagamento | Comprovante anexado; status pendente até confirmação | Reenviar comprovante não muda o valor |
+| 2.1 | Inscrever-se em modalidades | **Início** | Modalidades adicionadas | Modalidade coletiva (Vôlei) vs individual |
+| 2.2 | Enviar comprovante de pagamento | **Início** → **Falta pagar** | Comprovante anexado; status pendente até confirmação | Reenviar comprovante não muda o valor |
 | 2.3 | Ver o cronograma | Menu **Cronograma** | Mostra a programação do evento | Datas/horários coerentes |
 
 ### Rodada 3: Juiz pontua
