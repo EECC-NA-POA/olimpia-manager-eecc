@@ -10,7 +10,7 @@ import { type CallGroup, getCallGroups } from '@/lib/callOrder';
 import { readHeatPlan } from '@/lib/heats';
 import { getHeightField, hasHeightConflict, isOut, mergeHeights, rankHeights } from '@/lib/heights';
 import { countNoun, GROUP_TEXT } from '@/lib/planText';
-import { getCalculation } from '@/lib/scoring';
+import { getCalculation, getFieldFormat } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { HeightVenue } from '@/lib/venues';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -53,9 +53,12 @@ export function FieldScores(props: LauncherProps) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const [editingId, setEditingId] = useState<string | null>(null);
-  if (isTeamModality(modality)) return <DefaultScores {...props} />;
-
   const isHeight = !!getHeightField(fields);
+  const calculation = getCalculation(fields);
+  const isMeasured = calculation?.type === 'maior' && getFieldFormat(calculation.result) === 'distancia';
+  // Regra mexida campo por campo pode ter ficado sem as tentativas
+  if (isTeamModality(modality) || (!isHeight && !isMeasured)) return <DefaultScores {...props} />;
+
   const { [LAUNCH_PARAM]: mode, [GROUP_PARAM]: group, ...rest } = Object.fromEntries(params);
   const open = (value: string) => setParams({ ...rest, [LAUNCH_PARAM]: value }, { state: { launched: true } });
   const close = () => {

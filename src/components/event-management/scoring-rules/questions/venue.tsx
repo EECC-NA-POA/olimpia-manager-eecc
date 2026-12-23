@@ -20,12 +20,13 @@ const OTHER = 'other';
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
   const options = kind ? VENUES[kind] : [];
-  const pick = (value: Venue | null) => {
-    set('venue', value);
-    // A maior medida e a barra mudam junto com a prova
-    if (kind === 'attempts') set('maxDistance', getMaxDistance(value));
+  const pick = (next: Venue | null) => {
+    if (next === venue) return;
+    set('venue', next);
+    // Cada prova tem os seus números mais comuns: a maior medida e a barra
+    if (kind === 'attempts') set('maxDistance', getMaxDistance(next));
     if (kind === 'height') {
-      const { barStart, barStep } = BARS[value as HeightVenue];
+      const { barStart, barStep } = BARS[next as HeightVenue];
       set('barStart', barStart);
       set('barStep', barStep);
     }

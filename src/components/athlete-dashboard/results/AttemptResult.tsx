@@ -8,22 +8,21 @@ import { MarkResult } from './MarkResult';
 import type { ResultArtProps } from './resultArt';
 
 const describe = (text: string | undefined) =>
-  text === undefined ? 'ainda não' : text === FOUL.text ? 'queimou' : text === PASS.text ? 'passou' : text;
+  text === undefined ? 'ainda não' : text === FOUL.text ? 'queimou' : text === PASS.text ? 'não fez' : text;
 
 /** Saltos em distância e lançamentos: as tentativas no lugar da prova */
 export function AttemptResult({ modality, fields, scores, isWoman, isFinished }: ResultArtProps) {
   const calculation = getCalculation(getScoringFields(fields));
-  if (!calculation) return null;
-  const { parts, result } = calculation;
-  const place = (getModalityVenue(modality, fields) as MarkPlace | null) ?? 'sector';
+  const parts = calculation?.parts ?? [];
+  const place = getModalityVenue(modality, fields) as MarkPlace | null;
 
   const renderMarks = (judges: Score[]) => {
     const values = mergeJudges(judges, {});
     const situation = values[SITUATION_KEY]?.text;
     const getMeters = (part: CampoModelo) => listMarks(values, [part])[0] ?? null;
     // Nota antiga pode ter só o resultado, sem as tentativas
-    const isOnlyResult = parts.every(({ chave_campo: key }) => !values[key]);
-    const best = isOnlyResult ? values[result.chave_campo] : getBest(calculation, values);
+    const isOnlyResult = !calculation || parts.every(({ chave_campo: key }) => !values[key]);
+    const best = isOnlyResult ? values[calculation?.result.chave_campo ?? 'resultado'] : getBest(calculation, values);
     const shown = isOnlyResult ? [] : parts.filter(({ chave_campo: key, metadados }) => values[key] || !metadados?.final);
     const isOver = isFinished || shown.every(({ chave_campo: key }) => values[key]);
     const bestPart = best ? shown.find(part => getMeters(part) === best.value) : undefined;
@@ -36,7 +35,7 @@ export function AttemptResult({ modality, fields, scores, isWoman, isFinished }:
         isConfirmed={judges.every(({ values: saved }) => isConfirmed(saved))}
         isFinished={isFinished}
       >
-        {!situation && best && (
+        {!situation && best && place && (
           <MarksVenue
             place={place}
             marks={marks}

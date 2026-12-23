@@ -62,6 +62,8 @@ const Scene = ({ place }: { place: MarkPlace }) => {
 
 /** A grama ou o corredor em que a fila espera */
 export const getQueueSurface = (place: MarkPlace) => isJump(place) ? 'runway' : 'infield';
+/** O primeiro da fila já corre para o salto ou arma o lançamento */
+const getFirstPose = (place: MarkPlace) => isJump(place) ? 'run' : 'throw';
 
 interface FieldQueueProps {
   place: MarkPlace;
@@ -83,7 +85,7 @@ export const FieldQueue = ({ place, lanes, label, children }: FieldQueueProps) =
             <li key={number} className="board-lane">
               <Spot
                 {...person}
-                figure={<Figure pose={person.result ? 'win' : index === 0 ? 'set' : 'stand'} isWoman={person.isWoman} />}
+                figure={<Figure pose={person.result ? 'win' : index === 0 ? getFirstPose(place) : 'stand'} isWoman={person.isWoman} />}
                 hole={<Figure pose="stand" isHole />}
               >
                 <span className="board-number"><span className="sr-only">Vez </span>{number}</span>
@@ -103,7 +105,7 @@ export const QueuePreview = ({ place, size }: { place: MarkPlace; size: number }
       <Scene place={place} />
       <div className="fieldqueue-people">
         {Array.from({ length: size }, (_, index) => (
-          <span key={index} style={paint(index)}><Figure pose={index === 0 ? 'set' : 'stand'} isWoman={index % 2 === 0} /></span>
+          <span key={index} style={paint(index)}><Figure pose={index === 0 ? getFirstPose(place) : 'stand'} isWoman={index % 2 === 0} /></span>
         ))}
       </div>
     </div>
