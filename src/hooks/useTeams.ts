@@ -1,12 +1,14 @@
-import { type QueryClient, useQuery } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { addTeamMembers, createTeam, deleteTeam, fetchTeams, removeTeamMember, type Team, type TeamMember } from '@/lib/api/teams';
+import { type RefetchInterval, useRefreshedQuery } from './useRefreshedQuery';
 import { useSaveMutation } from './useSaveMutation';
 
-export const useTeams = (eventId: string) =>
-  useQuery({
+export const useTeams = (eventId: string, refetchInterval?: RefetchInterval) =>
+  useRefreshedQuery({
     queryKey: ['teams', eventId],
     queryFn: () => fetchTeams(eventId),
     enabled: !!eventId,
+    refetchInterval,
   });
 
 const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ['teams'] });

@@ -1,0 +1,128 @@
+import type { EventModality } from '@/hooks/useEventModalities';
+import { isConfirmedEnrollment } from '@/lib/athleteStatus';
+import { isWoman } from '@/lib/gender';
+import { closeGaps, getRunners, type HeatPlan, isDone, type Place, readHeatPlan, toPlaces } from '@/lib/heats';
+import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
+import { supabase } from '@/lib/supabase';
+import type { CampoModelo } from '@/types/dynamicScoring';
+import { fetchAllPages, fetchByIds } from './fetchAllPages';
+import { fetchModels } from './heatPlan';
+import { fetchAthleteScores, type Score } from './scores';
+
+/** Onde a pessoa logada, ou uma criança dela, compete em uma modalidade */
+export interface MyPlace {
+  athleteId: string;
+  /** Só quando é de uma criança */
+  childName?: string;
+  /** Vazio quando o cadastro não diz */
+  isWoman?: boolean;
+  modality: Pick<EventModality, 'id' | 'nome' | 'categoria' | 'tipo_modalidade' | 'tipo_pontuacao' | 'faixa_etaria'>;
+  /** Na prova de equipe, a equipe dela */
+  team?: { id: number; name: string };
+  /** O id que está na montagem: o da pessoa ou, na prova de equipe, o da equipe */
+  entrantId: string;
+  kind: TemplateKind | null;
+  /** As regras da pontuação, na ordem da ficha */
+  fields: CampoModelo[];
+  plan: HeatPlan;
+  /** O que ainda falta: a final, para quem está nela. Nos jogos é o primeiro, e os outros estão em `plan.places`. */
+  place: Place;
+  /** As notas que a pessoa já tem nesta modalidade, de todos os juízes */
+  scores: Score[];
+}
+
+/**
+ * Jeitos de ganhar em que a fila anda quando alguém desiste. A vez de hoje depende da inscrição dos outros:
+ * se o banco não deixar o atleta ler, a raia fica nula e aparece só o grupo. Nos outros, o lugar é fixo.
+ */
+const CLOSED_QUEUES: (TemplateKind | null)[] = ['attempts'];
+
+interface EnrollmentRow {
+  atleta_id: string;
+  modalidade_id: number;
+  status: string;
+}
+
+/** A fila como está hoje: quem desistiu sai e os de trás andam. Sem saber de alguém do grupo, a vez de ninguém dali é certa. */
+export function advanceQueue(plan: HeatPlan, enrollments: EnrollmentRow[]): HeatPlan {
+  const known = new Set(enrollments.map(({ atleta_id: id }) => id));
+  const confirmed = new Set(enrollments.filter(({ status }) => isConfirmedEnrollment(status)).map(({ atleta_id: id }) => id));
+  const isUnknown = ({ id }: Place) => !known.has(id);
+  const unsure = new Set(plan.places.filter(isUnknown).map(({ heat }) => heat));
+  return {
+    ...plan,
+    places: closeGaps(plan.places.filter(place => confirmed.has(place.id) || isUnknown(place)))
+      .map(place => unsure.has(place.heat) ? { ...place, lane: null } : place),
+  };
+}
+
+/** Quem já tem nota na fase não precisa mais saber o lugar. Nos jogos há um lugar por jogo: quem sabe os que faltam é o cartão deles. */
+const findPlace = (kind: TemplateKind | null, plan: HeatPlan, scores: Score[], id: string): Place | undefined =>
+  kind === 'games'
+    ? plan.places.find(place => place.id === id)
+    : toPlaces(getRunners(plan, scores, [id]).filter(runner => !isDone(runner))).at(-1);
+
+/** As modalidades confirmadas de cada pessoa que já foram montadas e mostradas aos atletas */
+export async function fetchMyPlaces(eventId: string, people: { id: string; childName?: string }[]): Promise<MyPlace[]> {
+  const athleteIds = people.map(({ id }) => id);
+  const enrollments = (await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('inscricoes_modalidades')
+      .select(`
+        id, atleta_id, status,
+        usuarios!inscricoes_modalidades_atleta_id_fkey(genero),
+        modalidades!inner(id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria)
+      `)
+      .eq('evento_id', eventId)
+      .in('atleta_id', athleteIds)
+      .order('id')
+      .range(from, to)
+  )).filter(({ status }) => isConfirmedEnrollment(status));
+
+  const models = await fetchModels([...new Set<number>(enrollments.map(({ modalidades: { id } }) => id))]);
+  const mounted = [...models].flatMap(([modalityId, { fields }]) => {
+    const plan = readHeatPlan(fields);
+    return plan && !plan.isDraft ? [{ modalityId, fields, plan, kind: getRulesKind(fields) }] : [];
+  });
+  if (mounted.length === 0) return [];
+
+  const queueIds = mounted.filter(({ kind }) => CLOSED_QUEUES.includes(kind)).map(({ modalityId }) => String(modalityId));
+  const [memberships, scores, queues] = await Promise.all([
+    fetchAllPages<any>((from, to) =>
+      supabase
+        .from('atletas_equipes')
+        .select('id, atleta_id, equipes!inner(id, nome, modalidade_id, evento_id)')
+        .eq('equipes.evento_id', eventId)
+        .in('atleta_id', athleteIds)
+        .order('id')
+        .range(from, to)
+    ),
+    fetchAthleteScores(eventId, athleteIds),
+    fetchByIds<EnrollmentRow>(queueIds, (ids, from, to) =>
+      supabase
+        .from('inscricoes_modalidades')
+        .select('id, atleta_id, modalidade_id, status')
+        .eq('evento_id', eventId)
+        .in('modalidade_id', ids)
+        .order('id')
+        .range(from, to)
+    ).catch(() => []),
+  ]);
+
+  return people.flatMap(({ id: athleteId, childName }) => mounted.flatMap(({ modalityId, fields, plan: saved, kind }): MyPlace[] => {
+    const enrollment = enrollments.find(row => row.atleta_id === athleteId && row.modalidades.id === modalityId);
+    if (!enrollment) return [];
+    const { modalidades: modality, usuarios: person } = enrollment;
+    const team = memberships.find(row => row.atleta_id === athleteId && row.equipes.modalidade_id === modalityId)?.equipes;
+    const entrantId = team ? String(team.id) : athleteId;
+    const plan = CLOSED_QUEUES.includes(kind) ? advanceQueue(saved, queues.filter(row => row.modalidade_id === modalityId)) : saved;
+    const own = scores.filter(score => score.athleteId === athleteId && score.modalityId === modalityId);
+    const place = findPlace(kind, plan, own, entrantId);
+    return place ? [{
+      athleteId, childName, modality, entrantId, kind, fields, plan, place,
+      isWoman: isWoman(person?.genero),
+      team: team && { id: team.id, name: team.nome },
+      scores: own,
+    }] : [];
+  }));
+}
