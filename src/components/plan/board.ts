@@ -3,7 +3,7 @@ import type { PieceData, Pose } from '@/components/venue/Piece';
 import type { Entrant } from '@/hooks/useEntrants';
 import type { EventModality } from '@/hooks/useEventModalities';
 import type { Score } from '@/lib/api/scores';
-import type { FillOptions, HeatPlan, Place, Runner } from '@/lib/heats';
+import type { FillOptions, HeatPlan, Place, Runner, Seat } from '@/lib/heats';
 import type { PlanText } from '@/lib/planText';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -97,10 +97,19 @@ export interface PlanBoard {
   size: {
     initial: number;
     /** Sem pergunta, quem diz são as regras */
-    question?: { title: string; unit: string; hint?: string; min: number; max: number; step?: number };
+    question?: {
+      title: string;
+      unit: string;
+      hint?: string;
+      min: number;
+      max: number;
+      step?: number;
+      /** Quando o que se conta não são os lugares: 20 cadeiras são "10" tabuleiros */
+      format?: (size: number) => string;
+    };
   };
-  /** Os lugares de uma vez. Nulo quando não há lugar marcado, como na largada em ondas. */
-  getLanes: (size: number) => number[] | null;
+  /** Os lugares de uma vez. Nulo quando não há lugar marcado, como na largada em ondas. Com `heat`, só os que aparecem nessa vez. */
+  getLanes: (size: number, heat?: number) => number[] | null;
   /** Em que ordem os lugares enchem, quando não é a do desenho */
   getFillOrder?: (size: number) => number[];
   /** "Com 6 raias, são 3 baterias." */
@@ -124,6 +133,10 @@ export interface PlanBoard {
   isSingleTurn?: boolean;
   /** Fila comprida em páginas: "1 a 8", "9 a 16" */
   pageSize?: number;
+  /** O nome da página, quando não são os números dos lugares: "Mesas 1 a 6" */
+  getPageLabel?: (heat: number, lanes: number[], turnCount: number) => string;
+  /** Com todo mundo no lugar, o que acontece se o vago continuar assim. `getCall` diz como chamar cada um. */
+  getFreeDetail?: (seat: Seat, runners: Runner[], getCall: (id: string) => string) => string | undefined;
   /** A nota desta modalidade não diz a vez: vale a da montagem */
   borrowsTurn?: boolean;
   /** O sorteio, quando não é o das raias */

@@ -1,4 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { COLOR_NAMES, getBoard, getColor } from './boardGames';
 import { FINAL_HEAT } from './scoring';
 import { getRulesKind, getSavedVenue, type TemplateKind } from './scoringTemplates';
 import { getTargetText, readTargetRules } from './targets';
@@ -35,6 +36,11 @@ export const GROUP_TEXT: PlanText = { turn: { one: 'grupo', many: 'grupos', isMa
 const TURN_TEXT: PlanText = { turn: { one: 'ordem', many: 'ordens' }, getLane: number => `vez ${number}` };
 const WORK_TEXT: PlanText = { ...TURN_TEXT, getLane: number => `trabalho ${number}`, isLaneMasculine: true };
 export const getOrderText = (venue: string | null | undefined) => isWorkVenue(venue) ? WORK_TEXT : TURN_TEXT;
+/** Xadrez e dama: a cadeira diz a mesa e a cor */
+export const CHESS_TEXT: PlanText = {
+  turn: { one: 'turno', many: 'turnos', isMasculine: true },
+  getLane: seat => `mesa ${getBoard(seat)}, ${COLOR_NAMES[getColor(seat)]}`,
+};
 
 /** O que muda de uma modalidade para outra sai das regras gravadas. Sem nada aqui, valem bateria e raia. */
 const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanText>> = {
@@ -43,6 +49,7 @@ const PLAN_TEXTS: Partial<Record<TemplateKind, (fields: CampoModelo[]) => PlanTe
   height: () => GROUP_TEXT,
   rounds: fields => getTargetText(readTargetRules(fields, (getSavedVenue(fields) as RoundVenue | undefined) ?? null)),
   criteria: fields => getOrderText(getSavedVenue(fields)),
+  chess: () => CHESS_TEXT,
 };
 
 export const getPlanText = (fields: CampoModelo[]): PlanText => {

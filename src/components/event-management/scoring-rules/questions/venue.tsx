@@ -16,13 +16,15 @@ const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
   rounds: { title: 'Qual é a prova?', label: 'Prova' },
   criteria: { title: 'O que os jurados vão ver?', label: 'Os jurados veem' },
   games: { title: 'Que jogo é?', label: 'Jogo' },
+  chess: { title: 'Que jogo é?', label: 'Jogo' },
 };
 const OTHER = 'other';
 
 /** O desenho sai daqui. Só pergunta quando o nome da modalidade não diz, e na revisão dá para trocar. */
 export function getVenueQuestion({ values: { kind, venue }, set, rules }: SetupContext): Question {
   const { title, label } = TEXTS[kind ?? 'race'];
-  const options = kind ? VENUES[kind] : [];
+  // Xadrez e dama têm o próprio jeito de ganhar: nos jogos, só aparecem em regra antiga
+  const options = kind ? VENUES[kind].filter(option => kind !== 'games' || option.venue !== 'chess' || venue === 'chess') : [];
   const pick = (next: Venue | null) => {
     if (next === venue) return;
     set('venue', next);

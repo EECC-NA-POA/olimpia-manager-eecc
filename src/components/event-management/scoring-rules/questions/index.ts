@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { parseDecimal } from '@/lib/scoring';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import { getAttemptQuestions } from './attempts';
+import { getChessQuestions } from './chess';
 import { getCriteriaQuestions } from './criteria';
 import { getGameQuestions } from './games';
 import { getHeightQuestions } from './height';
@@ -17,6 +18,7 @@ export const QUESTIONS: Record<TemplateKind, GetQuestions> = {
   rounds: getRoundQuestions,
   criteria: getCriteriaQuestions,
   games: getGameQuestions,
+  chess: getChessQuestions,
 };
 
 const createNumberCheck = (max: number, message: string) =>

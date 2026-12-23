@@ -5,6 +5,7 @@ import type { TemplateKind } from '@/lib/scoringTemplates';
 import { RaceLauncher } from './RaceLauncher';
 import { FieldScores } from './FieldScores';
 import { CriteriaScores } from './CriteriaScores';
+import { ChessScores } from './chess/ChessScores';
 import type { ScoringContext } from './ScoringData';
 import { TargetScores } from './targets/TargetScores';
 
@@ -29,4 +30,5 @@ export const LAUNCHERS: Partial<Record<TemplateKind, ComponentType<LauncherProps
   height: FieldScores,
   rounds: TargetScores,
   criteria: CriteriaScores,
+  chess: ChessScores,
 };

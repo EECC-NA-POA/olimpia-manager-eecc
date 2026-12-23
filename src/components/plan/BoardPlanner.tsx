@@ -101,7 +101,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     const inUse = placed.map(({ lane }) => lane!);
     const last = Math.max(0, ...inUse);
     // Com todos numerados, o lugar do fim só abriria uma página vazia: para lá leva a barra de baixo
-    const all = queue ? listLanes(queue === 'numbered' && last > 0 && unplaced.length === 0 ? last : last + 1) : [...new Set([...lanes, ...inUse])].sort((a, b) => a - b);
+    const all = queue ? listLanes(queue === 'numbered' && last > 0 && unplaced.length === 0 ? last : last + 1) : [...new Set([...board.getLanes(size, heat)!, ...inUse])].sort((a, b) => a - b);
     return all.map(lane => placed.find(seat => seat.lane === lane) ?? { heat, lane });
   };
   const allowsFinal = !!FinalPicker && (runners.some(isFinal) || (getHeatSettings(fields).allowsFinal && numbers.length > 1));
@@ -111,7 +111,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     if (!pageSize) return [{ key: String(heat), label: toSentence(describeTurn(text, heat)), heat, seats }];
     return Array.from({ length: Math.ceil(seats.length / pageSize) }, (_, index) => {
       const page = seats.slice(index * pageSize, (index + 1) * pageSize);
-      return { key: `${heat}-${index}`, label: `${page[0].lane} a ${(index + 1) * pageSize}`, heat, seats: page };
+      const label = board.getPageLabel?.(heat, page.map(({ lane }) => lane!), turns.length) ?? `${page[0].lane} a ${(index + 1) * pageSize}`;
+      return { key: index === 0 ? String(heat) : `${heat}-${index}`, label, heat, seats: page };
     });
   });
   const getRunner = ({ id, heat }: Seat) => runners.find(runner => runner.id === id && runner.heat === heat);
@@ -220,9 +221,10 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     const leaving = runners.filter(isOutside(newSize)).map(({ id }) => getCall(id));
     return leaving.length > 0 && `${leaving.length <= 3 ? joinNames(leaving) : countEntrants(leaving.length, isTeam)} ${leaving.length === 1 ? 'fica' : 'ficam'} ${words.without}.`;
   };
+  const countSize = (value: number) => `${(board.size.question!.format ?? String)(value)} ${board.size.question!.unit}`;
   const resize = (newSize: number) => {
     if (redraws) fill([], newSize);
-    else save(toPlaces(runners.filter(runner => !isOutside(newSize)(runner))), `Agora são ${newSize} ${board.size.question!.unit}.`, newSize);
+    else save(toPlaces(runners.filter(runner => !isOutside(newSize)(runner))), `Agora são ${countSize(newSize)}.`, newSize);
     setQuestion(null);
   };
 
@@ -233,7 +235,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     const situation = values?.[SITUATION_KEY]?.text;
     const piece: SeatPiece = {
       lane,
-      ...(id !== undefined && {
+      ...(id === undefined ? waiting.length === 0 && { detail: board.getFreeDetail?.(seat, runners, getCall) } : {
         number: person?.number,
         name: isTeam ? getName(id) : shortenName(getName(id)),
         detail: situation ?? (person && board.getDetail?.(person, plan)) ?? (isTeam ? undefined : [person?.number && `Nº ${person.number}`, person?.branchName].filter(Boolean).join(', ')),
@@ -338,7 +340,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     return (
       <>
         <Board seats={panel.seats.map(toPiece)} label={panels.length > 1 ? panel.label : getModalityLabel(modality)} size={size}>{children}</Board>
-        {!queue && size > 1 && !isFinal(panel) && numbers.length > 1 && current.length === 1 && isPending(panel) && (
+        {!queue && !board.getFreeDetail && size > 1 && !isFinal(panel) && numbers.length > 1 && current.length === 1 && isPending(panel) && (
           <p className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             Só {countEntrants(1, isTeam)} {text.turn.isMasculine ? 'neste' : 'nesta'} {text.turn.one}. Dá para trazer mais alguém para cá.
@@ -393,7 +395,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
           Imprimir as folhas
         </Button>
       )}
-      {canEdit && board.size.question && <Button variant="ghost" onClick={() => setQuestion('size')}>{size} {board.size.question.unit}: mudar</Button>}
+      {canEdit && board.size.question && <Button variant="ghost" onClick={() => setQuestion('size')}>{countSize(size)}: mudar</Button>}
       {canEdit && numbers.length > 0 && !hasResults && (
         <Button variant="ghost" onClick={() => plan?.isDraft === false ? setQuestion('redraw') : fill([])}>Sortear tudo de novo</Button>
       )}

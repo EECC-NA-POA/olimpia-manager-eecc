@@ -47,8 +47,8 @@ export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
       <span className="block font-medium">{bar ? 'Ganha quem passa a barra mais alta' : getWinnerText(form)}</span>
       {heats && <span className="block text-sm text-muted-foreground">{heats}</span>}
       <span className="block break-words text-sm text-muted-foreground">
-        {bar
-          ? `A barra começa em ${formatBar(bar.inicio)} e sobe de ${bar.sobe} em ${bar.sobe} cm. Três erros seguidos e a pessoa sai.`
+        {bar ? `A barra começa em ${formatBar(bar.inicio)} e sobe de ${bar.sobe} em ${bar.sobe} cm. Três erros seguidos e a pessoa sai.`
+          : getRulesKind(fields) === 'chess' ? 'O juiz toca em quem ganhou. Vitória vale 1 ponto, empate meio e folga 1.'
           : `O juiz preenche: ${labels.join(', ')}`}
       </span>
     </span>

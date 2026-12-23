@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BarVenue } from '@/components/venue/BarVenue';
+import { ChessPreview } from '@/components/venue/ChessHall';
 import { LanePreview } from '@/components/venue/LaneBoard';
 import { AttemptsPreview, type MarkPlace } from '@/components/venue/MarksVenue';
 import { RelayPreview } from '@/components/venue/RelayTrack';
@@ -43,6 +44,7 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
   rounds: ({ venue, ...answers }) => <SeriesSheet {...toTargetRules({ ...answers, venue: venue as RoundVenue | null })} />,
   criteria: ({ venue, panel }) => <StagePanel place={venue as CriteriaVenue | null} panel={panel} />,
   games: drawPlace,
+  chess: ({ boards }) => <div className="flex h-40 flex-col justify-center"><ChessPreview boards={boards || 10} /></div>,
 };
 
 /** Como a prova ficou, em desenho: na revisão e quando as regras são salvas */
