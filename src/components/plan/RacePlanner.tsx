@@ -20,7 +20,7 @@ import { StartSheets } from './StartSheets';
 import { TogetherPlan } from './TogetherPlan';
 
 const createBoard = (place: LanePlace): ComponentType<BoardProps> => ({ seats, label, children }) => (
-  <LaneBoard place={place} label={label} lanes={seats.map(({ lane, ...piece }) => ({ ...piece, number: lane! }))}>{children}</LaneBoard>
+  <LaneBoard place={place} label={label} lanes={seats.map(({ lane, ...piece }) => ({ ...piece, number: lane }))}>{children}</LaneBoard>
 );
 const createPreview = (place: LanePlace) => ({ size }: { size: number }) => <LanePreview place={place} lanes={size} />;
 
@@ -50,7 +50,7 @@ const TRACK = { ...LANES, waiting: 'Na beira da pista, sem raia', surface: 'trac
 function getRelayBoard(place: LanePlace, legCount: number): Pick<PlanBoard, 'Board' | 'Preview' | 'Below' | 'getDetail'> {
   return {
     Board: ({ seats, label, children }) => (
-      <RelayTrack place={place} legCount={legCount} label={label} lanes={seats.map(({ lane, ...piece }) => ({ ...piece, number: lane! }))}>{children}</RelayTrack>
+      <RelayTrack place={place} legCount={legCount} label={label} lanes={seats.map(({ lane, ...piece }) => ({ ...piece, number: lane }))}>{children}</RelayTrack>
     ),
     Preview: ({ size }) => <RelayPreview place={place} lanes={size} />,
     Below: props => <RelayOrder {...props} place={place} legCount={legCount} />,

@@ -36,7 +36,7 @@ function createBoard(rules: TargetRules, isTeam: boolean): PlanBoard {
       const turns = Math.max(1, Math.ceil(count / lanes.length));
       return `${countNoun(rules.targets, place)}, ${rules.perTarget} em cada ${place.isMasculine ? 'um' : 'uma'}: ${turns === 1 ? 'é' : 'são'} ${countNoun(turns, text.turn)}.`;
     },
-    Board: ({ seats, label, children }) => <TargetRange rules={range} label={label} seats={seats.map(({ lane, ...piece }) => ({ ...piece, lane: lane! }))}>{children}</TargetRange>,
+    Board: ({ seats, label, children }) => <TargetRange rules={range} label={label} seats={seats.flatMap(({ lane, ...piece }) => lane === null ? [] : [{ ...piece, lane }])}>{children}</TargetRange>,
     Preview: () => <RangePreview rules={range} />,
     Sheets: props => <TargetSheets {...props} rules={rules} />,
     Below: props => <TurnTimes {...props} text={text} />,
