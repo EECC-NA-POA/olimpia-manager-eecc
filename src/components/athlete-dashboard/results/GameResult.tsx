@@ -1,5 +1,6 @@
 import { CourtGround, CourtPlayers } from '@/components/venue/CourtBoard';
 import type { Tint } from '@/components/venue/Piece';
+import { ScoreFlips } from '@/components/venue/ScoreFlips';
 import { describeSets } from '@/lib/gameText';
 import { isWoman as isWomanCategory } from '@/lib/gender';
 import { describeOwnGame, type OwnGame, readOwnGames } from '@/lib/ownGames';
@@ -17,18 +18,11 @@ function Scoreboard({ rules, game: { winner, score, move, reason }, isWoman, riv
   const isPair = isTeam && sport.family !== 'court';
   const text = move ?? (reason === 'missed' ? 'W.O.' : sport.moves ? winner === 0 ? 'Vitória' : 'Derrota' : null);
   return (
-    <div className="own-game" aria-hidden>
+    <div className={`own-game ${sport.moves ? 'is-fight' : ''}`} aria-hidden>
       <CourtGround venue={venue} />
       <span className="own-game-side"><CourtPlayers venue={venue} isPair={isPair} isWoman={isWoman} color={OWN} /></span>
       <span className="own-game-side is-right"><CourtPlayers venue={venue} isRight isPair={isPair} isWoman={rivalIsWoman} color={RIVAL} /></span>
-      <span className="board-flip own-game-score">
-        {text ? <span className="own-game-word">{text}</span> : score.map((value, side) => (
-          <span key={side} className="contents">
-            {side === 1 && <span className="own-game-x">x</span>}
-            {String(value).split('').map((digit, index) => <span key={index} className="board-digit">{digit}</span>)}
-          </span>
-        ))}
-      </span>
+      {text ? <span className="board-flip own-game-word">{text}</span> : <ScoreFlips score={score} />}
     </div>
   );
 }
@@ -47,7 +41,7 @@ export function GameResult({ modality, fields, scores, isWoman, isFinished }: Re
             <Scoreboard rules={rules} game={game} isTeam={isTeam} isWoman={isTeam ? category : isWoman} rivalIsWoman={category} />
             <div>
               <p className="font-display text-2xl font-bold leading-7 text-olimpics-green-deep">{describeOwnGame(rules, game)}</p>
-              <p className="break-words">{game.team ? `${game.team} contra ${rival}` : `Contra ${rival}`}</p>
+              <p className="break-words [text-wrap:balance]">{game.team ? `${game.team} contra ${rival}` : `Contra ${rival}`}</p>
               {game.sets && <p className="font-semibold">{describeSets(game.sets)}</p>}
             </div>
             <ResultStatus isConfirmed={game.isConfirmed} isFinished={isFinished} />

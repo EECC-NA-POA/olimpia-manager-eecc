@@ -10,7 +10,7 @@ import { type GameRules, readGameRules, type Side } from '@/lib/sports';
 import { DefaultScores } from '../DefaultScores';
 import { LauncherWindow } from '../LauncherShell';
 import type { LauncherProps } from '../launchers';
-import { getPlateResult } from './Finished';
+import { getWinnerMark, hasScore } from './Finished';
 import { GameLauncher } from './GameLauncher';
 import { describeWait } from './NextGame';
 import { type OpenIds, useGameLaunch } from './useGameLaunch';
@@ -125,7 +125,7 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
           <span key={side} className="flex items-center gap-2 leading-6">
             <span aria-hidden className="h-4 w-1.5 shrink-0 rounded-sm bg-[var(--front)]" style={pieces[side] ? paint(pieces[side]!.color) : undefined} />
             <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? desk.getName(ids[side]) : describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda'}</span>
-            {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{getPlateResult(rules, result, side)}</span>}
+            {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{hasScore(rules, result) ? result.score[side] : result.winner === side && getWinnerMark(result)}</span>}
           </span>
         ))}
         {result?.sets && <span className="block text-sm">{describeSets(result.sets)}</span>}

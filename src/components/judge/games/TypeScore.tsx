@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
+import { ScoreFlips } from '@/components/venue/ScoreFlips';
 import { useKeys } from '@/hooks/useKeys';
 import { askHowMany, formatPair, getPartLabel } from '@/lib/gameText';
 import { addTouch, getLiveGame, type Touch, toTouches } from '@/lib/liveGame';
@@ -51,14 +52,14 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
   }
 
   const index = picked ?? live.sets.length;
-  const boxes = format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} current={live.step === 'over' && picked === null ? null : index} names={names} onPick={correction && picked === null ? setPicked : undefined} />;
+  const boxes = format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} current={live.step === 'over' && picked === null ? null : index} pieces={pieces} onPick={correction && picked === null ? setPicked : undefined} />;
 
   if (correction && picked === null && live.step === 'over') {
     return (
       <Screen id={`corrigir:${game.number}`} title={title} question="O que está errado?" onBack={launch.back}>
         <p className="text-base">Toque {getPart(rules).isMasculine ? 'no' : 'na'} {getPart(rules).one} para digitar de novo.</p>
         {boxes}
-        <CourtBoard venue={venue} label={title} className="game-board" sides={pieces.map((piece, side) => piece && { ...piece, result: String(live.wins[side]) }) as [CourtSide, CourtSide]} />
+        <CourtBoard venue={venue} label={title} className="game-board" sides={[pieces[0], pieces[1]]}><ScoreFlips score={live.wins} /></CourtBoard>
         <Footer><Second onClick={launch.back}>Está tudo certo, voltar</Second></Footer>
       </Screen>
     );

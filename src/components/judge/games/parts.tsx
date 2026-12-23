@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeft, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import '@/styles/boards/game.css';
 import { LauncherScreen } from '../LauncherShell';
 
 interface ScreenProps {
@@ -15,8 +16,8 @@ interface ScreenProps {
   children: ReactNode;
 }
 
-/** O que cabe em uma linha com a letra grande. Nome comprido passa para duas, sem mudar a altura do alto. */
-const ONE_LINE = 23;
+/** Nome comprido não cabe em uma linha com a letra grande: passa para duas menores, sem mudar a altura do alto */
+const fitQuestion = (text: HTMLParagraphElement | null) => { text?.classList.toggle('is-long', text.scrollHeight > text.clientHeight); };
 
 /** Uma tela do jogo. O alto tem sempre a mesma altura, longe do X de fechar. */
 export const Screen = ({ id, title, question, onBack, children }: ScreenProps) => (
@@ -29,7 +30,7 @@ export const Screen = ({ id, title, question, onBack, children }: ScreenProps) =
         {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-12 w-11 shrink-0" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Button>}
         <div className="min-w-0 flex-1 self-start">
           <p className="truncate text-sm font-medium leading-5">{title}</p>
-          <p className={cn('line-clamp-2 font-display font-bold [text-wrap:balance]', question.length > ONE_LINE ? 'text-[22px] leading-[22px]' : 'text-[28px] leading-9 max-[359px]:text-2xl max-[359px]:leading-9')} aria-live="polite">{question}</p>
+          <div aria-live="polite"><p key={question} ref={fitQuestion} className="game-question">{question}</p></div>
         </div>
       </div>
     }
@@ -50,7 +51,7 @@ interface ActionProps {
 
 /** O que quase sempre vem a seguir: um por tela */
 export const Main = ({ children, onClick, isDisabled, className }: ActionProps) => (
-  <Button type="button" className={cn('h-16 whitespace-normal px-3 text-lg font-bold leading-6 [text-wrap:balance]', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
+  <Button type="button" className={cn('h-16 whitespace-normal px-3 text-lg font-bold leading-6 [text-wrap:balance] [&_svg]:size-6', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
 );
 export const Second = ({ children, onClick, isDisabled, className }: ActionProps) => (
   <Button type="button" variant="outline" className={cn('h-14 whitespace-normal border-2 px-3 text-base font-semibold leading-5 [text-wrap:balance]', className)} disabled={isDisabled} onClick={onClick}>{children}</Button>
@@ -76,8 +77,8 @@ export const Strip = ({ children, isWarning, action, onAction }: StripProps) => 
 );
 
 export const UndoButton = ({ label, onClick }: { label: string | null; onClick: () => void }) => (
-  <Button type="button" variant="outline" className="h-14 min-w-0 border-2 px-3 text-base font-semibold" disabled={!label} onClick={onClick}>
-    <Undo2 className="h-5 w-5" />
-    <span className="truncate">{label ? `Desfazer: ${label}` : 'Nada para desfazer'}</span>
+  <Button type="button" variant="outline" className="h-14 min-w-0 gap-3 border-2 px-3 text-base font-semibold [&_svg]:size-6" disabled={!label} onClick={onClick}>
+    <Undo2 />
+    {label ? <span className="min-w-0 text-left leading-5">Desfazer<span className="block truncate text-sm font-medium leading-[18px]">{label}</span></span> : 'Nada para desfazer'}
   </Button>
 );

@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { Outcome } from '@/lib/games';
+import type { PlayedGame } from '@/lib/games';
 import type { Side } from '@/lib/sports';
 
 const MODE_PARAM = 'lancar';
@@ -16,7 +16,7 @@ export type View =
   | { name: 'game' | 'missing'; number: number; ids?: OpenIds }
   /** Lançar por cima do que já tem resultado */
   | { name: 'again'; number: number; ids: Ids }
-  | { name: 'fix'; shown: Outcome }
+  | { name: 'fix'; shown: PlayedGame }
   | { name: 'move'; number: number; ids: Ids; winner: Side }
   | { name: 'slot'; number: number; ids: OpenIds; side: Side }
   | { name: 'other' }

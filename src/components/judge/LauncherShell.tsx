@@ -58,10 +58,15 @@ export function LauncherWindow({ size = 'md', isTall, onClose, children }: Launc
 
 export function LauncherScreen({ title, description, screen, header, children }: LauncherScreenProps) {
   const { shown, hasClose } = useContext(WindowContext)!;
-  useLayoutEffect(() => { shown.current = { screen, at: performance.now() }; }, [shown, screen]);
+  const top = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    shown.current = { screen, at: performance.now() };
+    // Em celular baixo a janela rola, e a tela nova começa do alto
+    top.current!.parentElement!.scrollTop = 0;
+  }, [shown, screen]);
   return (
     <>
-      <div className={cn(hasClose && 'pr-10')}>
+      <div ref={top} className={cn(hasClose && 'pr-10')}>
         <DialogTitle className={header ? 'sr-only' : 'truncate text-base font-semibold [@media(max-height:600px)]:sr-only'}>{title}</DialogTitle>
         <DialogDescription className={header ? 'sr-only' : 'text-sm text-gray-700'}>{description}</DialogDescription>
         {header}

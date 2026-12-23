@@ -25,7 +25,7 @@
 .court-side .board-piece:not(.is-hole) .board-plate::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; border-radius: 8px 0 0 8px; background: var(--front); }
 .court-side.is-muted .board-plate::before, .court-side.is-selected .board-plate::before, .court-side.is-you .board-plate::before { display: none; }
 .court-side.is-muted .board-plate, .court-side.is-selected .board-plate, .court-side.is-you .board-plate, .court-side .is-hole .board-plate { padding-left: 10px; }
-.court-side .board-name { overflow-wrap: anywhere; }
+.court-side .board-name { overflow-wrap: anywhere; text-wrap: balance; }
 .court-side.is-done .board-piece .board-plate { margin: 0; padding: 0 9px 0 15px; }
 /* O selo fica do lado de fora, para não encostar na placa vizinha */
 .court-side .board-seal { right: auto; left: -17px; }
@@ -33,6 +33,13 @@
 .court-side.is-target:not(.is-right) .board-piece .board-plate { padding-left: 20px; }
 /* Só tem ranhura de pegar a placa que dá para arrastar */
 .court-side.is-fixed .board-piece .board-plate::after { display: none; }
+
+/* O placar de virar, com um número de cada lado da linha do meio */
+.score-flips { position: absolute; z-index: 2; left: 50%; top: 50%; display: flex; gap: 14px; translate: -50% -50%; pointer-events: none; }
+.score-flip { --w: 38px; }
+.score-flip.is-long { --w: 30px; }
+.score-flip, .score-flip .board-digit { font-size: calc(var(--w) * 1.58); }
+.score-flip .board-digit { width: var(--w); height: calc(var(--w) * 1.63); line-height: calc(var(--w) * 1.63); }
 
 /* Desenho pequeno do atleta: só a faixa em que as pessoas estão, com os nomes embaixo */
 .court.is-mini { max-width: 360px; height: 100px; margin: 0; overflow: hidden; aspect-ratio: auto; border-radius: 12px; box-shadow: none; }

@@ -1,6 +1,7 @@
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import type { Reason, TournamentGame } from '@/lib/games';
 import type { Side } from '@/lib/sports';
+import { cn } from '@/lib/utils';
 import { describeGame } from './NextGame';
 import { Screen, Second } from './parts';
 import type { GameLaunch, Ids } from './useGameLaunch';
@@ -17,6 +18,7 @@ interface PickMoveProps {
 /** Luta: o golpe que ganhou, ou por que ela parou */
 export function PickMove({ desk, launch, game, ids, winner }: PickMoveProps) {
   const { rules } = desk;
+  const moves = rules.sport.moves!;
   const names = desk.getNames(ids);
   const title = describeGame(desk, game);
   const finish = (ending: { move: string } | { reason: Reason }) => {
@@ -30,7 +32,8 @@ export function PickMove({ desk, launch, game, ids, winner }: PickMoveProps) {
         sides={desk.getPieces(ids).map((piece, side) => side === winner ? { ...piece, tone: 'selected' as const } : piece) as [CourtSide, CourtSide]}
       />
       <div className="mt-auto grid shrink-0 grid-cols-2 gap-2 pt-1">
-        {rules.sport.moves!.map(({ label }) => <Second key={label} className="h-16 border-primary bg-primary/10 text-lg" onClick={() => finish({ move: label })}>{label}</Second>)}
+        {/* Com três, o que vale mais fica com a linha inteira */}
+        {moves.map(({ label }, index) => <Second key={label} className={cn('h-16 border-primary bg-primary/10 text-lg', index === 0 && moves.length % 2 === 1 && 'col-span-2')} onClick={() => finish({ move: label })}>{label}</Second>)}
         <Second className="h-16" onClick={() => finish({ reason: 'gaveUp' })}>Desistência</Second>
         <Second className="h-16" onClick={() => finish({ reason: 'disqualified' })}>Desclassificação</Second>
       </div>
