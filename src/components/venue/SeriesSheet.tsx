@@ -26,7 +26,7 @@ export function SeriesSheet(rules: SheetRules) {
       role="img"
       aria-label={`${rounds} ${rounds === 1 ? round.one : round.many}, com ${shots} ${shots === 1 ? shot.one : shot.many} em cada uma`}
     >
-      <div className={`range-sheet-art board-range is-${venue ?? 'target'}`}><TargetFace venue={venue} shots={sample} values={values} /></div>
+      <div className={`range-sheet-art board-range on-${venue ?? 'target'}`}><TargetFace venue={venue} shots={sample} values={values} /></div>
       <div className="range-sheet-page" aria-hidden>
         {Array.from({ length: rounds }, (_, row) => (
           <div key={row}>

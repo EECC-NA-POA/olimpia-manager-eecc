@@ -107,7 +107,7 @@ function Bowling({ shots }: ArtProps) {
 }
 
 /** O mais difícil fica no fundo. Na ordem dos valores, do menor para o maior. */
-const PEGS = [[22, 80], [66, 80], [44, 66], [27, 50], [61, 50]];
+const PEGS = [[20, 78], [68, 78], [44, 60], [25, 42], [63, 42]];
 
 function Pegs({ shots, values }: ArtProps) {
   const counts = PEGS.map(() => 0);
@@ -120,25 +120,25 @@ function Pegs({ shots, values }: ArtProps) {
   });
   return (
     <>
-      <path d="M12 28H76L88 95H0Z" fill="#7A5228" />
-      <path d="M12 25H76L88 91H0Z" fill={M.plank} />
-      <path d="M8.500 44H79.500M4.200 67H83.800" stroke="#99602C" strokeWidth="1.200" />
+      <path d="M12 16H76L88 95H0Z" fill="#7A5228" />
+      <path d="M12 12H76L88 91H0Z" fill={M.plank} />
+      <path d="M8.400 36H79.600M4.600 61H83.400" stroke="#99602C" strokeWidth="1.200" />
       {PEGS.map(([x, y], index) => ({ x, y, count: counts[index] })).sort((a, b) => a.y - b.y).map(({ x, y, count }) => (
         <g key={`${x}-${y}`}>
-          <ellipse cx={x} cy={y} rx="6.500" ry="2.600" fill="#000" opacity=".25" />
-          <rect x={x - 3.2} y={y - 24} width="6.400" height="24.500" rx="3.200" fill={M.card} stroke="#6B4A1E" strokeWidth="1" />
-          <path d={`M${x - 1.1} ${y - 20}V${y - 5}`} stroke={M.line} strokeWidth="1.400" strokeLinecap="round" />
+          <ellipse cx={x} cy={y} rx="8" ry="3" fill="#000" opacity=".25" />
+          <rect x={x - 3.8} y={y - 28} width="7.600" height="28.500" rx="3.800" fill={M.card} stroke="#6B4A1E" strokeWidth="1" />
+          <path d={`M${x - 1.3} ${y - 23}V${y - 6}`} stroke={M.line} strokeWidth="1.500" strokeLinecap="round" />
           {Array.from({ length: Math.min(count, 5) }, (_, ring) => (
             <g key={ring} className="range-shot">
-              <ellipse cx={x} cy={y - 2 - ring * 4} rx="9.500" ry="4" fill="none" stroke={M.ink} strokeWidth="5" />
-              <ellipse cx={x} cy={y - 2 - ring * 4} rx="9.500" ry="4" fill="none" stroke={M.focus} strokeWidth="3.200" />
-              <path d={`M${x - 3.2} ${y - 7 - ring * 4}h6.400v4h-6.400z`} fill={M.card} />
+              <ellipse cx={x} cy={y - 2 - ring * 4.5} rx="11" ry="4.600" fill="none" stroke={M.ink} strokeWidth="5.200" />
+              <ellipse cx={x} cy={y - 2 - ring * 4.5} rx="11" ry="4.600" fill="none" stroke={M.focus} strokeWidth="3.400" />
+              <path d={`M${x - 3.8} ${y - 8 - ring * 4.5}h7.600v4.500h-7.600z`} fill={M.card} />
             </g>
           ))}
         </g>
       ))}
       {Array.from({ length: Math.min(misses, 6) }, (_, index) => (
-        <ellipse key={index} cx={9 + index * 14} cy="12" rx="6" ry="2.700" fill="none" stroke={M.miss} strokeWidth="2.600" />
+        <ellipse key={index} cx={9 + index * 14} cy="5" rx="6" ry="2.700" fill="none" stroke="#C5CCD2" strokeWidth="2.600" />
       ))}
     </>
   );

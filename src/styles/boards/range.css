@@ -6,12 +6,12 @@
   overflow: hidden; background: repeating-linear-gradient(#2F7B3E 0 24px, #2A7138 24px 48px);
   box-shadow: 0 6px 0 #174A24, 0 16px 18px -10px #1b2a2266;
 }
-.board-range.is-range {
+.board-range.on-range {
   --hole: #323C42; --hole-side: #232B30; --shade: #0006; --fence: #20282D; --line: #7A4B22;
   background: linear-gradient(90deg, #0000 97%, #0002 0) 0 0/52px 100%, #4A565D;
   box-shadow: 0 6px 0 #2B343A, 0 16px 18px -10px #1b2a2266;
 }
-.board-range.is-bowling {
+.board-range.on-bowling {
   --hole: #20150C; --hole-side: #120B05; --shade: #0007; --fence: #1D2420;
   background: repeating-linear-gradient(#3F2D1C 0 11px, #37271700 11px 12px), #3B2A1A;
   box-shadow: 0 6px 0 #22170D, 0 16px 18px -10px #1b2a2266;
@@ -58,8 +58,8 @@ button.range-target:active .range-face { translate: 0 2px; }
 
 /* De onde se atira: linha pintada, bancada ou a falta da pista */
 .range-line { position: relative; height: 4px; margin: 3px -9px 0; background: var(--line); box-shadow: 0 2px 0 #0003; }
-.is-range .range-line { height: 11px; border-radius: 3px; margin: 1px 0 0; background: linear-gradient(#9A6432 3px, #7A4B22 3px 8px, #56320F 8px); }
-.is-bowling .range-line { background: #E2B97C; }
+.on-range .range-line { height: 11px; border-radius: 3px; margin: 1px 0 0; background: linear-gradient(#9A6432 3px, #7A4B22 3px 8px, #56320F 8px); }
+.on-bowling .range-line { background: #E2B97C; }
 
 .range-spots { position: relative; isolation: isolate; padding: 6px 0 2px; }
 .board-range .board-row { gap: 0; }
@@ -77,11 +77,14 @@ button.range-target:active .range-face { translate: 0 2px; }
 .board-tabs.is-alley button[aria-pressed=true] { background: #3B2A1A; color: #fff; }
 
 /* Sem nomes: a turma toda na linha */
-.range-crowd { display: flex; justify-content: center; gap: clamp(2px, 2vw, 14px); padding: 6px 0 4px; }
-.range-crowd > span { display: grid; justify-items: center; width: 46px; }
-.range-crowd .board-fig { width: 46px; height: 44px; }
+.range-crowd { display: flex; justify-content: center; gap: clamp(2px, 2vw, 14px); padding: 5px 0 2px; }
+.range-crowd > span { display: grid; justify-items: center; width: 44px; }
+.range-crowd .board-fig { width: 44px; height: 40px; }
 .range-crowd b { display: grid; place-items: center; min-width: 26px; height: 24px; margin-top: 1px; padding: 0 5px; border-radius: 12px; background: #fff; color: #12402A; font: 700 18px/1 'Barlow Condensed', sans-serif; box-shadow: 0 2px 0 #0004; }
+.is-range-preview { padding-top: 0; }
+.is-range-preview .range-face { width: min(var(--size), 76px, calc(100% - 6px)); }
 .is-range-preview .range-target { animation: board-land .18s ease-out; }
+.is-range-preview .range-row.has-two .range-people { display: none; }
 
 /* Desenho pequeno do atleta: só o alvo dele por inteiro, os vizinhos apagados */
 .is-range-mini { padding: 0 9px 6px; border-radius: 12px; }

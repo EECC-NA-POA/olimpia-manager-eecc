@@ -52,7 +52,7 @@ interface TargetRowProps {
 export function TargetRow({ rules: { venue, values }, targets, hasStrip }: TargetRowProps) {
   const columns = targets.length <= ROW ? targets.length : Math.ceil(targets.length / 2);
   return (
-    <div className="range-row" style={{ '--columns': columns, '--size': `${FACE_SIZES[columns - 1]}px` } as CSSProperties}>
+    <div className={`range-row ${targets.length > ROW ? 'has-two' : ''}`} style={{ '--columns': columns, '--size': `${FACE_SIZES[columns - 1]}px` } as CSSProperties}>
       {targets.map(({ number, people, tone, isOpen, isDone, status, label, onPick, drop }, index) => {
         const isFront = index >= targets.length - columns;
         const className = `range-target ${isOpen ? 'is-open' : ''} ${hasStrip && isFront ? 'has-strip' : ''} ${tone ? `is-${tone}` : ''} ${isDone ? 'is-done' : ''}`;
@@ -75,11 +75,9 @@ export function TargetRow({ rules: { venue, values }, targets, hasStrip }: Targe
   );
 }
 
-const getGround = (venue: RoundVenue | null) => `is-${venue ?? 'target'}`;
-
 /** O chão, a cerca do fundo e a linha de onde se atira */
 export const RangeFrame = ({ venue, className = '', children }: { venue: RoundVenue | null; className?: string; children: ReactNode }) => (
-  <div className={`board board-range ${getGround(venue)} ${className}`}>{children}</div>
+  <div className={`board board-range on-${venue ?? 'target'} ${className}`}>{children}</div>
 );
 
 export interface RangeSeat extends PieceData { lane: number }

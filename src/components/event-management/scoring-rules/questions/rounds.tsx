@@ -53,7 +53,7 @@ export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: curr
   const summary = venue === 'bowling' ? toSentence(total) : `${rounds * shots} ${rounds * shots === 1 ? shot.one : shot.many}, ${total}`;
 
   const line = (caption: string) => (
-    <div className="flex h-[296px] flex-col justify-center gap-3">
+    <div className="flex h-[288px] flex-col justify-center gap-3">
       <RangePreview rules={sheetRules} />
       <p className="text-center">{caption}</p>
     </div>
