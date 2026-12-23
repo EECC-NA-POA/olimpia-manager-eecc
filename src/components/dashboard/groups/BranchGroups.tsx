@@ -95,7 +95,7 @@ export function BranchGroups({ eventId, branch, readOnly }: BranchGroupsProps) {
               eventId={eventId}
               branch={branch}
               group={editing === 'new' ? null : editing}
-              otherGroups={data.groups.filter(group => group !== editing)}
+              otherGroups={data.groups.filter(({ id }) => editing === 'new' || id !== editing.id)}
               modalities={data.modalities}
               onClose={() => setEditing(null)}
             />
