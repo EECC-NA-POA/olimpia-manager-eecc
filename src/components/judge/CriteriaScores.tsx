@@ -40,6 +40,8 @@ export const CriteriaScores = (props: LauncherProps) =>
 function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: LauncherProps) {
   const { modelId, modelFields, fields, scores } = context;
   const [seesNames, setSeesNames] = useState(false);
+  /** Quem o jurado tocou na lista, para corrigir */
+  const [personId, setPersonId] = useState<string>();
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -64,8 +66,10 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
   const [current, next] = open;
 
   const launchMode = params.get(LAUNCH_PARAM);
-  const openLauncher = (mode: string, personId?: string) =>
-    setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode }, { state: { launched: true, personId } });
+  const openLauncher = (mode: string, id?: string) => {
+    setPersonId(id);
+    setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode }, { state: { launched: true } });
+  };
   const closeLauncher = () => {
     if (state?.launched) return navigate(-1);
     const { [LAUNCH_PARAM]: _mode, ...rest } = Object.fromEntries(params);
@@ -147,7 +151,7 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
           entries={ready}
           getColor={getColor}
           isPaper={launchMode === PAPER}
-          personId={state?.personId}
+          personId={personId}
           onClose={closeLauncher}
         />
       )}
