@@ -96,7 +96,7 @@ export function PaymentDialog({ payment, amount, pix, contactName, contactButton
             ) : <p className="text-base">Mande o comprovante para {contactName}.</p>}
           </Step>
           <Step title="3. Aguarde">
-            <p className="text-base">A organização confere, e o início passa a mostrar "Pago".</p>
+            <p className="text-base">A organização confere, e aqui passa a aparecer "Pago".</p>
           </Step>
         </ol>
         {contactButton}

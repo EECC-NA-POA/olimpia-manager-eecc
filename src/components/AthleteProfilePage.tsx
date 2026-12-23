@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAthleteProfile } from '@/hooks/useAthleteProfile';
 import { useEventData } from '@/hooks/useEventData';
-import { hasRole } from '@/lib/access/roles';
+import { ATHLETE_DASHBOARD, getAthleteDashboardLabel } from '@/lib/access/athleteDashboard';
 import { formatDateOnly } from '@/lib/dates';
 import { formatDocument, formatPhone } from '@/lib/masks';
 import { cn } from '@/lib/utils';
@@ -50,7 +50,7 @@ export default function AthleteProfilePage() {
   }
 
   const roleNames = user.papeis?.map(papel => papel.nome).join(', ');
-  const hasAthleteDashboard = hasRole(user, 'atleta', 'publico') || user.papeis?.length === 0;
+  const dashboardLabel = getAthleteDashboardLabel(user);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 md:px-4 md:py-6">
@@ -84,14 +84,14 @@ export default function AthleteProfilePage() {
                 </InfoRow>
               )}
             </dl>
-            {hasAthleteDashboard && (
+            {dashboardLabel && (
               <p className="text-sm text-muted-foreground">
                 Pagamento, modalidades e crianças ficam no{' '}
-                <Link to="/athlete-dashboard" className="tap-area font-medium text-primary underline">Início</Link>.
+                <Link to={ATHLETE_DASHBOARD} className="tap-area font-medium text-primary underline">{dashboardLabel}</Link>.
               </p>
             )}
           </Section>
-          {!hasAthleteDashboard && currentEventId && <StaffChildren userId={user.id} eventId={currentEventId} branchId={profile.filial_id} />}
+          {!dashboardLabel && currentEventId && <StaffChildren userId={user.id} eventId={currentEventId} branchId={profile.filial_id} />}
         </div>
       </div>
 
