@@ -3,7 +3,7 @@ import { getPairColors, SUITS } from '@/components/venue/courts';
 import { getTeamColors, type PieceData } from '@/components/venue/Piece';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
 import {
-  changeCourts, type DrawChoice, drawGames, fillSlot, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, listGames, listOpenGroups,
+  changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
 import { isWoman } from '@/lib/gender';
@@ -88,6 +88,9 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
 
   const canEnter = (id: string, group: number) =>
     openGroups.includes(group) && !parseSlot(id) && !plan!.groups![group].includes(id) && (isOut(id) || !hasStarted);
+  /** Os dois saem do mesmo grupo. Só se cruzam de novo mais para a frente, e nunca de cara. */
+  const isRematch = (a: string, b: string) =>
+    findGroup(plan!.groups?.map((ids, group) => [...ids, `${getGroupLetter(group)}1`, `${getGroupLetter(group)}2`]), [a, b]) >= 0;
   /** Vaga só troca com vaga, e a de quem vence um jogo, só na mesma fase: assim nenhum jogo depende dele mesmo */
   const canSwap = (a: string, b: string) => {
     if (a === b || (isOut(a) && isOut(b))) return false;
@@ -97,9 +100,10 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     }
     if (hasPlayed(plan!, a, played) || hasPlayed(plan!, b, played)) return false;
     const [first, second] = [parseSlot(a), parseSlot(b)];
-    if (first?.type !== 'game' && second?.type !== 'game') return !first === !second;
-    const getPhase = (id: string) => tournament.games.find(({ slots }) => slots.includes(id))?.phase;
-    return getPhase(a) === getPhase(b);
+    if (!first && !second) return true;
+    const [here, there] = [a, b].map(id => tournament.games.find(({ slots }) => slots.includes(id))!);
+    if (first?.type === 'game' || second?.type === 'game' ? here.phase !== there.phase : !first || !second) return false;
+    return !isRematch(a, there.slots[1 - there.slots.indexOf(b)]) && !isRematch(b, here.slots[1 - here.slots.indexOf(a)]);
   };
   const canGo = (from: Seat, to: Seat): boolean => {
     if (from.id === undefined) return to.id !== undefined && canGo(to, from);
