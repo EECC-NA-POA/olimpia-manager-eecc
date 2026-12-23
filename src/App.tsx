@@ -81,6 +81,9 @@ const queryClient = new QueryClient({
   },
 });
 
+/** No mesmo lugar e com o mesmo texto do AuthProvider, que aparece antes: o círculo não pula */
+const OPENING = <div className="flex min-h-screen flex-col justify-center"><LoadingState text="Abrindo..." /></div>;
+
 const PRELOAD_DELAY_MS = 2_000;
 
 function AppContent() {
@@ -114,7 +117,7 @@ function AppContent() {
       <GlobalHeader />
       <main className="flex-1">
         <ErrorBoundary resetKey={pathname}>
-          <Suspense fallback={<LoadingState />}>
+          <Suspense fallback={OPENING}>
             <Routes>
               {/* Públicas: ao incluir uma aqui, incluir também em constants/routes.ts */}
               <Route path="/" element={<Index />} />
