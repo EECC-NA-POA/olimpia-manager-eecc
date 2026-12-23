@@ -1,64 +1,108 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { FoldedSection } from '@/components/dashboard/components/FoldedSection';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
+import { SearchInput } from '@/components/dashboard/components/SearchInput';
+import { RowBox } from '@/components/ui/row-box';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import type { Representation } from '@/lib/api/attendance';
-import { cn } from '@/lib/utils';
+import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
+import { searchPeople } from '@/lib/text';
 import { getRepresentationLabel } from '@/components/attendance/representation';
+import { groupByBranch } from './groupByBranch';
+import { MoreButton } from './PagedRows';
 
-export function MonitorModalities({ eventId, mine }: { eventId: string; mine: Representation[] }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+const SEARCH_FROM = 8;
+const STEP = 50;
 
+interface MonitorModalitiesProps {
+  eventId: string;
+  mine: Representation[];
+}
+
+export function MonitorModalities({ eventId, mine }: MonitorModalitiesProps) {
   if (mine.length === 0) {
     return <EmptyState title="Você não é monitor de nenhuma modalidade" description="A organização ou a delegação escolhe quem é monitor em Representantes." />;
   }
+  if (mine.length === 1) {
+    return (
+      <div className="space-y-4">
+        <h2 className="break-words text-lg font-semibold">{getRepresentationLabel(mine[0])}</h2>
+        <Athletes eventId={eventId} representation={mine[0]} />
+      </div>
+    );
+  }
   return (
-    <ul className="space-y-3">
-      {mine.map(representation => {
-        const isOpen = openId === representation.id;
-        return (
-          <li key={representation.id} className="rounded-xl border bg-card">
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              onClick={() => setOpenId(isOpen ? null : representation.id)}
-              className="flex w-full items-center gap-3 rounded-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block break-words font-semibold">{getRepresentationLabel(representation)}</span>
-                <span className="block break-words text-sm text-muted-foreground">{representation.branchName}</span>
-                <span className="block text-sm font-medium text-primary">{isOpen ? 'Esconder atletas' : 'Ver atletas'}</span>
-              </span>
-              <ChevronDown className={cn('h-5 w-5 shrink-0 transition-transform', isOpen && 'rotate-180')} />
-            </button>
-            {isOpen && <Athletes eventId={eventId} modalityId={representation.modalityId} />}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="space-y-3">
+      {mine.map(representation => <Modality key={representation.id} eventId={eventId} representation={representation} />)}
+    </div>
   );
 }
 
-function Athletes({ eventId, modalityId }: { eventId: string; modalityId: number }) {
-  const athletes = useNumberedAthletes(eventId, modalityId);
+const getSummary = (athletes: NumberedAthlete[], { branchId }: Representation) => {
+  if (athletes.length === 0) return 'Ninguém confirmado ainda';
+  const total = athletes.length === 1 ? '1 atleta' : `${athletes.length} atletas`;
+  return `${total}, ${athletes.filter(athlete => athlete.branchId === branchId).length} da sua sede`;
+};
+
+function Modality({ eventId, representation }: { eventId: string; representation: Representation }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { data } = useNumberedAthletes(eventId, representation.modalityId);
+
   return (
-    <div className="border-t p-4">
-      <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
-        {data => data.length === 0 ? <p className="text-muted-foreground">Ninguém confirmado ainda.</p> : (
-          <>
-            <p className="mb-2 text-sm text-muted-foreground">{data.length === 1 ? '1 atleta confirmado' : `${data.length} atletas confirmados`}</p>
-            <ul className="divide-y">
-              {data.map(({ id, name, number, branchName }) => (
-                <li key={id} className="py-2">
-                  <p className="break-words font-medium">{name}</p>
-                  <p className="text-sm text-muted-foreground">{[number && `Nº ${number}`, branchName].filter(Boolean).join(', ')}</p>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </QuerySection>
-    </div>
+    <FoldedSection
+      title={getRepresentationLabel(representation)}
+      hint={data && getSummary(data, representation)}
+      isOpen={isOpen}
+      onToggle={() => setIsOpen(!isOpen)}
+    >
+      <div className="pb-4 pt-1">
+        <Athletes eventId={eventId} representation={representation} />
+      </div>
+    </FoldedSection>
+  );
+}
+
+function Athletes({ eventId, representation }: { eventId: string; representation: Representation }) {
+  const athletes = useNumberedAthletes(eventId, representation.modalityId);
+  const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(STEP);
+
+  return (
+    <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+      {data => {
+        if (data.length === 0) return <p>Ninguém confirmado ainda.</p>;
+        const found = groupByBranch(searchPeople(data, search), representation.branchId);
+        const people = found.flatMap(branch => branch.athletes);
+        // Aos poucos, contando todas as sedes juntas
+        const shown = groupByBranch(people.slice(0, visibleCount), representation.branchId);
+        return (
+          <div className="space-y-5">
+            {data.length > SEARCH_FROM && (
+              <div className="md:max-w-md">
+                <SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} />
+              </div>
+            )}
+            {shown.length === 0 && <p className="py-6 text-center">Ninguém com este nome ou número.</p>}
+            {shown.map(({ id, name, athletes: branchAthletes }) => (
+              <section key={id} className="space-y-2">
+                <h3 className="break-words text-sm font-semibold">{name} ({found.find(branch => branch.id === id)!.athletes.length})</h3>
+                <RowBox twoColumns>
+                  {branchAthletes.map(athlete => (
+                    <li key={athlete.id}>
+                      <p className="flex h-full min-h-12 items-center gap-3 px-3 py-2">
+                        <span className="min-w-10 shrink-0 text-center font-display text-xl font-bold leading-none tabular-nums text-olimpics-green-deep">{athlete.number}</span>
+                        <span className="min-w-0 break-words leading-snug">{athlete.name}</span>
+                      </p>
+                    </li>
+                  ))}
+                </RowBox>
+              </section>
+            ))}
+            <MoreButton hiddenCount={people.length - visibleCount} onClick={() => setVisibleCount(visibleCount + STEP)} />
+          </div>
+        );
+      }}
+    </QuerySection>
   );
 }

@@ -1,44 +1,79 @@
-import { Check, Clock, X } from 'lucide-react';
+import { Check, Clock } from 'lucide-react';
 import type { AttendanceStatus } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { cn } from '@/lib/utils';
 
-const OPTIONS = [
-  { status: 'presente', label: 'Presente', icon: Check, active: 'border-green-700 bg-green-700 text-white' },
-  { status: 'atrasado', label: 'Atrasado', icon: Clock, active: 'border-amber-700 bg-amber-700 text-white' },
-  { status: 'ausente', label: 'Ausente', icon: X, active: 'border-red-700 bg-red-700 text-white' },
-] as const;
+export const hasCome = (status: AttendanceStatus | undefined) => status === 'presente' || status === 'atrasado';
+
+const STATUS_TEXT: Record<AttendanceStatus, string> = { presente: 'Veio', atrasado: 'Atrasado', ausente: 'Faltou' };
+const PERSON_CLASS = 'grid min-h-[3.75rem] min-w-0 flex-1 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 self-stretch py-2 pl-3 pr-2 text-left';
 
 interface AttendanceRowProps {
   athlete: NumberedAthlete;
   status: AttendanceStatus | undefined;
   disabled: boolean;
-  onChange: (status: AttendanceStatus) => void;
+  /** Sem isto, a linha só mostra */
+  onChange?: (status: AttendanceStatus) => void;
 }
 
-export const AttendanceRow = ({ athlete, status, disabled, onChange }: AttendanceRowProps) => (
-  <li role="group" aria-label={athlete.name} className="space-y-2 rounded-xl border bg-card p-3">
-    <div>
-      <p className="break-words font-semibold">{athlete.name}</p>
-      <p className="text-sm text-muted-foreground">{[athlete.number && `Nº ${athlete.number}`, athlete.branchName].filter(Boolean).join(', ')}</p>
-    </div>
-    <div className="grid grid-cols-3 gap-2">
-      {OPTIONS.map(({ status: option, label, icon: Icon, active }) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={status === option}
-          disabled={disabled}
-          onClick={() => onChange(option)}
-          className={cn(
-            'flex min-h-[var(--tap-field)] items-center justify-center gap-1 rounded-lg border px-1 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
-            status === option ? active : 'bg-background text-foreground'
-          )}
-        >
-          <Icon className="h-4 w-4 shrink-0" />
-          {label}
-        </button>
-      ))}
-    </div>
-  </li>
-);
+/** Um toque na linha marca quem veio. "Atrasado" só aparece em quem veio, com o lugar sempre guardado para a linha não mudar de altura. */
+export function AttendanceRow({ athlete, status, disabled, onChange }: AttendanceRowProps) {
+  const isHere = hasCome(status);
+  const isLate = status === 'atrasado';
+  const person = (
+    <>
+      <span
+        className={cn(
+          'flex h-8 w-8 items-center justify-center rounded-full border-2',
+          isHere ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background'
+        )}
+      >
+        {isHere && <Check className="h-5 w-5" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block break-words font-semibold leading-snug">{athlete.name}</span>
+        {athlete.number && <span className="block text-sm leading-snug text-muted-foreground">Nº {athlete.number}</span>}
+      </span>
+    </>
+  );
+
+  return (
+    <li>
+      <div className={cn('flex h-full items-center', isHere && 'bg-primary/10')}>
+        {onChange ? (
+          <>
+            <button
+              type="button"
+              aria-pressed={isHere}
+              disabled={disabled}
+              onClick={() => onChange(isHere ? 'ausente' : 'presente')}
+              className={cn(PERSON_CLASS, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
+            >
+              {person}
+            </button>
+            <button
+              type="button"
+              aria-pressed={isLate}
+              aria-label={`${athlete.name}: atrasado`}
+              disabled={disabled}
+              onClick={() => onChange(isLate ? 'presente' : 'atrasado')}
+              className={cn(
+                'mr-2 flex h-12 w-[4.75rem] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border text-sm font-semibold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                isLate ? 'border-olimpics-orange-primary bg-olimpics-orange-primary text-foreground' : 'bg-card',
+                !isHere && 'invisible'
+              )}
+            >
+              <Clock className="h-4 w-4" />
+              Atrasado
+            </button>
+          </>
+        ) : (
+          <>
+            <div className={PERSON_CLASS}>{person}</div>
+            <span className="shrink-0 pr-3 text-sm font-semibold">{status ? STATUS_TEXT[status] : 'Sem marcar'}</span>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
