@@ -19,4 +19,18 @@ export function abbreviateName(name: string) {
   return last ? `${first} ${last[0]}.` : first;
 }
 
+/** "Caxias Revezamento B" vira "Caxias B" quando alguma não cabe: as palavras que todas as equipes têm não dizem qual é qual */
+export function shortenTeam(name: string, teams: { name: string }[], limit: number) {
+  if (teams.every(team => team.name.length <= limit)) return name;
+  return name.split(' ').filter(word => !teams.every(team => team.name.split(' ').includes(word))).join(' ') || name;
+}
+
+/** O que separa "Vôlei A" de "Vôlei B" está no fim: nome de equipe comprido perde o meio */
+export function trimMiddle(name: string, limit = 26) {
+  const [end] = name.match(/\S+( \S{1,3})?$/) ?? [name];
+  const room = limit - end.length - 2;
+  if (name.length <= limit || room < 3) return name;
+  return `${name.slice(0, room + 1).replace(/\s+\S*$/, '')}… ${end}`;
+}
+
 export const joinNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;

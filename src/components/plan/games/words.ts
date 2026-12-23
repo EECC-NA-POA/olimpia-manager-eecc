@@ -1,5 +1,6 @@
-import { describeSlot, type DrawOption, type Game, type PlayedGame } from '@/lib/games';
-import { joinNames } from '@/lib/names';
+import type { Entrant } from '@/hooks/useEntrants';
+import { describeSlot, type DrawOption, type Game, getPlayerName, type PlayedGame } from '@/lib/games';
+import { joinNames, shortenName, shortenTeam, trimMiddle } from '@/lib/names';
 import { countNoun, getGameNoun, ofNoun, toSentence } from '@/lib/planText';
 import type { GameRules, Pair } from '@/lib/sports';
 
@@ -13,6 +14,22 @@ export const getPastVerb = (rules: GameRules) => getVerb(rules).replace(/a$/, 'o
 
 /** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
 export const describeOpenSlot = (rules: GameRules, slot: string) => describeSlot(slot).replace('do jogo', ofNoun(getGameNoun(rules)));
+
+/** Até aqui o nome da pessoa cabe inteiro nas duas linhas da placa, e o da equipe, sem encolher */
+const TWO_LINES = 14;
+const TEAM_LINES = 20;
+
+/** O nome de cada um na placa, o mais curto que não se repete: "João P. Santos", "João Pedro Santos" ou, com dois iguais, "312 João P. Santos" */
+export function nameEntrants(rules: GameRules, entrants: Entrant[]) {
+  const names = entrants.map(entrant => {
+    const { name, number, branchName, members } = entrant;
+    const short = !members ? shortenName(name, TWO_LINES).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') // Nome e sobrenome compridos já enchem uma linha cada
+      : rules.sport.family === 'court' ? trimMiddle(shortenTeam(name, entrants, TEAM_LINES)) : getPlayerName(rules, entrant);
+    return [short, name, `${number ?? branchName} ${short}`];
+  });
+  const isOnly = (name: string, rank: number) => names.filter(other => other[rank] === name).length === 1;
+  return new Map(entrants.map(({ id }, index) => [id, names[index].find(isOnly) ?? names[index][2]]));
+}
 
 /** "Jogo 3, quadra 1" */
 export const describeGame = (rules: GameRules, { number, court }: Pick<Game, 'number' | 'court'>) =>
