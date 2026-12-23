@@ -5,7 +5,7 @@ import {
 } from '@/lib/boardGames';
 import { getTableName } from '@/lib/chessTables';
 import { getRunners, readHeatPlan } from '@/lib/heats';
-import { getShortName } from '@/lib/names';
+import { abbreviateName } from '@/lib/names';
 import type { ChessVenue } from '@/lib/venues';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { getModalityLabel } from '@/hooks/useEventModalities';
@@ -84,7 +84,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
         now: new Date().toISOString(),
         previous: isReopened ? current : undefined,
         closedKey,
-        getPerson: id => ({ value: Number(people.get(id)?.number) || 0, text: getShortName(getName(id)) }),
+        getPerson: id => ({ value: Number(people.get(id)?.number) || 0, text: abbreviateName(getName(id)) }),
       }),
     ]);
     setIsReopened(false);

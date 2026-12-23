@@ -4,7 +4,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ChessRound } from '@/components/venue/ChessRound';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import type { Round } from '@/lib/boardGames';
-import { getFirstName, getShortName, joinNames } from '@/lib/names';
+import { getFirstName, abbreviateName, joinNames } from '@/lib/names';
 import type { Draft } from './draft';
 import { Outside } from './Outside';
 import { type Desk, Extra, Footer, Main, Top } from './parts';
@@ -56,7 +56,7 @@ export function NextRound({ desk, number, round, draft, canAdd, onChange, onBack
     <>
       {inHand ? (
         <div className="mr-9 flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[#EE7E01] pl-3 pr-0.5 text-[#201400]" aria-live="polite">
-          <p className="min-w-0 flex-1 font-display text-xl font-bold leading-[22px]">Trocar {getShortName(getName(inHand))} com quem?</p>
+          <p className="min-w-0 flex-1 font-display text-xl font-bold leading-[22px]">Trocar {abbreviateName(getName(inHand))} com quem?</p>
           <button type="button" className="h-11 shrink-0 rounded-lg bg-white px-3 font-semibold" onClick={() => setInHand(null)}>Desistir</button>
         </div>
       ) : (

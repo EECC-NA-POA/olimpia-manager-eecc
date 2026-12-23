@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Entrant } from '@/hooks/useEntrants';
 import type { Game, Outcome, Tournament } from '@/lib/boardGames';
-import { getShortName } from '@/lib/names';
+import { abbreviateName } from '@/lib/names';
 import type { ChessVenue } from '@/lib/venues';
 
 /** O que todas as telas do torneio usam */
@@ -50,7 +50,7 @@ export const Extra = ({ children, onClick }: FooterButtonProps) => <Button type=
 /** "Bruno T. ganhou" */
 export function describeOutcome({ white, black }: Game, outcome: Outcome | null, getName: Desk['getName']) {
   if (!outcome) return 'resultado apagado';
-  const [first, second] = [white, black].map(id => getShortName(getName(id)));
+  const [first, second] = [white, black].map(id => abbreviateName(getName(id)));
   return {
     white: `${first} ganhou`, black: `${second} ganhou`, draw: 'empate',
     'white-missed': `${first} não veio`, 'black-missed': `${second} não veio`, 'both-missed': 'ninguém veio',
