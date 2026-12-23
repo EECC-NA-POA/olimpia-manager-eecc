@@ -15,7 +15,7 @@ import { InstantButton } from '../InstantButton';
 import { MeasureKeypad } from '../MeasureKeypad';
 import { PersonPicker } from '../PersonPicker';
 import { useCountdown } from './FinishClock';
-import { describeStart, nameRacer } from './finishText';
+import { describeStart, labelRacer, nameRacer } from './finishText';
 import type { Finish } from './useFinish';
 
 export type ArrivalQuestion =
@@ -93,7 +93,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
       return giveOwner(arrival ? started : arrive(started, finish.readNow(at)), id, racer.key, Date.now());
     });
     // Sem o número, o tempo continua: quem cruzou, cruzou
-    remember({ label: racer.number ?? racer.name, apply: current => ({ ...release(current, id), waves }) });
+    remember({ label: labelRacer(racer), apply: current => ({ ...release(current, id), waves }) });
     reset();
   };
   const drop = (id: number) => {
@@ -149,7 +149,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const inFunnel = !target || first.includes(target) ? first : [...first.slice(0, -1), target];
   const toBib = (arrival: Arrival): FinishBib => {
     const racer = getRacer(arrival.owner);
-    const number = racer ? racer.number ?? racer.name.slice(0, 3) : arrival.number ?? '?';
+    const number = racer ? racer.number ?? labelRacer(racer).slice(0, 3) : arrival.number ?? '?';
     const time = showArrival(arrival);
     const isTarget = arrival === target;
     return {
@@ -255,7 +255,7 @@ function NameGrid({ finish: { draft, racers, isInstant }, showArrival, onPick }:
         const time = arrival ? showArrival(arrival) : racer.saved;
         const content = <><span className="line-clamp-2 min-w-0 break-words">{nameRacer(racer)}</span>{time && <span className="ml-auto shrink-0 tabular-nums">{time}</span>}</>;
         const style = cn(
-          'flex h-12 min-w-0 items-center gap-1.5 rounded-lg border-2 px-2 text-left font-sans text-base font-semibold normal-case leading-[1.15] tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'flex h-12 [@media(max-height:600px)]:h-11 min-w-0 items-center gap-1.5 rounded-lg border-2 px-2 text-left font-sans text-base font-semibold normal-case leading-[1.15] tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           time ? 'border-olimpics-green-deep bg-olimpics-green-deep text-white' : 'border-input bg-white active:bg-primary/15',
         );
         return isInstant
@@ -342,7 +342,7 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
                 const freed = current ? release(now, current.id) : now;
                 return choice === 'swap' ? giveOwner(freed, target!.id, racer.key, Date.now()) : freed;
               });
-              remember({ label: racer.number ?? racer.name, apply: now => ({ ...now, arrivals: [...before.arrivals, ...now.arrivals.filter(({ id }) => id > before.count)] }) });
+              remember({ label: labelRacer(racer), apply: now => ({ ...now, arrivals: [...before.arrivals, ...now.arrivals.filter(({ id }) => id > before.count)] }) });
             }
             onReset();
           }} />
@@ -407,7 +407,7 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
         if (choice !== 'free') return onQuestion({ kind: choice, id: arrival.id });
         const given = arrival;
         change(current => release(current, arrival.id));
-        remember({ label: owner?.number ?? arrival.number ?? owner!.name, apply: current => ({ ...current, arrivals: current.arrivals.map(item => item.id === given.id ? given : item) }) });
+        remember({ label: owner ? labelRacer(owner) : arrival.number!, apply: current => ({ ...current, arrivals: current.arrivals.map(item => item.id === given.id ? given : item) }) });
         onReset();
         onTarget(arrival.id);
       }} />,

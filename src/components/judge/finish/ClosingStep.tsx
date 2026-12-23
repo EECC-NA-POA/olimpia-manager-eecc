@@ -168,7 +168,7 @@ export function FinishSummary({ finish, onConfirm, onReopen }: FinishSummaryProp
       <CheckCircle2 className="mx-auto h-14 w-14 shrink-0 text-primary" />
       <ul className={TITLE}>{parts.map(part => <li key={part}>{part}</li>)}</ul>
       <QueueNotice className="text-left" />
-      <p>Os atletas já veem o tempo, com o aviso de que ainda pode mudar. Agora confira os resultados.</p>
+      <p>Os atletas veem o tempo assim que ele é enviado, com o aviso de que ainda pode mudar. Agora confira os resultados.</p>
       <div className="mt-auto grid gap-2">
         {races.map(({ modality }) => (
           <Button key={modality.id} size="lg" className="h-auto min-h-14 whitespace-normal text-base" onClick={() => onConfirm(modality.id)}>

@@ -9,6 +9,9 @@ export const COURSES: Record<RaceVenue, string> = {
 /** "114 Bruno Lima". A equipe não tem número. */
 export const nameRacer = ({ number, name }: Pick<Racer, 'number' | 'name'>) => [number, name].filter(Boolean).join(' ');
 
+/** No papel do funil e no botão de desfazer: "114", ou "Norte", porque toda equipe começa com "Equipe" */
+export const labelRacer = ({ number, name }: Pick<Racer, 'number' | 'name'>) => number ?? name.replace(/^equipe\s+/i, '');
+
 /** "a onda 2", "o feminino", ou a pessoa, quando sai uma de cada vez */
 export function describeStart({ wave, racers }: Turn, { isTeam, text, raceName }: { isTeam: boolean; text: PlanText; raceName?: string }) {
   if (racers.length === 1) return nameRacer(racers[0]);

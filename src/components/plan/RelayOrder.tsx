@@ -86,7 +86,8 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
     if (picked === leg) return setPicked(null);
     const reserve = reserves.find(({ athleteId }) => athleteId === picked);
     if (reserve) change(leg, reserve);
-    else if (typeof picked === 'number' && (legs[picked] || legs[leg])) legs[picked] ? change(leg, legs[picked]) : change(picked, legs[leg]);
+    else if (typeof picked === 'number' && legs[picked]) change(leg, legs[picked]);
+    else if (typeof picked === 'number' && legs[leg]) change(picked, legs[leg]);
     else setPicked(leg);
   };
   const pickReserve = (member: TeamMember) => target === -1

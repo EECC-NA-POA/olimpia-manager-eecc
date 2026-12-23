@@ -1,8 +1,8 @@
+import type { CampoModelo } from '@/types/dynamicScoring';
 import type { TeamMember } from './api/teams';
 import type { HeatPlan } from './heats';
 import { getFirstName } from './names';
 import { RELAY_SIZE } from './templates/race';
-import type { CampoModelo } from '@/types/dynamicScoring';
 
 export interface RelayTeam {
   id: string;
