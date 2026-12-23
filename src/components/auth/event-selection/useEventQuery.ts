@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { differenceInYears } from 'date-fns';
-import { MAX_DEPENDENT_AGE } from '@/components/auth/types/form-types';
 import { parseDateOnly } from '@/lib/dates';
+import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import { supabase } from '@/lib/supabase';
 import { getEnrollmentStatus } from '@/lib/eventEnrollment';
 import type { PerfilTipo } from '@/lib/types/database';

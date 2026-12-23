@@ -77,12 +77,14 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **`AuthProvider`**: eventos de autenticação disparam a cada volta para a aba, então nunca substituem o usuário carregado. Falha de rede mantém os papéis atuais; sem papéis ainda, a tela mostra "Tentar novamente" (`profileError`/`reloadProfile`).
 - **`signOut()` do `useAuth`** já limpa tudo e navega para o início; vale só para o aparelho atual. Não chamar `navigate` nem apagar `currentEventId` antes.
 - **Inatividade (30 min)** só derruba ADM/ORG/Master, com aviso 2 min antes. Os demais ficam logados.
-- **Rota pública nova**: incluir em `src/App.tsx` e em `PUBLIC_ROUTES` (`src/constants/routes.ts`). Rota com login: dentro de `<RequireAuth>`, que guarda o destino e volta a ele depois do login.
+- **Rota pública nova**: incluir em `src/App.tsx` e em `PUBLIC_ROUTES` (`src/constants/routes.ts`).
+- **Tela nova com login**: uma linha em `MENU_PAGES` ou `PLAIN_PAGES` (`src/pages/lazyPages.ts`). `src/App.tsx` monta as rotas dessa lista, dentro de `<RequireAuth>`, que guarda o destino e volta a ele depois do login.
+- **Cada tela só baixa quando alguém abre** (`src/lib/lazyPage.ts`), e as outras que a pessoa pode usar baixam em segundo plano. Quem está com a página aberta quando sai versão nova não acha mais os arquivos antigos: a página se recarrega sozinha, uma vez. A página inicial e a do evento ficam no primeiro arquivo, o que todo mundo baixa: não importar nelas formulário (`zod`, `react-hook-form`) nem tela de quem está logado.
 - **Recuperação de senha**: `/reset-password` aceita `token_hash` (abre em qualquer navegador) e `code` (só no navegador que pediu). O modelo de e-mail no servidor precisa usar `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`.
 
 ## Celular: um site só, sem app nativo (2026-12)
 
-- O app Android (Capacitor) foi abandonado e removido (`src/mobile/`, `android/`). O celular usa as **mesmas telas** do site, em `src/App.tsx`: não criar versão paralela de tela para celular, ajustar a que existe.
+- O app Android (Capacitor) foi abandonado e removido (`src/mobile/`, `android/`). O celular usa as **mesmas telas** do site: não criar versão paralela de tela para celular, ajustar a que existe.
 - Os pacotes `@capacitor/*` e os comandos `cap:*` ainda estão no `package.json`, sem uso, até o PR de dependências. **Não voltar a importar.**
 - As tabelas, gatilhos e a função `send-push` de notificação push continuam no banco e em `supabase/`, mas nenhum aparelho novo se registra e o workflow que renovava a chave do Firebase saiu.
 - Chaves gravadas no aparelho (`olimpics_auth_token`, `olimpia_last_activity`, `olimpia_first_login`, `olimpia-language`): trocar o nome de qualquer uma desloga ou perde a preferência de quem já usa.

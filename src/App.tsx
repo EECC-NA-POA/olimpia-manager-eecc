@@ -1,3 +1,4 @@
+import { Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
@@ -6,41 +7,21 @@ import { AuthProvider } from "@/components/providers/AuthProvider";
 import { SessionTimeoutProvider } from "@/components/providers/SessionTimeoutProvider";
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { Footer } from "@/components/Footer";
-import { MainNavigation } from "@/components/MainNavigation";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
+import { LoadingState } from "@/components/dashboard/components/LoadingState";
 import { EventsHome } from "@/components/public-events/EventsHome";
-import { CREATE_EVENT_ROUTE, isPublicPath } from "@/constants/routes";
+import { isPublicPath } from "@/constants/routes";
+import { getHomePath } from "@/lib/access/roles";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { toast } from "sonner";
 
 import Index from "./pages/Index";
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import AthleteDashboard from "./pages/AthleteDashboard";
-import CreateEvent from "./pages/CreateEvent";
-import EventSelectionPage from "./pages/EventSelectionPage";
-import EventDetailsPage from "./pages/EventDetailsPage";
-import PublicEventPage from "./pages/PublicEventPage";
-import JudgeDashboard from "./pages/JudgeDashboard";
-import Administration from "./pages/Administration";
-import Master from "./pages/Master";
-import EventRegulations from "./pages/EventRegulations";
-import Cronograma from "./pages/Cronograma";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import AthleteProfile from "./pages/AthleteProfile";
-import DependentRegistration from "./pages/DependentRegistration";
-import Notifications from "./pages/Notifications";
-import Scores from "./pages/Scores";
 import NotFound from "./pages/NotFound";
-import OrganizerDashboard from "@/components/OrganizerDashboard";
-import DelegationDashboard from "@/components/DelegationDashboard";
-
-// Import Filosofo Monitor component
-import MonitorDashboard from "@/components/monitor/MonitorDashboard";
+import PublicEventPage from "./pages/PublicEventPage";
+import { ForgotPasswordPage, getNextPages, getPagesAt, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, ResetPasswordPage } from "./pages/lazyPages";
 
 import { ActionError } from '@/lib/api/actionErrors';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
@@ -100,9 +81,35 @@ const queryClient = new QueryClient({
   },
 });
 
+/** No mesmo lugar e com o mesmo texto do AuthProvider, que aparece antes: o círculo não pula */
+const OPENING = <div className="flex min-h-screen flex-col justify-center"><LoadingState text="Abrindo..." /></div>;
+
+const PRELOAD_DELAY_MS = 2_000;
+
 function AppContent() {
   const { pathname, search, hash } = useLocation();
-  const { user } = useAuth();
+  const { user, isProfileLoading } = useAuth();
+
+  useEffect(() => {
+    // /dashboard é só passagem: com os papéis já dá para saber qual é a tela da pessoa
+    const isPassing = pathname === '/dashboard' && user && !isProfileLoading;
+    getPagesAt(isPassing ? getHomePath(user) : pathname).forEach(page => page.preload());
+  }, [user, isProfileLoading, pathname]);
+
+  // Depois da tela aberta e uma por vez, para não disputar a internet com ela
+  useEffect(() => {
+    if (user && isProfileLoading) return;
+    let isActive = true;
+    const timer = setTimeout(async () => {
+      for (const page of getNextPages(user, pathname)) {
+        if (isActive) await page.preload();
+      }
+    }, PRELOAD_DELAY_MS);
+    return () => {
+      isActive = false;
+      clearTimeout(timer);
+    };
+  }, [user, isProfileLoading, pathname]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -110,55 +117,39 @@ function AppContent() {
       <GlobalHeader />
       <main className="flex-1">
         <ErrorBoundary resetKey={pathname}>
-          <Routes>
-            {/* Públicas: ao incluir uma aqui, incluir também em constants/routes.ts */}
-            <Route path="/" element={<Index />} />
-            {/* Divulgação de eventos de 2025: o endereço ainda circula */}
-            <Route path="/olimpiadas-nacionais" element={<Navigate to="/events" replace />} />
-            <Route path="/torneio-concordia" element={<Navigate to="/events" replace />} />
-            <Route path="/login" element={<RedirectIfLoggedIn><Login /></RedirectIfLoggedIn>} />
-            <Route path="/events" element={<EventsHome />} />
-            <Route path="/event/:slug" element={<PublicEventPage />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/esqueci-senha" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/redefinir-senha" element={<ResetPassword />} />
-            {/* Endereços de e-mails antigos: o que veio neles é lido em /login */}
-            {['/verify-email', '/verificar-email', '/acesso-negado'].map(path => (
-              <Route key={path} path={path} element={<Navigate to={{ pathname: '/login', search, hash }} replace />} />
-            ))}
+          <Suspense fallback={OPENING}>
+            <Routes>
+              {/* Públicas: ao incluir uma aqui, incluir também em constants/routes.ts */}
+              <Route path="/" element={<Index />} />
+              {/* Divulgação de eventos de 2025: o endereço ainda circula */}
+              <Route path="/olimpiadas-nacionais" element={<Navigate to="/events" replace />} />
+              <Route path="/torneio-concordia" element={<Navigate to="/events" replace />} />
+              <Route path="/login" element={<RedirectIfLoggedIn><LoginPage /></RedirectIfLoggedIn>} />
+              <Route path="/events" element={<EventsHome />} />
+              <Route path="/event/:slug" element={<PublicEventPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+              {/* Endereços de e-mails antigos: o que veio neles é lido em /login */}
+              {['/verify-email', '/verificar-email', '/acesso-negado'].map(path => (
+                <Route key={path} path={path} element={<Navigate to={{ pathname: '/login', search, hash }} replace />} />
+              ))}
 
-            {/* Com login, sem menu */}
-            <Route path="/events/:eventId" element={<RequireAuth><EventDetailsPage /></RequireAuth>} />
-            <Route path="/event-selection" element={<RequireAuth><EventSelectionPage /></RequireAuth>} />
-            <Route path={CREATE_EVENT_ROUTE} element={<RequireAuth><CreateEvent /></RequireAuth>} />
+              {/* Com login. As telas estão em pages/lazyPages.ts */}
+              {PLAIN_PAGES.map(({ path, Page }) => <Route key={path} path={path} element={<RequireAuth><Page /></RequireAuth>} />)}
 
-            {/* Com login e menu */}
-            <Route element={<RequireAuth><MainNavigation /></RequireAuth>}>
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/athlete-dashboard" element={<AthleteDashboard />} />
-              <Route path="/athlete-profile" element={<AthleteProfile />} />
-              <Route path="/cadastrar-dependente" element={<DependentRegistration />} />
-              <Route path="/notifications" element={<Notifications />} />
-              <Route path="/regulamento" element={<EventRegulations />} />
-              <Route path="/cronograma" element={<Cronograma />} />
-              <Route path="/scores" element={<Scores />} />
-              <Route path="/minhas-inscricoes" element={<Navigate to="/athlete-dashboard" replace />} />
+              <Route element={<RequireAuth><MenuShell /></RequireAuth>}>
+                {MENU_PAGES.map(({ path, Page }) => <Route key={path} path={path} element={<Page />} />)}
+                <Route path="/minhas-inscricoes" element={<Navigate to="/athlete-dashboard" replace />} />
+              </Route>
 
-              {/* Com papel restrito: cada tela se protege com <RequireArea> */}
-              <Route path="/organizador" element={<OrganizerDashboard />} />
-              <Route path="/delegacao" element={<DelegationDashboard />} />
-              <Route path="/monitor" element={<MonitorDashboard />} />
-              <Route path="/judge-dashboard" element={<JudgeDashboard />} />
-              <Route path="/administration" element={<Administration />} />
-              <Route path="/master" element={<Master />} />
-            </Route>
-
-            {/* Quem já entrou continua com o menu em volta */}
-            <Route element={user ? <MainNavigation /> : <Outlet />}>
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
+              {/* Quem já entrou continua com o menu em volta */}
+              <Route element={user ? <MenuShell /> : <Outlet />}>
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
       </main>
       {/* As telas com menu têm o rodapé dentro da moldura */}
