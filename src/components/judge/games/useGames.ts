@@ -37,10 +37,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
   /** Curto, para as frases. O fim de "Vôlei A" e "Ana L." não cai sozinho na linha de baixo. */
   const getName = (id: string | null) => {
     const entrant = id && people.get(id);
-    if (!entrant) return 'Fora da lista';
-    const name = getPlayerName(rules, entrant);
-    // Só o nome da equipe perde o meio: o da dupla já vem abreviado
-    return keepTeamLetter(name === entrant.name ? trimMiddle(name) : name);
+    return entrant ? keepTeamLetter(trimMiddle(getPlayerName(rules, entrant))) : 'Fora da lista';
   };
 
   /** O jogo aberto neste aparelho. Se depois trocaram quem joga, não vale mais. */

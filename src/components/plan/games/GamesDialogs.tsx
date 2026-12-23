@@ -57,7 +57,7 @@ export function TieDialog({ games }: Pick<GamesDialogProps, 'games'>) {
   if (!tie) return null;
   return (
     <GamesDialog
-      title={`Quem passa ${describePass(tie.slot)}?`}
+      title={`Quem ${describePass(tie.slot)}?`}
       description={`${parseSlot(tie.slot) ? 'Os números ficaram iguais em tudo. ' : ''}Decida pelo regulamento ou por sorteio, e toque em quem passa.`}
       onClose={() => askTie(null)}
     >

@@ -27,16 +27,13 @@ export function shortenTeam(name: string, teams: { name: string }[], limit: numb
   return own.slice(LINKS.test(own[0]) ? 1 : 0).join(' ') || name;
 }
 
-/** "Ana L. ganhou" e "Ana L. e Bia R. ganharam": com a dupla, o verbo vai para o plural */
-export const agree = (name: string, one: string, many: string) => `${name} ${/ e \S+\s\S\.$/.test(name) ? many : one}`;
-
 /** A letra da equipe não fica sozinha na linha de baixo */
 export const keepTeamLetter = (name: string) => name.replace(/ (\S{1,2})$/, '\u00A0$1');
 
-/** O que separa "Vôlei A" de "Vôlei B" está no fim: nome de equipe comprido perde o meio */
+/** O que separa "Vôlei A" de "Vôlei B" está no fim: nome de equipe comprido perde o meio. O da dupla, "Ana L. e Bia R.", já vem curto. */
 export function trimMiddle(name: string, limit = 26) {
   const [end] = name.match(/\S+( \S{1,3})?$/) ?? [name];
   const room = limit - end.length - 2;
-  if (name.length <= limit || room < 3) return name;
+  if (name.length <= limit || room < 3 || / e \S+ \S\.$/.test(name)) return name;
   return `${name.slice(0, room + 1).replace(/\s+\S*$/, '')}… ${end}`;
 }

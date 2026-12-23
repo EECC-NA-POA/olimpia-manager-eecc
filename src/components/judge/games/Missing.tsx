@@ -4,7 +4,6 @@ import { FlipWord } from '@/components/venue/ScoreFlips';
 import { getGameNoun } from '@/lib/gameText';
 import { type GameNote, getPendingGames, isReady, type Tournament, type TournamentGame } from '@/lib/games';
 import { getLiveGame } from '@/lib/liveGame';
-import { agree } from '@/lib/names';
 import type { Side } from '@/lib/sports';
 import { markMissing, markWinner } from './Finished';
 import { type GameRef, writeDraft } from './gameDraft';
@@ -56,8 +55,8 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
   const later = getPendingGames(tournament, absent).filter(other => isReady(other) && other.number !== number);
   const laterNotes = later.map(other => toNote({ number: other.number, ids: other.sides.map(({ id }) => id) as Ids }, other.sides[0].id === absent ? 1 : 0));
   return (
-    <Screen id={`falta:${number}:${missing}`} title={title} question={agree(names[missing], 'não veio', 'não vieram')} onBack={() => setMissing(null)}>
-      <p className="text-base">{agree(names[present], 'ganha', 'ganham')} por W.O.</p>
+    <Screen id={`falta:${number}:${missing}`} title={title} question={`${names[missing]} não veio`} onBack={() => setMissing(null)}>
+      <p className="text-base">{names[present]} ganha por W.O.</p>
       <CourtBoard
         venue={rules.venue} label={title} className="game-board"
         sides={desk.getPieces(ids).map((piece, side) => side === missing ? markMissing(piece) : markWinner(piece)) as [CourtSide, CourtSide]}
@@ -71,7 +70,7 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
             Não vem mais: perde {noun.isMasculine ? 'os' : 'as'} {later.length + 1} {noun.many} que faltam
           </Second>
         )}
-        <Third onClick={() => save([toNote({ number, ids }, null)])}>{agree(names[present], 'também não veio', 'também não vieram')}</Third>
+        <Third onClick={() => save([toNote({ number, ids }, null)])}>{names[present]} também não veio</Third>
       </Footer>
     </Screen>
   );

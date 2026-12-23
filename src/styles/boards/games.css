@@ -59,6 +59,8 @@ button.games-title { min-height: 44px; margin-bottom: -4px; padding-block: 4px; 
 .games-seat.is-ranked .board-plate { padding: 0 8px 0 15px; }
 .games-seat.is-ranked.is-right .board-plate { padding: 0 12px 0 13px; }
 .games-seat.is-ranked .board-piece .board-name { font-size: 15px; }
+/* "Cristiane O. e Guilherme C." do lado do placar */
+.games-seat.has-long-name .board-piece .board-name { -webkit-line-clamp: 3; }
 .is-courts .court-side .board-seal { left: -21px; }
 .is-courts .court-side.is-right .board-seal { right: -21px; left: auto; }
 .is-courts .court-side.is-target:not(.is-right) .board-piece .board-plate { padding-left: 15px; }
@@ -102,6 +104,8 @@ button.games-title { min-height: 44px; margin-bottom: -4px; padding-block: 4px; 
 .games-standing > i { font: 700 21px/24px 'Barlow Condensed', sans-serif; font-style: normal; }
 .games-standing > b { font: 700 22px/24px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .games-standing strong { display: block; overflow-wrap: anywhere; font-size: 16px; line-height: 19px; }
+/* Do lado das três contas, a dupla caía em quatro linhas */
+@media (max-width: 380px) { .games-standing .is-long { font-size: 13px; line-height: 16px; } }
 .games-standing small { display: block; font-size: 13px; line-height: 16px; color: #45524A; }
 .games-standing.is-passing { background: #E8F3EB; }
 .games-standing.is-muted::before { background: #CFD6D2; }
@@ -132,10 +136,8 @@ button.games-standing:focus-visible { outline: 3px solid #15241C; outline-offset
   .games-standing > b { font-size: 20px; }
   .games-standing strong { font-size: 15px; }
 }
-/* Do lado das três contas, a dupla caía em quatro linhas */
-@media (max-width: 380px) { .games-standing .is-long { font-size: 13px; line-height: 16px; } }
-/* "Vasconcellos" não cabe em uma linha da placa, nem a dupla em duas: melhor menor do que cortado. Com duas mesas por linha, a placa é estreita como no celular. */
-@media (max-width: 480px), (min-width: 1024px) and (max-width: 1199px) { .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; -webkit-line-clamp: 3; } }
+/* "Vasconcellos" não cabe em uma linha da placa: melhor menor do que partido no meio */
+@media (max-width: 480px) { .games-seat.has-long-name .board-piece .board-name { font-size: 13px; line-height: 15px; } }
 @media (min-width: 1024px) {
   .board-tabs.is-games button { flex: 0 1 200px; }
   .games-hall { padding: 10px 6px 20px; }

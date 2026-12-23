@@ -7,7 +7,6 @@ import { useWakeLock } from '@/hooks/useWakeLock';
 import { capitalize, describeProgress, describeTouch, endSentence, formatPair, getPartLabel } from '@/lib/gameText';
 import type { Tournament, TournamentGame } from '@/lib/games';
 import { addTouch, getLiveGame, type Touch } from '@/lib/liveGame';
-import { agree } from '@/lib/names';
 import { getGoal, getPart, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
 import { Finished, markWinner } from './Finished';
@@ -125,7 +124,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
       : live.step === 'break' && [isPull && `${capitalize(getPart(rules).many)}: ${formatPair(live.wins, live.left)}.`, live.isSwitchDue ? 'Agora trocam de lado.' : !isPull && 'Agora ninguém troca de lado.'].filter(Boolean).join(' ');
     const question = live.step === 'tied' ? `Empate, ${formatPair(live.points)}`
       : live.step === 'switch' ? 'Hora de virar de lado'
-      : winner !== null ? `${agree(names[winner], 'ganhou', 'ganharam')} ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`
+      : winner !== null ? `${names[winner]} ganhou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`
       : `Acabou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`;
     return (
       <Screen id={screen} title={title} question={question}>
