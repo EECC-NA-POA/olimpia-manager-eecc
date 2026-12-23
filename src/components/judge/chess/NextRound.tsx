@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ChessRound } from '@/components/venue/ChessRound';
+import { usePauseRefresh } from '@/hooks/useAutoRefresh';
+import type { Round } from '@/lib/boardGames';
+import { abbreviateName, getFirstName, joinNames } from '@/lib/names';
+import type { Draft } from './draft';
+import { Outside } from './Outside';
+import { type Desk, Extra, Footer, Main, Top } from './parts';
+
+/** Entrou ou saiu alguém: os pares são feitos de novo */
+const PAIR_AGAIN = { swaps: [], pairs: undefined };
+
+interface NextRoundProps {
+  desk: Desk;
+  number: number;
+  round: Round;
+  draft: Draft;
+  /** Em todos contra todos, só entra alguém no lugar da folga */
+  canAdd: boolean;
+  onChange: (change: Partial<Draft>) => void;
+  onBack: () => void;
+  onStop: () => void;
+  onPublish: () => void;
+}
+
+/** 5. A próxima rodada, já montada: o juiz troca quem quiser e mostra */
+export function NextRound({ desk, number, round, draft, canAdd, onChange, onBack, onStop, onPublish }: NextRoundProps) {
+  const { tournament: { players }, getName, people } = desk;
+  const [page, setPage] = useState(0);
+  const [inHand, setInHand] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<'outside' | 'stop' | null>(null);
+  // Com alguém na mão, a correção de outro juiz não pode refazer os pares embaixo do dedo
+  usePauseRefresh(inHand !== null);
+
+  const inside = new Set([...round.games.flatMap(({ white, black }) => [white, black]), ...round.free.map(({ id }) => id)]);
+  const outside = [...people.values()].filter(({ id }) => !inside.has(id));
+  const find = (id: string) => players.find(player => player.id === id);
+  const hadBye = round.free.filter(({ id, situation }) => situation === 'Folga' && find(id)?.hadFreePoint).map(({ id }) => getFirstName(getName(id)));
+
+  const pick = (id: string) => {
+    if (inHand && inHand !== id) onChange({ swaps: [...draft.swaps, [inHand, id]] });
+    setInHand(inHand ? null : id);
+  };
+  const add = (id: string) => {
+    onChange({ added: [...draft.added.filter(other => other !== id), id], removed: draft.removed.filter(other => other !== id), ...PAIR_AGAIN });
+    setDialog(null);
+  };
+  const remove = (id: string) => {
+    onChange({ removed: [...draft.removed, id], added: draft.added.filter(other => other !== id), ...PAIR_AGAIN });
+    setInHand(null);
+  };
+
+  return (
+    <>
+      {inHand ? (
+        <div className="mr-9 flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[#EE7E01] pl-3 pr-0.5 text-[#201400]" aria-live="polite">
+          <p className="min-w-0 flex-1 font-display text-xl font-bold leading-[22px]">Trocar {abbreviateName(getName(inHand))} com quem?</p>
+          <button type="button" className="h-11 shrink-0 rounded-lg bg-white px-3 font-semibold" onClick={() => setInHand(null)}>Desistir</button>
+        </div>
+      ) : (
+        <Top
+          title={`Rodada ${number}`}
+          onBack={onBack}
+          side={<Button type="button" variant="outline" className="h-11 shrink-0 px-3" onClick={() => setDialog('stop')}>Parar aqui</Button>}
+        />
+      )}
+      <ChessRound
+        {...desk}
+        tables={round.games}
+        free={round.free}
+        page={page}
+        onPage={setPage}
+        getPiece={id => ({
+          onPick: () => pick(id),
+          ...(inHand === id ? { tone: 'selected', action: 'Na sua mão' } : inHand && { tone: 'target', action: `Troca com ${getFirstName(getName(inHand))}` }),
+        })}
+        getAlert={({ white, black }) => find(white!)?.opponents.includes(black!) ? 'Já jogaram' : undefined}
+      />
+      {hadBye.length > 0 && <p role="alert" className="text-sm font-semibold text-red-700">{joinNames(hadBye)} já folgou antes.</p>}
+      <Footer>
+        {inHand ? <Extra onClick={() => remove(inHand)}>Tirar desta rodada</Extra> : (
+          <>
+            {outside.length > 0 && <Extra onClick={() => setDialog('outside')}>Fora ({outside.length})</Extra>}
+            <Main onClick={onPublish}>Mostrar a rodada {number}</Main>
+          </>
+        )}
+      </Footer>
+      {dialog === 'outside' && (
+        <Outside
+          text={canAdd ? 'Toque na pessoa e ela entra. Os pares são feitos de novo.' : 'Aqui todos jogam contra todos, e já não há vaga para mais ninguém.'}
+          people={canAdd ? outside.map(({ id, name, number: tag, branchName }) => ({
+            id, label: name, number: tag, hint: draft.removed.includes(id) ? 'Você tirou desta rodada' : [tag && `Nº ${tag}`, branchName].filter(Boolean).join(', '),
+          })) : []}
+          onPick={add}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'stop' && (
+        <ConfirmDialog
+          title={`Parar antes da rodada ${number}?`}
+          description="A disputa acaba agora, com os pontos até aqui."
+          confirmLabel="Parar e encerrar"
+          onConfirm={() => { setDialog(null); onStop(); }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </>
+  );
+}

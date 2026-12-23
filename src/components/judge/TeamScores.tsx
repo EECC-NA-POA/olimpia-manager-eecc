@@ -1,6 +1,8 @@
 import { isScoreOf, type Score } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
+import { getTeamSize } from '@/lib/relay';
 import { getPlacementRule, getPlacements, isConfirmed, summarizeScore } from '@/lib/scoring';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
 import { ScoreCard } from './ScoreCard';
@@ -26,22 +28,28 @@ export function TeamScores(props: TeamScoresProps) {
   );
 }
 
+type Rules = Pick<ScoringContext, 'fields' | 'modelFields'>;
+
 /** A nota da equipe é gravada em cada atleta dela: quem entrou depois fica sem, até salvar de novo */
-const isIncomplete = (team: Team, scores: Score[], fields: ScoringContext['fields']) => {
+const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Rules) => {
   const signatures = team.members.map(({ athleteId }) => {
     const score = scores.find(current => current.athleteId === athleteId);
     return score && summarizeScore(fields, score.values);
   });
-  return new Set(signatures).size > 1;
+  // No revezamento com gente a mais, a reserva fica mesmo sem nota
+  const scored = signatures.filter(Boolean);
+  return new Set(scored.length === getTeamSize(modelFields) ? scored : signatures).size > 1;
 };
 
-const getWarning = (team: Team, mine: Score[], fields: ScoringContext['fields']) => {
+const getWarning = (team: Team, mine: Score[], rules: Rules) => {
   if (team.members.length === 0) return 'Esta equipe está sem atletas. Coloque os atletas antes de dar a nota.';
-  if (mine.length > 0 && isIncomplete(team, mine, fields)) return 'Nem todos os atletas da equipe estão com esta nota. Abra a nota e salve de novo.';
+  if (mine.length > 0 && isIncomplete(team, mine, rules)) return 'Nem todos os atletas da equipe estão com esta nota. Abra a nota e salve de novo.';
 };
 
 function TeamScoreList({ eventId, judgeId, modalityId, teams, shownIds, canEdit, modelId, modelFields, fields, scores }: TeamScoresProps & ScoringContext) {
-  const teamScores = scores.filter(({ teamId }) => teamId !== null);
+  // Na banca, um jurado não vê a nota do outro nem a colocação
+  const isPanel = getRulesKind(modelFields) === 'criteria';
+  const teamScores = scores.filter(({ teamId, judgeId: owner }) => teamId !== null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({ modelFields, scores: teamScores, canEdit });
   const context = heatLabel ? `Nota da equipe, ${heatLabel}` : 'Nota da equipe';
 
@@ -54,7 +62,7 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, shownIds, canEdit,
   });
   const rule = getPlacementRule(modelFields);
   // Com duas notas para a mesma equipe não há como saber qual vale
-  const placements = rule && entries.every(({ all }) => all.length <= 1)
+  const placements = rule && !isPanel && entries.every(({ all }) => all.length <= 1)
     ? getPlacements(entries.map(({ team, all }) => ({ id: team.id.toString(), saved: all[0]?.values[rule.key] })), rule)
     : null;
   const shown = shownIds ? entries.filter(({ team }) => shownIds.includes(team.id)) : entries;
@@ -86,7 +94,7 @@ function TeamScoreList({ eventId, judgeId, modalityId, teams, shownIds, canEdit,
               isChecked={memberScores.length > 0 && memberScores.every(({ values }) => isConfirmed(values))}
               others={others}
               placement={placements?.get(team.id.toString())}
-              warning={getWarning(team, memberScores, fields)}
+              warning={getWarning(team, memberScores, { fields, modelFields })}
               canEdit={canEdit && team.members.length > 0}
               target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}
             >

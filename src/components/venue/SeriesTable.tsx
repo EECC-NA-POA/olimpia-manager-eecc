@@ -1,0 +1,47 @@
+import { type ReactNode, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import type { Score } from '@/lib/api/scores';
+import { MISSED, SITUATION_KEY } from '@/lib/scoring';
+import { getTargetWords, getTotal, readSeries, type TargetRules } from '@/lib/targets';
+import type { CampoModelo } from '@/types/dynamicScoring';
+import { ShotStrip } from './ShotStrip';
+
+/** Com mais séries do que isto, aparecem as últimas e o botão de ver todas */
+const SHORT = 6;
+const LAST = 3;
+
+interface SeriesTableProps {
+  rules: TargetRules;
+  calculation: { parts: CampoModelo[]; result: CampoModelo };
+  values: Score['values'];
+  /** Tocar em uma linha abre aquela série */
+  onPick?: (round: number) => void;
+}
+
+/** Uma linha por série, com as flechas da cor do anel e a soma, e o total embaixo */
+export function SeriesTable({ rules, calculation: { parts, result }, values, onPick }: SeriesTableProps) {
+  const [showsAll, setShowsAll] = useState(!!onPick);
+  const { round } = getTargetWords(rules.venue, rules.shots);
+  const series = parts.map(({ chave_campo: key }) => readSeries(rules, values[key]));
+  const lines = series.flatMap((current, index) => current || onPick ? [{ current, number: index + 1 }] : []);
+  const isShort = !showsAll && lines.length > SHORT;
+  const situation = values[SITUATION_KEY]?.text;
+  return (
+    <div className="range-table">
+      {isShort && <Button variant="ghost" className="w-full text-primary underline" onClick={() => setShowsAll(true)}>Ver as {lines.length} {round.many}</Button>}
+      {(isShort ? lines.slice(-LAST) : lines).map(({ current, number }) => (
+        <Line key={number} onPick={onPick && (() => onPick(number))}>
+          <span>{number}ª<span className="sr-only"> {round.one}</span></span>
+          {current ? <ShotStrip venue={rules.venue} series={current} /> : <span className="range-strip" />}
+          {current && !current.isSkipped && <b>{current.sum}</b>}
+        </Line>
+      ))}
+      <p className="is-total">
+        {situation && !(situation === MISSED && lines.length > 0) ? <span>{situation}</span> : <><span>Total</span><strong>{getTotal(series, values[result.chave_campo])}</strong></>}
+      </p>
+    </div>
+  );
+}
+
+const Line = ({ onPick, children }: { onPick?: () => void; children: ReactNode }) =>
+  onPick ? <button type="button" onClick={onPick}>{children}</button> : <p>{children}</p>;

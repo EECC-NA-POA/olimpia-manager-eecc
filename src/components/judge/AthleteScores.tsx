@@ -1,6 +1,4 @@
-import { useState } from 'react';
-import { ClipboardPen, PlayCircle } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { type ReactNode, useState } from 'react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
@@ -8,11 +6,10 @@ import { Button } from '@/components/ui/button';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
-import { isScoreOf } from '@/lib/api/scores';
-import { hasConflict, mergeJudges, rankAttempts } from '@/lib/attempts';
-import { getCalculation, getFieldFormat, getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { isScoreOf, type Score } from '@/lib/api/scores';
+import { getPlacementRule, getPlacements, isConfirmed } from '@/lib/scoring';
+import { getRulesKind } from '@/lib/scoringTemplates';
 import { matchesSearch } from '@/lib/text';
-import { AttemptLauncher } from './AttemptLauncher';
 import { ConfirmScores } from './ConfirmScores';
 import { latestByJudge } from './latestByJudge';
 import { ScoreCard } from './ScoreCard';
@@ -22,10 +19,6 @@ import { useScorePanel } from './useScorePanel';
 
 const STEP = 30;
 const SEARCH_FROM = 6;
-/** Na URL, o voltar do celular fecha a tela de lançar */
-const LAUNCH_PARAM = 'lancar';
-const LIVE = 'ao-vivo';
-const PAPER = 'papel';
 
 interface AthleteScoresProps {
   eventId: string;
@@ -33,6 +26,12 @@ interface AthleteScoresProps {
   modalityId: number;
   modalityName: string;
   canEdit: boolean;
+  /** Os botões que abrem a tela de lançar deste jeito de ganhar. Em uma bateria não aparecem. */
+  children?: ReactNode;
+  /** A colocação, com as notas de todos os juízes. Nula quando eles não concordam. */
+  rank?: (entries: { id: string; scores: Score[] }[]) => Map<string, number> | null;
+  /** Abre outra tela no lugar da ficha de nota */
+  onEdit?: (athleteId: string) => void;
 }
 
 export function AthleteScores(props: AthleteScoresProps) {
@@ -52,28 +51,19 @@ export function AthleteScores(props: AthleteScoresProps) {
 }
 
 function AthleteScoreList({
-  eventId, judgeId, modalityId, modalityName, canEdit, athletes, modelId, modelFields, fields, scores,
+  eventId, judgeId, modalityId, modalityName, canEdit, children, rank, onEdit, athletes, modelId, modelFields, fields, scores,
 }: AthleteScoresProps & ScoringContext & { athletes: NumberedAthlete[] }) {
   const [search, setSearch] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(STEP);
 
-  const [params, setParams] = useSearchParams();
-  const { state } = useLocation();
-  const navigate = useNavigate();
   const scorePanel = useScorePanel();
   const queue = useScoreQueue();
   const waitingIds = queue.waiting.filter(score => score.modalityId === modalityId).map(({ athleteId }) => athleteId);
-  const calculation = getCalculation(fields);
-  const launchMode = params.get(LAUNCH_PARAM);
-  const openLauncher = (mode: string) => setParams({ ...Object.fromEntries(params), [LAUNCH_PARAM]: mode }, { state: { launched: true } });
-  const closeLauncher = () => {
-    if (state?.launched) return navigate(-1);
-    const { [LAUNCH_PARAM]: _mode, ...rest } = Object.fromEntries(params);
-    setParams(rest, { replace: true });
-  };
 
-  const athleteScores = scores.filter(({ teamId }) => teamId === null);
+  // Na banca, um jurado não vê a nota do outro nem a colocação
+  const isPanel = getRulesKind(modelFields) === 'criteria';
+  const athleteScores = scores.filter(({ teamId, judgeId: owner }) => teamId === null && (!isPanel || owner === judgeId));
   const { heat, heatLabel, heatKey, getOtherHeats, picker } = useHeat({
     modelFields,
     scores: athleteScores,
@@ -88,11 +78,8 @@ function AthleteScoreList({
   });
   const rule = getPlacementRule(modelFields);
   const hasTwoJudges = entries.some(({ all }) => all.length > 1);
-  const usesAttempts = calculation?.type === 'maior' && getFieldFormat(calculation.result) === 'distancia';
-  const canMergeJudges = usesAttempts && !entries.some(({ all }) => hasConflict(all, calculation.parts));
-  const placements = canMergeJudges ? rankAttempts(entries.map(({ athlete, all }) => ({ id: athlete.id, values: mergeJudges(all, {}) })), calculation)
-    : rule && !hasTwoJudges ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule)
-    : null;
+  const placements = rank?.(entries.map(({ athlete, all }) => ({ id: athlete.id, scores: all })))
+    ?? (rule && !hasTwoJudges && !isPanel ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule) : null);
   const scoredCount = entries.filter(({ all }) => all.length > 0).length;
   // Ao salvar, quem está com a ficha aberta só sai da lista de quem falta depois de ela fechar
   const found = entries.filter(({ athlete, target, all }) =>
@@ -103,34 +90,7 @@ function AthleteScoreList({
   return (
     <div className="space-y-4">
       {picker}
-      {usesAttempts && canEdit && heat === null && (
-        <div className="space-y-3 rounded-xl border-2 border-primary/40 bg-card p-4">
-          <p><strong>Uma pessoa por vez.</strong> Digite a medida e a próxima já aparece.</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button size="lg" className="text-base" onClick={() => openLauncher(LIVE)}>
-              <PlayCircle className="mr-2 h-5 w-5" />
-              Lançar na hora da prova
-            </Button>
-            <Button size="lg" variant="outline" className="text-base" onClick={() => openLauncher(PAPER)}>
-              <ClipboardPen className="mr-2 h-5 w-5" />
-              Passar do papel
-            </Button>
-          </div>
-        </div>
-      )}
-      {usesAttempts && canEdit && heat === null && (launchMode === LIVE || launchMode === PAPER) && (
-        <AttemptLauncher
-          judgeId={judgeId}
-          modalityId={modalityId}
-          modalityName={modalityName}
-          modelId={modelId}
-          calculation={calculation}
-          athletes={athletes}
-          scores={athleteScores}
-          byPerson={launchMode === PAPER}
-          onClose={closeLauncher}
-        />
-      )}
+      {heat === null && children}
       {canEdit && waitingIds.length === 0 && (
         <ConfirmScores
           eventId={eventId}
@@ -179,6 +139,7 @@ function AthleteScoreList({
                 // Com marca ainda por enviar, a ficha mostraria o valor antigo
                 canEdit={canEdit && !waitingIds.includes(athlete.id)}
                 target={{ eventId, modalityId, modelId, judgeId, target, heatKey }}
+                onEdit={onEdit && (() => onEdit(athlete.id))}
               >
                 {otherHeats && <p className="text-sm text-muted-foreground">{otherHeats}</p>}
               </ScoreCard>

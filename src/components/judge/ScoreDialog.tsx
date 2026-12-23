@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useDeleteScore, useSaveScore } from '@/hooks/useScoring';
 import type { SaveScoreParams, Score } from '@/lib/api/scores';
 import { calculateResult, type FieldValue, FINAL_HEAT, formatSaved, getCalculation, isConfirmed, isMissingComma, parseField, SITUATION_KEY, SITUATIONS, toInputText } from '@/lib/scoring';
@@ -34,6 +35,8 @@ interface ScoreDialogProps {
 }
 
 export function ScoreDialog({ name, detail, fields, score, target, onClose }: ScoreDialogProps) {
+  // Na lista de quem está sem nota, a nota de outro juiz tiraria esta pessoa da tela com a ficha aberta
+  usePauseRefresh();
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   /** Dois toques muito rápidos chegam antes de o botão travar, e seriam duas notas */
