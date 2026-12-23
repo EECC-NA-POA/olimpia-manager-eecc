@@ -1,4 +1,4 @@
-import { getGroupLetter, type PlayedGame, type TournamentGame } from '@/lib/games';
+import { getGroupLetter, getPlayerName, type PlayedGame, type TournamentGame } from '@/lib/games';
 import { countNoun, getSuitNames, toSentence } from '@/lib/planText';
 import { getPart } from '@/lib/sports';
 import { cn } from '@/lib/utils';
@@ -39,10 +39,11 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   const describeSide = ({ sides, result }: TournamentGame, index: number) => {
     const { id, slot } = sides[index];
     if (!id) return <span className="text-xs">{getLabel(slot)}:</span>;
-    const { number, members, branchName } = byId.get(id) ?? {};
+    const entrant = byId.get(id);
     return (
       <span className={cn(result?.winner === index && 'font-bold')}>
-        {number && `Nº ${number} `}{members ? getLabel(id) : getName(id)}{!members && branchName && <span className="block text-xs">{branchName}</span>}
+        {entrant?.number && `Nº ${entrant.number} `}{entrant?.members ? getPlayerName(rules, entrant) : getName(id)}
+        {!entrant?.members && <span className="block text-xs">{entrant?.branchName}</span>}
       </span>
     );
   };

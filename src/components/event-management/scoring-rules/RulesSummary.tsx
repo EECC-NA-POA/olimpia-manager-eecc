@@ -1,7 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { formatBar, getHeightField } from '@/lib/heights';
 import { getCalculation } from '@/lib/scoring';
-import { countEntrants, countNoun, getPlanText } from '@/lib/planText';
+import { countEntrants, countNoun, getGameNoun, getPlanText } from '@/lib/planText';
 import { getAskedStart } from '@/lib/raceStart';
 import { getWinnerText, LANE } from '@/lib/rulesText';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
@@ -35,7 +35,7 @@ function GameSummary({ rules }: { rules: GameRules }) {
   const { family, points: [win, draw] } = rules.sport;
   return (
     <span className="block space-y-1">
-      <span className="block font-medium">Ganha quem vence mais {family === 'fight' ? 'lutas' : 'jogos'}</span>
+      <span className="block font-medium">Ganha quem vence mais {getGameNoun(rules).many}</span>
       {family !== 'fight' && <span className="block text-sm text-muted-foreground">{describeFormat(rules)}</span>}
       <span className="block text-sm text-muted-foreground">
         {draw > 0 && `Vitória vale ${win} pontos e empate vale ${draw}. `}Com grupos, passam os 2 primeiros de cada um.

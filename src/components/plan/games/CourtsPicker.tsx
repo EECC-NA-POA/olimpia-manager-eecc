@@ -7,6 +7,7 @@ import { getMaxCourts, hasLittleRest } from '@/lib/games';
 import { countNoun } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 import { cn } from '@/lib/utils';
+import { getVerb } from './words';
 
 interface CourtsPickerProps {
   rules: GameRules;
@@ -46,7 +47,7 @@ export function CourtsPicker({ rules, count, courts, onChange, className, childr
         {hasLittleRest(rules, count, courts) && (
           <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">
             <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
-            Quase sem descanso: com {countNoun(courts, place)}, muita gente joga duas vezes seguidas.
+            Quase sem descanso: com {countNoun(courts, place)}, muita gente {getVerb(rules)} duas vezes seguidas.
           </p>
         )}
         {children}

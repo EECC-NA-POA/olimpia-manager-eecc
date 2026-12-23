@@ -3,19 +3,17 @@ import { getPairColors, SUITS } from '@/components/venue/courts';
 import { getTeamColors, type PieceData } from '@/components/venue/Piece';
 import { usePlanEditor } from '@/hooks/usePlanEditor';
 import {
-  changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getPlayerName, getTournament, hasPlayed, isPending, listGames, listOpenGroups,
+  changeCourts, type DrawChoice, drawGames, fillSlot, findGroup, type GameSide, getGroupLetter, getPendingGames, getTournament, hasPlayed, isPending, listGames, listOpenGroups,
   moveToGroup, parseSlot, readGames, readSeats, replaceEntrant, swapEntrants, swapSides, type TournamentGame,
 } from '@/lib/games';
 import { isWomenOnly } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
-import { getFirstName, shortenName } from '@/lib/names';
+import { getFirstName } from '@/lib/names';
 import { countEntrants, countNoun, getGameNoun, toSentence } from '@/lib/planText';
 import { readGameRules } from '@/lib/sports';
 import type { PlannerProps } from '../board';
-import { describeOpenSlot } from './words';
+import { describeOpenSlot, nameEntrants } from './words';
 
-/** Até aqui o nome cabe inteiro nas duas linhas da placa */
-const TWO_LINES = 14;
 /** Em duas linhas, "Santa / Maria A" e "1º do / grupo A": a letra ou o número do fim nunca fica sozinho */
 const keepEnd = (name: string) => name.replace(/(^|\s)(\S{1,8}) (\S{1,3})$/, '$1$2\u00a0$3');
 
@@ -30,7 +28,8 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const rules = useMemo(() => readGameRules(fields)!, [fields]);
   const editor = usePlanEditor(modelId, useMemo(() => readHeatPlan(fields), [fields]));
   const [picked, setPicked] = useState<Seat | null>(null);
-  const { plan } = editor;
+  // Desfeito o primeiro sorteio, não há montagem nenhuma: voltam as perguntas
+  const plan = editor.plan?.places.length ? editor.plan : null;
   const { family, place } = rules.sport;
   const isTeam = entrants.some(({ members }) => members);
   const noun = getGameNoun(rules);
@@ -40,6 +39,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     return { tournament: getTournament(rules, plan, games, readSeats(scores)), played: new Set(games.map(({ number }) => number)) };
   }, [rules, plan, scores, entrants]);
   const byId = useMemo(() => new Map(entrants.map(entrant => [entrant.id, entrant])), [entrants]);
+  const labels = useMemo(() => nameEntrants(rules, entrants), [rules, entrants]);
   const getBranchColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
 
   const hasStarted = !!plan && plan.places.some(({ heat }) => played.has(heat));
@@ -60,20 +60,15 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   const openGroups = plan ? listOpenGroups(rules, plan, played) : [];
 
   const getName = (id: string) => byId.get(id)?.name ?? 'Quem saiu da prova';
-  /** Na placa: a equipe inteira, a dupla pelos primeiros nomes, e a pessoa sem os nomes do meio */
-  const getLabel = (id: string) => {
-    const entrant = byId.get(id);
-    if (!entrant) return parseSlot(id) ? keepEnd(describeOpenSlot(rules, id)) : 'Saiu da prova';
-    // Nome e sobrenome compridos já enchem uma linha cada, e a letra do meio cortaria o sobrenome
-    return keepEnd(entrant.members ? getPlayerName(rules, entrant) : shortenName(entrant.name, TWO_LINES).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 '));
-  };
-  /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
+  /** Na placa */
+  const getLabel = (id: string) => keepEnd(labels.get(id) ?? (parseSlot(id) ? describeOpenSlot(rules, id) : 'Saiu da prova'));
+  /** Como chamar em uma frase: o primeiro nome ou, quando ele se repete, o da placa */
   const getCall = (id: string) => {
     const entrant = byId.get(id);
     if (gone.includes(id)) return 'quem saiu da prova';
     if (!entrant || entrant.members) return getLabel(id);
     const first = getFirstName(entrant.name);
-    return entrants.some(other => other.id !== id && getFirstName(other.name) === first) ? shortenName(entrant.name, 0) : first;
+    return entrants.some(other => other.id !== id && getFirstName(other.name) === first) ? getLabel(id) : first;
   };
   const getColor = (id: string) => getBranchColor(byId.get(id)?.branchName ?? '');
 
@@ -131,7 +126,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
     }
     const isInSameGroup = plan!.groups?.some(group => group.includes(from.id!) && group.includes(to.id!));
     save(swapEntrants(plan!, from.id, to.id), `${name} e ${other} trocaram ${
-      family === 'court' && !parseSlot(from.id) ? 'em todos os jogos' : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
+      family === 'court' && !parseSlot(from.id) ? `em ${noun.isMasculine ? 'todos os' : 'todas as'} ${noun.many}` : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
   };
 
   const pick = (seat: Seat) => {

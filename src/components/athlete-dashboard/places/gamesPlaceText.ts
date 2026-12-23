@@ -1,7 +1,7 @@
 import type { MyPlace } from '@/lib/api/myPlaces';
 import { readGameKeys } from '@/lib/gameKeys';
 import { findGroup, type Game, getGroupLetter, listGames, listPhases, parseSlot, readSeats } from '@/lib/games';
-import { getGameNoun, getSuitNames, toSentence } from '@/lib/planText';
+import { getGameNoun, getSuitNames, ofNoun, toSentence } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 import { joinNames } from '@/lib/text';
 
@@ -45,12 +45,13 @@ const keepNumbers = (text: string) => text.replace(/ (?=\d)/g, '\u00a0');
 /** Onde a pessoa joga, sem nada que conte a colocação: nunca "1º do grupo A" */
 export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGamesText {
   const { plan, entrantId, team, teamNames, childName } = source;
-  const { family, place: { one: place, isMasculine } } = rules.sport;
+  const { family, place } = rules.sport;
   const isFight = family === 'fight';
-  const noun = getGameNoun(rules).one;
+  const noun = getGameNoun(rules);
+  const { isMasculine } = noun;
   const own = listMyGames(source);
   const [next, ...others] = own;
-  if (!next) return { phrase: `Sem ${noun} ${isFight ? 'marcada' : 'marcado'} agora`, lines: [`Se houver ${isFight ? 'outra luta, ela' : 'outro jogo, ele'} aparece aqui.`] };
+  if (!next) return { phrase: `Sem ${noun.one} ${isMasculine ? 'marcado' : 'marcada'} agora`, lines: [`Se houver ${isMasculine ? 'outro' : 'outra'} ${noun.one}, ${isMasculine ? 'ele' : 'ela'} aparece aqui.`] };
 
   const all = listGames(plan.places);
   const suits = getSuitNames(rules);
@@ -65,24 +66,24 @@ export function describeMyGames(source: MyGamesSource, rules: GameRules): MyGame
     const games = all.filter(({ slots }) => findGroup(groups, slots) === group);
     if (games.every(({ court }) => court === next.court)) {
       const turns = own.filter(({ phase }) => !phase).map(({ number }) => `o ${games.findIndex(game => game.number === number) + 1}º`);
-      return { next, phrase: `${toSentence(place)} ${next.court}, grupo ${getGroupLetter(group)}`, lines: [keepNumbers(`${childName ? 'Joga' : 'Você joga'} ${joinNames(turns)} jogo do grupo.`)] };
+      return { next, phrase: `${toSentence(place.one)} ${next.court}, grupo ${getGroupLetter(group)}`, lines: [keepNumbers(`${childName ? 'Joga' : 'Você joga'} ${joinNames(turns)} jogo do grupo.`)] };
     }
   }
 
-  const inPlace = ({ number, court, side }: MyGame) => `${noun} ${number} ${isMasculine ? 'no' : 'na'} ${place} ${court}${isFight ? `, de ${suits[side]}` : ''}`;
+  const inPlace = ({ number, court, side }: MyGame) => `${noun.one} ${number} ${place.isMasculine ? 'no' : 'na'} ${place.one} ${court}${isFight ? `, de ${suits[side]}` : ''}`;
   const turn = all.filter(({ court, number }) => court === next.court && number <= next.number).length;
   const describeRival = () => {
     if (rival) return `${team?.name ?? teamNames[entrantId]} contra ${rival}`;
-    if (slot?.type === 'game') return `Contra o ${slot.takesWinner ? 'vencedor' : 'perdedor'} do jogo ${slot.number}`;
+    if (slot?.type === 'game') return `Contra o ${slot.takesWinner ? 'vencedor' : 'perdedor'} ${ofNoun(noun)} ${slot.number}`;
     return slot && 'Adversário a definir';
   };
   return {
     next, rival,
-    phrase: keepNumbers(isFight ? `${toSentence(place)} ${next.court}, luta ${next.number}`
-      : `${next.phase ? `${next.phase}: jogo` : 'Jogo'} ${next.number}, ${place} ${next.court}`),
+    phrase: keepNumbers(isFight ? `${toSentence(place.one)} ${next.court}, ${noun.one} ${next.number}`
+      : `${next.phase ? `${next.phase}: ${noun.one}` : toSentence(noun.one)} ${next.number}, ${place.one} ${next.court}`),
     lines: [
       isFight ? `${childName ? 'Entra' : 'Você entra'} de ${suits[next.side]}.` : family === 'court' && describeRival(),
-      `${isFight && next.phase ? `${next.phase}, ` : ''}${turn}${isFight ? 'ª' : 'º'} ${noun} ${isMasculine ? 'do' : 'da'} ${place} ${next.court}`,
+      `${isFight && next.phase ? `${next.phase}, ` : ''}${turn}${isMasculine ? 'º' : 'ª'} ${noun.one} ${ofNoun(place)} ${next.court}`,
       others.length > 0 && `Depois: ${joinNames(others.map(inPlace))}`,
     ].filter((line): line is string => !!line).map(keepNumbers),
   };

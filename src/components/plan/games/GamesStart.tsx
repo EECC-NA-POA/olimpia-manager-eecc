@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Shuffle } from 'lucide-react';
 import { ActionBar } from '@/components/dashboard/components/ActionBar';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,9 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
   const [courts, setCourts] = useState(Math.min(current?.courts ?? usual, max));
   const [groupCount, setGroupCount] = useState(current?.groupCount);
   const [step, setStep] = useState<'courts' | 'draw'>(max > 1 ? 'courts' : 'draw');
-  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Cada pergunta começa do alto, também para quem usa teclado ou leitor de tela
+  useEffect(() => { titleRef.current?.focus(); window.scrollTo(0, 0); }, [step]);
   const draws = useMemo(() => listDraws(rules, count, courts), [rules, count, courts]);
   const colors = useMemo(() => [...entrants].sort((a, b) => a.branchName.localeCompare(b.branchName, 'pt-BR')).map(({ id }) => paint(getColor(id))['--front']), [entrants, getColor]);
 
@@ -39,17 +41,18 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
 
   const draw = draws.find(option => option.groupCount === groupCount) ?? draws[0];
   const noun = getGameNoun(rules);
-  const cancel = onCancel && <Button variant="ghost" className="w-full" onClick={onCancel}>Deixar {noun.isMasculine ? 'os' : 'as'} {noun.many} como estão</Button>;
+  const cancel = onCancel && <Button variant="ghost" className="px-3" onClick={onCancel}>Deixar como está</Button>;
+  const title = (text: string) => <h2 ref={titleRef} tabIndex={-1} id="games-question" className="font-display text-[28px] font-bold leading-8 outline-none">{text}</h2>;
   if (step === 'courts') {
     return (
       <section className="mx-auto max-w-xl space-y-4 lg:max-w-none" aria-labelledby="games-question">
-        <h2 id="games-question" className="font-display text-[28px] font-bold leading-8">{askCourts(rules)}</h2>
+        {cancel && <div className="-mx-3 -mb-2 flex justify-end">{cancel}</div>}
+        {title(askCourts(rules))}
         <CourtsPicker rules={rules} count={count} courts={courts} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
           <p className="text-center text-lg leading-6" aria-live="polite">
             <strong className="block font-display text-2xl">{countEntrants(count, isTeam)}</strong>
             {countNoun(draw.games, noun)}{courts > 1 && `, até ${draw.mostPerCourt} por ${place.one}`}
           </p>
-          {cancel}
           <ActionBar>
             <Button size="lg" className="w-full text-base" onClick={() => setStep('draw')}>Continuar<ArrowRight className="ml-2 h-5 w-5" /></Button>
           </ActionBar>
@@ -58,12 +61,23 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
     );
   }
   return (
-    <section className="mx-auto grid max-w-xl gap-4 lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-10" aria-labelledby="games-question">
-      <div className="space-y-4">
-        <h2 id="games-question" className="font-display text-[28px] font-bold leading-8">Como vai ser a disputa?</h2>
+    <section className="games-start mx-auto max-w-xl gap-4 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-x-10" aria-labelledby="games-question">
+      {(max > 1 || cancel) && (
+        <div className="-mx-3 -mb-2 flex justify-between lg:col-span-2">
+          {max > 1 && (
+            <Button variant="ghost" className="px-3" onClick={() => setStep('courts')}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              {countNoun(courts, place)}: mudar
+            </Button>
+          )}
+          {cancel}
+        </div>
+      )}
+      <div className="max-lg:contents lg:space-y-4">
+        {title('Como vai ser a disputa?')}
         <div key={draw.groupCount} className="games-figure"><DrawArt groupCount={draw.groupCount} colors={colors} /></div>
       </div>
-      <div className="space-y-4">
+      <div className="max-lg:contents lg:space-y-4">
         <ChoiceList
           label="Como vai ser a disputa"
           isSelection
@@ -71,13 +85,6 @@ export function GamesStart({ rules, entrants, getColor, current, onDraw, onCance
           value={String(draw.groupCount)}
           onPick={value => setGroupCount(Number(value))}
         />
-        {max > 1 && (
-          <Button variant="ghost" className="w-full" onClick={() => setStep('courts')}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {countNoun(courts, place)}: mudar
-          </Button>
-        )}
-        {cancel}
         <ActionBar>
           <Button size="lg" className="w-full text-base" onClick={() => onDraw({ groupCount: draw.groupCount, courts })}>
             <Shuffle className="mr-2 h-5 w-5" />

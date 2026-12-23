@@ -1,11 +1,36 @@
-import { describeSlot, type DrawOption, type Game, type PlayedGame } from '@/lib/games';
-import { countNoun, getGameNoun, toSentence } from '@/lib/planText';
+import type { Entrant } from '@/hooks/useEntrants';
+import { describeSlot, type DrawOption, type Game, getPlayerName, type PlayedGame } from '@/lib/games';
+import { shortenName, shortenTeam, trimMiddle } from '@/lib/names';
+import { countNoun, getGameNoun, ofNoun, toSentence } from '@/lib/planText';
 import type { GameRules, Pair } from '@/lib/sports';
 import { joinNames } from '@/lib/text';
 
+/** "joga", "luta" ou "disputa" */
+export function getVerb(rules: GameRules) {
+  const { one, isMasculine } = getGameNoun(rules);
+  return isMasculine ? 'joga' : one;
+}
+/** "jogou", "lutou" ou "disputou" */
+export const getPastVerb = (rules: GameRules) => getVerb(rules).replace(/a$/, 'ou');
+
 /** "1º do grupo A", "Vencedor do jogo 7" ou "Vencedor da luta 7" */
-export const describeOpenSlot = (rules: GameRules, slot: string) =>
-  rules.sport.family === 'fight' ? describeSlot(slot).replace('do jogo', 'da luta') : describeSlot(slot);
+export const describeOpenSlot = (rules: GameRules, slot: string) => describeSlot(slot).replace('do jogo', ofNoun(getGameNoun(rules)));
+
+/** Até aqui o nome da pessoa cabe inteiro nas duas linhas da placa. O da equipe pode encolher, mas o fim some no celular estreito. */
+const PERSON_ROOM = 14;
+const TEAM_ROOM = 22;
+
+/** O nome de cada um na placa, sem dois iguais: "João P. Santos", depois "João Pedro Santos" e, se ainda se repete, "312 João P. Santos" */
+export function nameEntrants(rules: GameRules, entrants: Entrant[]) {
+  const names = entrants.map(entrant => {
+    const { name, number, branchName, members } = entrant;
+    const short = !members ? shortenName(name, PERSON_ROOM).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ') // Nome e sobrenome compridos já enchem uma linha cada
+      : rules.sport.family === 'court' ? shortenTeam(name, entrants, TEAM_ROOM) : getPlayerName(rules, entrant);
+    return [short, members ? trimMiddle(short) : name, `${number ?? branchName} ${short}`];
+  });
+  const isOnly = (name: string, rank: number) => names.filter(other => other[rank].slice(0, TEAM_ROOM) === name.slice(0, TEAM_ROOM)).length === 1;
+  return new Map(entrants.map(({ id }, index) => [id, names[index].find(isOnly) ?? names[index][2]]));
+}
 
 /** "Jogo 3, quadra 1" */
 export const describeGame = (rules: GameRules, { number, court }: Pick<Game, 'number' | 'court'>) =>
@@ -16,7 +41,7 @@ export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, 
   const { family, place } = rules.sport;
   const total = `${countNoun(games, getGameNoun(rules))}${courts > 1 ? `, até ${mostPerCourt} por ${place.one}` : ''}.`;
   if (groupCount === 0) return { label: 'Só mata-mata', hint: `${total} Quem perde sai.` };
-  const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${family === 'fight' ? 'luta' : 'joga'}`;
+  const each = `${family === 'court' ? 'Cada equipe' : 'Cada um'} ${getVerb(rules)}`;
   if (groupCount === 1) return { label: 'Todos contra todos', hint: `${total} ${each}\u00a0${leastEach}.` };
   return {
     label: `${groupCount} grupos e ${family === 'court' ? 'finais' : 'mata-mata'}`,
@@ -38,8 +63,8 @@ export const describeResult = ({ sport }: GameRules, { sets, penalties, move, re
 ].filter(Boolean).join('. ');
 
 /** Depois do jogo, uma troca ou a correção de outro mudou quem devia estar nele */
-export const describeBypassed = ({ sport }: GameRules, names: string[]) =>
-  `O lugar agora é de ${joinNames(names)}, que não ${sport.family === 'fight' ? 'lut' : 'jog'}${names.length === 1 ? 'ou' : 'aram'}`;
+export const describeBypassed = (rules: GameRules, names: string[]) =>
+  `O lugar agora é de ${joinNames(names)}, que não ${names.length === 1 ? getPastVerb(rules) : `${getVerb(rules)}ram`}`;
 
 /** "Outro juiz marcou 2 x 1: 11 x 5, 8 x 11, 11 x 9" ou "Outro juiz marcou Ippon a favor de Ana" */
 export function describeConflict(rules: GameRules, game: PlayedGame, getCall: (id: string) => string) {

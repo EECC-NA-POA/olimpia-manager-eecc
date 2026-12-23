@@ -13,7 +13,7 @@ import { Figure, Piece } from '@/components/venue/Piece';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import type { Seat } from '@/lib/heats';
-import { countEntrants, countNoun, toSentence } from '@/lib/planText';
+import { countEntrants, countNoun, ofNoun, toSentence } from '@/lib/planText';
 import { matchesSearch } from '@/lib/text';
 import type { PlannerProps } from '../board';
 import { PlanAsk } from '../PlanAsk';
@@ -23,7 +23,7 @@ import { type GameTab, getGroupTitle, listTabs } from './gamePages';
 import { CourtsDialog, GroupDialog, TieDialog } from './GamesDialogs';
 import { GameSheets } from './GameSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { describeBypassed, describeOpenSlot } from './words';
+import { describeBypassed, describeOpenSlot, getPastVerb } from './words';
 
 const SEARCH_FROM = 8;
 /** Quantos aparecem na espera antes de "Ver mais" */
@@ -142,7 +142,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
     <PlanAsk
       question={!hand ? null
         : hand.id === undefined ? ['Quem vai para', `o ${games.describeGroup(hand.heat!)}?`]
-        : games.isHandHeld ? ['Já jogou: só troca', `de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${hand.heat}.`]
+        : games.isHandHeld ? [`Já ${getPastVerb(rules)}: só troca`, `de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${hand.heat}.`]
         : ['Para onde vai', `${toSentence(games.getCall(hand.id))}?`]}
       text={editor.lastText ?? (isOver ? `${noun.isMasculine ? 'Todos os' : 'Todas as'} ${noun.many} já têm resultado.` : `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.`)}
       status={editor.status}
@@ -158,7 +158,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   ].filter(Boolean).join(', ');
   const advice = games.hasGone && !games.takeOutGone
     ? unplaced.length > 0 ? 'Toque em quem chegou e depois em quem saiu da prova. Um entra no lugar do outro, e nada mais muda.'
-      : hasStarted ? `Quem saiu da prova perde por W.O. o que falta. O juiz marca na hora ${noun.isMasculine ? 'do' : 'da'} ${noun.one}.`
+      : hasStarted ? `Quem saiu da prova perde por W.O. o que falta. O juiz marca na hora ${ofNoun(noun)}.`
       : 'Quem saiu da prova ainda está na chave. Sorteie tudo de novo ou deixe assim: o adversário passa por W.O.'
     : unplaced.length > 0 && !games.fillMissing && !isOver && (hasStarted
       ? `${toSentence(noun.many)} já com resultado: quem chegou agora só entra no lugar de quem não vem mais. Toque em quem chegou e depois em quem vai sair.`
@@ -296,7 +296,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       {question === 'redraw' && (
         <ConfirmDialog
           title="Sortear tudo de novo?"
-          description="Os atletas já estão vendo onde jogam. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer."
+          description="Os atletas já veem onde competem. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer."
           confirmLabel="Sortear de novo"
           destructive
           onConfirm={onRedraw}
