@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { toast } from "sonner";
 import { useAuth } from '@/contexts/AuthContext';
 import { registerPrivacyAcceptance } from '@/lib/auth/privacyAcceptance';
-import { hasPendingEventPage } from '@/lib/access/returnTo';
 import { onlyDigits } from '@/lib/masks';
 import type { SignUpProfile, SignUpResult } from '@/types/auth';
 import type { RegisterFormData } from '../types/form-types';
@@ -31,14 +30,13 @@ export const useRegisterForm = () => {
   const register = async (values: RegisterFormData): Promise<SignUpResult | null> => {
     if (submittingRef.current) return null;
     submittingRef.current = true;
-    // Antes de criar a conta: com a sessão aberta, a volta para a página do evento já é usada
-    const cameFromEventPage = hasPendingEventPage();
     setIsSubmitting(true);
     try {
       const result = await signUp(values.email, values.password, toProfile(values));
       if (result.status === 'signed_in') {
         if (result.profileSaved) {
-          toast.success(cameFromEventPage ? 'Cadastro concluído! Agora confirme a sua inscrição.' : 'Cadastro concluído! Agora escolha o evento.');
+          // Não diz o próximo passo: o evento de onde a pessoa veio pode não aceitar a sede dela
+          toast.success('Cadastro concluído!');
         } else {
           toast.error('Sua conta foi criada, mas não conseguimos gravar os seus dados. Avise a organização do evento.', { duration: 20000 });
         }
