@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ChessPreview } from '@/components/venue/ChessHall';
 import { LanePreview } from '@/components/venue/LaneBoard';
 import { AttemptsPreview } from '@/components/venue/MarksVenue';
 import { SeriesSheet } from '@/components/venue/SeriesSheet';
@@ -19,6 +20,7 @@ const DRAWINGS: Record<TemplateKind, DrawRules> = {
   rounds: ({ venue, rounds, shots }) => <SeriesSheet venue={venue as RoundVenue | null} rounds={rounds} shots={shots} />,
   criteria: drawPlace,
   games: drawPlace,
+  chess: ({ boards }) => <div className="flex h-40 flex-col justify-center"><ChessPreview boards={boards || 10} /></div>,
 };
 
 /** Como a prova ficou, em desenho: na revisão e quando as regras são salvas */

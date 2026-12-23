@@ -8,5 +8,5 @@ export const gameVenues: VenueOption<GameVenue>[] = [
   named('volley', 'Vôlei', /vol[ei]i/),
   named('futsal', 'Futsal', /futsal/),
   named('pitch', 'Futebol', /futebol(?!.*(areia|praia|mesa|botao))/),
-  named('chess', 'Xadrez ou dama', /xadrez|\bdamas?\b/),
+  named('chess', 'Xadrez ou dama', /xadrez|^damas?\b/),
 ];

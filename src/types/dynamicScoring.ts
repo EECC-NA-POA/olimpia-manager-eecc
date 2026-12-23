@@ -36,7 +36,7 @@ export interface CampoModelo {
     /** Quantos correm em cada equipe do revezamento */
     por_equipe?: number;
     // Modelo pronto. No resultado: qual modelo e como o sistema calcula
-    modelo?: 'race' | 'attempts' | 'rounds' | 'criteria' | 'games';
+    modelo?: 'race' | 'attempts' | 'rounds' | 'criteria' | 'games' | 'chess';
     /** Onde a prova acontece, para o desenho (`Venue`, em `src/lib/venues.ts`) */
     local?: string;
     calculo?: 'maior' | 'soma' | 'media';

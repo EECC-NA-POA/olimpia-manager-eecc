@@ -11,7 +11,8 @@ const KINDS: KindChoice[] = [
   { value: 'attempts', label: 'Mais longe ou mais alto', hint: 'Salto, dardo, peso', venue: 'sand' },
   { value: 'rounds', label: 'Mais pontos em séries', hint: 'Arco, boliche', venue: 'target' },
   { value: 'criteria', label: 'Melhor nota', hint: 'Poesia, dança', venue: 'mic' },
-  { value: 'games', label: 'Mais jogos ganhos', hint: 'Vôlei, mesa, xadrez', venue: 'volley' },
+  { value: 'games', label: 'Mais jogos ganhos', hint: 'Vôlei, futsal, tênis de mesa', venue: 'volley' },
+  { value: 'chess', label: 'Mais pontos nas partidas', hint: 'Xadrez, dama', venue: 'chess' },
   { value: 'custom', label: 'De outro jeito', hint: 'Montar a ficha campo por campo' },
 ];
 

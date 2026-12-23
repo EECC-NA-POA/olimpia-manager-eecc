@@ -2,6 +2,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { getCalculation, getFieldFormat, getScoringFields, getTimeField } from './scoring';
 import { changeResultType, createField, type ModelForm, type TemplateMetadata, toForm } from './scoringModelForm';
 import { attempts, type AttemptAnswers } from './templates/attempts';
+import { chess, type ChessAnswers } from './templates/chess';
 import { criteria, type CriteriaAnswers } from './templates/criteria';
 import { type GameAnswers, games } from './templates/games';
 import { race, type RaceAnswers } from './templates/race';
@@ -14,7 +15,7 @@ import { guessVenue, type Venue } from './venues';
 export type TemplateKind = NonNullable<TemplateMetadata['modelo']>;
 
 /** Um arquivo por jeito de ganhar, em `src/lib/templates` */
-const TEMPLATES: Record<TemplateKind, Template<any>> = { race, attempts, rounds, criteria, games };
+const TEMPLATES: Record<TemplateKind, Template<any>> = { race, attempts, rounds, criteria, games, chess };
 
 interface CommonAnswers {
   kind: TemplateKind | null;
@@ -22,7 +23,7 @@ interface CommonAnswers {
   venue: Venue | null;
 }
 
-export type TemplateAnswers = CommonAnswers & RaceAnswers & AttemptAnswers & RoundAnswers & CriteriaAnswers & GameAnswers;
+export type TemplateAnswers = CommonAnswers & RaceAnswers & AttemptAnswers & RoundAnswers & CriteriaAnswers & GameAnswers & ChessAnswers;
 
 export interface ModalityHints {
   nome: string;
@@ -30,13 +31,15 @@ export interface ModalityHints {
   faixa_etaria: string | null;
 }
 
-/** Na ordem: "Lançamento de dardo" é lançamento antes de ser tiro, "Tênis de mesa" é jogo */
+/** Na ordem: "Lançamento de dardo" é lançamento antes de ser tiro, "Tênis de mesa" é jogo, "Natação damas" é natação */
 const NAME_HINTS: [TemplateKind, RegExp][] = [
+  ['chess', /xadrez/],
   ['criteria', /poesia|poema|declama|recital|danca|coreografia|oratoria|music|canto|coral|teatro|ginastica|kata\b|literari|redacao|conto|contacao|cronica|desenho|pintura|escultura|foto|artes (plasticas|visuais)|artistic|ornamenta/],
-  ['games', /vol[ei]i|futsal|futebol|basquet|handebol|queimada|cabo de guerra|tenn?is|ping|badminton|peteca|bocha|sinuca|xadrez|\bdama|domino|truco|\bluta|judo|[ck]arate|taekwondo|jiu.?jitsu|wrestling|greco|\bsumo\b/],
+  ['games', /vol[ei]i|futsal|futebol|basquet|handebol|queimada|cabo de guerra|tenn?is|ping|badminton|peteca|bocha|sinuca|domino|truco|\bluta|judo|[ck]arate|taekwondo|jiu.?jitsu|wrestling|greco|\bsumo\b/],
   ['rounds', /\barco|flecha|\btiro|carabina|pistola|boliche|argola|\balvos?\b/],
   ['attempts', /salto|dardo|\bpeso|\bdisco|martelo|pelota|lancamento|arremesso/],
   ['race', /corrida|\brasos?\b|revezamento|maratona|rustica|milha|trilha|caminhada|marcha|cicl|\bbike|\bbici|\bpedal|metros|\bkm\b|\d\s*x\s*\d{2,}|\b\d{2,5}\s*m\b|natacao|nado|travessia|aguas abertas|\blivre\b|borboleta|medley|crawl|costas|\bpeito\b/],
+  ['chess', /\bdamas?\b/],
 ];
 const KIND_BY_TYPE: Record<string, TemplateKind> = { tempo: 'race', distancia: 'attempts' };
 const guessKind = (text: string, type: string | null) =>

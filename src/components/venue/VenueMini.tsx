@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { Grass } from './Grass';
 import { MATERIALS as M } from './materials';
 import { attemptsMinis } from './minis/attempts';
+import { chessMinis } from './minis/chess';
 import { criteriaMinis } from './minis/criteria';
 import { gamesMinis } from './minis/games';
 import { Floor, type Mini } from './minis/mini';
@@ -12,7 +13,7 @@ import { roundsMinis } from './minis/rounds';
 
 /** `waves`: largada em turmas, sem raias */
 type MiniName = Venue | 'waves';
-const ART: Record<MiniName, Mini> = { ...raceMinis, waves: wavesMini, ...attemptsMinis, ...roundsMinis, ...criteriaMinis, ...gamesMinis };
+const ART: Record<MiniName, Mini> = { ...raceMinis, waves: wavesMini, ...attemptsMinis, ...roundsMinis, ...criteriaMinis, ...gamesMinis, ...chessMinis };
 
 /** Sem saber o lugar, uma medalha: o lugar errado confundiria */
 const medal = (

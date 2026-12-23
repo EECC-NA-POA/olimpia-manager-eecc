@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { getCalculation } from '@/lib/scoring';
 import { type ModelForm, toForm } from '@/lib/scoringModelForm';
+import { getRulesKind } from '@/lib/scoringTemplates';
 
 const CALCULATIONS = { maior: 'vale a melhor', soma: 'o sistema soma', media: 'o sistema faz a média' };
 
@@ -33,7 +34,7 @@ export function RulesSummary({ fields }: { fields: CampoModelo[] }) {
     <span className="block space-y-1">
       <span className="block font-medium">{getWinnerText(form)}</span>
       {heats && <span className="block text-sm text-muted-foreground">{heats}</span>}
-      <span className="block break-words text-sm text-muted-foreground">O juiz preenche: {labels.join(', ')}</span>
+      <span className="block break-words text-sm text-muted-foreground">{getRulesKind(fields) === 'chess' ? 'O juiz toca em quem ganhou. Vitória vale 1 ponto, empate meio e folga 1.' : `O juiz preenche: ${labels.join(', ')}`}</span>
     </span>
   );
 }

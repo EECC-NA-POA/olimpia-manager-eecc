@@ -1,0 +1,116 @@
+import type { CSSProperties, ReactNode } from 'react';
+import type { Color } from '@/lib/boardGames';
+import type { ChessVenue } from '@/lib/venues';
+import { ChessPiece } from './ChessPiece';
+import { Figure, type PieceData, Spot } from './Piece';
+
+export interface ChessTable {
+  number: number;
+  /** Em cima, longe de quem olha */
+  black: PieceData;
+  white: PieceData;
+  /** No lugar de "Mesa 3", em vermelho: "Já jogaram" */
+  alert?: string;
+}
+
+/** `side`, e não `color`: em `PieceData`, `color` é a cor da sede */
+const Side = ({ side, venue, ...person }: PieceData & { side: Color; venue: ChessVenue }) => (
+  <Spot {...person} figure={<ChessPiece color={side} venue={venue} />} hole={<ChessPiece color={side} venue={venue} isHole />}>
+    <span className="sr-only">{side === 'white' ? 'Brancas: ' : 'Pretas: '}</span>
+  </Spot>
+);
+
+interface ChessHallProps {
+  venue: ChessVenue;
+  tables: ChessTable[];
+  /** Quem não joga nesta rodada, em uma cadeira sem mesa: "Folga" ou "W.O." */
+  free?: (PieceData & { id: string; label: string })[];
+  children?: ReactNode;
+}
+
+/** O salão com o nome de cada um: pretas em cima, brancas embaixo */
+export const ChessHall = ({ venue, tables, free = [], children }: ChessHallProps) => (
+  <div className="board board-chess">
+    {children}
+    {tables.length + free.length > 0 && (
+      <ol className="chess-tables" aria-label="Mesas">
+        {tables.map(({ number, black, white, alert }) => (
+          <li key={number} className={`chess-table ${alert ? 'is-alert' : ''}`} aria-label={`Mesa ${number}`}>
+            <Side side="black" venue={venue} {...black} />
+            <span className="chess-strip"><strong>{alert ?? `Mesa ${number}`}</strong></span>
+            <Side side="white" venue={venue} {...white} />
+          </li>
+        ))}
+        {free.map(({ id, label, ...person }) => (
+          <li key={id} className="chess-table is-free" aria-label={label}>
+            <span className="chess-strip"><strong>{label}</strong></span>
+            <Spot {...person} figure={<Figure pose="stand" isWoman={person.isWoman} />} hole={null} />
+          </li>
+        ))}
+      </ol>
+    )}
+  </div>
+);
+
+export interface TableMark {
+  number: number;
+  /** Sem marca, a mesa ainda joga */
+  mark?: 'white' | 'black' | 'draw' | 'missed' | 'conflict';
+}
+const MARKS = { white: 'brancas ganharam', black: 'pretas ganharam', draw: 'empate', missed: 'alguém não veio', conflict: 'dois juízes marcaram diferente' };
+
+/** O salão visto de longe: qual mesa ainda joga e quem ganhou nas outras */
+export const ChessTables = ({ venue, tables, onPick }: { venue: ChessVenue; tables: TableMark[]; onPick: (number: number) => void }) => (
+  <div className="board board-chess">
+    <ol className="chess-numbers" aria-label="Mesas">
+      {tables.map(({ number, mark }) => (
+        <li key={number}>
+          <button type="button" className={`chess-number ${mark ? `is-${mark}` : ''}`} onClick={() => onPick(number)} aria-label={`Mesa ${number}, ${mark ? MARKS[mark] : 'jogando'}`}>
+            <span className="chess-top">
+              <strong>{mark ? number : <span>{number}</span>}</strong>
+              {(mark === 'white' || mark === 'black') && <ChessPiece color={mark} venue={venue} />}
+              {mark === 'draw' && <b>½</b>}
+              {mark === 'missed' && <b className="is-small">W.O.</b>}
+              {mark === 'conflict' && <b>!</b>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  </div>
+);
+
+const getColumns = (boards: number) => Math.min(8, Math.max(2, Math.ceil(Math.sqrt(1.3 * boards))));
+
+/** O salão visto de cima, só com os números: as mesas entram e saem */
+export const ChessPreview = ({ boards }: { boards: number }) => (
+  <div
+    className="board board-chess chess-preview"
+    role="img"
+    aria-label={`Salão com ${boards} ${boards === 1 ? 'mesa' : 'mesas'}`}
+    style={{ '--columns': getColumns(boards), '--number': getColumns(boards) > 5 ? '15px' : '22px' } as CSSProperties}
+  >
+    <ol aria-hidden>{Array.from({ length: boards }, (_, index) => <li key={index}><strong>{index + 1}</strong></li>)}</ol>
+  </div>
+);
+
+interface ChessSeatProps {
+  venue: ChessVenue;
+  table: number;
+  color: Color;
+  /** Sem ele, quem está na frente ainda não é certo */
+  opponent?: string;
+}
+
+const OTHER_COLOR: Record<Color, Color> = { white: 'black', black: 'white' };
+
+/** Para o atleta: a mesa dele, vista de onde ele senta */
+export const ChessSeat = ({ venue, table, color, opponent }: ChessSeatProps) => (
+  <div className="board board-chess chess-seat">
+    <div className="chess-table">
+      <Side side={OTHER_COLOR[color]} venue={venue} name={opponent ?? 'Seu adversário'} />
+      <span className="chess-strip"><strong>Mesa {table}</strong></span>
+      <Side side={color} venue={venue} name="Você" tone="you" />
+    </div>
+  </div>
+);
