@@ -4,10 +4,10 @@ import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { ScoreFlips } from '@/components/venue/ScoreFlips';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useWakeLock } from '@/hooks/useWakeLock';
-import { capitalize, describeProgress, describeTouch, endSentence, formatPair, getPartLabel } from '@/lib/gameText';
+import { capitalize, describeProgress, describeTouch, endSentence, formatPair, getPartLabel, namePart } from '@/lib/gameText';
 import type { Tournament, TournamentGame } from '@/lib/games';
-import { addTouch, getLiveGame, type Touch } from '@/lib/liveGame';
-import { getGoal, getPart, type Side } from '@/lib/sports';
+import { addTouch, getLiveGame, type LiveGame, type Touch } from '@/lib/liveGame';
+import { type GameRules, getGoal, type Side } from '@/lib/sports';
 import { AskPair } from './AskPair';
 import { Finished, markWinner } from './Finished';
 import { GameClock, getPeriodMs, getSpent } from './GameClock';
@@ -23,6 +23,14 @@ import type { Desk } from './useGames';
 
 /** Dois toques no mesmo lado antes disto são o mesmo ponto */
 const SAME_POINT_MS = 1000;
+
+/** O que desfaz o fim do set ou do jogo */
+function describeReturn(rules: GameRules, { index }: LiveGame, last?: Touch) {
+  if (last?.type === 'close') return `voltar ${namePart(rules, index).replace(/^o /, 'ao ').replace(/^a /, 'à ')}`;
+  if (last?.type !== 'point') return 'voltar ao jogo';
+  const { one, isMasculine } = getTouchUnit(rules, index);
+  return `tirar ${isMasculine ? 'o último' : 'a última'} ${one}`;
+}
 
 interface OpenGameProps {
   desk: Desk;
@@ -58,14 +66,15 @@ export function OpenGame({ desk, launch, game, onConfirmed }: OpenGameProps) {
   if (live.step === 'over' && launch.view?.name !== 'fix') {
     // A luta é um toque só: não há jogo para continuar
     const canUndo = launch.mode === 'ao-vivo' && !rules.sport.moves;
-    return <Finished desk={desk} launch={launch} game={game} isMine left={live.left} onUndo={canUndo ? () => setTouches(touches.slice(0, -1)) : undefined} onConfirmed={onConfirmed} />;
+    const undo = { label: describeReturn(rules, live, touches.at(-1)), onClick: () => setTouches(touches.slice(0, -1)) };
+    return <Finished desk={desk} launch={launch} game={game} isMine left={live.left} undo={canUndo ? undo : undefined} onConfirmed={onConfirmed} />;
   }
   return launch.mode === 'papel' ? <TypeScore {...shared} /> : <LiveScreen {...shared} clock={clock} onClock={next => write({ clock: next })} />;
 }
 
 export interface GameScreenProps extends Pick<OpenGameProps, 'desk' | 'launch' | 'game'> {
   ids: Ids;
-  live: ReturnType<typeof getLiveGame>;
+  live: LiveGame;
   touches: Touch[];
   setTouches: (touches: Touch[], clock?: Clock) => void;
 }
@@ -83,7 +92,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
   const names = desk.getNames(ids);
   const pieces = desk.getPieces(ids);
   const title = describeGame(desk, game);
-  const part = getPartLabel(rules, live.index);
+  const part = namePart(rules, live.index);
   const last = touches.at(-1);
 
   const press = (touch: Touch, nextClock?: Clock) => setTouches(addTouch(rules, touches, touch, !!game.phase), nextClock);
@@ -118,14 +127,13 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
     const order: Side[] = live.left === 0 ? [0, 1] : [1, 0];
     const lastSet = live.sets.at(-1);
     const winner: Side | null = live.step === 'break' && lastSet ? lastSet[0] > lastSet[1] ? 0 : 1 : null;
-    const nextPart = getPartLabel(rules, live.index + 1);
-    const begin = `${rules.format.tempos || live.step === 'break' ? 'começar' : 'continuar'} ${live.step === 'switch' ? 'o jogo' : `${getPart(rules).isMasculine ? 'o' : 'a'} ${nextPart}`}`;
+    const begin = `${rules.format.tempos || live.step === 'break' ? 'começar' : 'continuar'} ${live.step === 'switch' ? 'o jogo' : namePart(rules, live.index + 1)}`;
     const hint = live.step === 'tied' ? sport.tie === 'golden' ? 'Ganha quem queimar primeiro.' : 'Este jogo não pode acabar empatado. Vai para a prorrogação.'
       : live.step === 'break' && `${isPull ? `Puxadas: ${formatPair(live.wins, live.left)}. ` : ''}${live.isSwitchDue ? 'Agora trocam de lado.' : 'Agora ninguém troca de lado.'}`;
     const question = live.step === 'tied' ? `Empate, ${formatPair(live.points)}`
       : live.step === 'switch' ? 'Hora de trocar de lado'
-      : winner !== null ? `${names[winner]} ganhou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`
-      : `Acabou ${getPart(rules).isMasculine ? 'o' : 'a'} ${part}`;
+      : winner !== null ? `${names[winner]} ganhou ${part}`
+      : `Acabou ${part}`;
     return (
       <Screen id={screen} title={title} question={question}>
         {format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.step === 'switch' ? live.index : live.index + 1} pieces={pieces} />}
@@ -144,7 +152,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
               <Second onClick={() => resume(false)}>Não trocaram: {begin}</Second>
             </>
           ) : <Main onClick={() => resume(false)}>{capitalize(begin)}</Main>}
-          <Third onClick={undo}>{last?.type === 'close' ? `Não acabou: voltar ${getPart(rules).isMasculine ? 'ao' : 'à'} ${part}` : `Não acabou: tirar ${getTouchUnit(rules, live.index).isMasculine ? 'o último' : 'a última'} ${getTouchUnit(rules, live.index).one}`}</Third>
+          <Third onClick={undo}>Não acabou: {describeReturn(rules, live, last)}</Third>
         </Footer>
       </Screen>
     );
@@ -153,7 +161,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
   const goal = format.tempos ? null : getGoal(rules, live.index);
   const closes = !goal?.to;
   return (
-    <Screen id={screen} title={title} question={`${capitalize(part)}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back}>
+    <Screen id={screen} title={title} question={`${capitalize(getPartLabel(rules, live.index))}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back}>
       {!isDraftSaved(desk.judgeId, desk.modality.id, { number: game.number, ids }) && <Strip isWarning>Este celular não deixa guardar: não feche a página até acabar.</Strip>}
       {format.tempos ? <GameClock clock={clock} length={getPeriodMs(format, live.index)} onChange={onClock} />
         : format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.index} pieces={pieces} />}
@@ -164,7 +172,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
         <UndoButton label={last ? describeTouch(rules, last, names, getTouchUnit(rules, live.index)) : null} onClick={undo} />
         <div className="grid grid-cols-2 gap-2">
           {closes
-            ? <Second onClick={() => press({ type: 'close' }, { startedAt: null, spent: getSpent(clock) })}>Terminar {getPart(rules).isMasculine ? 'o' : 'a'} {part}</Second>
+            ? <Second onClick={() => press({ type: 'close' }, { startedAt: null, spent: getSpent(clock) })}>Terminar {part}</Second>
             : <Second onClick={() => press({ type: 'swapSides' })}>Trocar lados</Second>}
           <Second onClick={() => launch.open({ game: { number: game.number, ids }, view: { name: 'options' } })}>Mais opções</Second>
         </div>

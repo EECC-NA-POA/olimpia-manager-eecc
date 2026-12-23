@@ -56,10 +56,10 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
             const ids = next?.sides.map(({ id }) => id) as OpenIds | undefined;
             const pieces = isOn ? desk.getPieces(ids!) : [];
             return (
-              <button key={court} type="button" className={cn('court-card', courts === 2 && 'is-wide', courts > 6 && 'is-small', !isOn && 'is-off')} disabled={!next} onClick={() => pick(court, next!)}>
+              <button key={court} type="button" className={cn('court-card', !isOn && 'is-off')} disabled={!next} onClick={() => pick(court, next!)}>
                 <span className="court-card-art">
                   <CourtGround venue={rules.venue} />
-                  {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} isUnnamed /></span>)}
+                  {pieces.map((piece, side) => <span key={side} className="absolute inset-y-0 w-1/2" style={{ left: side === 0 ? 0 : '50%' }}><CourtPlayers venue={rules.venue} isRight={side === 1} {...piece} /></span>)}
                 </span>
                 <strong className="font-display text-xl font-bold leading-6">{getPlaceLabel(rules, court)}</strong>
                 {next && isOn ? (

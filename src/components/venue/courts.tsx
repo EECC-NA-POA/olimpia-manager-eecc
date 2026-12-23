@@ -180,7 +180,7 @@ export const COURTS: Record<SportVenue, CourtArt> = {
       <>
         <rect y="26" width="164" height="82" fill={M.sandDark} /><path d="M0 26H164M0 108H164" stroke="#A98F58" strokeWidth="3" />
         <path d="M14 36h.01M40 100h.01M58 35h.01M88 99h.01M112 37h.01M146 100h.01M150 35h.01" stroke="#A98F58" strokeWidth="3" strokeLinecap="round" />
-        <path d="M140 27V107" stroke="#fff" strokeWidth="3" />
+        <path d="M145 27V107" stroke="#fff" strokeWidth="3" />
       </>
     ),
     middle: <><path d="M164 27V107" stroke={M.ink} strokeWidth="2" strokeDasharray="5 4" /><Rope /></>,

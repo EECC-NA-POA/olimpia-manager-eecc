@@ -3,7 +3,7 @@ import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { ScoreFlips } from '@/components/venue/ScoreFlips';
 import { useBackButton } from '@/hooks/useBackButton';
 import { useKeys } from '@/hooks/useKeys';
-import { askHowMany, formatPair, getPartLabel } from '@/lib/gameText';
+import { askHowMany, formatPair, getPartLabel, namePart } from '@/lib/gameText';
 import { addTouch, getLiveGame, type Touch, toTouches } from '@/lib/liveGame';
 import { getGoal, getPart, listLongSets, type Pair, type Side, toSetScore } from '@/lib/sports';
 import { MeasureKeypad } from '../MeasureKeypad';
@@ -123,7 +123,7 @@ function TypeSet({ rules, id, title, index, pieces, names, boxes, asksPoints, on
   useBackButton(Number(winner !== null) + scales.length, back);
   const { venue } = rules;
   const goal = getGoal(rules, index);
-  const setLabel = `${getPart(rules).isMasculine ? 'o' : 'a'} ${getPartLabel(rules, index)}`;
+  const setLabel = namePart(rules, index);
   const pick = (side: Side) => asksPoints ? setWinner(side) : onDone(side);
 
   // No computador, com a folha do lado: a seta diz quem ganhou, e depois vêm os pontos e o Enter
