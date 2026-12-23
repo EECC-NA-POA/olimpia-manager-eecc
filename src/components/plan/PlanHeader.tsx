@@ -13,11 +13,19 @@ interface PlanHeaderProps {
 }
 
 /** O nome, a volta e os botões ficam na moldura: a altura da tela é toda do desenho */
-export const PlanHeader = ({ modality, title, onBack, children }: PlanHeaderProps) => (
-  <>
-    <DetailHeader title={getModalityLabel(modality)} onBack={onBack} />
-    <DetailActions>{children}</DetailActions>
-    {title && <p className="font-medium text-gray-700">{title}</p>}
-    <RankingLink modalityId={modality.id} />
-  </>
-);
+export function PlanHeader({ modality, title, onBack, children }: PlanHeaderProps) {
+  const name = getModalityLabel(modality);
+  return (
+    <>
+      {/* Com um botão ao lado, na barra do celular só cabe o nome da prova */}
+      <DetailHeader title={title && !children ? `${name}: ${title.toLowerCase()}` : name} onBack={onBack} />
+      {children && (
+        <DetailActions>
+          {/* A barra acompanha a rolagem, e o que o botão abre fica no começo da tela */}
+          <div className="contents" onClick={() => window.scrollTo(0, 0)}>{children}</div>
+        </DetailActions>
+      )}
+      <RankingLink modalityId={modality.id} />
+    </>
+  );
+}

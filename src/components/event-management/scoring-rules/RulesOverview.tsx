@@ -33,16 +33,16 @@ export function RulesOverview({ rules, others, isSaved, onAnswer, onCopy, onAdju
   const next = isSaved ? missing[0] : undefined;
 
   return (
-    <div className="mx-auto max-w-lg space-y-5 lg:mx-0 lg:max-w-5xl">
+    <div className="mx-auto max-w-lg space-y-4 lg:mx-0 lg:max-w-5xl lg:space-y-7">
       {isSaved && (
         <DoneTitle title="A ficha do juiz está pronta">
           <p>{!next ? 'Todas as modalidades já podem receber nota.' : missing.length === 1 ? 'Falta 1 modalidade.' : `Faltam ${missing.length} modalidades.`}</p>
         </DoneTitle>
       )}
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
-        {answers ? <RulesArt answers={answers} rules={rules} others={others} />
+      <div className="grid gap-4 lg:grid-cols-[6fr_5fr] lg:items-start lg:gap-8">
+        {answers ? <RulesArt answers={answers} rules={rules} others={others} isLarge />
           : venue && <VenueMini venue={venue} isWide className="h-40 w-full rounded-xl" />}
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="rounded-lg bg-primary/10 p-4"><RulesSummary fields={rules.fields} /></div>
           <div className="grid gap-3">
             {next && <Button size="lg" className={ACTION} onClick={() => onNext(next.modalityId)}>Configurar {next.name}</Button>}

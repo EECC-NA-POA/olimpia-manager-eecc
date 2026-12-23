@@ -15,6 +15,7 @@ import { getTogether, nameRaces } from '@/lib/raceStart';
 import { getGameRules } from '@/lib/templates/games';
 import { getRaceStart } from '@/lib/templates/race';
 import { toTargetRules } from '@/lib/templates/rounds';
+import { cn } from '@/lib/utils';
 import type { CriteriaVenue, HeightVenue, RaceVenue, RoundVenue } from '@/lib/venues';
 import type { ModalityRules } from './useModalityRules';
 
@@ -23,18 +24,20 @@ interface RulesArtProps {
   rules: ModalityRules;
   /** As outras modalidades do evento: na corrida, podem largar junto */
   others: ModalityRules[];
+  /** Raias altas o bastante para o número caber inteiro */
+  isLarge?: boolean;
 }
 
 type DrawRules = (answers: TemplateAnswers, props: RulesArtProps) => ReactNode;
 
-const drawRace: DrawRules = (answers, { rules, others }) => {
+const drawRace: DrawRules = (answers, { rules, others, isLarge }) => {
   const start = getRaceStart(answers);
   if (start !== 'lanes') {
     const races = nameRaces([rules, ...getTogether(answers, others)].map(({ modality }) => modality));
     return <StartPreview venue={answers.venue as RaceVenue | null} isInWaves={start === 'heats'} races={races} />;
   }
   const Preview = isTeamModality(rules.modality) ? RelayPreview : LanePreview;
-  return <div className="flex h-36 flex-col justify-center"><Preview place={answers.venue === 'pool' ? 'pool' : 'track'} lanes={answers.lanes} /></div>;
+  return <div className={cn('flex flex-col justify-center', isLarge ? 'max-h-56 lg:max-h-72' : 'h-36')}><Preview place={answers.venue === 'pool' ? 'pool' : 'track'} lanes={answers.lanes} /></div>;
 };
 const drawPlace: DrawRules = ({ venue }) => <VenueMini venue={venue} isWide className="h-24 w-full rounded-lg" />;
 
