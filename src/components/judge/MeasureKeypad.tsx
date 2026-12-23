@@ -9,6 +9,8 @@ interface MeasureKeypadProps {
   digits: string;
   onChange: (digits: string) => void;
   onEnter: () => void;
+  /** Corrigindo, o que já estava lançado passa sem digitar de novo */
+  canEnter?: boolean;
   /** Outra janela por cima: o teclado do computador é dela */
   isPaused: boolean;
   maxDigits?: number;
@@ -17,7 +19,7 @@ interface MeasureKeypadProps {
 }
 
 /** Teclado grande, sem vírgula para esquecer. No computador vale o teclado comum, e o Tab passa direto por este. */
-export function MeasureKeypad({ digits, onChange, onEnter, isPaused, maxDigits = 5, allowsZero = false }: MeasureKeypadProps) {
+export function MeasureKeypad({ digits, onChange, onEnter, canEnter = digits !== '', isPaused, maxDigits = 5, allowsZero = false }: MeasureKeypadProps) {
   const press = (key: string) => onChange((digits + key).replace(allowsZero ? /^0+(?=\d)/ : /^0+/, '').slice(0, maxDigits));
   const erase = () => onChange(digits.slice(0, -1));
 
@@ -25,7 +27,7 @@ export function MeasureKeypad({ digits, onChange, onEnter, isPaused, maxDigits =
     if (isPaused) return false;
     if (/^\d$/.test(key)) press(key);
     else if (key === 'Backspace') erase();
-    else if (key === 'Enter' && digits) onEnter();
+    else if (key === 'Enter' && canEnter) onEnter();
     else return false;
     return true;
   });

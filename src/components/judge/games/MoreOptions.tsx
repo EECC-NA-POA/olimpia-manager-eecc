@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { ChoiceList } from '@/components/ui/choice-list';
+import { useBackButton } from '@/hooks/useBackButton';
 import { getGameNoun } from '@/lib/gameText';
 import { addTouch, type Touch } from '@/lib/liveGame';
 import type { Side } from '@/lib/sports';
@@ -15,6 +16,7 @@ type Step = 'menu' | 'gaveUp' | 'disqualified' | 'clock' | 'erase';
 /** O que quase nunca se usa no meio do jogo */
 export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches, clock, onClock }: GameScreenProps & ClockProps) {
   const [step, setStep] = useState<Step>('menu');
+  useBackButton(step === 'menu' ? 0 : 1, () => setStep('menu'));
   const { rules } = desk;
   const { sport, format } = rules;
   const { number } = game;
@@ -71,7 +73,7 @@ export function MoreOptions({ desk, launch, game, ids, live, touches, setTouches
   // Os sets que acabaram ficam, e o resto se digita
   const typeRest = () => {
     setTouches(live.sets.flatMap((set): Touch[] => set ? [{ type: 'set', winner: set[0] > set[1] ? 0 : 1, score: set }] : []));
-    launch.change({ mode: 'papel', game: number });
+    launch.change({ mode: 'papel', game: { number, ids } });
   };
   const who = desk.isTeam ? 'Uma equipe' : 'Alguém';
   const choices = [

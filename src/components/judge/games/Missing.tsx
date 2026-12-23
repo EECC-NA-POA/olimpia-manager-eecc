@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CourtBoard, type CourtSide } from '@/components/venue/CourtBoard';
 import { FlipWord } from '@/components/venue/ScoreFlips';
+import { useBackButton } from '@/hooks/useBackButton';
 import { getGameNoun } from '@/lib/gameText';
 import { type GameNote, getPendingGames, isReady, type Tournament, type TournamentGame } from '@/lib/games';
 import { getLiveGame } from '@/lib/liveGame';
@@ -23,6 +24,7 @@ interface MissingProps {
 /** Quem não veio perde por W.O. Sobe já conferido: não há placar para mostrar aos dois. */
 export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) {
   const [missing, setMissing] = useState<Side | null>(null);
+  useBackButton(missing === null ? 0 : 1, () => setMissing(null));
   const { rules, tournament } = desk;
   const { number } = game;
   const names = desk.getNames(ids);

@@ -25,10 +25,8 @@ type View =
 
 interface Target {
   mode?: Mode;
-  /** O jogo aberto, ao vivo ou para digitar */
-  game?: number;
-  /** Quem joga: o avulso não se acha só pelo número */
-  ids?: Ids;
+  /** O jogo aberto, ao vivo ou para digitar, sempre com quem joga: a montagem pode mudar no meio */
+  game?: { number: number; ids: Ids };
   view?: View;
 }
 
@@ -43,11 +41,9 @@ export function useGameLaunch() {
   const mode = MODES.find(current => current === params.get(MODE_PARAM));
   const depth: number = state?.depth ?? 0;
 
-  const current = Number(params.get(GAME_PARAM)) || null;
-
-  const show = ({ mode: next = mode, game, ids = game === current ? state?.ids : undefined, view }: Target, nextDepth: number, origin = state) => {
-    const go = (replace: boolean) => setParams({ ...page, ...(next && { [MODE_PARAM]: next }), ...(game && { [GAME_PARAM]: String(game) }) }, {
-      replace, state: { ...origin, depth: nextDepth, ids, view },
+  const show = ({ mode: next = mode, game, view }: Target, nextDepth: number, origin = state) => {
+    const go = (replace: boolean) => setParams({ ...page, ...(next && { [MODE_PARAM]: next }), ...(game && { [GAME_PARAM]: String(game.number) }) }, {
+      replace, state: { ...origin, depth: nextDepth, ids: game?.ids, view },
     });
     // Aberta de dentro de uma pergunta, entra no lugar dela
     if (!mode || nextDepth > depth) go(getDialogEntries() > 0);
@@ -63,7 +59,7 @@ export function useGameLaunch() {
 
   return {
     mode,
-    game: current,
+    game: Number(params.get(GAME_PARAM)) || null,
     ids: state?.ids as Ids | undefined,
     view: (state?.view ?? null) as View | null,
     /** Quantas telas estão por cima do próximo jogo */

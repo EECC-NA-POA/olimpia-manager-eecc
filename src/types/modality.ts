@@ -20,5 +20,6 @@ export interface RegisteredModality {
     nome: string;
     categoria: string;
     tipo_modalidade: string;
+    status: string | null;
   };
 }

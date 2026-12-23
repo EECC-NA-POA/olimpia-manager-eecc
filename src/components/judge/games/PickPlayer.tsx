@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackButton } from '@/hooks/useBackButton';
 import { describeResult, getGameLabel, getGameNoun, getGameVerb } from '@/lib/gameText';
 import { getPendingGames, type TournamentGame } from '@/lib/games';
 import { PersonPicker } from '../PersonPicker';
@@ -23,6 +24,7 @@ function describeOrigin({ entrants }: Desk, id: string) {
 /** Os dois, um de cada vez, e abre o jogo deles. Se não estava marcado, vira um jogo extra. */
 export function PickPair({ desk, launch, last = null }: { desk: Desk; launch: GameLaunch; last?: GameRef | null }) {
   const [first, setFirst] = useState<string | null>(null);
+  useBackButton(first ? 1 : 0, () => setFirst(null));
   const { rules, tournament, courts } = desk;
   const noun = getGameNoun(rules);
   const label = (number: number) => getGameLabel(rules, number).toLowerCase();

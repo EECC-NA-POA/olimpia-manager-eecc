@@ -10,6 +10,7 @@ import { useTeams } from '@/hooks/useTeams';
 import { fetchScoredModalities, getTeamKey } from '@/lib/api/scores';
 import type { Team } from '@/lib/api/teams';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
+import { isCancelledModality } from '@/lib/modalityEligibility';
 import { countEntrants } from '@/lib/planText';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { keepNumbersTogether, matchesSearch } from '@/lib/text';
@@ -49,13 +50,14 @@ export function RankingList({ eventId, items }: { eventId: string; items: PlanIt
   return (
     <QuerySection query={query} errorMessage="Não foi possível carregar os resultados">
       {data => {
-        const rows = items
+        const all = items
           .map(item => toRow(item, data.teams, data.modalities.get(item.modalityId)?.targets ?? new Set()))
-          .filter(({ name }) => matchesSearch(name, search));
-        if (items.length === 0) return <EmptyState title="Este evento ainda não tem modalidades" />;
+          .filter(({ item, scored }) => scored > 0 || !isCancelledModality(item.modality));
+        const rows = all.filter(({ name }) => matchesSearch(name, search));
+        if (all.length === 0) return <EmptyState title="Este evento ainda não tem modalidades" />;
         return (
           <div className="space-y-6">
-            {items.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
+            {all.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
             {rows.length === 0 && <p className="py-6 text-center">Nenhuma modalidade com este nome.</p>}
             {GROUPS.map(({ title, has }) => ({ title, own: rows.filter(has) })).filter(({ own }) => own.length > 0).map(({ title, own }) => (
               <ModalityGroup key={title} title={title} count={own.length}>

@@ -3,6 +3,7 @@ import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { isWoman } from '@/lib/gender';
 import { isGameKey } from '@/lib/gameKeys';
 import { closeGaps, getRunners, type HeatPlan, isDone, type Place, readHeatPlan, toPlaces } from '@/lib/heats';
+import { isCancelledModality } from '@/lib/modalityEligibility';
 import { getAskedStart } from '@/lib/raceStart';
 import { getRulesKind, type TemplateKind } from '@/lib/scoringTemplates';
 import { supabase } from '@/lib/supabase';
@@ -86,13 +87,13 @@ export async function fetchMyPlaces(eventId: string, people: { id: string; child
       .select(`
         id, atleta_id, status,
         usuarios!inscricoes_modalidades_atleta_id_fkey(genero),
-        modalidades!inner(id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria)
+        modalidades!inner(id, nome, categoria, tipo_modalidade, tipo_pontuacao, faixa_etaria, status)
       `)
       .eq('evento_id', eventId)
       .in('atleta_id', athleteIds)
       .order('id')
       .range(from, to)
-  )).filter(({ status }) => isConfirmedEnrollment(status));
+  )).filter(({ status, modalidades }) => isConfirmedEnrollment(status) && !isCancelledModality(modalidades));
 
   const models = await fetchModels([...new Set<number>(enrollments.map(({ modalidades: { id } }) => id))]);
   const mounted = [...models].flatMap(([modalityId, { fields }]) => {

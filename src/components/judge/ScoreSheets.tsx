@@ -67,8 +67,8 @@ export function ScoreSheets({
   const drafts = useScoreDrafts(`notas-nao-salvas:${judgeId}:${eventId}:${modalityId}`);
   /** Quem saiu pelo voltar do celular não espera a resposta: até ela chegar, salvar de novo criaria outra nota */
   const sendingIds = useSendingScores(modalityId).map(({ target }) => getTargetId(target));
-  /** De quem o juiz já disse que quer dar outra nota */
-  const [accepted, setAccepted] = useState<string[]>([]);
+  /** De quem é a ficha na tela: a nota de outro juiz que chega com ela aberta não a troca pela pergunta */
+  const [formId, setFormId] = useState<string>();
   const isSending = ({ target }: ScoredEntry) => sendingIds.includes(getTargetId(target));
   const isUnsaved = ({ target, mine }: ScoredEntry) => {
     const saved = toDraft(fields, mine);
@@ -102,6 +102,7 @@ export function ScoreSheets({
       isMine: !!mine,
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       hasTwoAnswers: isDoubtful,
+      isUnsaved: isSending(entry) || isUnsaved(entry),
       note: getNote(entry, isDoubtful),
       onOpen: canOpen ? () => canEdit && onEdit ? onEdit(id) : panel.open(target) : undefined,
     };
@@ -109,6 +110,8 @@ export function ScoreSheets({
 
   const open = entries.find(({ target }) => panel.isOpen(target));
   const openId = open && getTargetId(open.target);
+  const asks = !!open && openId !== formId && needsQuestion(open);
+  if (!asks && openId !== formId) setFormId(openId);
   const saved = toDraft(fields, open?.mine);
   const otherResults = [...new Set(open?.others.map(read))];
   const title = open && [open.number && `Nº ${open.number}`, open.name].filter(Boolean).join(', ');
@@ -140,8 +143,8 @@ export function ScoreSheets({
           ))}
         </ScoreDetails>
       )}
-      {open && canEdit && !open.isWaiting && open.target.athleteIds.length > 0 && (needsQuestion(open) && !accepted.includes(openId!) ? (
-        <SecondScoreQuestion name={open.name} results={otherResults} onAccept={() => setAccepted([...accepted, openId!])} onClose={panel.close} />
+      {open && canEdit && !open.isWaiting && open.target.athleteIds.length > 0 && (asks ? (
+        <SecondScoreQuestion name={open.name} results={otherResults} onAccept={() => setFormId(openId)} onClose={panel.close} />
       ) : (
         <ScoreDialog
           key={openId}

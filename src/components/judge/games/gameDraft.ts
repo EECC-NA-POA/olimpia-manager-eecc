@@ -1,4 +1,3 @@
-import { FIRST_EXTRA } from '@/lib/games';
 import type { Touch } from '@/lib/liveGame';
 import type { Ids, Mode, OpenIds } from './useGameLaunch';
 
@@ -31,9 +30,8 @@ export const isStarted = ({ touches, clock }: GameDraft) => touches.length > 0 |
 export const getDraftMode = ({ touches }: GameDraft): Mode => touches.some(({ type }) => type === 'set' || type === 'total') ? 'papel' : 'ao-vivo';
 
 const getPrefix = (judgeId: string, modalityId: number) => `jogo:${judgeId}:${modalityId}:`;
-/** O avulso leva também quem joga: outro celular pode ter dado o mesmo número a outro par */
-const getKey = (judgeId: string, modalityId: number, { number, ids }: GameRef) =>
-  getPrefix(judgeId, modalityId) + [number, ...(number < FIRST_EXTRA ? [] : [...ids].sort())].join(':');
+/** Com quem joga: a montagem pode mudar, e outro celular pode ter dado o mesmo número a outro par */
+const getKey = (judgeId: string, modalityId: number, { number, ids }: GameRef) => getPrefix(judgeId, modalityId) + [number, ...[...ids].sort()].join(':');
 
 /** O que o aparelho não deixou guardar: o jogo anda do mesmo jeito, até fechar a página */
 const unsaved = new Map<string, GameDraft>();
@@ -41,7 +39,6 @@ const unsaved = new Map<string, GameDraft>();
 function read(key: string): GameDraft | null {
   try { return unsaved.get(key) ?? JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
 }
-export const readDraft = (judgeId: string, modalityId: number, game: GameRef) => read(getKey(judgeId, modalityId, game));
 
 /** Nulo apaga */
 export function writeDraft(judgeId: string, modalityId: number, game: GameRef, draft: GameDraft | null) {
@@ -57,6 +54,13 @@ export function writeDraft(judgeId: string, modalityId: number, game: GameRef, d
 
 /** Falso quando fechar a página perde o jogo */
 export const isDraftSaved = (judgeId: string, modalityId: number, game: GameRef) => !unsaved.has(getKey(judgeId, modalityId, game));
+
+/** O mesmo jogo em duas abas: esta segue o que a outra marcou, em vez de apagar */
+export function followDraft(judgeId: string, modalityId: number, game: GameRef, onChange: (draft: GameDraft) => void) {
+  const follow = ({ key, newValue }: StorageEvent) => { if (key === getKey(judgeId, modalityId, game) && newValue) onChange(JSON.parse(newValue)); };
+  window.addEventListener('storage', follow);
+  return () => window.removeEventListener('storage', follow);
+}
 
 /** Os jogos começados neste aparelho */
 export function listDrafts(judgeId: string, modalityId: number): { number: number; draft: GameDraft }[] {
