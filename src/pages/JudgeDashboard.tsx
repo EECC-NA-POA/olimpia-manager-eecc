@@ -1,6 +1,3 @@
-import { useEffect } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
@@ -11,7 +8,7 @@ import { ModalityPicker } from '@/components/judge/ModalityPicker';
 import { QueueNotice } from '@/components/judge/QueueNotice';
 import { RunningNotice } from '@/components/judge/race/RunningNotice';
 import { ScoringData } from '@/components/judge/ScoringData';
-import { Button } from '@/components/ui/button';
+import { DetailHeader } from '@/components/navigation/PageHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import { RefreshPauseContext, useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { useEntrants } from '@/hooks/useEntrants';
@@ -19,9 +16,8 @@ import { getModalityLabel, isTeamModality, useEventModalities } from '@/hooks/us
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { ScoreQueueProvider } from '@/hooks/useScoreQueue';
 import { useScores, useScoringModel } from '@/hooks/useScoring';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { getRulesKind } from '@/lib/scoringTemplates';
-
-const MODALITY_PARAM = 'modalidade';
 
 export default function JudgeDashboard() {
   return (
@@ -33,14 +29,10 @@ export default function JudgeDashboard() {
 
 function JudgeDashboardContent() {
   const { user, currentEventId } = useAuth();
-  // Na URL, o botão voltar do celular volta para a lista de modalidades
-  const [params, setParams] = useSearchParams();
-  const modalityId = Number(params.get(MODALITY_PARAM));
+  const modalityPanel = useUrlPanel('modalidade');
   const modalities = useEventModalities(currentEventId!);
   const { data: readOnlyEvent } = useReadOnlyEvent(user?.id, currentEventId);
   const canEdit = !!readOnlyEvent && !readOnlyEvent.isReadOnly;
-
-  useEffect(() => { window.scrollTo(0, 0); }, [modalityId]);
 
   if (!user || !currentEventId) return null;
 
@@ -52,25 +44,19 @@ function JudgeDashboardContent() {
 
         <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">
           {data => {
-            const modality = data.find(({ id }) => id === modalityId);
+            const modality = data.find(({ id }) => id.toString() === modalityPanel.value);
             if (!modality) {
               return (
                 <>
                   <RunningNotice eventId={currentEventId} judgeId={user.id} modalities={data} />
                   <FinishNotice judgeId={user.id} modalities={data} />
-                  <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => setParams({ [MODALITY_PARAM]: id.toString() })} />
+                  <ModalityPicker eventId={currentEventId} judgeId={user.id} modalities={data} onChoose={id => modalityPanel.open(id.toString())} />
                 </>
               );
             }
             return (
               <section key={modality.id} className="space-y-4">
-                <div className="space-y-2">
-                  <Button variant="outline" onClick={() => setParams({})}>
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Trocar modalidade
-                  </Button>
-                  <h1 className="break-words font-display text-3xl font-semibold leading-none text-olimpics-green-deep">{getModalityLabel(modality)}</h1>
-                </div>
+                <DetailHeader title={getModalityLabel(modality)} />
                 <ModalityScores eventId={currentEventId} judgeId={user.id} modality={modality} canEdit={canEdit} />
               </section>
             );

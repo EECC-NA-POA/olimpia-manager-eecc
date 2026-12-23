@@ -15,6 +15,7 @@ import { latestByJudge } from './latestByJudge';
 import { ScoreCard } from './ScoreCard';
 import { type ScoringContext, ScoringData } from './ScoringData';
 import { useHeat } from './useHeat';
+import { useScorePanel } from './useScorePanel';
 
 const STEP = 30;
 const SEARCH_FROM = 6;
@@ -56,6 +57,7 @@ function AthleteScoreList({
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(STEP);
 
+  const scorePanel = useScorePanel();
   const queue = useScoreQueue();
   const waitingIds = queue.waiting.filter(score => score.modalityId === modalityId).map(({ athleteId }) => athleteId);
 
@@ -79,8 +81,9 @@ function AthleteScoreList({
   const placements = rank?.(entries.map(({ athlete, all }) => ({ id: athlete.id, scores: all })))
     ?? (rule && !hasTwoJudges && !isPanel ? getPlacements(entries.map(({ athlete, all }) => ({ id: athlete.id, saved: all[0]?.values[rule.key] })), rule) : null);
   const scoredCount = entries.filter(({ all }) => all.length > 0).length;
-  const found = entries.filter(({ athlete, all }) =>
-    (!onlyMissing || all.length === 0) && (matchesSearch(athlete.name, search) || athlete.number === search.trim())
+  // Ao salvar, quem está com a ficha aberta só sai da lista de quem falta depois de ela fechar
+  const found = entries.filter(({ athlete, target, all }) =>
+    (!onlyMissing || all.length === 0 || scorePanel.isOpen(target)) && (matchesSearch(athlete.name, search) || athlete.number === search.trim())
   );
   const hiddenCount = found.length - visibleCount;
 

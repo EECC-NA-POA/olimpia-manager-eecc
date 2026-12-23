@@ -32,9 +32,9 @@ export const isPublicPath = (pathname: string): boolean =>
 /** Telas com login que não são de um evento: abrem sem evento escolhido e sem o menu dele */
 export const isOutsideEventPath = (pathname: string): boolean => [EVENT_SELECTION_ROUTE, CREATE_EVENT_ROUTE].includes(pathname);
 
-/** Páginas públicas que mostram eventos */
+/** Páginas que mostram eventos fora do menu do sistema: têm o cabeçalho público */
 export const isEventsPath = (pathname: string): boolean =>
-  ['/', '/events', '/event/:slug'].some(pattern => matchPath({ path: pattern, end: true }, pathname) !== null);
+  ['/', '/events', '/events/:eventId', '/event/:slug'].some(pattern => matchPath({ path: pattern, end: true }, pathname) !== null);
 
 // Debug mode for additional console logs and development features
 export const DEBUG_MODE = true;

@@ -24,8 +24,6 @@ interface SetupFormProps {
   /** As outras modalidades do evento */
   others: ModalityRules[];
   hasScores: boolean;
-  /** No lugar do "Voltar", no primeiro passo */
-  exitButton: ReactNode;
   /** Escolheu montar campo por campo */
   onCustom: () => void;
   onSaved: () => void;
@@ -41,7 +39,7 @@ function getInitialAnswers(rules: ModalityRules, others: ModalityRules[]): Templ
 }
 
 /** De 1 a 4 perguntas com o desenho da prova, já respondidas pelo nome da modalidade */
-export function SetupForm({ rules, others, hasScores, exitButton, onCustom, onSaved }: SetupFormProps) {
+export function SetupForm({ rules, others, hasScores, onCustom, onSaved }: SetupFormProps) {
   const navigation = useFormSteps();
   const { correct, rewind } = navigation;
   const save = useSaveScoringModel(rules.name);
@@ -141,7 +139,7 @@ export function SetupForm({ rules, others, hasScores, exitButton, onCustom, onSa
         { title: 'Está tudo certo?', hint: 'Dá para mudar depois.', fields: [], content: review },
       ]}
       navigation={navigation}
-      startLabel={exitButton}
+      startLabel={<span className="text-sm text-gray-700">Regras de pontuação</span>}
       submitLabel="Salvar regras"
       submittingLabel="Salvando..."
       isSubmitting={save.isPending}

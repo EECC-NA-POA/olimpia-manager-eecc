@@ -58,7 +58,7 @@ export const showsInMenu = (user: UserWithRoles, area: RestrictedArea): boolean 
 
 /** Tela inicial de cada pessoa, pelo papel mais abrangente que ela tem no evento */
 export function getHomePath(user: UserWithRoles): string {
-  const priority: RestrictedArea[] = ['organizador', 'administracao', 'juiz', 'delegacao', 'monitor'];
+  const priority: RestrictedArea[] = ['administracao', 'organizador', 'juiz', 'delegacao', 'monitor'];
   const area = priority.find(candidate => showsInMenu(user, candidate));
   if (area) return AREAS[area].path;
   if (hasRole(user, 'master') && !hasRole(user, 'atleta', 'publico')) return AREAS.master.path;

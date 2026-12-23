@@ -115,7 +115,7 @@
     --tap-box: 24px;
     --tap-day: 40px;
     --container-padding: 1rem;
-    /* Altura do que fica preso no topo: uma faixa grudada na tela começa abaixo dele */
+    /* Altura do que fica preso no alto da tela: uma faixa grudada começa abaixo dela */
     --shell-top: 3.5rem;
   }
 
@@ -132,6 +132,12 @@
   @media (min-width: 768px) {
     :root {
       --container-padding: 2rem;
+    }
+  }
+
+  /* No computador o menu fica de lado */
+  @media (min-width: 1024px) {
+    :root {
       --shell-top: 0px;
     }
   }
