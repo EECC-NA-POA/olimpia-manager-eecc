@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { UseFormReturn } from 'react-hook-form';
 import { ChevronDown } from 'lucide-react';
+import { useStepPanel } from '@/components/auth/hooks/useStepPanel';
 import { BranchPicker } from '@/components/public-events/BranchPicker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useChosenBranch } from '@/hooks/useChosenBranch';
@@ -16,7 +17,7 @@ interface LocationSelectorProps {
 
 /** A sede, numa linha que abre a lista com busca. O país e o estado vêm da própria sede. */
 export const LocationSelector = ({ form, disabled, startsWithRemembered }: LocationSelectorProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, open, close } = useStepPanel();
   const openerRef = useRef<HTMLButtonElement>(null);
   const { data: branches = [] } = usePublicBranches();
   const { branch: remembered } = useChosenBranch(branches);
@@ -35,13 +36,6 @@ export const LocationSelector = ({ form, disabled, startsWithRemembered }: Locat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remembered?.id]);
 
-  // O "voltar" do celular troca a pergunta por trás da lista: sem isto, ela continuaria aberta na frente
-  useEffect(() => {
-    const close = () => setIsOpen(false);
-    window.addEventListener('popstate', close);
-    return () => window.removeEventListener('popstate', close);
-  }, []);
-
   return (
     <FormField
       control={form.control}
@@ -54,7 +48,7 @@ export const LocationSelector = ({ form, disabled, startsWithRemembered }: Locat
               ref={openerRef}
               type="button"
               disabled={disabled}
-              onClick={() => setIsOpen(true)}
+              onClick={open}
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md border border-input bg-white px-4 py-2 text-left text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
             >
               <span className="min-w-0 break-words font-medium">{chosen ? chosen.nome : 'Escolher a sede'}</span>
@@ -68,8 +62,8 @@ export const LocationSelector = ({ form, disabled, startsWithRemembered }: Locat
           <BranchPicker
             isOpen={isOpen}
             chosen={null}
-            onChoose={branch => { if (branch) choose(branch); setIsOpen(false); }}
-            onClose={() => setIsOpen(false)}
+            onChoose={branch => { if (branch) choose(branch); close(); }}
+            onClose={close}
             onClosed={() => openerRef.current?.focus()}
           />
         </FormItem>

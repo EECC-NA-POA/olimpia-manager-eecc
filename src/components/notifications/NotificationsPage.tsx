@@ -8,10 +8,10 @@ import { Pager } from '@/components/dashboard/components/Pager';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { toPlainText } from '@/lib/security/htmlSanitizer';
 import { matchesSearch } from '@/lib/text';
-import type { Notification } from '@/types/notifications';
 
 interface NotificationsPageProps {
   eventId: string;
@@ -22,7 +22,7 @@ const PAGE_SIZE = 20;
 
 /** Avisos que a pessoa recebeu, do mais novo para o mais antigo. O que já foi lido continua no lugar. */
 export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
-  const [opened, setOpened] = useState<Notification | null>(null);
+  const panel = useUrlPanel('aviso');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const query = useNotifications({ eventId, userId });
@@ -46,6 +46,7 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
     );
   }
 
+  const opened = notifications.find(({ id }) => id === panel.value) ?? null;
   const unreadCount = notifications.filter(({ lida }) => !lida).length;
   const totalPages = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -70,13 +71,13 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
         <ul className="border-t">
           {found.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(notification => (
             <li key={notification.id}>
-              <NotificationCard notification={notification} onClick={() => setOpened(notification)} />
+              <NotificationCard notification={notification} onClick={() => panel.open(notification.id)} />
             </li>
           ))}
         </ul>
       )}
       <Pager page={currentPage} totalPages={totalPages} onChange={goToPage} />
-      <NotificationDetailDialog notification={opened} userId={userId} isOpen={!!opened} onClose={() => setOpened(null)} />
+      <NotificationDetailDialog notification={opened} userId={userId} isOpen={!!opened} onClose={panel.close} />
     </div>
   );
 }

@@ -15,7 +15,7 @@
 .rich-text h3 { font-size: 1.125em; }
 
 /* O link do índice para com o título abaixo do topo fixo */
-.rich-text [id] { scroll-margin-top: calc(var(--shell-top, 3.5rem) + 1.5rem); }
+.rich-text [id] { scroll-margin-top: calc(var(--shell-top) + 1.5rem); }
 
 .rich-text :is(p, ol, ul, blockquote) { margin-bottom: 1em; }
 
