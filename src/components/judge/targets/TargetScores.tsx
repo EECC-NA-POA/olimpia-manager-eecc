@@ -8,7 +8,7 @@ import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { byNumber } from '@/lib/callOrder';
 import { getRunnerId } from '@/lib/heats';
 import { countNoun } from '@/lib/planText';
-import { isConfirmed } from '@/lib/scoring';
+import { hasExtraFields, isConfirmed } from '@/lib/scoring';
 import type { Shooter } from '@/lib/targetLaunch';
 import { formatPoints, getTargetWords } from '@/lib/targets';
 import { DefaultScores } from '../DefaultScores';
@@ -32,7 +32,9 @@ const PAPER = 'papel';
 /** Arco, tiro ao alvo, boliche e argola: todos os turnos em uma lista só */
 export function TargetScores(props: LauncherProps) {
   const launch = useTargetLaunch(props);
-  return launch ? <ShooterList {...props} launch={launch} /> : <DefaultScores {...props} />;
+  // A folha só tem as séries: com mais algum campo, fica a ficha, que tem todos
+  const fits = launch && !hasExtraFields(props.context.modelFields, launch.calculation.result.chave_campo);
+  return fits ? <ShooterList {...props} launch={launch} /> : <DefaultScores {...props} />;
 }
 
 function ShooterList({ eventId, judgeId, modality, canEdit, context, entrants, launch }: LauncherProps & { launch: TargetLaunch }) {
