@@ -61,12 +61,13 @@ export const addToQueue = (queue: ScoreQueue, { modalityId, athleteId, teamId, c
   };
 };
 
-/** Tira o que foi enviado. O que mudou durante o envio continua na fila. */
+/**
+ * Tira quem foi enviado. Quem mudou durante o envio continua com tudo: só o tempo corrigido,
+ * sem a bateria dele, viraria outra nota. Mandar de novo o que já foi gravado não muda nada.
+ */
 export function removeFromQueue(queue: ScoreQueue, { modalityId, athleteId, changes }: QueuedScore): ScoreQueue {
   const { [modalityId]: modality, ...otherModalities } = queue;
-  if (!modality) return queue;
-  const { [athleteId]: current = {}, ...otherAthletes } = modality.athletes;
-  const left = Object.fromEntries(Object.entries(current).filter(([key, value]) => !(key in changes) || value?.text !== changes[key]?.text));
-  const athletes = Object.keys(left).length > 0 ? { ...otherAthletes, [athleteId]: left } : otherAthletes;
+  if (!modality || JSON.stringify(modality.athletes[athleteId]) !== JSON.stringify(changes)) return queue;
+  const { [athleteId]: _sent, ...athletes } = modality.athletes;
   return Object.keys(athletes).length > 0 ? { ...otherModalities, [modalityId]: { ...modality, athletes } } : otherModalities;
 }

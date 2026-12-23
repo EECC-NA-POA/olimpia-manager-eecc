@@ -5,7 +5,7 @@ import { fetchScores, saveChanges, type ScoreChanges } from '@/lib/api/scores';
 import { addToQueue, listQueue, type QueuedScore, readQueue, removeFromQueue, type ScoreQueue, writeQueue } from '@/lib/scoreQueue';
 
 const RETRY_MS = 15000;
-/** Em sinal ruim o pedido pode ficar pendurado por minutos e segurar a fila */
+/** Leitura que não termina não pode segurar a fila. A gravação já tem limite em cada pedido (`supabase.ts`). */
 const TIMEOUT_MS = 30000;
 /** Quantas pessoas vão juntas: uma bateria inteira sobe logo, sem afogar o sinal do celular */
 const PARALLEL = 4;
@@ -28,8 +28,8 @@ interface ScoreQueueValue extends QueueStatus {
 
 const ScoreQueueContext = createContext<ScoreQueueValue | null>(null);
 
-/** Sem código do banco, o pedido nem chegou lá: é a internet */
-const isRefusal = (error: unknown) => error instanceof ActionError || !!(error as { code?: string } | null)?.code;
+/** O banco leu e não aceitou. O resto é internet, login a renovar ou servidor cheio: tentar de novo resolve. */
+const isRefusal = (error: unknown) => error instanceof ActionError || /^(22|23|42|P0)/.test((error as { code?: string } | null)?.code ?? '');
 
 const withTimeout = <T,>(request: Promise<T>): Promise<T> => {
   let timer: ReturnType<typeof setTimeout>;
@@ -91,14 +91,15 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
       const sent: QueuedScore[] = [];
       for (let start = 0; start < batch.length && !isOffline; start += PARALLEL) {
         await Promise.all(batch.slice(start, start + PARALLEL).map(score =>
-          withTimeout(saveChanges({ ...score, eventId, judgeId }, mine)).then(() => { sent.push(score); }, error => fail([score], error))
+          saveChanges({ ...score, eventId, judgeId }, mine).then(() => { sent.push(score); }, error => fail([score], error))
         ));
       }
       if (sent.length === 0) return;
       // Só sai da fila depois que a lista já mostra a marca: assim ela nunca some da tela
-      await withTimeout(queryClient.fetchQuery({
-        queryKey: ['scores', eventId, modalityId], queryFn: () => fetchScores(eventId, modalityId), staleTime: 0, retry: false,
-      }));
+      const queryKey = ['scores', eventId, modalityId];
+      // Uma leitura começada antes da gravação seria aproveitada, e a marca sumiria da lista
+      await queryClient.cancelQueries({ queryKey });
+      await withTimeout(queryClient.fetchQuery({ queryKey, queryFn: () => fetchScores(eventId, modalityId), staleTime: 0, retry: false }));
       change(current => sent.reduce(removeFromQueue, current));
     };
     await takeTurn(`envio-de-marcas:${judgeId}`, async () => {

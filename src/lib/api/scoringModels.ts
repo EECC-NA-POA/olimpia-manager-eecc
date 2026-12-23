@@ -1,4 +1,4 @@
-import { isInternalField } from '@/lib/scoring';
+import { FINAL_PREFIX, isInternalField } from '@/lib/scoring';
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -62,7 +62,7 @@ async function findUsedKeys(modelId: number, keys: string[]): Promise<Set<string
       .from('tentativas_pontuacao')
       .select('id, pontuacoes!inner(modelo_id)')
       .eq('pontuacoes.modelo_id', modelId)
-      .eq('chave_campo', key)
+      .in('chave_campo', [key, FINAL_PREFIX + key])
       .limit(1);
     if (error) throw error;
     return data.length > 0 ? key : null;

@@ -25,6 +25,11 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false, // Disable to prevent conflicts
     flowType: 'pkce'
   },
+  db: {
+    // Em sinal ruim o pedido fica pendurado por minutos. Cancelado, ele não acorda depois e
+    // grava um valor velho por cima do que a pessoa já corrigiu.
+    timeout: 30_000,
+  },
   global: {
     headers: {
       'X-Client-Info': 'olimpics-app-v2',
