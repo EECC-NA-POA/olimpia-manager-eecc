@@ -3,6 +3,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { isSecondTap } from '@/hooks/useSingleTap';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 /** A parte da tela que rola. A folga é para o anel do foco não sair cortado. */
 export const SCROLL_AREA = '-mx-1 min-h-0 flex-1 overflow-y-auto p-1';
@@ -55,9 +56,9 @@ export function LauncherWindow({ size = 'md', isTall, onClose, children }: Launc
         <WindowContext.Provider value={{ shown, hasClose: !!onClose, isLeaving, setUnsaved }}>{children}</WindowContext.Provider>
         {isLeaving && (
           <ConfirmDialog
-            title={`Sair sem salvar ${unsaved}?`}
-            description="O que você digitou ainda não foi guardado."
-            confirmLabel="Sair sem salvar"
+            title={t`Sair sem salvar ${unsaved}?`}
+            description={t('O que você digitou ainda não foi guardado.')}
+            confirmLabel={t('Sair sem salvar')}
             destructive
             onConfirm={() => { setIsLeaving(false); onClose?.(); }}
             onClose={() => setIsLeaving(false)}

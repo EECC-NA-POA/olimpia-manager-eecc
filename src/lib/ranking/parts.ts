@@ -2,6 +2,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from '../api/scores';
 import { calculateResult, type FieldValue, formatSaved, type getCalculation, SITUATIONS } from '../scoring';
 import { describeDoubt, type Findings, groupScores, listValues, type RankingInput, readNotes, type Values } from './ranker';
+import { t, tSaved } from '@/i18n/t';
 
 export type Calculation = NonNullable<ReturnType<typeof getCalculation<CampoModelo>>>;
 export const NO_MARK = SITUATIONS[2];
@@ -29,7 +30,7 @@ function readParts(scores: Score[], { parts, result, type }: Calculation) {
   const doubts = [
     ...parts.flatMap(part => {
       const own = listValues(detailed, part);
-      return own.length > 1 ? [describeDoubt(own, part.rotulo_campo)] : [];
+      return own.length > 1 ? [describeDoubt(own, tSaved(part.rotulo_campo))] : [];
     }),
     ...(totals.length > 1 ? [describeDoubt(totals)] : []),
   ];
@@ -62,7 +63,7 @@ export function listParts(input: RankingInput, calculation: Calculation): { find
     else if (hasNothing) findings.missing.push({ id });
     else if (doubt) findings.doubts.push({ id, text: doubt });
     else if (total) entries.push({ id, values, total, isConfirmed, isOpen, result: formatSaved(calculation.result, total.text) });
-    else if (isOpen) findings.missing.push({ id, text: 'Ainda sem marca válida' });
+    else if (isOpen) findings.missing.push({ id, text: t('Ainda sem marca válida') });
     else findings.out.push({ id, text: NO_MARK, isConfirmed });
   });
   return { findings, entries };

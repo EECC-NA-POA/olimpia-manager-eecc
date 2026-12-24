@@ -12,10 +12,11 @@ import { Link } from 'react-router-dom';
 import { getAuthErrorKind, getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { FormAlert } from './FormAlert';
 import { ResendEmailButton } from './ResendEmailButton';
+import { t } from '@/i18n/t';
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Confira o e-mail: ele precisa ter @ e um ponto depois'),
-  password: z.string().min(1, 'Digite a senha'),
+  email: z.string().trim().email(t('Confira o e-mail: ele precisa ter @ e um ponto depois')),
+  password: z.string().min(1, t('Digite a senha')),
 });
 
 /** Quem tira a pessoa daqui depois de entrar é o RedirectIfLoggedIn */
@@ -46,7 +47,7 @@ export const LoginForm = ({ initialEmail }: { initialEmail: string }) => {
       // Sem internet a senha digitada continua valendo
       if (kind === 'credentials') form.setValue('password', '');
       setError({
-        message: getAuthErrorMessage(error, 'Não foi possível entrar. Tente de novo em alguns minutos.'),
+        message: getAuthErrorMessage(error, t('Não foi possível entrar. Tente de novo em alguns minutos.')),
         unconfirmedEmail: kind === 'unconfirmed' ? email : undefined,
       });
     } finally {
@@ -63,14 +64,14 @@ export const LoginForm = ({ initialEmail }: { initialEmail: string }) => {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>E-mail</FormLabel>
+              <FormLabel>{t('E-mail')}</FormLabel>
               <FormControl>
                 <Input
                   type="email"
                   inputMode="email"
                   autoCapitalize="none"
                   autoComplete="email"
-                  placeholder="seu@email.com"
+                  placeholder={t('seu@email.com')}
                   {...field}
                 />
               </FormControl>
@@ -83,11 +84,11 @@ export const LoginForm = ({ initialEmail }: { initialEmail: string }) => {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Senha</FormLabel>
+              <FormLabel>{t('Senha')}</FormLabel>
               <FormControl>
                 <PasswordInput
                   autoComplete="current-password"
-                  placeholder="Digite a senha"
+                  placeholder={t('Digite a senha')}
                   {...field}
                 />
               </FormControl>
@@ -102,10 +103,10 @@ export const LoginForm = ({ initialEmail }: { initialEmail: string }) => {
         )}
         <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="animate-spin" />}
-          {isSubmitting ? 'Entrando...' : 'Entrar'}
+          {isSubmitting ? t('Entrando...') : t('Entrar')}
         </Button>
         <Button asChild variant="link" className="min-h-12 w-full text-base underline">
-          <Link to="/forgot-password" state={{ email: form.watch('email').trim() }}>Esqueci a senha</Link>
+          <Link to="/forgot-password" state={{ email: form.watch('email').trim() }}>{t('Esqueci a senha')}</Link>
         </Button>
       </form>
     </Form>

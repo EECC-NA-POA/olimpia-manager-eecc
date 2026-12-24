@@ -6,6 +6,7 @@ import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import { isStrongPassword } from '@/lib/passwordRules';
 import { supabase } from '@/lib/supabase';
 import type { SignUpProfile } from '@/types/auth';
+import { t } from '@/i18n/t';
 
 /** Uma conta tem o acesso (e-mail e senha) e o cadastro (os dados da pessoa) */
 export interface Account {
@@ -24,8 +25,8 @@ export interface Account {
 }
 
 export const getAccountProblem = ({ hasLogin, hasProfile, isDependent }: Account) => {
-  if (!hasProfile) return 'Não terminou o cadastro';
-  return !hasLogin && !isDependent ? 'Não consegue entrar' : null;
+  if (!hasProfile) return t('Não terminou o cadastro');
+  return !hasLogin && !isDependent ? t('Não consegue entrar') : null;
 };
 
 export async function fetchAccounts(): Promise<Account[]> {
@@ -38,7 +39,7 @@ export async function fetchAccounts(): Promise<Account[]> {
       const birthDate = parseDateOnly(row.data_nascimento);
       return {
         id: row.id,
-        name: row.nome_completo || row.email || 'Sem nome',
+        name: row.nome_completo || row.email || t('Sem nome'),
         email: row.email,
         phone: row.telefone,
         documentType: row.tipo_documento,
@@ -74,8 +75,8 @@ async function assertIsNew(column: 'email' | 'numero_documento', value: string, 
 }
 
 export async function createAccount({ email, cadastra_eventos, ...profile }: NewAccount, password: string, creatorId: string) {
-  await assertIsNew('email', email, 'Já existe uma conta com este e-mail.');
-  await assertIsNew('numero_documento', profile.numero_documento, 'Já existe uma conta com este documento.');
+  await assertIsNew('email', email, t('Já existe uma conta com este e-mail.'));
+  await assertIsNew('numero_documento', profile.numero_documento, t('Já existe uma conta com este documento.'));
 
   const { data: userId, error } = await supabase.rpc('create_auth_user', {
     user_email: email,
@@ -103,7 +104,7 @@ export async function createAccount({ email, cadastra_eventos, ...profile }: New
   throw profileError;
 }
 
-const REFUSED_TEXT = 'O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.';
+const REFUSED_TEXT = t('O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.');
 
 export async function changeAccountBranch(accountId: string, branchId: string) {
   const { data, error } = await supabase.from('usuarios').update({ filial_id: branchId }).eq('id', accountId).select('id');
@@ -114,7 +115,7 @@ export async function changeAccountBranch(accountId: string, branchId: string) {
 async function deleteLogin(accountId: string) {
   const { data: wasFound, error } = await supabase.rpc('delete_auth_user', { user_id: accountId });
   if (error) throw error;
-  if (wasFound === false) throw new ActionError('O sistema não encontrou o acesso desta pessoa.');
+  if (wasFound === false) throw new ActionError(t('O sistema não encontrou o acesso desta pessoa.'));
 }
 
 /** A pessoa não entra mais, e o que ela fez nos eventos continua */
@@ -123,7 +124,7 @@ export async function removeAccountAccess({ id, hasLogin }: Account) {
   const { data, error } = await supabase.from('usuarios').update({ ativo: false }).eq('id', id).select('id');
   if (error || !data.length) {
     console.error('A conta sem acesso continuou ativa:', error?.code);
-    throw new ActionError('A pessoa não entra mais, mas a conta dela continua na lista. Tente de novo.');
+    throw new ActionError(t('A pessoa não entra mais, mas a conta dela continua na lista. Tente de novo.'));
   }
 }
 
@@ -138,7 +139,7 @@ export async function eraseAccount({ id, hasLogin, hasProfile }: Account) {
   await deleteLogin(id).catch(error => {
     console.error('O acesso não foi apagado:', error);
     throw new ActionError(hasProfile
-      ? 'Os dados da pessoa foram apagados, mas o acesso dela não. Abra a conta de novo na lista e apague outra vez.'
-      : 'O acesso não foi apagado. Tente de novo.');
+      ? t('Os dados da pessoa foram apagados, mas o acesso dela não. Abra a conta de novo na lista e apague outra vez.')
+      : t('O acesso não foi apagado. Tente de novo.'));
   });
 }

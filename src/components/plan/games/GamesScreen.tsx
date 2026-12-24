@@ -6,6 +6,7 @@ import { PlanHeader } from '../PlanHeader';
 import { GamesBoard } from './GamesBoard';
 import { GamesStart } from './GamesStart';
 import { useGamesPlan } from './useGamesPlan';
+import { bit, t } from '@/i18n/t';
 
 /** Primeiro as duas perguntas e o sorteio, depois os jogos em cima do desenho */
 export function GamesScreen(props: PlannerProps) {
@@ -30,7 +31,7 @@ export function GamesScreen(props: PlannerProps) {
           onDraw={choice => { games.draw(choice); setIsRedrawing(false); window.scrollTo(0, 0); }}
           onCancel={plan ? () => setIsRedrawing(false) : undefined}
         />
-      ) : <p className="rounded-lg bg-muted p-4">{noun.isMasculine ? 'Os' : 'As'} {noun.many} desta prova ainda não foram {noun.isMasculine ? 'montados' : 'montadas'}.</p>}
+      ) : <p className="rounded-lg bg-muted p-4">{t`${noun.isMasculine ? bit`Os` : bit`As`} ${noun.many} desta prova ainda não foram ${noun.isMasculine ? bit`montados` : bit`montadas`}.`}</p>}
     </div>
   );
 }

@@ -11,9 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { supabase } from '@/lib/supabase';
+import { rich, t } from '@/i18n/t';
 
 const forgotPasswordSchema = z.object({
-  email: z.string().trim().email('Confira o e-mail: ele precisa ter @ e um ponto depois'),
+  email: z.string().trim().email(t('Confira o e-mail: ele precisa ter @ e um ponto depois')),
 });
 
 type ForgotPasswordData = z.infer<typeof forgotPasswordSchema>;
@@ -40,7 +41,7 @@ export default function ForgotPassword() {
       window.scrollTo({ top: 0 });
     } catch (error) {
       console.error('Erro ao pedir o link da senha:', error);
-      setError(getAuthErrorMessage(error, 'Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.'));
+      setError(getAuthErrorMessage(error, t('Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.')));
     }
   };
 
@@ -49,20 +50,19 @@ export default function ForgotPassword() {
       <AuthLayout>
         <div className="space-y-4" role="status">
           <MailCheck className="h-12 w-12 text-primary" />
-          <AuthTitle>Veja o seu e-mail</AuthTitle>
+          <AuthTitle>{t('Veja o seu e-mail')}</AuthTitle>
           <p>
-            Se <strong className="break-words">{sentTo}</strong> estiver cadastrado, você vai receber
-            um e-mail em alguns minutos.
+            {rich`Se ${<strong className="break-words">{sentTo}</strong>} estiver cadastrado, você vai receber um e-mail em alguns minutos.`}
           </p>
           <ol className="list-decimal space-y-2 pl-5">
-            <li>Abra o e-mail.</li>
-            <li>Toque no link para criar uma senha nova.</li>
-            <li>Não achou? Olhe também na pasta de spam ou lixo eletrônico.</li>
+            <li>{t('Abra o e-mail.')}</li>
+            <li>{t('Toque no link para criar uma senha nova.')}</li>
+            <li>{t('Não achou? Olhe também na pasta de spam ou lixo eletrônico.')}</li>
           </ol>
           <div className="space-y-3">
-            <Button asChild size="lg" className="min-h-12 w-full text-base"><Link to="/login">Voltar para entrar</Link></Button>
+            <Button asChild size="lg" className="min-h-12 w-full text-base"><Link to="/login">{t('Voltar para entrar')}</Link></Button>
             <Button size="lg" variant="outline" className="h-auto min-h-12 w-full whitespace-normal text-base" onClick={() => setSentTo(null)}>
-              Não recebi, quero tentar de novo
+              {t('Não recebi, quero tentar de novo')}
             </Button>
           </div>
         </div>
@@ -74,15 +74,15 @@ export default function ForgotPassword() {
     <AuthLayout>
       <Form {...form}>
         <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <AuthTitle>Esqueci a senha</AuthTitle>
-          <p>Digite o seu e-mail. Vamos mandar um link para você criar uma senha nova.</p>
+          <AuthTitle>{t('Esqueci a senha')}</AuthTitle>
+          <p>{t('Digite o seu e-mail. Vamos mandar um link para você criar uma senha nova.')}</p>
           <EmailField form={form} />
           {error && <FormAlert message={error} />}
           <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="animate-spin" />}
-            {isSubmitting ? 'Enviando...' : 'Enviar o link'}
+            {isSubmitting ? t('Enviando...') : t('Enviar o link')}
           </Button>
-          <Button asChild variant="link" className="min-h-12 w-full text-base underline"><Link to="/login">Voltar para entrar</Link></Button>
+          <Button asChild variant="link" className="min-h-12 w-full text-base underline"><Link to="/login">{t('Voltar para entrar')}</Link></Button>
         </form>
       </Form>
     </AuthLayout>

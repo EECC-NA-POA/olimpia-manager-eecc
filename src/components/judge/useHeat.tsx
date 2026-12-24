@@ -5,6 +5,7 @@ import { FINAL_HEAT, getHeatSettings } from '@/lib/scoring';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { HeatPicker } from './HeatPicker';
+import { t } from '@/i18n/t';
 
 interface HeatOptions {
   modelFields: CampoModelo[];
@@ -34,7 +35,7 @@ export function useHeat({ modelFields, scores, canEdit, onChange }: HeatOptions)
   const getOtherHeats = (ownScores: Score[]) => {
     const heats = [...new Set(ownScores.map(score => score.heat))].filter(current => current !== heat);
     if (heats.length === 0) return null;
-    return `Já tem nota: ${heats.sort((a, b) => (a ?? 0) - (b ?? 0)).map(current => current === null ? `sem ${text.turn.one}` : describeTurn(text, current)).join(', ')}`;
+    return t`Já tem nota: ${heats.sort((a, b) => (a ?? 0) - (b ?? 0)).map(current => current === null ? t`sem ${text.turn.one}` : describeTurn(text, current)).join(', ')}`;
   };
 
   const picker: ReactNode = usesHeats && (

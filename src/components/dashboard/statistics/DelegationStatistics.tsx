@@ -16,6 +16,7 @@ import { ApprovalRow } from './ApprovalRow';
 import { EventNumbers } from './EventNumbers';
 import { PaymentCards } from './PaymentCards';
 import { PeopleHero } from './PeopleHero';
+import { bit, t } from '@/i18n/t';
 
 const LIST_SIZE = 5;
 const STEP = 10;
@@ -33,10 +34,10 @@ interface DelegationStatisticsProps {
 }
 
 export function DelegationStatistics({ eventId, athletes, analytics, enrollments, hasManyBranches, onOpenAthletes, onOpenPerson, onOpenEnrollments }: DelegationStatisticsProps) {
-  const owner = hasManyBranches ? 'das suas sedes' : 'da sua sede';
+  const owner = hasManyBranches ? t('das suas sedes') : t('da sua sede');
 
   return (
-    <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, enrollments]} emptyTitle={`Ninguém ${owner} se inscreveu ainda`}>
+    <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, enrollments]} emptyTitle={t`Ninguém ${owner} se inscreveu ainda`}>
       {(people, event) => {
         const status = getEnrollmentStatus(event);
         const isOver = status === 'event_closed';
@@ -49,12 +50,12 @@ export function DelegationStatistics({ eventId, athletes, analytics, enrollments
                 <ApprovalRow people={people} onOpen={onOpenEnrollments} className="lg:flex-1" />
               </div>
             )}
-            <PeopleHero people={people} event={event} label={`${people.length === 1 ? 'pessoa' : 'pessoas'} ${owner}`} />
+            <PeopleHero people={people} event={event} label={t`${people.length === 1 ? bit`pessoa` : bit`pessoas`} ${owner}`} />
             <div className="flex flex-col gap-4 md:gap-6 2xl:row-span-2">
               <PaymentCards people={people} analytics={analytics} isDelegation isOver={isOver} onOpenAthletes={onOpenAthletes} />
             </div>
             <div className="2xl:col-span-2">
-              <CardQuery query={enrollments} errorMessage="Não foi possível carregar as modalidades">
+              <CardQuery query={enrollments} errorMessage={t('Não foi possível carregar as modalidades')}>
                 {data => <ModalitiesCard enrollments={data} hasManyBranches={hasManyBranches} />}
               </CardQuery>
             </div>
@@ -91,7 +92,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
   return (
     <ActionRow
       count={undecided.length}
-      label={undecided.length === 1 ? 'pessoa ainda não escolheu modalidade' : 'pessoas ainda não escolheram modalidade'}
+      label={undecided.length === 1 ? t('pessoa ainda não escolheu modalidade') : t('pessoas ainda não escolheram modalidade')}
       onClick={() => showNames(isOpen ? 0 : LIST_SIZE)}
       isOpen={isOpen}
       className="lg:flex-1"
@@ -99,7 +100,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
       {isOpen && (
         <div className="border-t px-3 pb-3 md:px-4 md:pb-4">
           {undecided.some(({ isAudience }) => isAudience === undefined) && (
-            <p className="pt-3 text-sm text-muted-foreground">Quem só vai assistir também pode aparecer aqui.</p>
+            <p className="pt-3 text-sm text-muted-foreground">{t('Quem só vai assistir também pode aparecer aqui.')}</p>
           )}
           <ul className="divide-y">
             {undecided.slice(0, visibleCount).map(({ id, nome_atleta, numero_identificador, filial_nome }) => (
@@ -112,7 +113,7 @@ function UndecidedRow({ people, showBranch, onOpenPerson }: UndecidedRowProps) {
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-medium">{nome_atleta}</span>
                     <span className="block break-words text-sm text-muted-foreground">
-                      {[numero_identificador && `Nº ${numero_identificador}`, showBranch && filial_nome].filter(Boolean).join(', ')}
+                      {[numero_identificador && t`Nº ${numero_identificador}`, showBranch && filial_nome].filter(Boolean).join(', ')}
                     </span>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -132,11 +133,11 @@ function ModalitiesCard({ enrollments, hasManyBranches }: { enrollments: Enrolle
     .map(([name, { length: count }]) => ({ id: name, name, value: count, label: `${count}` }))
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pt-BR'));
   if (modalities.length === 0) {
-    return <StatCard title={`Ninguém ${hasManyBranches ? 'das suas sedes' : 'da sua sede'} foi confirmado em modalidade ainda`} />;
+    return <StatCard title={t`Ninguém ${hasManyBranches ? bit`das suas sedes` : bit`da sua sede`} foi confirmado em modalidade ainda`} />;
   }
   return (
-    <StatCard title={`${hasManyBranches ? 'As suas sedes estão' : 'A sua sede está'} em ${countText(modalities.length, 'modalidade', 'modalidades')}`}>
-      <StatLabel>Atletas confirmados</StatLabel>
+    <StatCard title={t`${hasManyBranches ? bit`As suas sedes estão` : bit`A sua sede está`} em ${countText(modalities.length, t('modalidade'), t('modalidades'))}`}>
+      <StatLabel>{t('Atletas confirmados')}</StatLabel>
       <RankedBars items={modalities} initialCount={LIST_SIZE} />
     </StatCard>
   );

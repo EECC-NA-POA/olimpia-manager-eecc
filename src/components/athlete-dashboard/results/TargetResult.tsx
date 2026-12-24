@@ -6,6 +6,7 @@ import { describeRounds, formatPoints, getTotal, joinTargetScores, readSeries, r
 import type { RoundVenue } from '@/lib/venues';
 import type { ResultArtProps } from './resultArt';
 import { ResultStatus } from './ResultStatus';
+import { t, tSaved } from '@/i18n/t';
 
 /** O alvo com todas as flechas da pessoa e, embaixo, uma linha por série */
 export function TargetResult({ modality, fields, scores, isFinished }: ResultArtProps) {
@@ -20,7 +21,7 @@ export function TargetResult({ modality, fields, scores, isFinished }: ResultArt
       <div className={`range-result on-${rules.venue ?? 'target'}`}>
         <TargetFace venue={rules.venue} values={rules.values} isSettled shots={rules.venue === 'bowling' ? [] : series.flatMap(current => current?.shots ?? [])} />
         <p className="range-result-total">
-          {situation ? <b>{situation}</b> : <><span>Total</span><strong>{formatPoints(getTotal(series, values[calculation.result.chave_campo]))}</strong></>}
+          {situation ? <b>{tSaved(situation)}</b> : <><span>{t('Total')}</span><strong>{formatPoints(getTotal(series, values[calculation.result.chave_campo]))}</strong></>}
           <span>{describeRounds(rules)}</span>
         </p>
       </div>

@@ -4,6 +4,7 @@ import torchWide from '@/assets/brand/torch-wide.webp';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { PAGE_WIDTH } from './pageWidth';
+import { t } from '@/i18n/t';
 
 const LANES =
   'shadow-[0_0_0_2px_#fff,0_0_0_6px_theme(colors.olimpics.orange.primary),0_0_0_8px_#fff,0_0_0_12px_theme(colors.olimpics.orange.primary),0_0_0_14px_#fff,0_0_0_18px_theme(colors.olimpics.orange.primary)] lg:shadow-[0_0_0_3px_#fff,0_0_0_9px_theme(colors.olimpics.orange.primary),0_0_0_12px_#fff,0_0_0_18px_theme(colors.olimpics.orange.primary),0_0_0_21px_#fff,0_0_0_27px_theme(colors.olimpics.orange.primary),0_0_0_30px_#fff]';
@@ -40,7 +41,7 @@ export const TorchArt = ({ className, tallWhen, loading }: TorchArtProps) => (
     {tallWhen && <source media={tallWhen} srcSet={torch} />}
     <img
       src={torchWide}
-      alt="Uma mulher e um homem correm segurando juntos a mesma tocha"
+      alt={t('Uma mulher e um homem correm segurando juntos a mesma tocha')}
       width={900}
       height={668}
       loading={loading}
@@ -95,7 +96,7 @@ export const HomeBand = ({ titleRef, label, title, action }: HomeBandProps) => (
       <p className="min-h-6 text-balance leading-snug">{label}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-2.5">
         <h1 ref={titleRef} tabIndex={-1} className="min-w-0 break-words text-balance font-display text-[2.5rem]/[0.95] font-bold outline-none lg:text-[4rem]/[0.95]">
-          {title ?? <><span className="sr-only">Carregando a sede</span><Skeleton className="h-10 w-44 bg-white/15 lg:h-[3.75rem]" /></>}
+          {title ?? <><span className="sr-only">{t('Carregando a sede')}</span><Skeleton className="h-10 w-44 bg-white/15 lg:h-[3.75rem]" /></>}
         </h1>
         {action}
       </div>

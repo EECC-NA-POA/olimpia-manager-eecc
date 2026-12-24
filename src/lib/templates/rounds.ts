@@ -74,7 +74,7 @@ export const rounds: Template<RoundAnswers> = {
       main: { label: 'Total de pontos', extras: { modelo: 'rounds', calculo: 'soma', tiros: shots, ...(values && { valores: values }) } },
       parts: count(total, number => ({
         key: `serie_${number}`,
-        label: `${number}ª ${round.one}`,
+        label: `${number}ª ${round.saved}`,
         type: 'number',
         min: '0',
         max: toText(max, ''),

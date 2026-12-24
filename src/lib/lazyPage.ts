@@ -31,6 +31,15 @@ function canReload() {
   }
 }
 
+/** O navegador guarda a falha de um arquivo que não veio: só recarregar resolve */
+export async function reloadWhenOnline(error: unknown): Promise<never> {
+  console.error('A tela não baixou:', error);
+  await waitForServer();
+  if (!canReload()) throw new PageLoadError();
+  window.location.reload();
+  return new Promise<never>(() => {});
+}
+
 /**
  * Tela que só baixa quando alguém abre, para o site começar leve. `preload` baixa antes, em segundo plano.
  * Ao publicar uma versão nova, os arquivos da antiga somem do servidor: a página se recarrega sozinha.
@@ -42,13 +51,7 @@ export function lazyPage(load: () => Promise<{ default: ComponentType }>) {
     loaded = page.default;
     return page;
   };
-  const Waiting = lazy(() => fetchPage().catch(async error => {
-    console.error('A tela não baixou:', error);
-    await waitForServer();
-    if (!canReload()) throw new PageLoadError();
-    window.location.reload();
-    return new Promise<never>(() => {});
-  }));
+  const Waiting = lazy(() => fetchPage().catch(reloadWhenOnline));
 
   function Page() {
     // Já baixada, abre sem piscar o "carregando". Fixa ao abrir: trocar depois apagaria o que a pessoa preencheu.

@@ -5,6 +5,7 @@ import {
   calculateResult, getCalculation, getFieldFormat, getPlacementRule, getShownValues, parseHeightKey, parseTime, SITUATION_KEY, toInputText,
 } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { tAs, tSaved } from '@/i18n/t';
 
 type Values = Score['values'];
 
@@ -25,9 +26,9 @@ const keepTogether = (text: string) => text.replace(/ /g, '\u00a0');
 
 /** Na folha a coluna já diz "tentativa" e "série", e a soma de cada série é o que se compara */
 function describePart({ key, label, text }: { key: string; label: string; text: string }, values: Values) {
-  const ordinal = label.match(/^\d+ª/)?.[0];
-  if (ordinal) return keepTogether(`${ordinal} ${/^[\dXM]+( [\dXM]+)+$/.test(text) ? values[key].value : text}`);
-  return parseHeightKey(key) ? keepTogether(`${label} ${text}`) : `${label}: ${text}`;
+  const number = label.match(/^(\d+)ª/)?.[1];
+  if (number) return keepTogether(`${label.includes('tentativa') ? tAs('tentativa')`${number}ª` : tSaved(`${number}ª`)} ${/^[\dXM]+( [\dXM]+)+$/.test(text) ? values[key].value : text}`);
+  return parseHeightKey(key) ? keepTogether(`${label} ${text}`) : `${tSaved(label)}: ${tSaved(text)}`;
 }
 
 /** `modelFields`: com as regras de colocação, para saber qual campo é o resultado */
@@ -45,7 +46,7 @@ export function readScore(fields: CampoModelo[], values: Values, modelFields = f
   };
 }
 
-export const describeScore = ({ situation, main, rest }: ReadScore) => situation ?? main ?? rest;
+export const describeScore = ({ situation, main, rest }: ReadScore) => (situation && tSaved(situation)) ?? main ?? rest;
 
 interface JudgeScores {
   mine?: Score;
@@ -91,5 +92,5 @@ export function listConflict(fields: CampoModelo[], scores: Score[], modelFields
   const part = shown.find(({ key }) => getTexts(key).length > 1);
   if (!part) return results;
   const [first, ...others] = getTexts(part.key);
-  return [`${part.label}, ${first}`, ...others];
+  return [`${tSaved(part.label)}, ${first}`, ...others];
 }

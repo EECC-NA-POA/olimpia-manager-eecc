@@ -23,6 +23,7 @@ import { LaunchButtons } from './LaunchButtons';
 import type { LauncherProps } from './launchers';
 import { LauncherShell } from './LauncherShell';
 import { type MarkEntry, useMarks } from './useMarks';
+import { bit, t } from '@/i18n/t';
 
 /** Na URL, o voltar do celular fecha a tela de lançar */
 const LAUNCH_PARAM = 'lancar';
@@ -132,15 +133,15 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
   if (groups.length > 1 && !current && !isFinal && !editing) {
     const options = groups.map((item): GroupOption => ({
       value: String(item.number),
-      label: `Grupo ${item.number}`,
+      label: t`Grupo ${item.number}`,
       count: item.people.length,
       left: countLeft(item),
       isStarted: getEntries(item).some(({ values }) => Object.keys(values).length > 0),
     }));
     return (
-      <LauncherShell title={name} description={`${countNoun(groups.length, GROUP_TEXT.turn)}, ${marks.entries.length} pessoas`} screen="grupos" onClose={onClose}>
+      <LauncherShell title={name} description={t`${countNoun(groups.length, GROUP_TEXT.turn)}, ${marks.entries.length} pessoas`} screen="grupos" onClose={onClose}>
         <GroupPicker
-          title={isPaper ? 'Qual folha você vai passar?' : `Qual grupo vai ${!place ? '' : isJump(place) ? 'saltar ' : 'lançar '}agora?`}
+          title={isPaper ? t('Qual folha você vai passar?') : t`Qual grupo vai ${!place ? bit`` : isJump(place) ? bit`saltar ` : bit`lançar `}agora?`}
           groups={options}
           onPick={onGroup}
           onPickFinal={hasFinal && options.every(({ left }) => left === 0) ? () => onGroup(FINAL) : undefined}
@@ -151,15 +152,15 @@ function FieldLauncher({ judgeId, modality, context, entrants, isPaper, editing,
 
   const getNextStep = (): NextStep | undefined => {
     if (!current || groups.length === 1) return undefined;
-    const title = `Grupo ${current.number} terminou`;
+    const title = t`Grupo ${current.number} terminou`;
     const open = groups.filter(item => item !== current && countLeft(item) > 0);
     const following = open.find(({ number }) => number > current.number) ?? open[0];
-    if (following) return { title, label: `${isPaper ? 'Passar' : 'Chamar'} o Grupo ${following.number}`, onGo: () => onGroup(String(following.number)) };
-    return hasFinal ? { title: 'Todos os grupos terminaram', label: 'Ir para a final', onGo: () => onGroup(FINAL) } : undefined;
+    if (following) return { title, label: t`${isPaper ? bit`Passar` : bit`Chamar`} o Grupo ${following.number}`, onGo: () => onGroup(String(following.number)) };
+    return hasFinal ? { title: t('Todos os grupos terminaram'), label: t('Ir para a final'), onGo: () => onGroup(FINAL) } : undefined;
   };
   const isGroup = groups.length > 1 && !!current;
   const shared = {
-    title: isGroup ? `Grupo ${current.number}, ${name}` : isFinal ? `Final, ${name}` : name,
+    title: isGroup ? t`Grupo ${current.number}, ${name}` : isFinal ? t`Final, ${name}` : name,
     marks,
     entries: current ? getEntries(current) : marks.entries,
     next: getNextStep(),

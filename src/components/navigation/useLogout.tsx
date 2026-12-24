@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { describeUnsent, findUnsent } from '@/lib/waitingKeys';
+import { t } from '@/i18n/t';
 
 /** O "Sair" de todas as telas. `question` vai para a tela: só existe quando falta enviar alguma coisa deste aparelho. */
 export function useLogout() {
@@ -12,7 +13,7 @@ export function useLogout() {
   const leave = async () => {
     await signOut();
     // Com o nome, o toque duplo não mostra o aviso duas vezes
-    toast.success('Você saiu da sua conta.', { id: 'logout' });
+    toast.success(t('Você saiu da sua conta.'), { id: 'logout' });
   };
 
   const logout = () => {
@@ -23,10 +24,10 @@ export function useLogout() {
 
   const question = unsent && (
     <ConfirmDialog
-      title={`Falta enviar ${unsent}`}
-      description="Se você sair agora, isso fica só neste aparelho e só sobe quando você entrar de novo nele."
-      confirmLabel="Sair assim mesmo"
-      cancelLabel="Ficar"
+      title={t`Falta enviar ${unsent}`}
+      description={t('Se você sair agora, isso fica só neste aparelho e só sobe quando você entrar de novo nele.')}
+      confirmLabel={t('Sair assim mesmo')}
+      cancelLabel={t('Ficar')}
       destructive
       onConfirm={() => { setUnsent(null); void leave(); }}
       onClose={() => setUnsent(null)}

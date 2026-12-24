@@ -5,6 +5,7 @@ import type { Entrant } from '@/hooks/useEntrants';
 import type { Game, Outcome, Tournament } from '@/lib/boardGames';
 import { abbreviateName } from '@/lib/names';
 import type { ChessVenue } from '@/lib/venues';
+import { t, tAs } from '@/i18n/t';
 
 /** O que todas as telas do torneio usam */
 export interface Desk {
@@ -26,14 +27,14 @@ interface TopProps {
 /** Sempre da mesma altura, e longe do X de fechar */
 export const Top = ({ title, side, onBack }: TopProps) => (
   <div className="flex h-12 shrink-0 items-center gap-2 pr-9">
-    {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-11 w-11 shrink-0" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Button>}
+    {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-11 w-11 shrink-0" onClick={onBack} aria-label={t('Voltar')}><ArrowLeft className="h-5 w-5" /></Button>}
     <h2 className="min-w-0 flex-1 truncate font-display text-[28px] font-bold leading-8 max-[359px]:text-[22px]">{title}</h2>
     {side}
   </div>
 );
 
 export const Side = ({ children }: { children: ReactNode }) => <span className="shrink-0 text-right text-sm font-medium leading-4">{children}</span>;
-export const RoundCount = ({ number, rounds }: { number: number; rounds: number }) => <Side>Rodada {number}<br />de {rounds}</Side>;
+export const RoundCount = ({ number, rounds }: { number: number; rounds: number }) => <Side>{t`Rodada ${number}`}<br />{tAs('total de rodadas')`de ${rounds}`}</Side>;
 
 /** Da altura da última marca, que entra no lugar dela */
 export const Hint = ({ children }: { children: ReactNode }) => <p className="flex min-h-12 items-center rounded-lg bg-primary/10 px-3 text-sm">{children}</p>;
@@ -52,12 +53,13 @@ export const Extra = ({ children, onClick }: FooterButtonProps) => <Button type=
 
 /** "Bruno T. ganhou" */
 export function describeOutcome({ white, black }: Game, outcome: Outcome | null, getName: Desk['getName']) {
-  if (!outcome) return 'resultado apagado';
+  if (!outcome) return t('resultado apagado');
   const [first, second] = [white, black].map(id => abbreviateName(getName(id)));
-  return {
-    white: `${first} ganhou`, black: `${second} ganhou`, draw: 'empate',
-    'white-missed': `${first} não veio`, 'black-missed': `${second} não veio`, 'both-missed': 'ninguém veio',
-  }[outcome];
+  const texts: Record<Outcome, string> = {
+    white: t`${first} ganhou`, black: t`${second} ganhou`, draw: tAs('xadrez')`empate`,
+    'white-missed': t`${first} não veio`, 'black-missed': t`${second} não veio`, 'both-missed': t('ninguém veio'),
+  };
+  return texts[outcome];
 }
 
 const RESULTS: Record<Outcome, [string, string]> = {

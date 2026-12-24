@@ -2,10 +2,11 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { countNoun } from '../planText';
 import { type FieldValue, formatSaved, getFieldFormat, getPlacementRule, getPlacements, getScoringFields, summarizeScore } from '../scoring';
 import { type Findings, formatPoints, groupScores, listResults, type Ranker, type RankingInput, type Unranked } from './ranker';
+import { t } from '@/i18n/t';
 
 const describe = (field: CampoModelo, { value, text }: FieldValue) =>
   getFieldFormat(field) !== 'pontos' ? formatSaved(field, text)
-    : field.metadados?.decide === 'wins' ? countNoun(value, { one: 'vitória', many: 'vitórias' }) : formatPoints(value);
+    : field.metadados?.decide === 'wins' ? countNoun(value, { one: t('vitória'), many: t('vitórias') }) : formatPoints(value);
 
 /** Regra antiga que não deixa claro quem ganha: só dá para mostrar o que cada um tem */
 function listUnordered(input: RankingInput): Findings {
@@ -16,8 +17,8 @@ function listUnordered(input: RankingInput): Findings {
     ranked: [], doubts: [], out: [],
     missing: people.filter(({ text }) => !text),
     ...(scored.length > 0 && {
-      groups: [{ title: 'Com nota, sem colocação', people: scored }],
-      notice: { title: 'Prova sem colocação', text: 'As regras de pontuação dela não dizem quem ganha.' },
+      groups: [{ title: t('Com nota, sem colocação'), people: scored }],
+      notice: { title: t('Prova sem colocação'), text: t('As regras de pontuação dela não dizem quem ganha.') },
     }),
   };
 }

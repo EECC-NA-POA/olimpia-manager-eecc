@@ -5,6 +5,7 @@ import { getEventPath, getEventUrl, getShareMessage } from '@/lib/publicEvents';
 import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { getWhatsAppShareUrl } from '@/lib/whatsapp';
+import { t } from '@/i18n/t';
 
 interface EventShareButtonsProps {
   event: Event;
@@ -21,12 +22,12 @@ export function EventShareButtons({ event, isMain, className }: EventShareButton
       <Button asChild size="lg" variant={isMain ? 'default' : 'outline'} className="min-w-0 basis-full px-3 text-base">
         <a href={getWhatsAppShareUrl(getShareMessage(event, url))} target="_blank" rel="noopener noreferrer">
           <MessageCircle />
-          Enviar no WhatsApp
+          {t('Enviar no WhatsApp')}
         </a>
       </Button>
-      <CopyButton text={url} size="lg" variant="outline" className="flex-1 px-3 text-base">Copiar link</CopyButton>
+      <CopyButton text={url} size="lg" variant="outline" className="flex-1 px-3 text-base">{t('Copiar link')}</CopyButton>
       <Button asChild size="lg" variant="outline" className="flex-1 px-3 text-base">
-        <a href={getEventPath(event)} target="_blank" rel="noopener noreferrer"><ExternalLink />Ver a página</a>
+        <a href={getEventPath(event)} target="_blank" rel="noopener noreferrer"><ExternalLink />{t('Ver a página')}</a>
       </Button>
     </div>
   );

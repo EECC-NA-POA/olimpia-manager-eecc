@@ -6,6 +6,7 @@ import { chooseScore, getRaceScores, getRunnerId } from '../heats';
 import { joinNames } from '../text';
 import { DISQUALIFIED, type FieldValue, formatSaved, getFieldFormat, isConfirmed, MISSED, parseTime, SITUATION_KEY } from '../scoring';
 import type { ModalityHints } from '../scoringTemplates';
+import { t } from '@/i18n/t';
 
 export interface RankingInput {
   modality: ModalityHints;
@@ -102,7 +103,7 @@ export function listValues(notes: { values: Values }[], field: CampoModelo): str
 }
 
 /** "1ª tentativa: 4,35 m e 4,53 m" */
-export const describeDoubt = (values: string[], what = 'Resultados diferentes') => `${what}: ${joinNames(values)}`;
+export const describeDoubt = (values: string[], what = t('Resultados diferentes')) => `${what}: ${joinNames(values)}`;
 
 /** Um resultado só para cada um: na corrida, na regra antiga e onde o juiz lançou o total */
 export function listResults(input: RankingInput, field: CampoModelo) {
@@ -124,7 +125,7 @@ export function listResults(input: RankingInput, field: CampoModelo) {
 }
 
 /** Na coluna dos resultados, zero também é número: "0 pontos" */
-export const formatPoints = (points: number) => points === 0 ? '0 pontos' : describePoints(points);
+export const formatPoints = (points: number) => points === 0 ? t('0 pontos') : describePoints(points);
 
 /** Do melhor para o pior */
 export const placeBy = <T>(entries: T[], compare: (a: T, b: T) => number): (T & { place: number })[] =>

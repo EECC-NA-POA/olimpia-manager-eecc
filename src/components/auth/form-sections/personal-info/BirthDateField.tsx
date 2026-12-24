@@ -4,6 +4,7 @@ import { UseFormReturn } from 'react-hook-form';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { MaskedInput } from "@/components/ui/masked-input";
 import { maskDate } from '@/lib/masks';
+import { t } from '@/i18n/t';
 
 interface BirthDateFieldProps {
   form: UseFormReturn<any>;
@@ -32,7 +33,7 @@ export const BirthDateField = ({ form, autoComplete = 'bday' }: BirthDateFieldPr
       name="data_nascimento"
       render={({ field }) => (
         <FormItem>
-          <FormLabel className="text-gray-700">Data de nascimento</FormLabel>
+          <FormLabel className="text-gray-700">{t('Data de nascimento')}</FormLabel>
           <FormControl>
             <MaskedInput
               ref={field.ref}
@@ -45,7 +46,7 @@ export const BirthDateField = ({ form, autoComplete = 'bday' }: BirthDateFieldPr
                 if (text) form.trigger('data_nascimento');
               }}
               autoComplete={autoComplete}
-              placeholder="DD/MM/AAAA"
+              placeholder={t('DD/MM/AAAA')}
               className="bg-white text-gray-900"
             />
           </FormControl>

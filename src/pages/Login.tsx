@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { readConfirmation } from '@/lib/access/recoveryLink';
 import { cn } from '@/lib/utils';
 import { describeUnsent, findUnsent } from '@/lib/waitingKeys';
+import { rich, t } from '@/i18n/t';
 
 type AuthTab = 'login' | 'register';
 
@@ -22,8 +23,8 @@ const LinkNotice = ({ result }: { result: 'confirmed' | 'expired' }) => (
     )}
   >
     {result === 'confirmed'
-      ? 'E-mail confirmado. Agora é só entrar.'
-      : 'Este link já foi usado ou venceu. Entre com a sua senha: se ainda faltar confirmar o e-mail, você pede outro aqui mesmo.'}
+      ? t('E-mail confirmado. Agora é só entrar.')
+      : t('Este link já foi usado ou venceu. Entre com a sua senha: se ainda faltar confirmar o e-mail, você pede outro aqui mesmo.')}
   </p>
 );
 
@@ -93,18 +94,18 @@ export default function Login() {
 
   return (
     <AuthLayout showsArt={isLogin}>
-      <h1 className="sr-only">{isLogin ? 'Entrar' : 'Criar conta'}</h1>
+      <h1 className="sr-only">{isLogin ? t('Entrar') : t('Criar conta')}</h1>
       <Tabs value={activeTab} onValueChange={value => openTab(value as AuthTab)} className={cn(showsTop && "space-y-4")}>
         {showsTop && (
           <>
             {eventName ? (
-              <p className={cn("text-base", isLogin ? "break-words" : "truncate")}>Para se inscrever em <strong>{eventName}</strong></p>
+              <p className={cn("text-base", isLogin ? "break-words" : "truncate")}>{rich`Para se inscrever em ${<strong>{eventName}</strong>}`}</p>
             ) : from && isLogin && (
-              <p className="text-base">Entre para continuar.</p>
+              <p className="text-base">{t('Entre para continuar.')}</p>
             )}
             <TabsList className="sm:grid sm:auto-cols-fr">
-              <TabsTrigger value="login">Entrar</TabsTrigger>
-              <TabsTrigger value="register">Criar conta</TabsTrigger>
+              <TabsTrigger value="login">{t('Entrar')}</TabsTrigger>
+              <TabsTrigger value="register">{t('Criar conta')}</TabsTrigger>
             </TabsList>
           </>
         )}
@@ -113,13 +114,13 @@ export default function Login() {
           {linkResult && <LinkNotice result={linkResult} />}
           {unsent && (
             <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-amber-900">
-              Falta enviar {unsent} deste aparelho. Entre com a conta de quem marcou.
+              {t`Falta enviar ${unsent} deste aparelho. Entre com a conta de quem marcou.`}
             </p>
           )}
           <LoginForm key={loginEmail} initialEmail={loginEmail} />
           <div className="flex items-center justify-center gap-6 pt-2">
-            <img src={eeccLogo} alt="Escola do Esporte com Coração" className="h-14 w-14 object-contain" />
-            <img src={novaAcropoleLogo} alt="Nova Acrópole Brasil" className="h-14 w-14 object-contain" />
+            <img src={eeccLogo} alt={t('Escola do Esporte com Coração')} className="h-14 w-14 object-contain" />
+            <img src={novaAcropoleLogo} alt={t('Nova Acrópole Brasil')} className="h-14 w-14 object-contain" />
           </div>
         </TabsContent>
 

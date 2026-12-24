@@ -1,5 +1,6 @@
 import type { AuthUser } from '@/types/auth';
 import { getHomePath, hasRole } from './roles';
+import { t } from '@/i18n/t';
 
 export const ATHLETE_DASHBOARD = '/athlete-dashboard';
 
@@ -7,5 +8,5 @@ export const ATHLETE_DASHBOARD = '/athlete-dashboard';
 export function getAthleteDashboardLabel(user: Pick<AuthUser, 'papeis' | 'is_master'>): string | null {
   // Quem ainda não tem papel também usa o painel
   if (!hasRole(user, 'atleta', 'publico') && user.papeis?.length !== 0) return null;
-  return getHomePath(user) === ATHLETE_DASHBOARD ? 'Início' : 'Minha inscrição';
+  return getHomePath(user) === ATHLETE_DASHBOARD ? t('Início') : t('Minha inscrição');
 }

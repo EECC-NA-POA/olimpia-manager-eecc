@@ -6,8 +6,9 @@ import { countNoun } from '../planText';
 import { DISQUALIFIED, getPlacementRule } from '../scoring';
 import { rankPlain } from './plain';
 import { describeDoubt, type Findings, formatPoints, groupScores, placeBy, type Ranker, readNotes } from './ranker';
+import { t, tAs } from '@/i18n/t';
 
-const describeResult = (points: number) => points === 1 ? 'vitória' : points > 0 ? 'empate' : 'derrota';
+const describeResult = (points: number) => points === 1 ? t('vitória') : points > 0 ? tAs('xadrez')`empate` : t('derrota');
 
 /** Xadrez e dama: os pontos e, no empate, os critérios que o árbitro vê ao encerrar */
 export const rankChess: Ranker = input => {
@@ -29,7 +30,7 @@ export const rankChess: Ranker = input => {
     const { situation, isConfirmed } = readNotes(own.get(id)!, () => false);
     if (situation === DISQUALIFIED || (situation && !hasPlayed)) findings.out.push({ id, text: situation, isConfirmed });
     else if (hasPlayed && hasStarted) return true;
-    else if (hasClosed) findings.out.push({ id, text: 'Não jogou', isConfirmed: true });
+    else if (hasClosed) findings.out.push({ id, text: t('Não jogou'), isConfirmed: true });
     else findings.missing.push({ id });
     return false;
   });
@@ -41,7 +42,7 @@ export const rankChess: Ranker = input => {
     const doubt = games.find(({ hasConflict }) => hasConflict);
     if (doubt) {
       const results = own.get(id)!.flatMap(({ values }) => readGameKeys(values).get(doubt.number)?.resultado ?? []);
-      return findings.doubts.push({ id, text: describeDoubt([...new Set(results.map(({ value }) => describeResult(value)))], `Rodada ${doubt.number}`) });
+      return findings.doubts.push({ id, text: describeDoubt([...new Set(results.map(({ value }) => describeResult(value)))], t`Rodada ${doubt.number}`) });
     }
     // O critério compara com quem ficou logo acima: se essa pessoa saiu, ele não explica mais nada
     const above = everyone.filter(other => other.place < position).at(-1);
@@ -59,8 +60,8 @@ export const rankChess: Ranker = input => {
   return {
     ...findings,
     progress: hasClosed ? []
-      : !isRoundDone(rounds.at(-1)!) ? [`A rodada ${rounds.length} de ${total} ainda não acabou`]
-      : rounds.length < total ? [`Falta a rodada ${rounds.length + 1} de ${total}`] : ['Falta o juiz encerrar'],
-    unconfirmed: unchecked > 0 ? countNoun(unchecked, { one: 'rodada', many: 'rodadas' }) : undefined,
+      : !isRoundDone(rounds.at(-1)!) ? [t`A rodada ${rounds.length} de ${total} ainda não acabou`]
+      : rounds.length < total ? [t`Falta a rodada ${rounds.length + 1} de ${total}`] : [t('Falta o juiz encerrar')],
+    unconfirmed: unchecked > 0 ? countNoun(unchecked, { one: t('rodada'), many: t('rodadas') }) : undefined,
   };
 };

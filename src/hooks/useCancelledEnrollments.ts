@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
 import { getModalityLabel } from './useEventModalities';
+import { t } from '@/i18n/t';
 
 export interface CancelledEnrollment {
   id: number;
@@ -37,9 +38,9 @@ export function useCancelledEnrollments(eventId: string | null, filialIds?: stri
         .filter(({ usuarios: person }) => person && (!filialIds || filialIds.includes(person.filial_id)))
         .map(({ usuarios: person, ...enrollment }) => ({
           id: enrollment.id,
-          nome_atleta: person.nome_completo || 'Nome não informado',
-          modalidade_nome: enrollment.modalidades ? getModalityLabel(enrollment.modalidades) : 'Modalidade não informada',
-          filial: person.filiais?.nome || 'Sede não informada',
+          nome_atleta: person.nome_completo || t('Nome não informado'),
+          modalidade_nome: enrollment.modalidades ? getModalityLabel(enrollment.modalidades) : t('Modalidade não informada'),
+          filial: person.filiais?.nome || t('Sede não informada'),
           status: enrollment.status,
           justificativa: enrollment.justificativa_status?.trim() || null,
         }));

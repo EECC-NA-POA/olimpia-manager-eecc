@@ -4,6 +4,7 @@ import type { Entrant } from '@/hooks/useEntrants';
 import type { Ranked, Situation } from '@/lib/ranking';
 import '@/styles/board.css';
 import '@/styles/boards/podium.css';
+import { t } from '@/i18n/t';
 
 /** O primeiro lugar no meio */
 const STEPS = [2, 1, 3];
@@ -57,7 +58,7 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
   return (
     <div className="podium" aria-hidden>
       <div className={`podium-scene is-${situation}`}>
-        {isPartial(situation) && <span className="podium-partial">Parcial</span>}
+        {isPartial(situation) && <span className="podium-partial">{t('Parcial')}</span>}
         <div
           className="podium-steps"
           style={{ '--name-fit': fitWords('name'), '--branch-fit': fitWords('branchName'), gridTemplateColumns: steps.map(({ width }) => `minmax(min-content, ${width * 100}%)`).join(' ') } as CSSProperties}
@@ -77,12 +78,12 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
                 <span className="podium-people">
                   {figures.map(({ isWoman, color }, position) => <span key={position} style={paint(color)}><Figure pose="win" isWoman={isWoman} /></span>)}
                 </span>
-                <strong className="podium-number">{place}º</strong>
+                <strong className="podium-number">{t`${place}º`}</strong>
               </div>,
               <div key={`${place}-names`} {...step} className={`podium-names is-${place}`}>
-                {winners.length > MAX_NAMES ? <strong>{winners.length} empatados</strong> : winners.map(winner => {
+                {winners.length > MAX_NAMES ? <strong>{t`${winners.length} empatados`}</strong> : winners.map(winner => {
                   const entrant = people.get(winner.id)!;
-                  const lines = [isRepeated(entrant) && entrant.number && `Nº ${entrant.number}`, ...entrant.branchName.split(/\s-\s/)];
+                  const lines = [isRepeated(entrant) && entrant.number && t`Nº ${entrant.number}`, ...entrant.branchName.split(/\s-\s/)];
                   return (
                     <span key={winner.id}>
                       <strong>{entrant.name}</strong>
@@ -96,7 +97,7 @@ export function Podium({ ranked, people, situation }: PodiumProps) {
                 {/* Em uma linha até perder um quarto do tamanho. Depois quebra, e aí manda a palavra maior. */}
                 <strong style={{ '--result-fit': Math.min(Math.max(0.75, getFit(ROOM.result * width, [plate])), getFit(ROOM.result * width, listWords([plate]))) } as CSSProperties}>{plate}</strong>
                 {winners.length === 1 && detail}
-                {winners.some(({ isConfirmed, isOpen }) => !isConfirmed && !isOpen) && <span>Falta conferir</span>}
+                {winners.some(({ isConfirmed, isOpen }) => !isConfirmed && !isOpen) && <span>{t('Falta conferir')}</span>}
               </div>,
             ];
           })}

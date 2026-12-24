@@ -2,9 +2,10 @@ import type { QueryClient } from '@tanstack/react-query';
 import { ActionError } from '@/lib/api/actionErrors';
 import { supabase } from '@/lib/supabase';
 import type { EventRegulation } from '@/lib/types/database';
+import { t } from '@/i18n/t';
 
 const TABLE = 'eventos_regulamentos';
-const REFUSED_TEXT = 'O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.';
+const REFUSED_TEXT = t('O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.');
 
 /** Do mais novo para o mais antigo */
 export async function fetchRegulations(eventId: string): Promise<EventRegulation[]> {
@@ -27,7 +28,7 @@ async function hideOthers(eventId: string, id: string) {
   const { error } = await supabase.from(TABLE).update({ is_ativo: false }).eq('evento_id', eventId).eq('is_ativo', true).neq('id', id);
   if (error) throw error;
   if (getShownRegulation(await fetchRegulations(eventId))?.id !== id) {
-    throw new ActionError('Este regulamento está no ar, mas o atleta continua vendo o outro. Tire o outro do ar.');
+    throw new ActionError(t('Este regulamento está no ar, mas o atleta continua vendo o outro. Tire o outro do ar.'));
   }
 }
 

@@ -19,6 +19,7 @@ import { useScores, useScoringModel } from '@/hooks/useScoring';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { getRulesKind } from '@/lib/scoringTemplates';
+import { t } from '@/i18n/t';
 
 export default function JudgeDashboard() {
   return (
@@ -45,7 +46,7 @@ function JudgeDashboardContent() {
         <QueueNotice isInBar />
         {readOnlyEvent?.isReadOnly && <ReadOnlyNotice />}
 
-        <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">
+        <QuerySection query={modalities} errorMessage={t('Não foi possível carregar as modalidades')}>
           {data => {
             const modality = data.find(({ id }) => id.toString() === modalityPanel.value);
             if (!modality) {
@@ -85,7 +86,7 @@ function ModalityScores(props: DefaultScoresProps) {
     <RefreshPauseContext.Provider value={setPauses}>
       {/* Sem ninguém para lançar, a tela de todas já diz o que falta */}
       {!Launcher || entrants.data?.length === 0 ? <DefaultScores {...props} /> : (
-        <QuerySection query={entrants} errorMessage={isTeamModality(modality) ? 'Não foi possível carregar as equipes' : 'Não foi possível carregar os atletas'}>
+        <QuerySection query={entrants} errorMessage={isTeamModality(modality) ? t('Não foi possível carregar as equipes') : t('Não foi possível carregar os atletas')}>
           {people => (
             <ScoringData eventId={eventId} modalityId={modality.id}>
               {context => <Launcher {...props} context={context} entrants={people} />}

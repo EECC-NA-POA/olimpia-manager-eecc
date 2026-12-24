@@ -3,6 +3,7 @@ import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
 import { Figure, type PieceData, Spot } from './Piece';
 import { PAIR, StageScene } from './StageScene';
+import { t } from '@/i18n/t';
 
 /** O trabalho no lugar da pessoa: a folha escrita ou o quadro */
 function Work({ place, isHole }: { place: CriteriaVenue; isHole?: boolean }) {
@@ -63,7 +64,7 @@ export function StageBoard({ place, seats, label, isTeam, note, children }: Stag
             {seats.map(({ number, ...person }) => (
               <li key={number} className="board-lane">
                 <Spot {...person} className={person.drag ? '' : 'is-fixed'} figure={draw(isTeam ? number % 2 === 1 : person.isWoman)} hole={draw(false, true)}>
-                  <span className="board-number"><span className="sr-only">{isWork ? 'Trabalho ' : 'Vez '}</span>{number}</span>
+                  <span className="board-number"><span className="sr-only">{isWork ? t('Trabalho ') : t('Vez ')}</span>{number}</span>
                 </Spot>
               </li>
             ))}

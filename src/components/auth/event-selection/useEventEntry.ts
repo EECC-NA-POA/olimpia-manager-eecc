@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { isEventPagePath, takeReturnTo } from '@/lib/access/returnTo';
 import type { EnrollmentOption } from './useEventQuery';
 import { useEventRegistration } from './useEventRegistration';
+import { t } from '@/i18n/t';
 
 /** Entrar em um evento, e se inscrever para entrar */
 export function useEventEntry() {
@@ -20,7 +21,7 @@ export function useEventEntry() {
 
   const enroll = async (eventId: string, option: EnrollmentOption) => {
     await register({ eventId, option });
-    toast.success('Inscrição feita! Agora você faz parte do evento.');
+    toast.success(t('Inscrição feita! Agora você faz parte do evento.'));
     reloadProfile(); // a inscrição deu um papel novo, talvez no evento já aberto
     openEvent(eventId);
   };

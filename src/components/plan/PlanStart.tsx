@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Stepper } from '@/components/ui/stepper';
 import { countEntrants } from '@/lib/planText';
 import type { PlanBoard } from './board';
+import { t } from '@/i18n/t';
 
 interface PlanStartProps {
   board: PlanBoard;
@@ -36,7 +37,7 @@ export function PlanStart({ board, count, isTeam, size, onResize, onDraw, onManu
         </Button>
         <Button size="lg" variant="outline" className="h-auto min-h-14 whitespace-normal px-4 text-base" onClick={onManual}>
           <Hand className="mr-2 h-5 w-5 shrink-0" />
-          Colocar eu mesmo
+          {t('Colocar eu mesmo')}
         </Button>
       </div>
     </div>

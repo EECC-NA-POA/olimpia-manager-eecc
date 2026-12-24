@@ -3,6 +3,7 @@ import { type Color, getBoard, getColor } from '@/lib/boardGames';
 import { getHeatNumbers, getHeatRunners } from '@/lib/heats';
 import type { SheetsProps } from './board';
 import { Paper, PaperPage } from './PlanSheets';
+import { bit, t, tAs } from '@/i18n/t';
 
 /** Linhas a mais, para escrever quem chegou na hora */
 const EXTRA_ROWS = 2;
@@ -12,7 +13,7 @@ const Person = ({ person }: { person?: Entrant }) => (
     {person && (
       <>
         <span className="block font-semibold leading-tight">{person.name}</span>
-        <span className="block text-sm leading-tight">{[person.number && `Nº ${person.number}`, person.branchName].filter(Boolean).join(', ')}</span>
+        <span className="block text-sm leading-tight">{[person.number && t`Nº ${person.number}`, person.branchName].filter(Boolean).join(', ')}</span>
       </>
     )}
   </td>
@@ -31,10 +32,10 @@ export function ChessSheets({ title, printedAt, runners, entrants }: SheetsProps
           return entrants.find(({ id }) => id === runner?.id);
         };
         return (
-          <PaperPage key={turn} title={title} heading={`Rodada 1${turns.length > 1 ? `, turno ${turn} de ${turns.length}` : ''}`} printedAt={printedAt}>
+          <PaperPage key={turn} title={title} heading={t`Rodada 1${turns.length > 1 ? bit`, turno ${turn} de ${turns.length}` : bit``}`} printedAt={printedAt}>
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr>{['Mesa', 'Brancas', 'Pretas', 'Quem ganhou'].map(header => <th key={header} className="border border-gray-500 px-2 py-1">{header}</th>)}</tr>
+                <tr>{[t('Mesa'), t('Brancas'), t('Pretas'), t('Quem ganhou')].map(header => <th key={header} className="border border-gray-500 px-2 py-1">{header}</th>)}</tr>
               </thead>
               <tbody>
                 {[...tables, ...Array.from({ length: EXTRA_ROWS }, () => null)].map((table, index) => (
@@ -43,7 +44,7 @@ export function ChessSheets({ title, printedAt, runners, entrants }: SheetsProps
                     <Person person={table === null ? undefined : find(table, 'white')} />
                     <Person person={table === null ? undefined : find(table, 'black')} />
                     <td className="w-60 whitespace-nowrap border border-gray-500 px-2 text-sm">
-                      {['Brancas', 'Empate', 'Pretas'].map(result => (
+                      {[t('Brancas'), tAs('xadrez')`Empate`, t('Pretas')].map(result => (
                         <span key={result} className="mr-2 inline-flex items-center gap-1"><span className="inline-block h-4 w-4 border-2 border-black" />{result}</span>
                       ))}
                     </td>
@@ -51,7 +52,7 @@ export function ChessSheets({ title, printedAt, runners, entrants }: SheetsProps
                 ))}
               </tbody>
             </table>
-            <p className="mt-3">Marque quem ganhou ou o empate. Quem fica sozinho na mesa folga e ganha 1 ponto.</p>
+            <p className="mt-3">{t('Marque quem ganhou ou o empate. Quem fica sozinho na mesa folga e ganha 1 ponto.')}</p>
           </PaperPage>
         );
       })}

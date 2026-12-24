@@ -11,6 +11,7 @@ import { describeTime, DISQUALIFIED, FINAL_HEAT, getHeatSettings, getResultText,
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import { getModalityLabel, isTeamModality } from './useEventModalities';
 import { useQueuedScores, useScoreQueue } from './useScoreQueue';
+import { t, tSaved } from '@/i18n/t';
 
 /** Quantas letras cabem na raia ao lado do tempo */
 const MAX_TEAM_NAME = 14;
@@ -40,10 +41,11 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   const isTeam = isTeamModality(modality);
   const text = getPlanText(fields);
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
-  const getName = (id: string) => byId.get(id)?.name ?? 'Nome não carregado';
+  const getName = (id: string) => byId.get(id)?.name ?? t('Nome não carregado');
   const describeScore = ({ values }: Score) => getResultText(fields, values) ?? values[SITUATION_KEY]?.text ?? '';
   /** "bateria 2" ou "final". Nulo é nota antiga, lançada sem bateria. */
-  const describeHeat = (heat: number | null) => heat === null ? 'sem bateria' : describeTurn(text, heat);
+  const describeHeat = (heat: number | null) => heat === null ? t('sem bateria') : describeTurn(text, heat);
+  const describeNext = (heat: number) => heat === FINAL_HEAT ? t('Ir para a final') : t`Ir para a ${describeTurn(text, heat)}`;
   const getColor = getTeamColors(entrants.map(({ branchName }) => branchName));
   /** A pessoa ou, na prova de equipe, todas as da equipe */
   const getMembers = (id: string) => byId.get(id)?.members?.map(({ athleteId }) => athleteId) ?? [id];
@@ -60,7 +62,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   };
 
   return {
-    eventId, judgeId, modality, fields, entrants, place, decimals, scores, runners, isTeam, noun: isTeam ? 'equipe' : 'pessoa', getName, describeScore,
+    eventId, judgeId, modality, fields, entrants, place, decimals, scores, runners, isTeam, noun: isTeam ? t('equipe') : t('pessoa'), getName, describeScore,
     title: getModalityLabel(modality),
     hasPlan: !!plan,
     size: plan?.size || settings.lanes,
@@ -68,6 +70,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     getEntrant: (id: string) => byId.get(id),
     getColor: (id: string) => getColor(byId.get(id)?.branchName ?? ''),
     describeHeat,
+    describeNext,
     /** Para caber em uma linha */
     getShortName: (id: string) => isTeam ? shortenTeam(getName(id), entrants, MAX_TEAM_NAME) : shortenName(getName(id)),
     /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
@@ -79,7 +82,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     },
     /** "12,4 s" ou "Não terminou", como vai ficar na nota */
     describeMark: (mark: Mark) => {
-      if ('situation' in mark) return mark.situation;
+      if ('situation' in mark) return tSaved(mark.situation);
       const time = toOfficial(mark, decimals);
       return describeTime(time.ms, time.decimals);
     },
@@ -89,7 +92,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     /** Cada pessoa fica com um tempo só, fora a final: um novo troca o que ela já tem em outra bateria */
     describeOtherHeat: (id: string, heat: number | null) => {
       const other = heat !== FINAL_HEAT && runners.find(runner => runner.id === id && !isFinal(runner) && runner.heat !== heat && runner.score);
-      return other ? `Já tem ${describeScore(other.score)}, ${describeHeat(other.heat)}` : undefined;
+      return other ? t`Já tem ${describeScore(other.score)}, ${describeHeat(other.heat)}` : undefined;
     },
     /** Para a busca: primeiro quem ainda não tem resultado */
     listPeople: (without: string[]) => entrants
@@ -99,8 +102,8 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
         const place = runner && describePlace(text, runner, Infinity);
         return {
           id, number,
-          label: number ? `Nº ${number}, ${name}` : name,
-          hint: [runner?.score && `Já tem ${describeScore(runner.score)}`, place, branchName].filter(Boolean).join(', '),
+          label: number ? t`Nº ${number}, ${name}` : name,
+          hint: [runner?.score && t`Já tem ${describeScore(runner.score)}`, place, branchName].filter(Boolean).join(', '),
           isDone: !!runner && isDone(runner),
         };
       })
@@ -112,7 +115,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     teamSize,
     /** No revezamento, com o que mais desclassifica */
     situations: RACE_SITUATIONS.map(option => isTeam && option.value === DISQUALIFIED
-      ? { ...option, hint: place === 'pool' ? 'Saiu antes do toque ou trocou a ordem' : 'Bastão fora da zona ou trocou a ordem' } : option),
+      ? { ...option, hint: place === 'pool' ? t('Saiu antes do toque ou trocou a ordem') : t('Bastão fora da zona ou trocou a ordem') } : option),
     /** Quem corre cada trecho, para o desenho. Nulo: ninguém disse a ordem. */
     getOrder: (id: string) => { const team = byId.get(id); return team?.members ? getOrderNames(team, plan, teamSize) : null; },
     /** "1º Ana, 2º Bia...", para conferir na raia */

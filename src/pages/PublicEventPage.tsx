@@ -34,11 +34,12 @@ import {
 import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { formatToCurrency } from '@/utils/formatters';
+import { t } from '@/i18n/t';
 
-const SITE_TITLE = 'Olímpia Manager';
+const SITE_TITLE = t('Olímpia Manager');
 /** Acima disto o nome diminui, para o botão não sumir da primeira tela */
 const LONG_NAME = 60;
-const FEE_PURPOSE = { ATL: 'para competir', PGR: 'para assistir' } as const;
+const FEE_PURPOSE = { ATL: t('para competir'), PGR: t('para assistir') } as const;
 const COVER_CLASS = 'md:grid md:grid-cols-[minmax(0,1fr)_18.75rem] md:gap-x-10 lg:grid-cols-[minmax(0,1fr)_27.5rem] lg:gap-x-16';
 
 /** O nome do dado fica à vista: são duas datas, a do evento e a da inscrição */
@@ -50,7 +51,7 @@ const Fact = ({ label, className, children }: { label: string; className?: strin
 );
 
 const EventPageSkeleton = () => (
-  <div className="min-h-screen bg-white pt-14" role="status" aria-label="Carregando o evento">
+  <div className="min-h-screen bg-white pt-14" role="status" aria-label={t('Carregando o evento')}>
     <TrackField className={cn(COVER_CLASS, 'pb-8 pt-14 lg:pb-14 lg:pt-20')}>
       <div className="space-y-4 [&>*]:bg-white/15">
         <Skeleton className="h-28 lg:h-32" />
@@ -75,15 +76,15 @@ const PublicEventPage = () => {
 
   if (!event && (publicQuery.isLoading || isLoadingUser)) return <EventPageSkeleton />;
   if (!event && publicQuery.isLoadingError) {
-    return <div className="min-h-screen bg-white pt-14"><ErrorState onRetry={() => { publicQuery.refetch(); if (user) userQuery.refetch(); }} message="Não conseguimos carregar o evento" /></div>;
+    return <div className="min-h-screen bg-white pt-14"><ErrorState onRetry={() => { publicQuery.refetch(); if (user) userQuery.refetch(); }} message={t('Não conseguimos carregar o evento')} /></div>;
   }
   if (!event) {
     return (
       <div className="min-h-screen bg-white pt-14">
         <div className={cn(PAGE_WIDTH, 'space-y-5 py-12 lg:py-20')}>
-          <h1 className="max-w-2xl text-balance font-display text-5xl/[0.95] font-bold text-olimpics-green-deep lg:text-7xl/[0.92]">Não encontramos este evento</h1>
-          <p className="text-lg">O link pode estar incompleto, ou o evento saiu do ar.</p>
-          <Button asChild size="lg" className="h-14 w-full text-lg sm:w-auto"><Link to="/events">Ver eventos abertos</Link></Button>
+          <h1 className="max-w-2xl text-balance font-display text-5xl/[0.95] font-bold text-olimpics-green-deep lg:text-7xl/[0.92]">{t('Não encontramos este evento')}</h1>
+          <p className="text-lg">{t('O link pode estar incompleto, ou o evento saiu do ar.')}</p>
+          <Button asChild size="lg" className="h-14 w-full text-lg sm:w-auto"><Link to="/events">{t('Ver eventos abertos')}</Link></Button>
         </div>
       </div>
     );
@@ -170,9 +171,9 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
   const renderFees = () => {
     // O espaço em branco segura o nome do dado na primeira linha
     if (isLoadingFees) return <>{'\u00a0'}<Skeleton className="absolute inset-y-0 left-0 w-52 bg-white/15" /></>;
-    if (fees.length === 0) return user && !feesFailed ? 'A organização ainda não informou o valor' : 'Aparece antes de você confirmar a inscrição';
+    if (fees.length === 0) return user && !feesFailed ? t('A organização ainda não informou o valor') : t('Aparece antes de você confirmar a inscrição');
     return fees.map(({ code, amount }) => (
-      <span key={code} className="block"><strong>{amount > 0 ? formatToCurrency(amount) : 'Gratuito'}</strong> {FEE_PURPOSE[code]}</span>
+      <span key={code} className="block"><strong>{amount > 0 ? formatToCurrency(amount) : t('Gratuito')}</strong> {FEE_PURPOSE[code]}</span>
     ));
   };
 
@@ -189,7 +190,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
           className={cn('pt-1.5 md:pb-10 lg:pb-14 lg:pt-4', hasPoster ? COVER_CLASS : 'pb-6')}
         >
           <Link to="/events" className="-ml-1 inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-md px-1 hover:underline md:col-span-2 lg:mb-3">
-            <ArrowLeft className="h-5 w-5" aria-hidden />Eventos
+            <ArrowLeft className="h-5 w-5" aria-hidden />{t('Eventos')}
           </Link>
           <div className={cn(!hasPoster && 'md:w-1/2 md:pr-10')}>
             <h1
@@ -206,23 +207,23 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
               <span className="text-balance">{situation.text}</span>
             </p>
             <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-[1.0625rem]/snug lg:mt-4 lg:gap-x-5 lg:text-lg/snug">
-              <Fact label="Quando" className="font-display text-[1.625rem]/[1.1] font-semibold lg:text-[2.125rem]/[1.1]">{formatEventDates(event) || 'Data a confirmar'}</Fact>
-              <Fact label="Onde">
-                {place || 'Local a confirmar'}
+              <Fact label={t('Quando')} className="font-display text-[1.625rem]/[1.1] font-semibold lg:text-[2.125rem]/[1.1]">{formatEventDates(event) || t('Data a confirmar')}</Fact>
+              <Fact label={t('Onde')}>
+                {place || t('Local a confirmar')}
                 {isLoadingBranches || isLoadingLinks ? <Skeleton className="mt-1 h-5 w-48 bg-white/15" /> : <strong className="block font-semibold">{keepHyphen(audience)}</strong>}
               </Fact>
-              {isJoinable && <Fact label="Valor" className="relative min-h-12">{renderFees()}</Fact>}
+              {isJoinable && <Fact label={t('Valor')} className="relative min-h-12">{renderFees()}</Fact>}
             </dl>
 
             <div ref={mainActionRef} className="mt-5 space-y-3 lg:mt-7">
               {userFailed ? (
-                <div className="text-foreground"><ErrorState compact onRetry={onRetryUser} message="Não conseguimos conferir a sua inscrição" /></div>
+                <div className="text-foreground"><ErrorState compact onRetry={onRetryUser} message={t('Não conseguimos conferir a sua inscrição')} /></div>
               ) : isActionPending ? <><Skeleton className="h-14 bg-white/15 md:w-56" /><Skeleton className="h-12 bg-white/15 md:max-w-lg" /></> : (
                 <>
                   {action.note && action.note !== situation.text && <p className="text-balance text-lg/snug font-semibold">{action.note}</p>}
                   <EventActionButton action={action} shareUrl={shareUrl} handlers={handlers} />
                   {!user && action.action === 'own-events' && (
-                    <Button variant="link" className="block px-0 text-base text-white underline" onClick={() => setDialog('branch')}>Trocar de sede</Button>
+                    <Button variant="link" className="block px-0 text-base text-white underline" onClick={() => setDialog('branch')}>{t('Trocar de sede')}</Button>
                   )}
                 </>
               )}
@@ -253,7 +254,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
         </div>
         <div className="min-w-0 border-t border-border lg:col-start-2">
           <EventContact eventName={event.nome} text={info.contact} person={user ? feeData?.contact : null} />
-          <PageSection title={isJoinable ? 'Convide mais gente' : 'Compartilhar'}>
+          <PageSection title={isJoinable ? t('Convide mais gente') : t('Compartilhar')}>
             <ShareEvent event={event} className="lg:flex-col [&>*]:h-12" />
           </PageSection>
         </div>

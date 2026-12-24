@@ -14,6 +14,7 @@ import { QueueNotice } from '../QueueNotice';
 import { WhoRan } from '../WhoRan';
 import { COURSES, nameRacer } from './finishText';
 import type { Finish } from './useFinish';
+import { bit, rich, t } from '@/i18n/t';
 
 const TITLE = 'break-words font-display text-[26px] font-bold leading-tight';
 
@@ -23,7 +24,7 @@ export function ClosingStep({ finish }: { finish: Finish }) {
   const [view, setView] = useState<'find' | 'extra' | null>(null);
   useBackButton(view ? 1 : 0, () => setView(null));
 
-  if (!finish.isReady) return <p role="status" className="py-10 text-center">Falta carregar os nomes de uma prova. Os tempos já estão guardados: confira a internet.</p>;
+  if (!finish.isReady) return <p role="status" className="py-10 text-center">{t('Falta carregar os nomes de uma prova. Os tempos já estão guardados: confira a internet.')}</p>;
 
   const [ownerless] = getOwnerless(draft);
   if (ownerless) {
@@ -31,15 +32,15 @@ export function ClosingStep({ finish }: { finish: Finish }) {
     const act = (update: typeof ignore) => { change(current => update(current, id)); setView(null); };
     const time = showTime(ownerless.at, decimals);
     const choices: Choice<'find' | 'extra' | 'ignore'>[] = [
-      { value: 'find', label: 'Achar pelo nome' },
-      { value: 'extra', label: isPaper ? 'Apagar esta linha' : 'Foi toque a mais' },
-      { value: 'ignore', label: 'Deixar sem dono', hint: 'O tempo não vai para ninguém' },
+      { value: 'find', label: t('Achar pelo nome') },
+      { value: 'extra', label: isPaper ? t('Apagar esta linha') : t('Foi toque a mais') },
+      { value: 'ignore', label: t('Deixar sem dono'), hint: t('O tempo não vai para ninguém') },
     ];
     const isAlone = draft.arrivals.filter(arrival => arrival.batch === batch).length === 1;
     return (
       <>
-        <p className={TITLE}>{view === 'extra' ? 'Qual foi o toque a mais?' : `${time} é de quem?`}</p>
-        {number && view !== 'extra' && <p>Você digitou {number}, e ninguém tem este número.</p>}
+        <p className={TITLE}>{view === 'extra' ? t('Qual foi o toque a mais?') : t`${time} é de quem?`}</p>
+        {number && view !== 'extra' && <p>{t`Você digitou ${number}, e ninguém tem este número.`}</p>}
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
           {view === 'find' ? (
             <PersonPicker
@@ -48,17 +49,17 @@ export function ClosingStep({ finish }: { finish: Finish }) {
             />
           ) : view === 'extra' ? (
             <ChoiceList
-              label="Toques"
+              label={t('Toques')}
               choices={suggestExtra(draft, id).map(({ arrival, gap }) => {
                 const racer = racers.find(({ key }) => key === arrival.owner);
-                return { value: String(arrival.id), label: `${showTime(arrival.at, decimals)}, ${racer ? nameRacer(racer) : 'sem número'}`, hint: gap === null ? 'O primeiro' : `${(gap / 1000).toFixed(1).replace('.', ',')} s depois do anterior` };
+                return { value: String(arrival.id), label: t`${showTime(arrival.at, decimals)}, ${racer ? nameRacer(racer) : bit`sem número`}`, hint: gap === null ? t('O primeiro') : t`${(gap / 1000).toFixed(1).replace('.', ',')} s depois do anterior` };
               })}
               value={null}
               onPick={extra => { change(current => dropArrival(current, Number(extra))); setView(null); }}
             />
           ) : (
             <ChoiceList
-              label="De quem é"
+              label={t('De quem é')}
               choices={choices}
               value={null}
               onPick={choice => {
@@ -70,7 +71,7 @@ export function ClosingStep({ finish }: { finish: Finish }) {
             />
           )}
         </div>
-        {view && <Button variant="outline" className="h-12 shrink-0" onClick={() => setView(null)}>Voltar</Button>}
+        {view && <Button variant="outline" className="h-12 shrink-0" onClick={() => setView(null)}>{t('Voltar')}</Button>}
       </>
     );
   }
@@ -80,7 +81,7 @@ export function ClosingStep({ finish }: { finish: Finish }) {
     const { members = [] } = finish.getEntrant(crowded);
     return (
       <>
-        <p className={TITLE}>Quem competiu pela {crowded.name}?</p>
+        <p className={TITLE}>{t`Quem competiu pela ${crowded.name}?`}</p>
         <WhoRan
           key={crowded.key}
           members={members}
@@ -100,14 +101,14 @@ export function ClosingStep({ finish }: { finish: Finish }) {
   return (
     <>
       <p className={TITLE}>
-        {unknown.length === 0 ? 'Todos têm resposta' : `${countEntrants(unknown.length, isTeam)} ${isPaper ? (unknown.length === 1 ? 'não está na folha' : 'não estão na folha') : unknown.length === 1 ? 'não chegou' : 'não chegaram'}`}
+        {unknown.length === 0 ? t('Todos têm resposta') : t`${countEntrants(unknown.length, isTeam)} ${isPaper ? (unknown.length === 1 ? bit`não está na folha` : bit`não estão na folha`) : unknown.length === 1 ? bit`não chegou` : bit`não chegaram`}`}
       </p>
-      {unknown.length > 0 && <p>Toque em quem largou e parou no caminho.</p>}
+      {unknown.length > 0 && <p>{t('Toque em quem largou e parou no caminho.')}</p>}
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
         {unknown.length > 0 && (
           <div className="board board-track">
             <div className={`start-scene is-${venue}`}>
-              <ul className="start-ground start-crowd" aria-label="Quem não chegou">
+              <ul className="start-ground start-crowd" aria-label={t('Quem não chegou')}>
                 {unknown.map(racer => {
                   const { branchName, isWoman } = finish.getEntrant(racer);
                   const isStopped = stopped.includes(racer);
@@ -129,16 +130,16 @@ export function ClosingStep({ finish }: { finish: Finish }) {
             </div>
           </div>
         )}
-        {stopped.length > 0 && <ul className="mt-3 space-y-1">{stopped.map(racer => <li key={racer.key}><strong>{nameRacer(racer)}</strong>: não terminou</li>)}</ul>}
+        {stopped.length > 0 && <ul className="mt-3 space-y-1">{stopped.map(racer => <li key={racer.key}>{rich`${<strong>{nameRacer(racer)}</strong>}: não terminou`}</li>)}</ul>}
         {restCount > 0 && (
           <p className="mt-3">
-            {stopped.length === 0 ? (restCount === 1 ? 'Quem falta fica' : `Os ${restCount} ficam`) : restCount === 1 ? 'O outro fica' : `Os outros ${restCount} ficam`} como "Não compareceu".
+            {t`${stopped.length === 0 ? (restCount === 1 ? bit`Quem falta fica` : bit`Os ${restCount} ficam`) : restCount === 1 ? bit`O outro fica` : bit`Os outros ${restCount} ficam`} como "Não compareceu".`}
           </p>
         )}
       </div>
       <Button className="h-20 shrink-0 flex-col gap-0.5" onClick={finish.finish}>
-        <span className="text-sm font-medium">{isPaper ? 'A folha acabou' : `Ninguém mais ${(venue && COURSES[venue]) ?? 'no percurso'}`}</span>
-        <span className="font-display text-3xl font-bold uppercase leading-none">Terminar</span>
+        <span className="text-sm font-medium">{isPaper ? t('A folha acabou') : t`Ninguém mais ${(venue && COURSES[venue]) ?? bit`no percurso`}`}</span>
+        <span className="font-display text-3xl font-bold uppercase leading-none">{t('Terminar')}</span>
       </Button>
     </>
   );
@@ -160,24 +161,24 @@ export function FinishSummary({ finish, onConfirm, onReopen }: FinishSummaryProp
   const stoppedCount = missing.filter(({ key }) => draft.stopped.includes(key)).length;
   const missedCount = missing.length - stoppedCount;
   const parts = [
-    `${timed} com tempo`,
-    ...(stoppedCount > 0 ? [`${stoppedCount} não ${stoppedCount === 1 ? 'terminou' : 'terminaram'}`] : []),
-    ...(missedCount > 0 ? [`${missedCount} não ${missedCount === 1 ? 'compareceu' : 'compareceram'}`] : []),
+    t`${timed} com tempo`,
+    ...(stoppedCount > 0 ? [t`${stoppedCount} não ${stoppedCount === 1 ? bit`terminou` : bit`terminaram`}`] : []),
+    ...(missedCount > 0 ? [t`${missedCount} não ${missedCount === 1 ? bit`compareceu` : bit`compareceram`}`] : []),
   ];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-4 text-center">
       <CheckCircle2 className="mx-auto h-14 w-14 shrink-0 text-primary" />
       <ul className={TITLE}>{parts.map(part => <li key={part}>{part}</li>)}</ul>
       <QueueNotice className="text-left" />
-      <p>Os atletas veem o tempo assim que ele é enviado, com o aviso de que ainda pode mudar. Agora confira os resultados.</p>
+      <p>{t('Os atletas veem o tempo assim que ele é enviado, com o aviso de que ainda pode mudar. Agora confira os resultados.')}</p>
       <div className="mt-auto grid gap-2">
         {races.map(({ modality }) => (
           <Button key={modality.id} size="lg" className="h-auto min-h-14 whitespace-normal text-base" onClick={() => onConfirm(modality.id)}>
-            {races.length === 1 ? 'Conferir os resultados' : `Conferir ${getModalityLabel(modality)}`}
+            {races.length === 1 ? t('Conferir os resultados') : t`Conferir ${getModalityLabel(modality)}`}
           </Button>
         ))}
         <Button variant="outline" size="lg" className="h-14 text-base" onClick={() => { change(current => ({ ...current, isFinished: false })); onReopen(); }}>
-          {isPaper ? 'Falta uma linha da folha' : 'Chegou mais alguém'}
+          {isPaper ? t('Falta uma linha da folha') : t('Chegou mais alguém')}
         </Button>
       </div>
     </div>

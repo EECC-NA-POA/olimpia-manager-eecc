@@ -3,6 +3,8 @@ import { describeTurn, toSentence } from '@/lib/planText';
 import { getPositionLabel, getShotKeys, getStations, getTargetText, getTargetWords, isBowling, readLane, type TargetRules } from '@/lib/targets';
 import type { SheetsProps } from './board';
 import { Paper, PaperPage } from './PlanSheets';
+import { showHour } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 /** O que sobra da folha A4 para os quadros, e o que cada quadro gasta com o nome */
 const PAGE_HEIGHT = 900;
@@ -21,7 +23,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
   const turns = getHeatNumbers(runners);
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const hasShots = !!getShotKeys(rules);
-  const columns = !hasShots ? [] : isBowling(rules) ? ['1ª bola', '2ª bola', '3ª bola'] : listLanes(rules.shots).map(String);
+  const columns = !hasShots ? [] : isBowling(rules) ? [t('1ª bola'), t('2ª bola'), t('3ª bola')] : listLanes(rules.shots).map(String);
   const cell = 'border border-gray-500 px-1 text-center';
   const sheets = getStations(rules).flatMap(({ key, label, lanes }) => {
     const isWide = lanes.length === 1 || columns.length > 7;
@@ -40,7 +42,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
           <PaperPage
             key={`${turn}-${key}`}
             title={title}
-            heading={toSentence([turns.length > 1 && `${describeTurn(text, turn)} de ${turns.length}`, time, label].filter(Boolean).join(', '))}
+            heading={toSentence([turns.length > 1 && t`${describeTurn(text, turn)} de ${turns.length}`, time && showHour(time), label].filter(Boolean).join(', '))}
             printedAt={printedAt}
           >
             <div className={`grid gap-x-5 gap-y-4 ${isWide ? '' : 'grid-cols-2'}`}>
@@ -56,7 +58,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
                       </strong>
                       <span className="min-w-0 flex-1 border-b border-gray-500 leading-tight">
                         <strong className="block truncate">{person?.name ?? '\u00A0'}</strong>
-                        <span className="block truncate text-sm">{[person?.number && `Nº ${person.number}`, person?.branchName].filter(Boolean).join(', ') || '\u00A0'}</span>
+                        <span className="block truncate text-sm">{[person?.number && t`Nº ${person.number}`, person?.branchName].filter(Boolean).join(', ') || '\u00A0'}</span>
                       </span>
                     </p>
                     <table className="mt-1.5 w-full table-fixed border-collapse text-sm">
@@ -64,13 +66,13 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
                         <tr>
                           <th className={`${cell} w-[4.5rem]`}>{toSentence(words.round.one)}</th>
                           {columns.map(column => <th key={column} className={cell}>{column}</th>)}
-                          <th className={`${cell} ${hasShots ? 'w-14' : ''}`}>{hasShots ? 'Soma' : 'Pontos'}</th>
+                          <th className={`${cell} ${hasShots ? 'w-14' : ''}`}>{hasShots ? t('Soma') : t('Pontos')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {listLanes(rules.rounds).map(round => (
                           <tr key={round} style={{ height: rowHeight }}>
-                            <td className={cell}>{round}ª</td>
+                            <td className={cell}>{t`${round}ª`}</td>
                             {columns.map((column, index) => (
                               <td key={column} className={`${cell} ${isBowling(rules) && index === 2 && round < rules.rounds ? 'bg-gray-200' : ''}`} />
                             ))}
@@ -78,7 +80,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
                           </tr>
                         ))}
                         <tr style={{ height: rowHeight }}>
-                          <td className={`${cell} font-bold`} colSpan={columns.length + 1}>Total</td>
+                          <td className={`${cell} font-bold`} colSpan={columns.length + 1}>{t('Total')}</td>
                           <td className={cell} />
                         </tr>
                       </tbody>
@@ -87,7 +89,7 @@ export function TargetSheets({ rules, title, printedAt, runners, entrants, plan 
                 );
               })}
             </div>
-            <p className="mt-5">Juiz: ______________________________</p>
+            <p className="mt-5">{t('Juiz: ______________________________')}</p>
           </PaperPage>
         );
       }))}

@@ -1,6 +1,7 @@
 import type { Color } from '@/lib/boardGames';
 import type { ChessVenue } from '@/lib/venues';
 import { ChessPiece, type Shape } from './ChessPiece';
+import { t, tAs } from '@/i18n/t';
 
 const ROW: Shape[] = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
 /** Casa escura quando linha + coluna é ímpar: a do canto esquerdo de quem joga é sempre escura */
@@ -45,14 +46,14 @@ export function ChessBoard({ venue, black, white, winner, onPick }: ChessBoardPr
   return (
     <div className={`board chess-big ${winner ? `won-${winner}` : ''}`}>
       <div className="chess-squares" aria-hidden />
-      <button type="button" className="chess-side is-top" aria-pressed={winner === 'black'} onClick={() => onPick('black')} aria-label={`${black}, de pretas, ganhou`}>
+      <button type="button" className="chess-side is-top" aria-pressed={winner === 'black'} onClick={() => onPick('black')} aria-label={t`${black}, de pretas, ganhou`}>
         {drawName('black', black)}
         <Men color="black" venue={venue} />
       </button>
       <button type="button" className="chess-draw" aria-pressed={winner === 'draw'} onClick={() => onPick('draw')}>
-        <span><ChessPiece color="black" venue={venue} />Empate<ChessPiece color="white" venue={venue} />{!winner && <kbd aria-hidden>E</kbd>}</span>
+        <span><ChessPiece color="black" venue={venue} />{tAs('xadrez')`Empate`}<ChessPiece color="white" venue={venue} />{!winner && <kbd aria-hidden>E</kbd>}</span>
       </button>
-      <button type="button" className="chess-side is-bottom" aria-pressed={winner === 'white'} onClick={() => onPick('white')} aria-label={`${white}, de brancas, ganhou`}>
+      <button type="button" className="chess-side is-bottom" aria-pressed={winner === 'white'} onClick={() => onPick('white')} aria-label={t`${white}, de brancas, ganhou`}>
         <Men color="white" venue={venue} />
         {drawName('white', white)}
       </button>

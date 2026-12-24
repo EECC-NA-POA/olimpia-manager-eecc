@@ -6,9 +6,10 @@ import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { MarkResult } from './MarkResult';
 import type { ResultArtProps } from './resultArt';
+import { t, tAs, tSaved } from '@/i18n/t';
 
 const describe = (text = '', isOver: boolean) =>
-  text === FOUL.text ? 'queimou' : text === PASS.text || (!text && isOver) ? 'não fez' : text || 'ainda não';
+  text === FOUL.text ? t('queimou') : text === PASS.text || (!text && isOver) ? t('não fez') : text || t('ainda não');
 
 /** Saltos em distância e lançamentos: as tentativas no lugar da prova */
 export function AttemptResult({ modality, fields, scores, isWoman, isFinished }: ResultArtProps) {
@@ -31,8 +32,8 @@ export function AttemptResult({ modality, fields, scores, isWoman, isFinished }:
     return (
       <MarkResult
         key={judges[0].id}
-        headline={situation ?? best?.text ?? (isOver ? 'Sem marca válida' : 'Ainda sem marca')}
-        lines={situation ? [] : shown.map(part => ({ label: `${parts.indexOf(part) + 1}ª`, text: describe(values[part.chave_campo]?.text, isOver), isBest: part === bestPart }))}
+        headline={(situation && tSaved(situation)) ?? best?.text ?? (isOver ? t('Sem marca válida') : t('Ainda sem marca'))}
+        lines={situation ? [] : shown.map(part => ({ label: tAs('tentativa')`${parts.indexOf(part) + 1}ª`, text: describe(values[part.chave_campo]?.text, isOver), isBest: part === bestPart }))}
         isConfirmed={isChecked}
         isFinished={isFinished}
       >
@@ -41,7 +42,7 @@ export function AttemptResult({ modality, fields, scores, isWoman, isFinished }:
             place={place}
             marks={marks}
             focus={bestPart ? parts.indexOf(bestPart) + 1 : 1}
-            label={`A melhor marca foi ${formatMeters(best.value)}`}
+            label={t`A melhor marca foi ${formatMeters(best.value)}`}
             isWoman={isWoman ?? modality.id % 2 === 0}
             color={modality.id}
           />

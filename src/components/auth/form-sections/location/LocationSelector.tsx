@@ -6,6 +6,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/comp
 import { useChosenBranch } from '@/hooks/useChosenBranch';
 import { usePublicBranches } from '@/hooks/usePublicBranches';
 import type { ChosenBranch } from '@/lib/publicEvents';
+import { t } from '@/i18n/t';
 
 interface LocationSelectorProps {
   form: UseFormReturn<any>;
@@ -43,7 +44,7 @@ export const LocationSelector = ({ form, disabled, startsWithRemembered, isForOt
       name="branchId"
       render={() => (
         <FormItem>
-          <FormLabel>Sede</FormLabel>
+          <FormLabel>{t('Sede')}</FormLabel>
           <FormControl>
             <button
               ref={openerRef}
@@ -52,9 +53,9 @@ export const LocationSelector = ({ form, disabled, startsWithRemembered, isForOt
               onClick={() => setIsOpen(true)}
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md border border-input bg-white px-4 py-2 text-left text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
             >
-              <span className="min-w-0 break-words font-medium">{chosen ? chosen.nome : 'Escolher a sede'}</span>
+              <span className="min-w-0 break-words font-medium">{chosen ? chosen.nome : t('Escolher a sede')}</span>
               {chosen
-                ? <span className="shrink-0 font-semibold text-primary">Trocar</span>
+                ? <span className="shrink-0 font-semibold text-primary">{t('Trocar')}</span>
                 : <ChevronDown className="h-5 w-5 shrink-0 text-primary" aria-hidden />}
             </button>
           </FormControl>

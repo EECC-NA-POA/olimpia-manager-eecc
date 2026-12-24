@@ -5,6 +5,7 @@ import { useTeams } from '@/hooks/useTeams';
 import { AthleteScores } from './AthleteScores';
 import type { LauncherProps } from './launchers';
 import { TeamScores } from './TeamScores';
+import { t } from '@/i18n/t';
 
 export type DefaultScoresProps = Pick<LauncherProps, 'eventId' | 'judgeId' | 'modality' | 'canEdit'>;
 
@@ -18,11 +19,11 @@ function ModalityTeams({ eventId, judgeId, modality, canEdit }: DefaultScoresPro
   const teams = useTeams(eventId);
 
   return (
-    <QuerySection query={teams} errorMessage="Não foi possível carregar as equipes">
+    <QuerySection query={teams} errorMessage={t('Não foi possível carregar as equipes')}>
       {data => {
         const modalityTeams = data.filter(team => team.modalityId === modality.id);
         return modalityTeams.length === 0 ? (
-          <EmptyState title="Nenhuma equipe nesta modalidade" description="A organização ou a delegação precisa montar as equipes antes." />
+          <EmptyState title={t('Nenhuma equipe nesta modalidade')} description={t('A organização ou a delegação precisa montar as equipes antes.')} />
         ) : (
           <TeamScores
             eventId={eventId}

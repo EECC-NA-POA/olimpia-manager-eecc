@@ -25,6 +25,7 @@ import { PersonPicker } from './PersonPicker';
 import { SavedSlot } from './SavedSlot';
 import { SheetColumns } from './SheetColumns';
 import type { MarkEntry, Marks } from './useMarks';
+import { bit, rich, t, tAs, tSaved } from '@/i18n/t';
 
 /** Celular baixo, com a barra do navegador: a medida aparece só no botão de salvar */
 const HIDDEN_ON_SHORT = '[@media(max-height:700px)]:hidden';
@@ -106,7 +107,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
     return (
       <LauncherShell
         title={title}
-        description={turn === 'final' ? 'Escolha de quem continua' : 'Todas as tentativas foram lançadas'}
+        description={turn === 'final' ? t('Escolha de quem continua') : t('Todas as tentativas foram lançadas')}
         // Tela nova só na escolha: um toque duplo em Salvar começaria a final sem o juiz ver quem está nela
         screen={turn === 'final' ? 'final' : nextStep ? 'fim' : 'tentativas'}
         onClose={onClose}
@@ -126,7 +127,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
           <>
             <Finished next={nextStep} onClose={onClose} />
             {!nextStep && savedFinalists && finals.length > 0 && (
-              <Button variant="ghost" className="-mt-4 w-full" onClick={() => setSavedFinalists(null)}>Mudar quem faz a final</Button>
+              <Button variant="ghost" className="-mt-4 w-full" onClick={() => setSavedFinalists(null)}>{t('Mudar quem faz a final')}</Button>
             )}
           </>
         )}
@@ -159,18 +160,18 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
     else if (doubt) setQuestion('doubt');
     else saveMeasure(isTyped);
   };
-  const saveFoul = (isTyped?: boolean) => save({ [key]: FOUL, [SITUATION_KEY]: null }, 'queimou', isTyped);
-  const savePass = (isTyped?: boolean) => save({ [key]: PASS }, 'passou a vez', isTyped);
-  const saveMissing = (isTyped?: boolean) => save({ [SITUATION_KEY]: { value: 0, text: MISSED } }, 'não compareceu', isTyped);
+  const saveFoul = (isTyped?: boolean) => save({ [key]: FOUL, [SITUATION_KEY]: null }, t('queimou'), isTyped);
+  const savePass = (isTyped?: boolean) => save({ [key]: PASS }, t('passou a vez'), isTyped);
+  const saveMissing = (isTyped?: boolean) => save({ [SITUATION_KEY]: { value: 0, text: MISSED } }, t('não compareceu'), isTyped);
 
   const options: Choice<Option>[] = [
-    ...(marked ? [{ value: 'clear' as const, label: 'Apagar esta marca', hint: formatSaved(part, marked.text) }] : []),
-    { value: 'other', label: 'Escolher outra pessoa' },
-    { value: 'pass', label: 'Passou a vez', hint: 'Só nesta tentativa' },
+    ...(marked ? [{ value: 'clear' as const, label: t('Apagar esta marca'), hint: formatSaved(part, marked.text) }] : []),
+    { value: 'other', label: t('Escolher outra pessoa') },
+    { value: 'pass', label: t('Passou a vez'), hint: t('Só nesta tentativa') },
     ...(hasMarks
-      ? [{ value: 'leave' as const, label: 'Não vai fazer mais', hint: 'As marcas que já tem continuam valendo' }]
-      : [{ value: 'missing' as const, label: MISSED, hint: 'Sai da lista de chamada' }]),
-    { value: 'disqualify', label: 'Desclassificar', hint: 'Fica sem resultado' },
+      ? [{ value: 'leave' as const, label: t('Não vai fazer mais'), hint: t('As marcas que já tem continuam valendo') }]
+      : [{ value: 'missing' as const, label: tSaved(MISSED), hint: t('Sai da lista de chamada') }]),
+    { value: 'disqualify', label: t('Desclassificar'), hint: t('Fica sem resultado') },
   ];
   const listPeople = (list: MarkEntry[]) =>
     list.map(item => ({ id: item.id, label: getPersonLabel(item), hint: describeMarks(parts, item.values), number: item.person.number }));
@@ -185,12 +186,12 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
     if (option === 'other') setQuestion('people');
     else if (option === 'disqualify') setQuestion('disqualify');
     else if (option === 'pass') savePass();
-    else if (option === 'clear') save({ [key]: null }, 'marca apagada');
+    else if (option === 'clear') save({ [key]: null }, t('marca apagada'));
     else if (option === 'missing') saveMissing();
     else {
       // Parou antes da final: uma marca lá diria que a final já começou
       const open = parts.filter(({ chave_campo, metadados }) => !entry.values[chave_campo] && (!metadados?.final || part.metadados?.final));
-      save(Object.fromEntries(open.map(({ chave_campo }) => [chave_campo, PASS])), 'não vai fazer mais');
+      save(Object.fromEntries(open.map(({ chave_campo }) => [chave_campo, PASS])), t('não vai fazer mais'));
     }
   };
 
@@ -198,7 +199,7 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
     // De uma pessoa para outra é a mesma tela: digitar já para a próxima não espera, e quem segura o toque duplo é `save`
     <LauncherShell
       title={title}
-      description={<TurnLine text={`${part.rotulo_campo}, ${Math.min(doneCount + (marked ? 0 : 1), called.length)} de ${called.length}`} after={after} />}
+      description={<TurnLine text={t`${tSaved(part.rotulo_campo)}, ${Math.min(doneCount + (marked ? 0 : 1), called.length)} de ${called.length}`} after={after} />}
       screen="tentativas"
       size="columns"
       onClose={onClose}
@@ -207,12 +208,12 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
         slot={isTooFar ? (
           // No lugar da última marca: em outro, empurraria o teclado
           <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-50 px-3 text-sm font-medium leading-tight text-red-700">
-            {formatMeters(meters)} passa do maior valor possível, que é {formatMeters(max)}. Confira.
+            {t`${formatMeters(meters)} passa do maior valor possível, que é ${formatMeters(max)}. Confira.`}
           </p>
         ) : (
           <SavedSlot
             last={marks.last}
-            hint={isDrawn && getScale(place, []) >= 40 ? 'Digite só os números: 1, 5, 3 e 2 viram 15,32\u00A0m.' : 'Digite só os números: 4, 3 e 2 viram 4,32\u00A0m.'}
+            hint={isDrawn && getScale(place, []) >= 40 ? t('Digite só os números: 1, 5, 3 e 2 viram 15,32\u00A0m.') : t('Digite só os números: 4, 3 e 2 viram 4,32\u00A0m.')}
             onUndo={undo}
           />
         )}
@@ -232,12 +233,12 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
                 key={current.chave_campo}
                 type="button"
                 aria-pressed={isCurrent}
-                aria-label={`${current.rotulo_campo}: ${saved ? formatSaved(current, saved.text) : 'sem marca'}`}
+                aria-label={t`${tSaved(current.rotulo_campo)}: ${saved ? formatSaved(current, saved.text) : bit`sem marca`}`}
                 onClick={() => goTo({ athleteId: entry.id, part: current })}
                 className={cn('min-h-12 rounded-lg border-2 px-0.5 py-1 leading-tight', isCurrent ? 'border-primary bg-primary/10' : 'border-input bg-white')}
               >
-                <span className="block text-xs">{index + 1}ª</span>
-                <span className={cn('block whitespace-nowrap font-semibold', parts.length > 5 && 'max-sm:text-sm')}>{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? 'agora' : '...'}</span>
+                <span className="block text-xs">{tAs('tentativa')`${index + 1}ª`}</span>
+                <span className={cn('block whitespace-nowrap font-semibold', parts.length > 5 && 'max-sm:text-sm')}>{saved ? saved.text.replace(/\s*m$/, '') : isCurrent ? t('agora') : '...'}</span>
               </button>
             );
           })}
@@ -260,31 +261,31 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
 
         <div className="grid grid-cols-3 gap-2">
           <Button type="button" variant="outline" className="h-14 border-2 border-red-700 text-base font-bold text-red-700 hover:bg-red-50 hover:text-red-700" onClick={() => saveFoul()}>
-            Queimou
+            {t('Queimou')}
           </Button>
           <Button type="button" className="col-span-2 h-14 text-xl font-bold tabular-nums" disabled={!digits} onClick={() => checkMeasure()}>
-            {digits ? `Salvar ${formatMeters(meters)}` : 'Digite a medida'}
+            {digits ? t`Salvar ${formatMeters(meters)}` : t('Digite a medida')}
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {chosen ? (
-            <Button type="button" variant="ghost" onClick={() => goTo(null)}>Voltar à ordem</Button>
+            <Button type="button" variant="ghost" onClick={() => goTo(null)}>{t('Voltar à ordem')}</Button>
           ) : byPerson ? (
-            <Button type="button" variant="ghost" onClick={() => setQuestion('people')}>Outra pessoa</Button>
+            <Button type="button" variant="ghost" onClick={() => setQuestion('people')}>{t('Outra pessoa')}</Button>
           ) : (
             <Button type="button" variant="ghost" onClick={() => { setPostponed(current => [...current.filter(item => item !== getTurnKey(turn)), getTurnKey(turn)]); goTo(null); }}>
-              Chamar depois
+              {t('Chamar depois')}
             </Button>
           )}
-          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
+          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>{t('Mais opções')}</Button>
         </div>
         <KeyHints
           isPaused={question !== null}
           hints={[
-            { keys: ['Enter'], label: 'salva' },
-            { keys: ['X'], label: 'queimou', onPress: () => saveFoul(true) },
-            { keys: ['-'], label: 'passou a vez', onPress: () => savePass(true) },
-            ...(hasMarks ? [] : [{ keys: ['F'], label: 'faltou', onPress: () => saveMissing(true) }]),
+            { keys: ['Enter'], label: t('salva') },
+            { keys: ['X'], label: t('queimou'), onPress: () => saveFoul(true) },
+            { keys: ['-'], label: t('passou a vez'), onPress: () => savePass(true) },
+            ...(hasMarks ? [] : [{ keys: ['F'], label: t('faltou'), onPress: () => saveMissing(true) }]),
           ]}
         />
       </SheetColumns>
@@ -293,11 +294,11 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
         <Dialog open onOpenChange={open => { if (!open) setQuestion(null); }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="break-words">{question === 'people' ? 'De quem é a vez?' : entry.person.name}</DialogTitle>
-              <DialogDescription>{question === 'people' ? 'Toque na pessoa.' : part.rotulo_campo}</DialogDescription>
+              <DialogTitle className="break-words">{question === 'people' ? t('De quem é a vez?') : entry.person.name}</DialogTitle>
+              <DialogDescription>{question === 'people' ? t('Toque na pessoa.') : tSaved(part.rotulo_campo)}</DialogDescription>
             </DialogHeader>
             {question === 'options' ? (
-              <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
+              <ChoiceList label={t('Opções')} choices={options} value={null} onPick={pickOption} />
             ) : (
               <PersonPicker people={listPeople(marks.entries)} onPick={pickPerson} />
             )}
@@ -306,17 +307,17 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
       )}
       {question === 'doubt' && (
         <ConfirmDialog
-          title={`É ${formatMeters(meters)} mesmo?`}
+          title={t`É ${formatMeters(meters)} mesmo?`}
           description={doubt}
-          confirmLabel="Está certo, salvar"
-          cancelLabel="Corrigir"
+          confirmLabel={t('Está certo, salvar')}
+          cancelLabel={t('Corrigir')}
           onConfirm={() => saveMeasure()}
           onClose={() => setQuestion(null)}
         >
           {isDrawn && (
             <MarksVenue
               place={place}
-              label={`${formatMeters(meters)}${others.length > 0 ? `, e a melhor marca até agora em ${formatMeters(others[0])}` : ''}`}
+              label={t`${formatMeters(meters)}${others.length > 0 ? bit`, e a melhor marca até agora em ${formatMeters(others[0])}` : bit``}`}
               marks={[{ number: parts.indexOf(part) + 1, meters }, ...parts.flatMap((other, index) => other !== part && listMarks(otherMarks, [other])[0] === others[0] ? [{ number: index + 1, meters: others[0] }] : []).slice(0, 1)]}
               scale={others.length > 0 ? undefined : getScale(place, [])}
               focus={parts.indexOf(part) + 1}
@@ -329,11 +330,11 @@ export function AttemptLauncher({ title, place, calculation, marks, entries, isG
       )}
       {question === 'disqualify' && (
         <ConfirmDialog
-          title="Desclassificar?"
-          description={<><strong>{entry.person.name}</strong> fica sem resultado e sai da lista de chamada. Dá para desfazer.</>}
-          confirmLabel="Desclassificar"
+          title={t('Desclassificar?')}
+          description={<>{rich`${<strong>{entry.person.name}</strong>} fica sem resultado e sai da lista de chamada. Dá para desfazer.`}</>}
+          confirmLabel={t('Desclassificar')}
           destructive
-          onConfirm={() => save({ [SITUATION_KEY]: { value: 0, text: DISQUALIFIED } }, 'desclassificado')}
+          onConfirm={() => save({ [SITUATION_KEY]: { value: 0, text: DISQUALIFIED } }, t('desclassificado'))}
           onClose={() => setQuestion(null)}
         />
       )}

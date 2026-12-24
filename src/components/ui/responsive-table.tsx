@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { t } from '@/i18n/t';
 
 export interface ResponsiveColumn<T> {
   header: string
@@ -86,7 +87,7 @@ function Cards<T>({ columns, rows, rowKey, onRowClick, rowClassName }: Responsiv
               onClick={() => onRowClick(row)}
               className="mt-3 flex min-h-[var(--tap-min)] w-full items-center justify-center gap-1 rounded-md border bg-background text-sm font-medium text-primary"
             >
-              Ver detalhes
+              {t('Ver detalhes')}
               <ChevronRight className="h-4 w-4" />
             </button>
           )}

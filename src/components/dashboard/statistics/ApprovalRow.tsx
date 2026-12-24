@@ -2,6 +2,7 @@ import { normalizeStatus } from '@/lib/athleteStatus';
 import { countText } from '@/lib/text';
 import type { AthleteManagement } from '@/types/api';
 import { ActionRow } from '../charts/ActionRow';
+import { bit, t } from '@/i18n/t';
 
 interface ApprovalRowProps {
   people: AthleteManagement[];
@@ -16,11 +17,11 @@ export function ApprovalRow({ people, onOpen, className }: ApprovalRowProps) {
   const total = requests.reduce((sum, count) => sum + count, 0);
   if (total === 0) return null;
   // Uma pessoa pode ter mais de um pedido, e a lista de Inscrições junta os pedidos por pessoa
-  const owners = total > requests.length ? ` de ${countText(requests.length, 'pessoa', 'pessoas')}` : '';
+  const owners = total > requests.length && countText(requests.length, t('pessoa'), t('pessoas'));
   return (
     <ActionRow
       count={total}
-      label={total === 1 ? 'inscrição espera a sua aprovação' : `inscrições${owners} esperam a sua aprovação`}
+      label={total === 1 ? t('inscrição espera a sua aprovação') : t`inscrições${owners ? bit` de ${owners}` : bit``} esperam a sua aprovação`}
       onClick={onOpen}
       className={className}
     />

@@ -9,6 +9,7 @@ import { getStateName } from '@/lib/brazilStates';
 import type { ChosenBranch, PublicBranch } from '@/lib/publicEvents';
 import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 interface BranchPickerProps {
   isOpen: boolean;
@@ -42,8 +43,8 @@ export function BranchPicker({ isOpen, chosen, isForOther, countOpenEvents, onCh
           <span className="block font-medium">{branch.nome}</span>
           {branch.cidade && branch.cidade !== branch.nome && <span className="block text-sm text-muted-foreground">{branch.cidade}</span>}
         </span>
-        {count > 0 && <span className="ml-auto shrink-0 text-sm font-semibold text-primary">{count === 1 ? '1 evento aberto' : `${count} eventos abertos`}</span>}
-        {chosen?.id === branch.id && <Check className="h-5 w-5 shrink-0 text-primary" aria-label="Escolhida" />}
+        {count > 0 && <span className="ml-auto shrink-0 text-sm font-semibold text-primary">{count === 1 ? t('1 evento aberto') : t`${count} eventos abertos`}</span>}
+        {chosen?.id === branch.id && <Check className="h-5 w-5 shrink-0 text-primary" aria-label={t('Escolhida')} />}
       </button>
     );
   };
@@ -52,7 +53,7 @@ export function BranchPicker({ isOpen, chosen, isForOther, countOpenEvents, onCh
     if (isLoading) {
       return (
         <div role="status" className="space-y-3 pt-2">
-          <p>Carregando as sedes</p>
+          <p>{t('Carregando as sedes')}</p>
           {[1, 2, 3, 4].map(row => <Skeleton key={row} className="h-11" />)}
         </div>
       );
@@ -61,28 +62,28 @@ export function BranchPicker({ isOpen, chosen, isForOther, countOpenEvents, onCh
     if (isLoadingError || branches.length === 0) {
       return (
         <div role="alert" className="space-y-4 py-6">
-          <p className="text-lg">Não conseguimos carregar as sedes.</p>
-          <Button size="lg" className="w-full text-base" onClick={() => refetch()}>Tentar novamente</Button>
+          <p className="text-lg">{t('Não conseguimos carregar as sedes.')}</p>
+          <Button size="lg" className="w-full text-base" onClick={() => refetch()}>{t('Tentar novamente')}</Button>
         </div>
       );
     }
     return (
       <>
-        <SearchInput value={search} onChange={setSearch} label="Sede ou cidade" />
+        <SearchInput value={search} onChange={setSearch} label={t('Sede ou cidade')} />
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
           {chosen && !search && (
-            <button type="button" className={cn(ROW_CLASS, 'font-semibold text-primary')} onClick={() => onChoose(null)}>Ver eventos de todas as sedes</button>
+            <button type="button" className={cn(ROW_CLASS, 'font-semibold text-primary')} onClick={() => onChoose(null)}>{t('Ver eventos de todas as sedes')}</button>
           )}
           {states.map(state => (
             <section key={state}>
-              <h3 className="sticky top-0 bg-background px-1 pb-1 pt-4 text-sm font-semibold text-muted-foreground">{state || 'Outras'}</h3>
+              <h3 className="sticky top-0 bg-background px-1 pb-1 pt-4 text-sm font-semibold text-muted-foreground">{state || t('Outras')}</h3>
               {found.filter(({ estado }) => getStateName(estado) === state).map(renderBranch)}
             </section>
           ))}
           {found.length === 0 && (
             <div className="space-y-4 py-8 text-center">
-              <p>Nenhuma sede com esse nome. Tente pela cidade.</p>
-              <Button variant="outline" onClick={() => setSearch('')}>Limpar busca</Button>
+              <p>{t('Nenhuma sede com esse nome. Tente pela cidade.')}</p>
+              <Button variant="outline" onClick={() => setSearch('')}>{t('Limpar busca')}</Button>
             </div>
           )}
         </div>
@@ -107,11 +108,11 @@ export function BranchPicker({ isOpen, chosen, isForOther, countOpenEvents, onCh
         }}
       >
         <DialogHeader className="text-left max-sm:pl-0">
-          <DialogTitle className="text-xl">{isForOther ? 'Qual é a sede da pessoa?' : 'Qual é a sua sede?'}</DialogTitle>
+          <DialogTitle className="text-xl">{isForOther ? t('Qual é a sede da pessoa?') : t('Qual é a sua sede?')}</DialogTitle>
           <DialogDescription className="text-base">
             {isForOther
-              ? 'É a sede da Nova Acrópole que ela frequenta.'
-              : 'É a sede da Nova Acrópole que você frequenta. Na dúvida, pergunte a quem convidou você.'}
+              ? t('É a sede da Nova Acrópole que ela frequenta.')
+              : t('É a sede da Nova Acrópole que você frequenta. Na dúvida, pergunte a quem convidou você.')}
           </DialogDescription>
         </DialogHeader>
         {renderList()}

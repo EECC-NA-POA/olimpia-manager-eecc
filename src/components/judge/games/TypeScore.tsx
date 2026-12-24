@@ -13,6 +13,7 @@ import { describeGame } from './NextGame';
 import type { GameScreenProps } from './OpenGame';
 import { Footer, Main, Screen, Second, Third } from './parts';
 import { SetBoxes } from './SetBoxes';
+import { bit, rich, t } from '@/i18n/t';
 
 /** O placar que está no papel, set por set. Fecha sozinho quando alguém ganha. */
 export function TypeScore({ desk, launch, game, ids, touches, setTouches }: GameScreenProps) {
@@ -46,15 +47,15 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
     if (correction) launch.change({ game: opened });
   };
   const extra = list.length === 0
-    ? { label: desk.isTeam ? 'Faltou uma equipe' : 'Alguém não veio', onClick: () => launch.open({ view: { name: 'missing', number: game.number, ids } }) }
-    : { label: 'Mais opções', onClick: () => launch.open({ game: opened, view: { name: 'options' } }) };
+    ? { label: desk.isTeam ? t('Faltou uma equipe') : t('Alguém não veio'), onClick: () => launch.open({ view: { name: 'missing', number: game.number, ids } }) }
+    : { label: t('Mais opções'), onClick: () => launch.open({ game: opened, view: { name: 'options' } }) };
   const common = { title, venue, pieces, names, pairs: desk.getPairs(ids), extra: correction ? undefined : extra };
 
   if (format.tempos) {
     if (live.step === 'tied') {
-      return <AskPair {...common} key="penaltis" id={`${screen}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={`Empate, ${formatPair(live.points)}. `} known={fixed?.penalties} isDraw={() => 'Alguém tem de ganhar.'} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
+      return <AskPair {...common} key="penaltis" id={`${screen}:penaltis`} noun={sport.tieLabel!.toLowerCase()} intro={t`Empate, ${formatPair(live.points)}. `} known={fixed?.penalties} isDraw={() => t('Alguém tem de ganhar.')} onBack={() => (correction ? setCorrection([]) : setTouches([]))} onDone={score => commit(1, { type: 'penalties', score })} />;
     }
-    const isDraw = () => sport.tie === 'penalties' ? undefined : 'Este jogo não acaba empatado: conte o desempate.';
+    const isDraw = () => sport.tie === 'penalties' ? undefined : t('Este jogo não acaba empatado: conte o desempate.');
     return <AskPair {...common} key="total" id={`${screen}:total`} noun={sport.unit.many} known={fixed?.score} isDraw={isDraw} onBack={launch.back} onDone={score => commit(0, { type: 'total', score })} />;
   }
 
@@ -63,11 +64,11 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
 
   if (correction && picked === null && live.step === 'over') {
     return (
-      <Screen id={`corrigir:${game.number}`} title={title} question="O que está errado?" onBack={launch.back}>
-        <p className="text-base">Toque {getPart(rules).isMasculine ? 'no' : 'na'} {getPart(rules).one} para digitar de novo.</p>
+      <Screen id={`corrigir:${game.number}`} title={title} question={t('O que está errado?')} onBack={launch.back}>
+        <p className="text-base">{t`Toque ${getPart(rules).isMasculine ? bit`no` : bit`na`} ${getPart(rules).one} para digitar de novo.`}</p>
         {boxes}
         <CourtBoard venue={venue} label={title} className="game-board" sides={[pieces[0], pieces[1]]}><ScoreFlips score={live.wins} /></CourtBoard>
-        <Footer><Second onClick={launch.back}>Está tudo certo, voltar</Second></Footer>
+        <Footer><Second onClick={launch.back}>{t('Está tudo certo, voltar')}</Second></Footer>
       </Screen>
     );
   }
@@ -78,7 +79,7 @@ export function TypeScore({ desk, launch, game, ids, touches, setTouches }: Game
   if (!goal.to) {
     return (
       <AskPair
-        {...common} key={index} id={id} noun={sport.unit.many} intro={`${getPartLabel(rules, index)}. `} known={live.sets[index] ?? undefined} isDraw={() => 'Alguém tem de ganhar.'}
+        {...common} key={index} id={id} noun={sport.unit.many} intro={`${getPartLabel(rules, index)}. `} known={live.sets[index] ?? undefined} isDraw={() => t('Alguém tem de ganhar.')}
         onBack={onBack} onDone={score => commit(index, { type: 'set', winner: score[0] > score[1] ? 0 : 1, score })}
       />
     );
@@ -139,12 +140,12 @@ function TypeSet({ rules, id, title, index, pieces, names, pairs, boxes, asksPoi
 
   if (winner === null) {
     return (
-      <Screen id={id} title={title} question={`Quem ganhou ${setLabel}?`} onBack={onBack}>
+      <Screen id={id} title={title} question={t`Quem ganhou ${setLabel}?`} onBack={onBack}>
         {boxes}
-        <p className="min-h-6 shrink-0 text-base leading-6">{asksPoints || goal.to === 1 ? 'Toque em quem ganhou' : 'Sem pontos: toque em quem ganhou'}<span className="max-sm:hidden">, ou use as setas ← e →</span>.</p>
+        <p className="min-h-6 shrink-0 text-base leading-6">{rich`${asksPoints || goal.to === 1 ? bit`Toque em quem ganhou` : bit`Sem pontos: toque em quem ganhou`}${<span className="max-sm:hidden">{bit`, ou use as setas ← e →`}</span>}.`}</p>
         <CourtBoard venue={venue} label={title} className="game-board" sides={pieces.map((piece, side) => piece && { ...piece, onPick: () => pick(side as Side) }) as [CourtSide, CourtSide]} />
         <Footer>
-          {asksPoints && !isExact && <Second onClick={onNoPoints}>Não tenho os pontos</Second>}
+          {asksPoints && !isExact && <Second onClick={onNoPoints}>{t('Não tenho os pontos')}</Second>}
           {extra && <Third onClick={extra.onClick}>{extra.label}</Third>}
         </Footer>
       </Screen>
@@ -157,7 +158,7 @@ function TypeSet({ rules, id, title, index, pieces, names, pairs, boxes, asksPoi
   const numbers = Array.from({ length: isExact ? goal.to! : goal.to! - 1 }, (_, lost) => lost);
   const typed = digits === '' || Number(digits) >= (goal.limit ?? Infinity) ? null : toSetScore(goal, winner, Number(digits));
   return (
-    <Screen id={`${id}:${winner}:${scale}`} title={title} question={scale === 'long' ? `Como acabou ${setLabel}?` : askHowMany(names[loser], unit.many, pairs[loser])} onBack={back}>
+    <Screen id={`${id}:${winner}:${scale}`} title={title} question={scale === 'long' ? t`Como acabou ${setLabel}?` : askHowMany(names[loser], unit.many, pairs[loser])} onBack={back}>
       {boxes}
       <CourtBoard
         venue={venue} label={title} className="game-board"
@@ -167,19 +168,19 @@ function TypeSet({ rules, id, title, index, pieces, names, pairs, boxes, asksPoi
         {scale === 'grid' && (
           <div className={`score-grid ${numbers.length > 10 ? 'is-long' : ''}`} role="group" aria-label={askHowMany(names[loser], unit.many, pairs[loser])}>
             {numbers.map(lost => <button key={lost} type="button" className="score-key" onClick={() => finish(lost)}>{lost}</button>)}
-            {!isExact && <button type="button" className="score-key" style={{ gridColumn: `span ${5 - (numbers.length % 5)}`, fontSize: 22 }} onClick={() => open('long')}>{goal.to! - 1} ou mais</button>}
+            {!isExact && <button type="button" className="score-key" style={{ gridColumn: `span ${5 - (numbers.length % 5)}`, fontSize: 22 }} onClick={() => open('long')}>{t`${goal.to! - 1} ou mais`}</button>}
           </div>
         )}
         {scale === 'long' && (
           <div className="grid grid-cols-2 gap-2">
             {listLongSets(goal, winner).map(score => <button key={String(score)} type="button" className="score-key" onClick={() => finish(score[loser])}>{formatPair(score, winner)}</button>)}
-            {!goal.limit && <button type="button" className="score-key" style={{ fontSize: 22 }} onClick={() => open('keypad')}>Outro</button>}
+            {!goal.limit && <button type="button" className="score-key" style={{ fontSize: 22 }} onClick={() => open('keypad')}>{t('Outro')}</button>}
           </div>
         )}
         {scale === 'keypad' && (
           <>
             <MeasureKeypad digits={digits} onChange={setDigits} onEnter={() => typed && finish(Number(digits))} isPaused={false} maxDigits={2} allowsZero />
-            <Main onClick={() => finish(Number(digits))} isDisabled={!typed}>{typed ? `OK, ${formatPair(typed, winner)}` : `Digite os ${unit.many}`}</Main>
+            <Main onClick={() => finish(Number(digits))} isDisabled={!typed}>{typed ? t`OK, ${formatPair(typed, winner)}` : t`Digite os ${unit.many}`}</Main>
           </>
         )}
       </div>

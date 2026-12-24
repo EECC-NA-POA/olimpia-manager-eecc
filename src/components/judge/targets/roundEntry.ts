@@ -3,13 +3,14 @@ import { toSentence } from '@/lib/planText';
 import { getDraftKey, getSeriesChanges, isShotsOver, type Shooter, toRoundValue } from '@/lib/targetLaunch';
 import { describeTargetLane, getTotal, readSeries, sumShots } from '@/lib/targets';
 import type { TargetLaunch } from './useTargetLaunch';
+import { bit, t } from '@/i18n/t';
 
 /** Onde a pessoa atira. Nulo: ela ainda não tem lugar. */
 export type Spot = { turn: number; lane: number } | null;
 
 /** "Turno 2, alvo 3, letra B" */
 export const describeSpot = ({ rules, turnCount }: TargetLaunch, { turn, lane }: NonNullable<Spot>) =>
-  toSentence(`${turnCount > 1 ? `turno ${turn}, ` : ''}${describeTargetLane(rules, lane)}`);
+  toSentence(t`${turnCount > 1 ? bit`turno ${turn}, ` : bit``}${describeTargetLane(rules, lane)}`);
 
 /** O que está na tela de uma série: o que já foi digitado ou o que está gravado */
 export function readEntry({ rules, calculation: { parts }, device }: TargetLaunch, shooter: Shooter, round: number) {

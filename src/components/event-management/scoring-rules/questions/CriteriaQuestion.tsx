@@ -8,6 +8,7 @@ import { MAX_CRITERIA } from '@/lib/templates/criteria';
 import { normalizeText } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { SetupValues } from './question';
+import { t, tSaved } from '@/i18n/t';
 
 interface CriteriaQuestionProps {
   form: UseFormReturn<SetupValues>;
@@ -56,7 +57,7 @@ export function CriteriaQuestion({ form, suggestions }: CriteriaQuestionProps) {
         name="criteria"
         render={() => (
           <FormItem>
-            <div role="group" aria-label="O que é avaliado" className="grid grid-cols-2 gap-2 rounded-2xl bg-olimpics-green-deep p-2.5 pb-3">
+            <div role="group" aria-label={t('O que é avaliado')} className="grid grid-cols-2 gap-2 rounded-2xl bg-olimpics-green-deep p-2.5 pb-3">
               {options.map(option => {
                 const isOn = selected.includes(option);
                 return (
@@ -68,7 +69,7 @@ export function CriteriaQuestion({ form, suggestions }: CriteriaQuestionProps) {
                     onClick={() => toggle(option)}
                     className={cn(plateClass, isOn ? 'bg-[#FFFDF6] text-[#15241C] shadow-[0_3px_0_#CDBE9F]' : emptyClass, 'disabled:opacity-50')}
                   >
-                    <span className="min-w-0 flex-1 hyphens-auto break-words">{option}</span>
+                    <span className="min-w-0 flex-1 hyphens-auto break-words">{tSaved(option)}</span>
                     {isOn && <Check className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full bg-primary p-[3px] text-white ring-2 ring-olimpics-green-deep" strokeWidth={4} aria-hidden />}
                   </button>
                 );
@@ -76,12 +77,12 @@ export function CriteriaQuestion({ form, suggestions }: CriteriaQuestionProps) {
               {!isFull && (
                 <button type="button" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)} className={cn(plateClass, emptyClass)}>
                   <Plus className="h-5 w-5 shrink-0" aria-hidden />
-                  Outro
+                  {t('Outro')}
                 </button>
               )}
             </div>
             <p className="text-sm text-gray-700" aria-live="polite">
-              {isFull ? `São ${MAX_CRITERIA} no máximo. Para trocar, desmarque um.` : `${selected.length} de até ${MAX_CRITERIA}`}
+              {isFull ? t`São ${MAX_CRITERIA} no máximo. Para trocar, desmarque um.` : t`${selected.length} de até ${MAX_CRITERIA}`}
             </p>
             <FormMessage />
           </FormItem>
@@ -93,10 +94,10 @@ export function CriteriaQuestion({ form, suggestions }: CriteriaQuestionProps) {
           name="newCriterion"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor={id}>O que mais eles avaliam?</FormLabel>
+              <FormLabel htmlFor={id}>{t('O que mais eles avaliam?')}</FormLabel>
               <div className="flex gap-2">
                 <Input id={id} autoFocus autoComplete="off" maxLength={40} {...field} onKeyDown={handleEnter} />
-                <Button type="button" variant="outline" className="shrink-0" onClick={add}>Adicionar</Button>
+                <Button type="button" variant="outline" className="shrink-0" onClick={add}>{t('Adicionar')}</Button>
               </div>
               <FormMessage />
             </FormItem>

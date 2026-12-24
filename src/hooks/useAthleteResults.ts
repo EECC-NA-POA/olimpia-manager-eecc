@@ -10,6 +10,7 @@ import { formatSaved, getPlacementRule, getTimeField, isConfirmed, isHiddenFromA
 import { supabase } from '@/lib/supabase';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type EventModality, getModalityLabel } from './useEventModalities';
+import { t, tSaved } from '@/i18n/t';
 
 export interface AthleteResult {
   id: string;
@@ -65,21 +66,21 @@ function toResult({ id, prefix, heat, values }: AthleteScore, fields: CampoModel
       .sort((a, b) => order(a.key) - order(b.key))
       .map(({ key, text, field }) => ({
         chave: key,
-        rotulo: key === SITUATION_KEY ? 'Situação' : field?.rotulo_campo ?? labelFromKey(key),
-        valor: field ? formatSaved(field, text) : text,
+        rotulo: key === SITUATION_KEY ? t('Situação') : tSaved(field?.rotulo_campo ?? labelFromKey(key)),
+        valor: tSaved(field ? formatSaved(field, text) : text),
       })),
   };
 }
 
-const GAME_LABELS: [GameField, string][] = [['resultado', 'Resultado'], ['situacao', 'Situação'], ['placar', 'Placar'], ['equipe', 'Equipe'], ['adversario', 'Adversário']];
+const GAME_LABELS: [GameField, string][] = [['resultado', t('Resultado')], ['situacao', t('Situação')], ['placar', t('Placar')], ['equipe', t('Equipe')], ['adversario', t('Adversário')]];
 
 /** Um resultado por jogo ou rodada, para quando as regras não vieram e não há como desenhar */
 const listGames = ({ id, values }: AthleteScore): AthleteResult[] =>
   [...readGameKeys(values)].sort(([a], [b]) => b - a).map(([number, game]) => ({
     id: `${id}j${number}`,
-    lugar: game.lugar?.text ?? `Jogo ${number}`,
+    lugar: game.lugar ? tSaved(game.lugar.text) : t`Jogo ${number}`,
     conferido: game.conferida?.value === 1,
-    valores: GAME_LABELS.flatMap(([chave, rotulo]) => game[chave]?.text ? [{ chave, rotulo, valor: game[chave]!.text }] : []),
+    valores: GAME_LABELS.flatMap(([chave, rotulo]) => game[chave]?.text ? [{ chave, rotulo, valor: tSaved(game[chave]!.text) }] : []),
   }));
 
 /** Resultados lançados para cada pessoa, lidos das mesmas tabelas da tela do juiz */
@@ -107,7 +108,7 @@ async function fetchResults(athleteIds: string[], eventId: string): Promise<Map<
         const ownFields = getFields(own.at(-1)?.modelId);
         const valid = pickScores(own, ownFields);
         return {
-          modality: modalities.find(modality => modality.id === id) ?? { id, nome: 'Modalidade', categoria: null, tipo_modalidade: null, tipo_pontuacao: null, faixa_etaria: null },
+          modality: modalities.find(modality => modality.id === id) ?? { id, nome: t('Modalidade'), categoria: null, tipo_modalidade: null, tipo_pontuacao: null, faixa_etaria: null },
           fields: ownFields,
           scores: valid,
           resultados: valid.flatMap(score => [toResult(score, getFields(score.modelId)), ...listGames(score)]).filter(({ valores }) => valores.length > 0),

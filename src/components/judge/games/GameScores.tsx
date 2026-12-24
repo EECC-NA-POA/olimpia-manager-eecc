@@ -15,6 +15,7 @@ import { GameLauncher } from './GameLauncher';
 import { describeWait } from './NextGame';
 import { type OpenIds, useGameLaunch } from './useGameLaunch';
 import { type Desk, useGames } from './useGames';
+import { bit, t, tAs } from '@/i18n/t';
 
 /** O caminho são os dois botões de cima: a lista mostra o começo, e o resto quando pedem */
 const FIRST_SHOWN = 5;
@@ -31,13 +32,13 @@ function describeState({ rules, tournament: { games, extras }, courts }: Desk): 
   const { one, many, isMasculine } = getGameNoun(rules);
   const pending = games.filter(isPending).length;
   const unchecked = [...games, ...extras].filter(({ result }) => result && !result.isConfirmed).length;
-  const check = unchecked > 0 ? `${unchecked === 1 ? 'Falta' : 'Faltam'} conferir ${unchecked}.` : '';
-  if (courts === 0) return [extras.length > 0 ? `${extras.length} ${extras.length === 1 ? one : many}` : 'Sem montagem', check || `Ninguém montou ${isMasculine ? 'os' : 'as'} ${many}: você escolhe quem ${getGameVerb(rules)}.`];
-  if (pending === 0) return ['Está tudo lançado', check || `${games.length} ${games.length === 1 ? one : many}.`];
+  const check = unchecked > 0 ? t`${unchecked === 1 ? bit`Falta` : bit`Faltam`} conferir ${unchecked}.` : '';
+  if (courts === 0) return [extras.length > 0 ? `${extras.length} ${extras.length === 1 ? one : many}` : t('Sem montagem'), check || t`Ninguém montou ${isMasculine ? bit`os` : bit`as`} ${many}: você escolhe quem ${getGameVerb(rules).does}.`];
+  if (pending === 0) return [t('Está tudo lançado'), check || `${games.length} ${games.length === 1 ? one : many}.`];
   const hasStarted = pending < games.length;
   return [
-    hasStarted ? `${pending === 1 ? 'Falta' : 'Faltam'} ${pending} de ${games.length}` : `${games.length} ${games.length === 1 ? one : many}`,
-    check || (hasStarted ? 'O que já foi lançado está conferido.' : 'Nenhum resultado ainda.'),
+    hasStarted ? t`${pending === 1 ? bit`Falta` : bit`Faltam`} ${pending} de ${games.length}` : `${games.length} ${games.length === 1 ? one : many}`,
+    check || (hasStarted ? t('O que já foi lançado está conferido.') : t('Nenhum resultado ainda.')),
   ];
 }
 
@@ -67,18 +68,18 @@ function GamesPage({ rules, ...props }: LauncherProps & { rules: GameRules }) {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button size="lg" variant={isDone ? 'outline' : 'default'} className="h-14 px-3 text-base" onClick={() => launch.start('ao-vivo')}>
               <PlayCircle className="mr-2 h-5 w-5" />
-              Lançar na hora {isMasculine ? 'do' : 'da'} {one}
+              {t`Lançar na hora ${isMasculine ? bit`do` : bit`da`} ${one}`}
             </Button>
             <Button size="lg" variant="outline" className="h-14 px-3 text-base" onClick={() => launch.start('papel')}>
               <ClipboardPen className="mr-2 h-5 w-5" />
-              Passar do papel
+              {t('Passar do papel')}
             </Button>
           </div>
         )}
       </div>
-      <GameList {...list} title="Falta conferir" games={played.filter(({ result }) => !result!.isConfirmed)} />
-      <GameList {...list} title={`Falta ${getGameVerb(rules)}r`} games={games.filter(isPending)} />
-      <GameList {...list} title={isMasculine ? 'Conferidos' : 'Conferidas'} games={played.filter(({ result }) => result!.isConfirmed)} />
+      <GameList {...list} title={t('Falta conferir')} games={played.filter(({ result }) => !result!.isConfirmed)} />
+      <GameList {...list} title={tAs('verbo')`Falta ${getGameVerb(rules).toDo}`} games={games.filter(isPending)} />
+      <GameList {...list} title={isMasculine ? t('Conferidos') : t('Conferidas')} games={played.filter(({ result }) => result!.isConfirmed)} />
       {/* Nota lançada antes de a regra ter o formato do jogo */}
       {scores.some(({ values }) => Object.keys(values).some(key => !isGameKey(key))) && <DefaultScores {...props} />}
       {canEdit && launch.mode && <LauncherWindow isTall onClose={launch.close}><GameLauncher desk={desk} launch={launch} /></LauncherWindow>}
@@ -103,7 +104,7 @@ function GameList({ desk, title, games, onOpen }: GameListProps) {
       <ul className="space-y-2">
         {games.slice(0, limit).map(game => <li key={`${game.number}:${game.sides[0].id}:${game.sides[1].id}`}><GameRow desk={desk} game={game} onOpen={onOpen} /></li>)}
       </ul>
-      {games.length > limit && <Button variant="outline" className="h-12 w-full text-base" onClick={() => setLimit(limit + PAGE_SIZE)}>Mostrar mais</Button>}
+      {games.length > limit && <Button variant="outline" className="h-12 w-full text-base" onClick={() => setLimit(limit + PAGE_SIZE)}>{t('Mostrar mais')}</Button>}
     </section>
   );
 }
@@ -127,16 +128,16 @@ function GameRow({ desk, game, onOpen }: { desk: Desk; game: TournamentGame; onO
         {([0, 1] as Side[]).map(side => (
           <span key={side} className="flex items-center gap-2 leading-6">
             <span aria-hidden className="h-4 w-2 shrink-0 rounded-sm bg-[var(--front)] shadow-[inset_0_0_0_1px_var(--back)]" style={pieces[side] ? paint(pieces[side]!.color) : undefined} />
-            <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? names[side] : describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda'}</span>
-            {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{!rules.sport.moves && result.reason !== 'missed' ? result.score[side] : result.winner === side && (result.reason === 'missed' ? 'W.O.' : '✓')}</span>}
+            <span className={`min-w-0 flex-1 truncate ${result?.winner === side ? 'font-bold' : ''} ${ids[side] ? '' : 'text-gray-600'}`}>{ids[side] ? names[side] : describeOpenSlot(rules, sides[side].slot) || t('Ninguém ainda')}</span>
+            {result && <span className="shrink-0 font-display text-xl font-bold leading-6">{!rules.sport.moves && result.reason !== 'missed' ? result.score[side] : result.winner === side && (result.reason === 'missed' ? t('W.O.') : '✓')}</span>}
           </span>
         ))}
         {result?.sets && <span className="block text-sm">{describeSets(result.sets)}</span>}
-        {result?.winner === null && result.reason && <span className="block text-sm">Ninguém veio</span>}
+        {result?.winner === null && result.reason && <span className="block text-sm">{t('Ninguém veio')}</span>}
         {!result && !isReady(game) && <span className="block text-sm text-gray-700">{describeWait(desk, game)}</span>}
         {result && other && (
           <span className="mt-1 block rounded bg-amber-100 px-2 py-1 text-sm text-amber-950">
-            Vale esse, das {formatTouchTime(result.time)}. Outro juiz marcou: {endSentence(desk.describeResult(other))}
+            {t`Vale esse, das ${formatTouchTime(result.time)}. Outro juiz marcou: ${endSentence(desk.describeResult(other))}`}
           </span>
         )}
       </span>

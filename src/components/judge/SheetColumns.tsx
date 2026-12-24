@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { KeyHints } from './KeyHints';
 import type { PickablePerson } from './PersonPicker';
+import { t } from '@/i18n/t';
 
 interface SheetColumnsProps {
   /** Acima da folha: a última marca ou um aviso */
@@ -28,7 +29,7 @@ export function SheetColumns({ slot, people, currentId, onPick, isPaused, childr
       <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-2">
         {slot}
         <div className="relative hidden flex-1 lg:block">
-          <div ref={listRef} role="group" aria-label="Folha" className="absolute inset-0 overflow-y-auto rounded-lg border bg-white">
+          <div ref={listRef} role="group" aria-label={t('Folha')} className="absolute inset-0 overflow-y-auto rounded-lg border bg-white">
             {people.map(({ id, label, hint }) => (
               <button
                 key={id}
@@ -43,7 +44,7 @@ export function SheetColumns({ slot, people, currentId, onPick, isPaused, childr
             ))}
           </div>
         </div>
-        <KeyHints isPaused={isPaused} hints={[{ keys: ['↑', '↓'], label: 'muda de pessoa', onPress: move }]} />
+        <KeyHints isPaused={isPaused} hints={[{ keys: ['↑', '↓'], label: t('muda de pessoa'), onPress: move }]} />
       </div>
       <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-2">{children}</div>
     </div>

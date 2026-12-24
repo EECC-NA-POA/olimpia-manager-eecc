@@ -1,4 +1,5 @@
 import { Minus, Plus } from "lucide-react"
+import { bit, t } from '@/i18n/t';
 
 interface StepperProps {
   value: number
@@ -21,14 +22,14 @@ const buttonClass =
 /** Quantidade pequena, com menos e mais: o desenho em cima muda a cada toque */
 export const Stepper = ({ value, onChange, min, max, step = 1, label, unit, format = String }: StepperProps) => (
   <div role="group" aria-label={label} className="flex items-center gap-3">
-    <button type="button" aria-label={`Menos ${unit ?? ''}`.trim()} disabled={value - step < min} onClick={() => onChange(value - step)} className={buttonClass}>
+    <button type="button" aria-label={t`Menos ${unit ?? bit``}`.trim()} disabled={value - step < min} onClick={() => onChange(value - step)} className={buttonClass}>
       <Minus className="h-7 w-7" strokeWidth={3} aria-hidden />
     </button>
     <p className="min-w-0 flex-1 text-center" aria-live="polite">
       <span className="block font-display text-[34px] font-bold leading-8 tabular-nums">{format(value)}</span>
       {unit && <span className="block text-sm leading-4">{unit}</span>}
     </p>
-    <button type="button" aria-label={`Mais ${unit ?? ''}`.trim()} disabled={value + step > max} onClick={() => onChange(value + step)} className={buttonClass}>
+    <button type="button" aria-label={t`Mais ${unit ?? bit``}`.trim()} disabled={value + step > max} onClick={() => onChange(value + step)} className={buttonClass}>
       <Plus className="h-7 w-7" strokeWidth={3} aria-hidden />
     </button>
   </div>

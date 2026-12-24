@@ -8,6 +8,7 @@ import type { ConfirmedAthlete } from '@/lib/api/modalityEnrollments';
 import type { TeamKey } from '@/lib/api/teams';
 import { normalizeText } from '@/lib/text';
 import { PersonChecklist } from '../components/PersonChecklist';
+import { bit, t } from '@/i18n/t';
 
 interface TeamDialogProps {
   eventId: string;
@@ -35,9 +36,9 @@ export function TeamDialog({ eventId, modality, team: currentTeam, takenNames, f
   if (!team) {
     const handleCreate = () => {
       const cleanName = name.trim();
-      if (!cleanName) return setNameError('Escreva o nome da equipe.');
+      if (!cleanName) return setNameError(t('Escreva o nome da equipe.'));
       if (takenNames.some(taken => normalizeText(taken) === normalizeText(cleanName))) {
-        return setNameError('Já existe uma equipe com este nome nesta modalidade.');
+        return setNameError(t('Já existe uma equipe com este nome nesta modalidade.'));
       }
       create.mutate(
         { name: cleanName, eventId, modalityId: modality.id, userId: user!.id },
@@ -47,19 +48,19 @@ export function TeamDialog({ eventId, modality, team: currentTeam, takenNames, f
 
     return (
       <QuestionDialog
-        title="Como se chama a equipe?"
+        title={t('Como se chama a equipe?')}
         description={getModalityLabel(modality)}
         isDirty={!!name.trim()}
         isSaving={create.isPending}
-        submitLabel={hasFree ? 'Criar e escolher atletas' : 'Criar equipe'}
+        submitLabel={hasFree ? t('Criar e escolher atletas') : t('Criar equipe')}
         onSubmit={handleCreate}
         onClose={onClose}
       >
         <TextField
           data-autofocus
-          label="Nome da equipe"
+          label={t('Nome da equipe')}
           hideLabel
-          placeholder="Ex.: Moinhos A"
+          placeholder={t('Ex.: Moinhos A')}
           value={name}
           onChange={value => { setName(value); setNameError(''); }}
           error={nameError}
@@ -77,13 +78,13 @@ export function TeamDialog({ eventId, modality, team: currentTeam, takenNames, f
 
   return (
     <QuestionDialog
-      title={`Quem joga na ${team.name}?`}
-      description={`${currentTeam ? '' : 'Equipe criada. '}Só aparece quem está confirmado e sem equipe.`}
+      title={t`Quem joga na ${team.name}?`}
+      description={t`${currentTeam ? bit`` : bit`Equipe criada. `}Só aparece quem está confirmado e sem equipe.`}
       step={currentTeam ? 0 : 1}
       isDirty={selectedIds.length > 0}
       isSaving={add.isPending}
-      closeLabel={currentTeam ? 'Voltar' : 'Escolher depois'}
-      submitLabel={selectedIds.length === 0 ? 'Colocar na equipe' : selectedIds.length === 1 ? 'Colocar 1 pessoa' : `Colocar ${selectedIds.length} pessoas`}
+      closeLabel={currentTeam ? t('Voltar') : t('Escolher depois')}
+      submitLabel={selectedIds.length === 0 ? t('Colocar na equipe') : selectedIds.length === 1 ? t('Colocar 1 pessoa') : t`Colocar ${selectedIds.length} pessoas`}
       onSubmit={handleAdd}
       onClose={onClose}
     >
@@ -92,7 +93,7 @@ export function TeamDialog({ eventId, modality, team: currentTeam, takenNames, f
         selectedIds={selectedIds}
         onChange={setChosenIds}
       />
-      {showErrors && selectedIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">Marque pelo menos uma pessoa.</p>}
+      {showErrors && selectedIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">{t('Marque pelo menos uma pessoa.')}</p>}
     </QuestionDialog>
   );
 }

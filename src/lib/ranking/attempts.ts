@@ -3,6 +3,7 @@ import { getCalculation, getScoringFields } from '../scoring';
 import { listParts } from './parts';
 import { rankPlain } from './plain';
 import { findNext, type Ranker } from './ranker';
+import { t } from '@/i18n/t';
 
 /** No degrau estreito do pódio, o "m" não vai sozinho para a linha de baixo */
 const write = (mark: number) => formatMeters(mark).replace(' ', '\u00a0');
@@ -22,8 +23,8 @@ export const rankMarks: Ranker = input => {
     ranked: sorted.map(({ id, place, result, isConfirmed, isOpen, marks }) => {
       const next = findNext(sorted, place)?.marks ?? [];
       const index = marks.findIndex((mark, position) => mark !== next[position]);
-      const other = next[index] === undefined ? 'nenhuma' : write(next[index]);
-      return { id, place, result, isConfirmed, isOpen, ...(index > 0 && { detail: `Desempate pela ${index + 1}ª marca: ${write(marks[index])} contra ${other}` }) };
+      const other = next[index] === undefined ? t('nenhuma') : write(next[index]);
+      return { id, place, result, isConfirmed, isOpen, ...(index > 0 && { detail: t`Desempate pela ${index + 1}ª marca: ${write(marks[index])} contra ${other}` }) };
     }),
   };
 };

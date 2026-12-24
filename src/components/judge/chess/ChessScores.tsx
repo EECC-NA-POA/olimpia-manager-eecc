@@ -12,20 +12,21 @@ import type { LauncherProps } from '../launchers';
 import { ChessLauncher, findFirstTable, type View } from './ChessLauncher';
 import { useLaunch } from './useLaunch';
 import { useTournament } from './useTournament';
+import { t } from '@/i18n/t';
 
 /** Em que ponto o torneio está, em um título e uma frase */
 function describeState({ tournament, settings, hasClosed }: ReturnType<typeof useTournament>, isSeated: boolean): [string, string] {
   const { rounds } = tournament;
   const current = rounds.at(-1);
-  if (!current) return ['Rodada 1', isSeated ? 'As mesas já estão montadas.' : 'Ninguém montou as mesas. O sorteio sai quando você abrir.'];
-  if (hasClosed) return ['Acabou', rounds.length === 1 ? 'Foi 1 rodada.' : `Foram ${rounds.length} rodadas.`];
+  if (!current) return [t('Rodada 1'), isSeated ? t('As mesas já estão montadas.') : t('Ninguém montou as mesas. O sorteio sai quando você abrir.')];
+  if (hasClosed) return [t('Acabou'), rounds.length === 1 ? t('Foi 1 rodada.') : t`Foram ${rounds.length} rodadas.`];
   const missing = current.games.filter(({ outcome }) => outcome === null).length;
   return [
-    `Rodada ${rounds.length} de ${getTournamentFormat(tournament, settings).rounds}`,
-    missing > 0 ? missing === 1 ? 'Falta 1 mesa.' : `Faltam ${missing} mesas.`
-      : !isRoundConfirmed(current) ? 'Todas as mesas acabaram. Falta conferir.'
-      : getNextRound(tournament, settings) ? `Conferida. Falta mostrar a rodada ${rounds.length + 1}.`
-      : 'Falta encerrar.',
+    t`Rodada ${rounds.length} de ${getTournamentFormat(tournament, settings).rounds}`,
+    missing > 0 ? missing === 1 ? t('Falta 1 mesa.') : t`Faltam ${missing} mesas.`
+      : !isRoundConfirmed(current) ? t('Todas as mesas acabaram. Falta conferir.')
+      : getNextRound(tournament, settings) ? t`Conferida. Falta mostrar a rodada ${rounds.length + 1}.`
+      : t('Falta encerrar.'),
   ];
 }
 
@@ -59,22 +60,22 @@ function TournamentPage(props: LauncherProps) {
         {hasClosed ? (
           <Button size="lg" className="h-14 w-full text-base" onClick={() => launch.start('ao-vivo')}>
             <ListOrdered className="mr-2 h-5 w-5" />
-            Ver quem ganhou
+            {t('Ver quem ganhou')}
           </Button>
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button size="lg" className="h-14 px-3 text-base" onClick={() => launch.start('ao-vivo')}>
               <PlayCircle className="mr-2 h-5 w-5" />
-              Lançar na hora da prova
+              {t('Lançar na hora da prova')}
             </Button>
             <Button size="lg" variant="outline" className="h-14 px-3 text-base" onClick={() => launch.start('papel', findFirstTable(tournament))}>
               <ClipboardPen className="mr-2 h-5 w-5" />
-              Passar do papel
+              {t('Passar do papel')}
             </Button>
           </div>
         )}
         {!hasStarted && !isTotalOnly && (
-          <Button variant="ghost" className="h-12 w-full text-base underline" onClick={() => setIsTotalOnly(true)}>Lançar só o total de cada um</Button>
+          <Button variant="ghost" className="h-12 w-full text-base underline" onClick={() => setIsTotalOnly(true)}>{t('Lançar só o total de cada um')}</Button>
         )}
       </div>
       {!hasStarted && isTotalOnly && <DefaultScores {...props} />}

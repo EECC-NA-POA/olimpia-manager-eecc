@@ -8,13 +8,14 @@ import { TextField } from '@/components/ui/text-field';
 import { useEventBranches } from '@/hooks/useEventBranches';
 import { useSendNotice } from '@/hooks/useSentNotices';
 import { joinNames } from '@/lib/text';
+import { bit, t } from '@/i18n/t';
 
 type Question = 'recipients' | 'branches' | 'message';
 
 const TITLES: Record<Question, string> = {
-  recipients: 'Quem recebe?',
-  branches: 'Quais sedes recebem?',
-  message: 'O que você quer avisar?',
+  recipients: t('Quem recebe?'),
+  branches: t('Quais sedes recebem?'),
+  message: t('O que você quer avisar?'),
 };
 
 /** O editor devolve etiquetas mesmo quando a pessoa só deu espaço ou apertou Enter */
@@ -46,15 +47,15 @@ export function NoticeDialog({ eventId, userId, filialIds, onClose }: NoticeDial
   };
 
   const names = branchIds.map(id => branches.data?.find(branch => branch.id === id)?.nome);
-  const countText = branchIds.length === 1 ? '1 sede' : `${branchIds.length} sedes`;
+  const countText = branchIds.length === 1 ? t('1 sede') : t`${branchIds.length} sedes`;
   const getTarget = () => {
-    if (isForAll) return 'todas as sedes';
+    if (isForAll) return t('todas as sedes');
     return names.length <= 2 && names.every(Boolean) ? joinNames(names as string[]) : countText;
   };
   const getDescription = () => {
     if (question !== 'message') return undefined;
-    if (!filialIds) return `Vai para ${getTarget()}.`;
-    return branchIds.length === 1 ? `Vai para a sua sede${names[0] ? `: ${names[0]}` : ''}.` : `Vai para as ${countText} da sua delegação.`;
+    if (!filialIds) return t`Vai para ${getTarget()}.`;
+    return branchIds.length === 1 ? t`Vai para a sua sede${names[0] ? bit`: ${names[0]}` : bit``}.` : t`Vai para as ${countText} da sua delegação.`;
   };
 
   const handleSubmit = () => {
@@ -81,16 +82,16 @@ export function NoticeDialog({ eventId, userId, filialIds, onClose }: NoticeDial
       onClose={onClose}
       isDirty={!!title.trim() || hasText(message) || (!filialIds && branchIds.length > 0)}
       isSaving={send.isPending}
-      submitLabel={question === 'recipients' ? undefined : question === 'branches' ? 'Continuar' : `Enviar para ${branchIds.length > 1 && !isForAll ? countText : getTarget()}`}
+      submitLabel={question === 'recipients' ? undefined : question === 'branches' ? t('Continuar') : t`Enviar para ${branchIds.length > 1 && !isForAll ? countText : getTarget()}`}
       onSubmit={handleSubmit}
     >
       {question === 'recipients' && (
         <ChoiceList<'all' | 'pick'>
-          label="Quem recebe"
+          label={t('Quem recebe')}
           value={null}
           choices={[
-            { value: 'all', label: 'Todas as sedes', hint: branches.data && (branches.data.length === 1 ? '1 sede' : `${branches.data.length} sedes`) },
-            { value: 'pick', label: 'Escolher sedes' },
+            { value: 'all', label: t('Todas as sedes'), hint: branches.data && (branches.data.length === 1 ? t('1 sede') : t`${branches.data.length} sedes`) },
+            { value: 'pick', label: t('Escolher sedes') },
           ]}
           onPick={value => {
             setIsForAll(value === 'all');
@@ -100,14 +101,14 @@ export function NoticeDialog({ eventId, userId, filialIds, onClose }: NoticeDial
       )}
 
       {question === 'branches' && (
-        <QuerySection query={branches} errorMessage="Não foi possível carregar as sedes">
+        <QuerySection query={branches} errorMessage={t('Não foi possível carregar as sedes')}>
           {data => (
             <>
               <p className="text-sm font-medium" aria-live="polite">
-                {branchIds.length === 1 ? '1 sede marcada' : `${branchIds.length} sedes marcadas`}
+                {branchIds.length === 1 ? t('1 sede marcada') : t`${branchIds.length} sedes marcadas`}
               </p>
               <BranchChecklist branches={data} selectedIds={branchIds} initialState={data[0]?.estado} onChange={setBranchIds} />
-              {showErrors && branchIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">Escolha pelo menos uma sede.</p>}
+              {showErrors && branchIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">{t('Escolha pelo menos uma sede.')}</p>}
             </>
           )}
         </QuerySection>
@@ -117,16 +118,16 @@ export function NoticeDialog({ eventId, userId, filialIds, onClose }: NoticeDial
         <>
           <TextField
             data-autofocus
-            label="Título"
-            placeholder="Ex.: Treino mudou de horário"
+            label={t('Título')}
+            placeholder={t('Ex.: Treino mudou de horário')}
             value={title}
             onChange={setTitle}
-            error={showErrors && !title.trim() && 'Escreva o título.'}
+            error={showErrors && !title.trim() && t('Escreva o título.')}
           />
           <div className="space-y-2">
-            <p className="text-sm font-medium">Mensagem</p>
-            <RichTextEditor label="Mensagem" value={message} onChange={setMessage} placeholder="Ex.: O ônibus sai às 7h em frente à sede." />
-            {showErrors && !hasText(message) && <p role="alert" data-form-error className="text-sm text-red-700">Escreva a mensagem.</p>}
+            <p className="text-sm font-medium">{t('Mensagem')}</p>
+            <RichTextEditor label={t('Mensagem')} value={message} onChange={setMessage} placeholder={t('Ex.: O ônibus sai às 7h em frente à sede.')} />
+            {showErrors && !hasText(message) && <p role="alert" data-form-error className="text-sm text-red-700">{t('Escreva a mensagem.')}</p>}
           </div>
         </>
       )}

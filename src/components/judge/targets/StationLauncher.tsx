@@ -12,7 +12,7 @@ import { listLanes } from '@/lib/heats';
 import { toSentence } from '@/lib/planText';
 import { DISQUALIFIED, isConfirmed, MISSED, PASS, SITUATION_KEY } from '@/lib/scoring';
 import { getDraftKey, getMissingRounds, getOpenRound, getSeriesChanges, isPending, type Shooter, type StationState } from '@/lib/targetLaunch';
-import { describeTargetLane, formatPoints, getPositionLabel, getShotKeys, getTargetWords, readLane, type Station } from '@/lib/targets';
+import { describeTargetLane, formatPoints, getPositionLabel, getShotKeys, getTargetWords, readLane, usesLetters, type Station } from '@/lib/targets';
 import { LauncherScreen } from '../LauncherShell';
 import { QueueNotice } from '../QueueNotice';
 import { LaunchHeader } from './LaunchHeader';
@@ -24,9 +24,10 @@ import { SumPad } from './SumPad';
 import { Sums, TargetStage } from './TargetStage';
 import type { Seat, TargetLaunch } from './useTargetLaunch';
 import { WhoPicker } from './WhoPicker';
+import { bit, rich, t, tSaved } from '@/i18n/t';
 
 /** O que se faz depois de conferir a série */
-const NEXT_MOVE = { target: 'de tirar as flechas', range: 'de trocar os cartões', bowling: null, pegs: 'de tirar as argolas' };
+const NEXT_MOVE = { target: t('de tirar as flechas'), range: t('de trocar os cartões'), bowling: null, pegs: t('de tirar as argolas') };
 /** Os botões de baixo: com a letra do aparelho grande, o texto quebra em vez de vazar */
 const SMALL_BUTTON = 'h-12 whitespace-normal px-0.5 leading-tight';
 
@@ -81,8 +82,8 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   const digits = shooter ? readSum(launch, shooter, round) : '';
   usePauseRefresh(question !== null || digits !== '' || (!!entry && !entry.isDone && entry.shots.length > 0));
 
-  const title = `${toSentence(station.label)}, ${words.round.one} ${round} de ${rounds}`;
-  const turnText = launch.turnCount > 1 ? `Turno ${turn}` : '';
+  const title = t`${toSentence(station.label)}, ${words.round.one} ${round} de ${rounds}`;
+  const turnText = launch.turnCount > 1 ? t`Turno ${turn}` : '';
   const goTo = (next: number | null) => { setLane(next); setHint([]); setQuestion(null); };
   // Quem abriu alguém para corrigir volta para a conferência. Quem lança as séries que faltaram, para os totais.
   const isFixing = fixing !== null || (lane !== null && shooters.length > 0 && findNext(state) === null);
@@ -167,16 +168,16 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
 
   if (isOver && lane === null) {
     // Com uma pessoa por alvo, o juiz cuida de vários: "Alvos 1 a 3 terminaram"
-    const doneTitle = `${toSentence(station.label)} ${rules.perTarget === 1 && station.lanes.length > 1 ? 'terminaram' : 'terminou'}`;
+    const doneTitle = t`${toSentence(station.label)} ${rules.perTarget === 1 && station.lanes.length > 1 ? bit`terminaram` : bit`terminou`}`;
     return (
-      <LauncherScreen title={doneTitle} description={turnText || 'Os totais'} screen={`fim:${stationKey}`} header={<LaunchHeader launch={launch} title={doneTitle} detail={turnText} />}>
+      <LauncherScreen title={doneTitle} description={turnText || t('Os totais')} screen={`fim:${stationKey}`} header={<LaunchHeader launch={launch} title={doneTitle} detail={turnText} />}>
         <QueueNotice onlyProblems />
         <ul className="space-y-2">
           {seats.map(({ lane: own, shooter: person }) => person && (
             <li key={own} className="flex min-h-12 items-center gap-3 rounded-lg border bg-white px-3">
               <Letter rules={rules} lane={own} />
               <span className="line-clamp-2 min-w-0 flex-1 break-words leading-tight">{person.name}</span>
-              <strong className="shrink-0 font-display text-3xl tabular-nums">{person.situation ? <span className="font-sans text-sm font-medium">{person.situation}</span> : formatPoints(person.total)}</strong>
+              <strong className="shrink-0 font-display text-3xl tabular-nums">{person.situation ? <span className="font-sans text-sm font-medium">{tSaved(person.situation)}</span> : formatPoints(person.total)}</strong>
             </li>
           ))}
         </ul>
@@ -193,7 +194,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
         ))}
         <div className="mt-auto grid gap-2 pt-2">
           <Button size="lg" className="h-14 text-lg" onClick={onDone}>{doneLabel}</Button>
-          <Button variant="ghost" onClick={() => setQuestion('rounds')}>Corrigir uma {words.round.one}</Button>
+          <Button variant="ghost" onClick={() => setQuestion('rounds')}>{t`Corrigir uma ${words.round.one}`}</Button>
         </div>
         {question === 'rounds' && <RoundPicker rounds={rounds} label={words.round.one} shooters={shooters} onPick={goToRound} onClose={() => setQuestion(null)} />}
       </LauncherScreen>
@@ -202,8 +203,8 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
 
   if (lane === null || !seat) {
     return (
-      <LauncherScreen title={title} description="Confira a série" screen={`conferir:${stationKey}:${round}`} header={<LaunchHeader launch={launch} title={title} detail={turnText} />}>
-        <p className="text-lg font-bold">Confira antes {rules.venue && NEXT_MOVE[rules.venue] || `da próxima ${words.round.one}`}</p>
+      <LauncherScreen title={title} description={t('Confira a série')} screen={`conferir:${stationKey}:${round}`} header={<LaunchHeader launch={launch} title={title} detail={turnText} />}>
+        <p className="text-lg font-bold">{t('Confira antes')} {rules.venue && NEXT_MOVE[rules.venue] || t`da próxima ${words.round.one}`}</p>
         <QueueNotice onlyProblems />
         <ul className="space-y-2">
           {seats.map(current => {
@@ -211,11 +212,11 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
             const series = person?.series[round - 1];
             return person && (
               <li key={own}>
-                <button type="button" className="range-check" onClick={() => pickSeat(current)} aria-label={`${person.name}, ${series ? formatPoints(series.sum) : 'sem nota'}. Corrigir`}>
+                <button type="button" className="range-check" onClick={() => pickSeat(current)} aria-label={t`${person.name}, ${series ? formatPoints(series.sum) : bit`sem nota`}. Corrigir`}>
                   <Letter rules={rules} lane={own} />
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 break-words leading-tight">{person.name}</span>
-                    {series ? <ShotStrip venue={rules.venue} series={series} /> : <span className="block text-sm text-gray-700">{person.situation ?? 'Não está aqui'}</span>}
+                    {series ? <ShotStrip venue={rules.venue} series={series} /> : <span className="block text-sm text-gray-700">{person.situation ? tSaved(person.situation) : t('Não está aqui')}</span>}
                   </span>
                   <strong className="shrink-0 font-display text-4xl tabular-nums">{series && !series.isSkipped ? formatPoints(series.sum) : ''}</strong>
                 </button>
@@ -224,12 +225,12 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
           })}
         </ul>
         <div className="mt-auto grid gap-2 pt-2">
-          <Button size="lg" className="h-14 text-lg" onClick={openNext}>Está certo</Button>
+          <Button size="lg" className="h-14 text-lg" onClick={openNext}>{t('Está certo')}</Button>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className={SMALL_BUTTON} disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+            <Button variant="outline" className={SMALL_BUTTON} disabled={steps.length === 0} onClick={undo}>{t('Desfazer')}</Button>
             {onLeave && stations.length > 1
-              ? <Button variant="outline" className={SMALL_BUTTON} onClick={() => { openNext(); onLeave(); }}>Certo, outr{words.place.isMasculine ? 'o' : 'a'} {words.place.one}</Button>
-              : <Button variant="outline" className={SMALL_BUTTON} onClick={() => setQuestion('rounds')}>Outra {words.round.one}</Button>}
+              ? <Button variant="outline" className={SMALL_BUTTON} onClick={() => { openNext(); onLeave(); }}>{t`Certo, outr${words.place.isMasculine ? bit`o` : bit`a`} ${words.place.one}`}</Button>
+              : <Button variant="outline" className={SMALL_BUTTON} onClick={() => setQuestion('rounds')}>{t`Outra ${words.round.one}`}</Button>}
           </div>
         </div>
         {question === 'rounds' && <RoundPicker rounds={rounds} label={words.round.one} shooters={shooters} onPick={goToRound} onClose={() => setQuestion(null)} />}
@@ -244,10 +245,10 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
       current={lane}
       onPick={pickSeat}
       getText={({ shooter: person, isNobody }) => {
-        if (!person) return isNobody || hasPlan ? 'vaga' : '';
-        if (line.absent.includes(person.id) || person.situation) return 'fora';
+        if (!person) return isNobody || hasPlan ? t('vaga') : '';
+        if (line.absent.includes(person.id) || person.situation) return t('fora');
         const { isDone, sum, saved: series } = readEntry(launch, person, round);
-        return !isDone ? '' : series?.isSkipped ? 'não' : formatPoints(sum);
+        return !isDone ? '' : series?.isSkipped ? t('não') : formatPoints(sum);
       }}
     />
   );
@@ -255,7 +256,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
 
   if (!shooter || !entry) {
     return (
-      <LauncherScreen title={title} description={`Quem está em ${letterName}?`} screen={`quem:${stationKey}:${lane}`} header={<LaunchHeader launch={launch} title={title} detail={turnText} />}>
+      <LauncherScreen title={title} description={t`Quem está em ${letterName}?`} screen={`quem:${stationKey}:${lane}`} header={<LaunchHeader launch={launch} title={title} detail={turnText} />}>
         {letters}
         <p className="text-lg font-bold">{getWhoQuestion(rules, lane)}</p>
         <WhoPicker launch={launch} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />
@@ -264,16 +265,16 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
   }
 
   const isAbsent = line.absent.includes(shooter.id);
-  const note = shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.`
-    : launch.getOwn(shooter.id).some(({ values }) => isConfirmed(values)) ? 'Já foi conferido. Se mudar, precisa conferir de novo.'
-    : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ') || letterName;
+  const note = shooter.situation ? t`${tSaved(shooter.situation)}. Se lançar, volta a valer.`
+    : launch.getOwn(shooter.id).some(({ values }) => isConfirmed(values)) ? t('Já foi conferido. Se mudar, precisa conferir de novo.')
+    : [shooter.number && t`Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ') || letterName;
   const options: Choice<Option>[] = [
-    { value: 'rounds', label: `Ir para outra ${words.round.one}`, hint: 'Para corrigir, ou se o número lá em cima não é o certo' },
-    { value: 'who', label: 'Trocar quem está aqui', hint: 'O que já foi lançado continua com quem fez' },
-    ...(onLeave ? [{ value: 'leave' as const, label: `Trocar de ${stations.length > 1 ? words.place.one : 'turno'}`, hint: 'O que já foi digitado fica guardado' }] : []),
+    { value: 'rounds', label: t`Ir para outra ${words.round.one}`, hint: t('Para corrigir, ou se o número lá em cima não é o certo') },
+    { value: 'who', label: t('Trocar quem está aqui'), hint: t('O que já foi lançado continua com quem fez') },
+    ...(onLeave ? [{ value: 'leave' as const, label: t`Trocar de ${stations.length > 1 ? words.place.one : bit`turno`}`, hint: t('O que já foi digitado fica guardado') }] : []),
     shooter.situation
-      ? { value: 'return', label: 'Voltar a valer', hint: `Está como: ${shooter.situation}` }
-      : { value: 'disqualify', label: 'Desclassificar', hint: 'Fica sem resultado' },
+      ? { value: 'return', label: t('Voltar a valer'), hint: t`Está como: ${tSaved(shooter.situation)}` }
+      : { value: 'disqualify', label: t('Desclassificar'), hint: t('Fica sem resultado') },
   ];
   const pickOption = (option: Option) => {
     if (option === 'leave') onLeave!();
@@ -296,11 +297,11 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
         ? <ShotPad key={`${shooter.id}:${round}`} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={question !== null} onShot={type} onUndo={undo} />
         : <SumPad key={`${shooter.id}:${round}`} max={rules.max} saved={entry.saved?.sum ?? null} digits={digits} onChange={next => keepSum(launch, shooter, round, next)} isPaused={question !== null} onSave={typeSum} />}
       <div className="grid grid-cols-3 gap-2">
-        <Button type="button" variant="outline" className={SMALL_BUTTON} data-instant disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
+        <Button type="button" variant="outline" className={SMALL_BUTTON} data-instant disabled={steps.length === 0} onClick={undo}>{t('Desfazer')}</Button>
         {entry.isDone || isAbsent || shooter.situation
-          ? <Button type="button" className={SMALL_BUTTON} onClick={() => goTo(findNext(state, lane))}>Pronto</Button>
-          : <Button type="button" variant="outline" className={SMALL_BUTTON} onClick={markAbsent}>Não está aqui</Button>}
-        <Button type="button" variant="outline" className={SMALL_BUTTON} onClick={() => setQuestion('more')}>Mais</Button>
+          ? <Button type="button" className={SMALL_BUTTON} onClick={() => goTo(findNext(state, lane))}>{t('Pronto')}</Button>
+          : <Button type="button" variant="outline" className={SMALL_BUTTON} onClick={markAbsent}>{t('Não está aqui')}</Button>}
+        <Button type="button" variant="outline" className={SMALL_BUTTON} onClick={() => setQuestion('more')}>{t('Mais')}</Button>
       </div>
 
       {(question === 'more' || question === 'who') && (
@@ -311,7 +312,7 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
               <DialogDescription>{letterName}</DialogDescription>
             </DialogHeader>
             {question === 'more'
-              ? <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
+              ? <ChoiceList label={t('Opções')} choices={options} value={null} onPick={pickOption} />
               : <WhoPicker launch={launch} seat={seat} onPick={pickPerson} onNobody={() => pickPerson('')} />}
           </DialogContent>
         </Dialog>
@@ -319,9 +320,9 @@ export function StationLauncher({ launch, turn, station, onLeave, onDone, doneLa
       {question === 'rounds' && <RoundPicker rounds={rounds} label={words.round.one} shooters={shooters} onPick={goToRound} onClose={() => setQuestion(null)} />}
       {question === 'disqualify' && (
         <ConfirmDialog
-          title="Desclassificar?"
-          description={<><strong>{shooter.name}</strong> fica sem resultado. Dá para desfazer.</>}
-          confirmLabel="Desclassificar"
+          title={t('Desclassificar?')}
+          description={<>{rich`${<strong>{shooter.name}</strong>} fica sem resultado. Dá para desfazer.`}</>}
+          confirmLabel={t('Desclassificar')}
           destructive
           onConfirm={() => setSituation(DISQUALIFIED)}
           onClose={() => setQuestion(null)}
@@ -335,8 +336,8 @@ const getWhoQuestion = (rules: TargetLaunch['rules'], lane: number) => {
   const { target, position } = readLane(lane);
   const { place } = getTargetWords(rules.venue, rules.shots);
   const label = getPositionLabel(rules.venue, position);
-  if (rules.perTarget === 1) return `Quem está n${place.isMasculine ? 'o' : 'a'} ${place.one} ${target}?`;
-  return label.endsWith('º') ? `Quem é o ${label} a jogar?` : `Quem está na letra ${label}?`;
+  if (rules.perTarget === 1) return t`Quem está ${place.isMasculine ? bit`no` : bit`na`} ${place.one} ${target}?`;
+  return usesLetters(rules.venue) ? t`Quem está na letra ${label}?` : t`Quem é o ${position}º a jogar?`;
 };
 
 const Letter = ({ rules, lane }: { rules: TargetLaunch['rules']; lane: number }) => {
@@ -358,14 +359,14 @@ function RoundPicker({ rounds, label, shooters, onPick, onClose }: RoundPickerPr
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Qual {label}?</DialogTitle>
-          <DialogDescription>Toque para abrir.</DialogDescription>
+          <DialogTitle>{t`Qual ${label}?`}</DialogTitle>
+          <DialogDescription>{t('Toque para abrir.')}</DialogDescription>
         </DialogHeader>
         <ChoiceList
           label={toSentence(label)}
           choices={listLanes(rounds).map(round => {
             const done = shooters.filter(({ series }) => series[round - 1]).length;
-            return { value: String(round), label: `${round}ª ${label}`, hint: done === 0 ? 'Ninguém fez ainda' : `${done} de ${shooters.length} já ${done === 1 ? 'fez' : 'fizeram'}` };
+            return { value: String(round), label: t`${round}ª ${label}`, hint: done === 0 ? t('Ninguém fez ainda') : t`${done} de ${shooters.length} já ${done === 1 ? bit`fez` : bit`fizeram`}` };
           })}
           value={null}
           onPick={round => onPick(Number(round))}
@@ -390,13 +391,13 @@ function Missing({ shooter, words, onMissed, onLater, onSkip, onFix }: MissingPr
   // O aviso da próxima pessoa sobe para este lugar: o segundo toque não é para ela
   const answer = (action: () => void) => () => { ignoreSecondTap(); action(); };
   const hasSeries = missing.length < shooter.series.length;
-  const numbers = missing.length === 1 ? `a ${words.round.one} ${missing[0]}` : `as ${words.round.many} ${missing.slice(0, -1).join(', ')} e ${missing.at(-1)}`;
+  const numbers = missing.length === 1 ? t`a ${words.round.one} ${missing[0]}` : t`as ${words.round.many} ${missing.slice(0, -1).join(', ')} e ${missing.at(-1)}`;
   return (
     <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950">
-      <p>{hasSeries ? <>Falta{missing.length > 1 ? 'm' : ''} {numbers} de <strong>{shooter.name}</strong>.</> : <><strong>{shooter.name}</strong> não {words.did}.</>}</p>
+      <p>{hasSeries ? <>{rich`Falta${missing.length > 1 ? bit`m` : bit``} ${numbers} de ${<strong>{shooter.name}</strong>}.`}</> : <>{rich`${<strong>{shooter.name}</strong>} não ${words.did}.`}</>}</p>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" className="h-12 bg-white px-2" onClick={answer(hasSeries ? onFix : onMissed)}>{hasSeries ? 'Lançar' : MISSED}</Button>
-        <Button variant="outline" className="h-12 bg-white px-2" onClick={answer(hasSeries ? onSkip : onLater)}>{hasSeries ? `Não ${words.did}` : words.later}</Button>
+        <Button variant="outline" className="h-12 bg-white px-2" onClick={answer(hasSeries ? onFix : onMissed)}>{hasSeries ? t('Lançar') : tSaved(MISSED)}</Button>
+        <Button variant="outline" className="h-12 bg-white px-2" onClick={answer(hasSeries ? onSkip : onLater)}>{hasSeries ? t`Não ${words.did}` : words.later}</Button>
       </div>
     </div>
   );

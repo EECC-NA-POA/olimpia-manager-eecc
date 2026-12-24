@@ -1,5 +1,6 @@
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { WaitingRollCall } from '@/lib/rollCallQueue';
+import { bit, t } from '@/i18n/t';
 
 interface ForgetDialogProps {
   call: WaitingRollCall;
@@ -11,12 +12,12 @@ interface ForgetDialogProps {
 export function ForgetDialog({ call: { isNew, wasTried }, onConfirm, onClose }: ForgetDialogProps) {
   return (
     <ConfirmDialog
-      title="Apagar deste celular?"
+      title={t('Apagar deste celular?')}
       description={
-        !isNew ? 'O que você mudou nesta chamada some deste celular, e não dá para recuperar. A chamada que está no sistema continua como está.'
-          : `Esta chamada some deste celular, e não dá para recuperar.${wasTried ? ' Se uma parte dela já chegou ao sistema, ela aparece na lista e você pode excluir por lá.' : ''}`
+        !isNew ? t('O que você mudou nesta chamada some deste celular, e não dá para recuperar. A chamada que está no sistema continua como está.')
+          : t`Esta chamada some deste celular, e não dá para recuperar.${wasTried ? bit` Se uma parte dela já chegou ao sistema, ela aparece na lista e você pode excluir por lá.` : bit``}`
       }
-      confirmLabel="Apagar deste celular"
+      confirmLabel={t('Apagar deste celular')}
       destructive
       onConfirm={onConfirm}
       onClose={onClose}

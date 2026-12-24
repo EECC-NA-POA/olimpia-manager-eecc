@@ -1,3 +1,5 @@
+import { t } from '@/i18n/t';
+
 /** Situação do pagamento e da inscrição em modalidade, nas palavras que o atleta lê. */
 interface StatusDisplay {
   label: string;
@@ -20,10 +22,10 @@ interface PaymentDisplay extends StatusDisplay {
 }
 
 const PAYMENT_STATUS: Record<string, PaymentDisplay> = {
-  confirmado: { label: 'Pago', short: 'Pago', tag: 'Pago', className: TONES.success },
-  pendente: { label: 'Ainda não confirmado', short: 'A confirmar', tag: 'Pagamento a confirmar', className: TONES.waiting },
-  isento: { label: 'Isento', short: 'Isento', tag: 'Isento', className: TONES.info },
-  cancelado: { label: 'Cancelado', short: 'Cancelado', tag: 'Pagamento cancelado', className: TONES.danger },
+  confirmado: { label: t('Pago'), short: t('Pago'), tag: t('Pago'), className: TONES.success },
+  pendente: { label: t('Ainda não confirmado'), short: t('A confirmar'), tag: t('Pagamento a confirmar'), className: TONES.waiting },
+  isento: { label: t('Isento'), short: t('Isento'), tag: t('Isento'), className: TONES.info },
+  cancelado: { label: t('Cancelado'), short: t('Cancelado'), tag: t('Pagamento cancelado'), className: TONES.danger },
 };
 
 export const getPaymentStatusDisplay = (status: string | null | undefined): PaymentDisplay =>
@@ -36,10 +38,10 @@ export const isPaymentSettled = (status: string) => ['confirmado', 'isento'].inc
 export const normalizeStatus = (status: string) => status.toLowerCase().replace(/a$/, 'o');
 
 const MODALITY_STATUS: Record<string, StatusDisplay> = {
-  confirmado: { label: 'Confirmada', className: TONES.success },
-  pendente: { label: 'Aguardando confirmação', className: TONES.waiting },
-  rejeitado: { label: 'Não aprovada', className: TONES.danger },
-  cancelado: { label: 'Cancelada', className: TONES.muted },
+  confirmado: { label: t('Confirmada'), className: TONES.success },
+  pendente: { label: t('Aguardando confirmação'), className: TONES.waiting },
+  rejeitado: { label: t('Não aprovada'), className: TONES.danger },
+  cancelado: { label: t('Cancelada'), className: TONES.muted },
 };
 
 export const getModalityStatusDisplay = (status: string): StatusDisplay =>

@@ -7,6 +7,7 @@ import { canStillSend, type WaitingRollCall } from '@/lib/rollCallQueue';
 import { cn } from '@/lib/utils';
 import { ForgetDialog } from './ForgetDialog';
 import { formatWhen } from './rollCallText';
+import { bit, t, tSaved } from '@/i18n/t';
 
 interface RollCallQueueNoticeProps {
   queue: RollCallQueue;
@@ -27,7 +28,7 @@ export function RollCallQueueNotice({ queue, eventId, isReadOnly, onOpen }: Roll
   const retryButton = (onClick: () => void) => (
     <Button variant="outline" className="bg-background" disabled={isSending} onClick={onClick}>
       {isSending && <Loader2 className="animate-spin" />}
-      Tentar de novo
+      {t('Tentar de novo')}
     </Button>
   );
 
@@ -40,10 +41,7 @@ export function RollCallQueueNotice({ queue, eventId, isReadOnly, onOpen }: Roll
           title={isOne && <CallName call={first} eventId={eventId} />}
           buttons={problem && retryButton(retry)}
         >
-          {!isOne ? `${waiting.length} chamadas ainda não foram enviadas.` : first.isNew ? 'Esta chamada ainda não foi enviada.' : 'O que você mudou ainda não foi enviado.'}{' '}
-          {!problem ? 'Enviando...' : problem === 'offline' ? 'Sem internet.' : 'O sistema não respondeu.'}{' '}
-          {!isStored ? 'Este celular não deixa guardar: não feche o site.'
-            : problem && (isOne ? 'Está tudo guardado neste celular e sobe sozinho, com o site aberto.' : 'Estão guardadas neste celular e sobem sozinhas, com o site aberto.')}
+          {t`${!isOne ? t`${waiting.length} chamadas ainda não foram enviadas.` : t(first.isNew ? t('Esta chamada ainda não foi enviada.') : t('O que você mudou ainda não foi enviado.'))} ${t(!problem ? t('Enviando...') : problem === 'offline' ? t('Sem internet.') : t('O sistema não respondeu.'))} ${!isStored ? t('Este celular não deixa guardar: não feche o site.') : problem && t(isOne ? t('Está tudo guardado neste celular e sobe sozinho, com o site aberto.') : t('Estão guardadas neste celular e sobem sozinhas, com o site aberto.'))}`}
         </Card>
       )}
       {calls.filter(({ refusal }) => refusal).map(call => (
@@ -54,12 +52,11 @@ export function RollCallQueueNotice({ queue, eventId, isReadOnly, onOpen }: Roll
           buttons={
             <>
               {retryButton(() => reopen(call))}
-              <Button variant="ghost" className="underline" onClick={() => setForgetting(call)}>Apagar deste celular</Button>
+              <Button variant="ghost" className="underline" onClick={() => setForgetting(call)}>{t('Apagar deste celular')}</Button>
             </>
           }
         >
-          O sistema não aceitou. {call.refusal}
-          {isReadOnly && call.eventId === eventId && ' O evento já foi encerrado: mostre esta tela à organização.'} O que você marcou continua guardado neste celular.
+          {t`O sistema não aceitou. ${tSaved(call.refusal!)}${isReadOnly && call.eventId === eventId && bit` O evento já foi encerrado: mostre esta tela à organização.`} O que você marcou continua guardado neste celular.`}
         </Card>
       ))}
       {calls.filter(({ overruled }) => overruled).map(call => (
@@ -69,12 +66,12 @@ export function RollCallQueueNotice({ queue, eventId, isReadOnly, onOpen }: Roll
           title={<CallName call={call} eventId={eventId} />}
           buttons={
             <>
-              {call.eventId === eventId && <Button variant="outline" className="bg-background" onClick={() => onOpen(call.rollCall.id)}>Ver o que mudou</Button>}
-              <Button variant="ghost" className="underline" onClick={() => forget(call)}>Entendi</Button>
+              {call.eventId === eventId && <Button variant="outline" className="bg-background" onClick={() => onOpen(call.rollCall.id)}>{t('Ver o que mudou')}</Button>}
+              <Button variant="ghost" className="underline" onClick={() => forget(call)}>{t('Entendi')}</Button>
             </>
           }
         >
-          Foi enviada, mas alguém já tinha mudado uma parte dela. Nessa parte, ficou o que está no sistema.
+          {t('Foi enviada, mas alguém já tinha mudado uma parte dela. Nessa parte, ficou o que está no sistema.')}
         </Card>
       ))}
       {forgetting && (
@@ -88,7 +85,7 @@ function CallName({ call: { rollCall, eventId: ofEvent }, eventId }: { call: Wai
   return (
     <>
       <strong className="block">{getRepresentationLabel(rollCall.representation)}</strong>
-      <span className="block first-letter:uppercase">{formatWhen(rollCall.start, rollCall.end)}{ofEvent !== eventId && ', em outro evento'}</span>
+      <span className="block first-letter:uppercase">{t`${formatWhen(rollCall.start, rollCall.end)}${ofEvent !== eventId && bit`, em outro evento`}`}</span>
     </>
   );
 }

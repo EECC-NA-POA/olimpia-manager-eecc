@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import type { Entrant } from '@/hooks/useEntrants';
 import type { Ranked, Unranked } from '@/lib/ranking';
 import { cn } from '@/lib/utils';
+import { t, tSaved } from '@/i18n/t';
 
 /** Com mais gente do que isto, o resto aparece quando alguém pede */
 const PAGE = 20;
@@ -33,7 +34,7 @@ function LongList({ className, total, children }: LongListProps) {
     <>
       <ol ref={list} className={cn('overflow-hidden rounded-xl border bg-card', className)}>{shown}</ol>
       {shown.length < children.length && (
-        <Button variant="outline" className="mt-3 h-12 w-full text-base" onClick={showAll}>Mostrar todas ({total ?? children.length})</Button>
+        <Button variant="outline" className="mt-3 h-12 w-full text-base" onClick={showAll}>{t`Mostrar todas (${total ?? children.length})`}</Button>
       )}
     </>
   );
@@ -55,12 +56,12 @@ const Person = ({ entrant: { name, number, branchName }, text, isUnchecked, plac
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
       <div className="w-min min-w-0 flex-auto">
         <p className="break-words font-semibold leading-5">{name}</p>
-        <p className="text-sm text-gray-700">{[number && `Nº ${number}`, branchName].filter(Boolean).join(', ')}</p>
-        {text && <p className="whitespace-pre-line text-pretty text-sm">{text}</p>}
+        <p className="text-sm text-gray-700">{[number && t`Nº ${number}`, branchName].filter(Boolean).join(', ')}</p>
+        {text && <p className="whitespace-pre-line text-pretty text-sm">{tSaved(text)}</p>}
         {isUnchecked && (
           <p className="flex items-center gap-1 text-sm font-medium text-olimpics-orange-strong">
             <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden />
-            Falta conferir
+            {t('Falta conferir')}
           </p>
         )}
       </div>
@@ -89,7 +90,7 @@ export const RankedList = ({ label, ranked, people, total, isHidden }: RankedLis
           entrant={people.get(id)!}
           text={detail}
           isUnchecked={!isConfirmed && !isOpen}
-          place={<strong className={cn('shrink-0 text-center font-display text-[28px] leading-8 tabular-nums', total > 99 ? 'w-14' : 'w-10')}>{place}º</strong>}
+          place={<strong className={cn('shrink-0 text-center font-display text-[28px] leading-8 tabular-nums', total > 99 ? 'w-14' : 'w-10')}>{t`${place}º`}</strong>}
           result={result}
         />
       ))}

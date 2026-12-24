@@ -5,6 +5,7 @@ import '@/styles/board.css';
 import '@/styles/boards/stage.css';
 import { JudgesTable } from './JudgesTable';
 import { Figure, paint, type PieceData, type Pose } from './Piece';
+import { t } from '@/i18n/t';
 
 type Performer = Pick<PieceData, 'color' | 'isWoman'>;
 
@@ -189,6 +190,6 @@ export const StageSign = ({ place, number, name, next }: StageSignProps) => (
 export const StagePanel = ({ place, panel }: { place: CriteriaVenue | null; panel: number }) => (
   <div className="overflow-hidden rounded-2xl">
     <StageScene place={place} cast={PAIR} />
-    <JudgesTable label={panel === 1 ? 'Mesa com 1 jurado' : `Mesa com ${panel} jurados`} seats={Array.from({ length: panel }, (_, index) => ({ mark: String(index + 1), name: '' }))} />
+    <JudgesTable label={panel === 1 ? t('Mesa com 1 jurado') : t`Mesa com ${panel} jurados`} seats={Array.from({ length: panel }, (_, index) => ({ mark: String(index + 1), name: '' }))} />
   </div>
 );

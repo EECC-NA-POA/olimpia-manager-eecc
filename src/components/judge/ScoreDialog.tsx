@@ -20,11 +20,12 @@ import { getTypedFields, isSameDraft, type ScoreDraft, toDraft } from './scoreDr
 import { ScoreFieldInput } from './ScoreFieldInput';
 import { type SheetTarget, toSheetMarks } from './sheetMarks';
 import { useQueueAction } from './useQueueAction';
+import { rich, t, tSaved } from '@/i18n/t';
 
 /** O que fazer com o campo que ficou sem valor */
 const CALCULATION_HINTS = {
-  maior: 'Em metros. X é queimou, traço é passou a vez. Quem não fez fica em branco.',
-  soma: 'Dá para salvar agora e completar as outras depois.',
+  maior: t('Em metros. X é queimou, traço é passou a vez. Quem não fez fica em branco.'),
+  soma: t('Dá para salvar agora e completar as outras depois.'),
   media: null,
 };
 
@@ -38,10 +39,10 @@ function getTimeDoubt(field: CampoModelo, text: string, time: number, peers: Sco
     .filter(({ ms }) => ms > 0)
     .sort((a, b) => a.ms - b.ms);
   if (isOdd(time, others.map(({ ms }) => ms))) {
-    return others.length === 1 ? `O outro tempo desta prova é ${others[0].text}.` : `Os outros tempos desta prova vão de ${others[0].text} a ${others.at(-1)!.text}.`;
+    return others.length === 1 ? t`O outro tempo desta prova é ${others[0].text}.` : t`Os outros tempos desta prova vão de ${others[0].text} a ${others.at(-1)!.text}.`;
   }
-  if (/^\d+:$/.test(text)) return 'Você digitou só os minutos, sem os segundos.';
-  return time > MAX_TIME ? 'Passa de 3 horas.' : null;
+  if (/^\d+:$/.test(text)) return t('Você digitou só os minutos, sem os segundos.');
+  return time > MAX_TIME ? t('Passa de 3 horas.') : null;
 }
 
 interface ScoreDialogProps {
@@ -113,9 +114,9 @@ export function ScoreDialog({ title, name, context, members, fields, score, own,
   const doubts = !hasResult ? [] : parsed.flatMap(({ field, text, result }) => {
     if (!('value' in result) || !result.value) return [];
     const saved = formatSaved(field, result.value.text);
-    if (isMissingComma(field, text)) return [{ title: 'Confira a medida', saved, reason: 'Você digitou sem vírgula.' }];
+    if (isMissingComma(field, text)) return [{ title: t('Confira a medida'), saved, reason: t('Você digitou sem vírgula.') }];
     const reason = getFieldFormat(field) === 'tempo' && getTimeDoubt(field, text, result.value.value, peers);
-    return reason ? [{ title: `É ${saved} mesmo?`, saved, reason }] : [];
+    return reason ? [{ title: t`É ${saved} mesmo?`, saved, reason }] : [];
   });
 
   const leave = () => {
@@ -129,9 +130,9 @@ export function ScoreDialog({ title, name, context, members, fields, score, own,
     Object.entries(typedValues).forEach(([key, value]) => { values[key] = situation ? null : value; });
     void run({
       store: () => queue.add(toSheetMarks(target, fields, shown.own, values, hasNotes ? notes.trim() : shown.score?.notes ?? '')),
-      sentText: `Nota de ${name} salva`,
-      storedText: `Nota de ${name} guardada neste celular`,
-      refusedText: 'A nota ainda não foi enviada',
+      sentText: t`Nota de ${name} salva`,
+      storedText: t`Nota de ${name} guardada neste celular`,
+      refusedText: t('A nota ainda não foi enviada'),
       onStored: () => onDraft(null),
       onDone: onClose,
     });
@@ -139,9 +140,9 @@ export function ScoreDialog({ title, name, context, members, fields, score, own,
   const remove = () => {
     void run({
       store: () => queue.remove(shown.own, { modalityId: target.modalityId, modelId: target.modelId, fields: calculation ? [calculation.result, ...calculation.parts] : [] }),
-      sentText: `Nota de ${name} apagada`,
-      storedText: `Nota de ${name} apagada neste celular`,
-      refusedText: 'A nota ainda não foi apagada',
+      sentText: t`Nota de ${name} apagada`,
+      storedText: t`Nota de ${name} apagada neste celular`,
+      refusedText: t('A nota ainda não foi apagada'),
       onStored: () => onDraft(null),
       onDone: onClose,
     });
@@ -184,7 +185,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, own,
               {warning && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{warning}</p>}
               {score && isConfirmed(score.values) && (
                 <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                  Este resultado já foi conferido. Se você salvar de novo, ele volta a aparecer para o atleta como não conferido.
+                  {t('Este resultado já foi conferido. Se você salvar de novo, ele volta a aparecer para o atleta como não conferido.')}
                 </p>
               )}
 
@@ -208,53 +209,53 @@ export function ScoreDialog({ title, name, context, members, fields, score, own,
                   </div>
                   {calculation && (
                     <p role="status" className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-primary/10 px-4 py-3">
-                      <span>{calculation.result.rotulo_campo}</span>
+                      <span>{tSaved(calculation.result.rotulo_campo)}</span>
                       <strong className="text-2xl">{calculated?.text ?? '-'}</strong>
                     </p>
                   )}
-                  {showErrors && isEmpty && <p role="alert" data-form-error className="text-sm text-red-700">Preencha pelo menos um campo.</p>}
+                  {showErrors && isEmpty && <p role="alert" data-form-error className="text-sm text-red-700">{t('Preencha pelo menos um campo.')}</p>}
                 </>
               ) : (
                 <div className="space-y-3">
-                  <p className="font-semibold">Por que não teve resultado?</p>
+                  <p className="font-semibold">{t('Por que não teve resultado?')}</p>
                   <ChoiceList
                     isSelection
-                    label="Por que não teve resultado"
-                    choices={[...new Set([...SITUATIONS, ...(situation ? [situation] : [])])].map(value => ({ value, label: value }))}
+                    label={t('Por que não teve resultado')}
+                    choices={[...new Set([...SITUATIONS, ...(situation ? [situation] : [])])].map(value => ({ value, label: tSaved(value) }))}
                     value={situation}
                     onPick={value => change({ situation: value })}
                   />
-                  {showErrors && !situation && <p role="alert" data-form-error className="text-sm text-red-700">Escolha o motivo.</p>}
+                  {showErrors && !situation && <p role="alert" data-form-error className="text-sm text-red-700">{t('Escolha o motivo.')}</p>}
                 </div>
               )}
 
               {hasNotes && showsNotes && (
                 <div className="space-y-2">
-                  <Label htmlFor={notesId}>Observação</Label>
+                  <Label htmlFor={notesId}>{t('Observação')}</Label>
                   <Textarea id={notesId} autoFocus={!notes} className="text-base" rows={2} value={notes} onChange={event => change({ notes: event.target.value })} />
                 </div>
               )}
               <div className="-mx-2 flex flex-wrap gap-x-2">
                 <Button type="button" variant="ghost" className={textButton} onClick={() => { setShowErrors(false); change({ situation: hasResult ? '' : null }); }}>
-                  {hasResult ? 'Não teve resultado' : 'Teve resultado'}
+                  {hasResult ? t('Não teve resultado') : t('Teve resultado')}
                 </Button>
                 {hasNotes && !showsNotes && (
-                  <Button type="button" variant="ghost" className={textButton} onClick={() => setShowsNotes(true)}>Escrever observação</Button>
+                  <Button type="button" variant="ghost" className={textButton} onClick={() => setShowsNotes(true)}>{t('Escrever observação')}</Button>
                 )}
                 {score && (
                   <Button type="button" variant="ghost" className="px-2 text-base text-red-700 hover:bg-red-50 hover:text-red-700" disabled={isSending} onClick={() => setQuestion('delete')}>
                     <Trash2 aria-hidden className="mr-2 h-4 w-4" />
-                    Apagar esta nota
+                    {t('Apagar esta nota')}
                   </Button>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t bg-card px-4 py-3 sm:px-6">
-              <Button type="button" variant="outline" className="h-12 text-base" onClick={leave}>Voltar</Button>
+              <Button type="button" variant="outline" className="h-12 text-base" onClick={leave}>{t('Voltar')}</Button>
               <Button type="submit" className="h-12 text-base" disabled={isSending}>
                 {isSending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Salvar nota
+                {t('Salvar nota')}
               </Button>
             </div>
           </form>
@@ -263,9 +264,9 @@ export function ScoreDialog({ title, name, context, members, fields, score, own,
 
       {question === 'delete' && (
         <ConfirmDialog
-          title="Apagar esta nota?"
-          description={<>{context}: a nota que você deu para <strong>{name}</strong> será apagada. Não dá para desfazer.</>}
-          confirmLabel="Apagar nota"
+          title={t('Apagar esta nota?')}
+          description={<>{rich`${context}: a nota que você deu para ${<strong>{name}</strong>} será apagada. Não dá para desfazer.`}</>}
+          confirmLabel={t('Apagar nota')}
           destructive
           isSaving={isSending}
           onConfirm={remove}
@@ -275,19 +276,19 @@ export function ScoreDialog({ title, name, context, members, fields, score, own,
       {question === 'doubt' && doubts.length > 0 && (
         <ConfirmDialog
           title={doubts[0].title}
-          description={<>{[...new Set(doubts.map(({ reason }) => reason))].join(' ')} Vai ficar <strong>{doubts.map(({ saved }) => saved).join(', ')}</strong>. Está certo?</>}
-          confirmLabel="Está certo, salvar"
-          cancelLabel="Corrigir"
+          description={<>{rich`${[...new Set(doubts.map(({ reason }) => reason))].join(' ')} Vai ficar ${<strong>{doubts.map(({ saved }) => saved).join(', ')}</strong>}. Está certo?`}</>}
+          confirmLabel={t('Está certo, salvar')}
+          cancelLabel={t('Corrigir')}
           onConfirm={() => { setQuestion(null); send(); }}
           onClose={() => setQuestion(null)}
         />
       )}
       {question === 'leave' && (
         <ConfirmDialog
-          title="Sair sem salvar?"
-          description="O que você digitou será perdido."
-          confirmLabel="Sair sem salvar"
-          cancelLabel="Continuar a nota"
+          title={t('Sair sem salvar?')}
+          description={t('O que você digitou será perdido.')}
+          confirmLabel={t('Sair sem salvar')}
+          cancelLabel={t('Continuar a nota')}
           destructive
           onConfirm={() => { onDraft(null); onClose(); }}
           onClose={() => setQuestion(null)}

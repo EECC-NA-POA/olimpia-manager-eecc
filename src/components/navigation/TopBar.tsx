@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import type { PageHeaderProps } from './PageHeader';
 import { RefreshButton, UnreadBadge } from './parts';
 import { TopNotice } from './TopNotice';
+import { t } from '@/i18n/t';
 
 const ICON_BUTTON = 'relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white disabled:opacity-50';
 
@@ -23,7 +24,7 @@ export function TopBar({ menu: { eventName, canRefresh, unreadCount }, title, ba
       )}
       <header className={cn('sticky top-0 z-40 flex h-[var(--shell-top)] items-center bg-olimpics-green-deep text-white lg:hidden print:hidden', back ? 'gap-1 pl-1 pr-4 sm:pl-3 sm:pr-6' : 'pl-4 pr-1.5 sm:pl-6 sm:pr-3.5')}>
         {back && (
-          <button type="button" onClick={back.onClick} disabled={back.disabled} aria-label={back.label ? `Voltar para ${back.label}` : 'Voltar'} className={ICON_BUTTON}>
+          <button type="button" onClick={back.onClick} disabled={back.disabled} aria-label={back.label ? t`Voltar para ${back.label}` : t('Voltar')} className={ICON_BUTTON}>
             <ArrowLeft className="h-6 w-6" />
           </button>
         )}
@@ -34,7 +35,7 @@ export function TopBar({ menu: { eventName, canRefresh, unreadCount }, title, ba
         ) : (
           <>
             {canRefresh && <RefreshButton iconOnly className="h-12 w-12 hover:bg-white/10 hover:text-white [&_svg]:size-5" />}
-            <Link to="/notifications" aria-label={unreadCount > 0 ? `Notificações: ${unreadCount} não lidas` : 'Notificações'} className={ICON_BUTTON}>
+            <Link to="/notifications" aria-label={unreadCount > 0 ? t`Notificações: ${unreadCount} não lidas` : t('Notificações')} className={ICON_BUTTON}>
               <Bell className="h-6 w-6" />
               <UnreadBadge count={unreadCount} className="absolute right-0.5 top-0.5" />
             </Link>

@@ -9,15 +9,17 @@ import { toSentence } from '@/lib/planText';
 import type { RoundVenue } from '@/lib/venues';
 import { NumberField } from './NumberField';
 import type { GetQuestions } from './question';
+import { showNumber } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 const Art = (props: Parameters<typeof TargetFace>[0]) => <TargetFace {...props} className="h-14 w-[51px] shrink-0" />;
 
 const PIN_COUNTS: Choice<PinCount>[] = [
   {
-    value: 'lane', label: 'A pista mostra o total', hint: 'O juiz copia o total de cada partida',
+    value: 'lane', label: t('A pista mostra o total'), hint: t('O juiz copia o total de cada partida'),
     art: <span aria-hidden className="grid h-14 w-[51px] shrink-0 place-items-center rounded-md border-2 border-[#F3E7C9] bg-[#12402A] font-display text-2xl font-bold text-white shadow">148</span>,
   },
-  { value: 'judge', label: 'O juiz conta', hint: 'Os pinos de cada bola. O sistema soma o strike e o spare.', art: <Art venue="bowling" shots={['7']} /> },
+  { value: 'judge', label: t('O juiz conta'), hint: t('Os pinos de cada bola. O sistema soma o strike e o spare.'), art: <Art venue="bowling" shots={['7']} /> },
 ];
 /** Na placa, o pino que mais vale: os cinco números não se leem neste tamanho */
 const PegArt = ({ value }: { value: PegValues }) => (
@@ -27,9 +29,9 @@ const PegArt = ({ value }: { value: PegValues }) => (
   </span>
 );
 const PEG_CHOICES: Choice<PegValues>[] = [
-  { value: 'one', label: 'Todos valem 1', hint: 'Conta quantas argolas entraram', art: <PegArt value="one" /> },
-  { value: 'units', label: 'De 1 a 5', hint: 'O mais difícil vale 5', art: <PegArt value="units" /> },
-  { value: 'tens', label: 'De 10 a 50', hint: 'O mais difícil vale 50', art: <PegArt value="tens" /> },
+  { value: 'one', label: t('Todos valem 1'), hint: t('Conta quantas argolas entraram'), art: <PegArt value="one" /> },
+  { value: 'units', label: t('De 1 a 5'), hint: t('O mais difícil vale 5'), art: <PegArt value="units" /> },
+  { value: 'tens', label: t('De 10 a 50'), hint: t('O mais difícil vale 50'), art: <PegArt value="tens" /> },
 ];
 
 /** Até quantas pessoas se revezam em cada alvo, e quantas flechas cabem em uma série */
@@ -42,10 +44,10 @@ const LIMITS: Record<RoundVenue, { perTarget: number; shots: { min: number; max:
 const OTHER_LIMITS = { perTarget: 6, shots: { min: 1, max: 12 } };
 
 const PLACE_QUESTIONS: Record<RoundVenue, string> = {
-  target: 'Quantos alvos vão estar montados?',
-  range: 'Quantos alvos vão estar montados?',
-  bowling: 'Quantas pistas dá para usar?',
-  pegs: 'Quantos postos de argola vão estar montados?',
+  target: t('Quantos alvos vão estar montados?'),
+  range: t('Quantos alvos vão estar montados?'),
+  bowling: t('Quantas pistas dá para usar?'),
+  pegs: t('Quantos postos de argola vão estar montados?'),
 };
 
 export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: currentVenue }) => {
@@ -56,7 +58,7 @@ export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: curr
   const { place, round, shot } = getTargetWords(venue, shots);
   const limits = venue ? LIMITS[venue] : OTHER_LIMITS;
   const people = targets * perTarget;
-  const total = `até ${(max * rounds).toLocaleString('pt-BR')} pontos`;
+  const total = t`até ${showNumber(max * rounds)} pontos`;
   const summary = venue === 'bowling' ? toSentence(total) : `${rounds * shots} ${rounds * shots === 1 ? shot.one : shot.many}, ${total}`;
 
   const line = (caption: string) => (
@@ -71,13 +73,13 @@ export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: curr
       <p className="text-center">{summary}</p>
     </div>
   );
-  const inTurn = `${people} ${people === 1 ? 'pessoa' : 'pessoas'} por turno`;
+  const inTurn = t`${people} ${people === 1 ? bit`pessoa` : bit`pessoas`} por turno`;
 
   return [
     {
       id: 'targets',
       follows: ['venue'],
-      title: venue ? PLACE_QUESTIONS[venue] : 'Quantos postos vão funcionar ao mesmo tempo?',
+      title: venue ? PLACE_QUESTIONS[venue] : t('Quantos postos vão funcionar ao mesmo tempo?'),
       fields: [],
       content: <>{line(inTurn)}<Stepper label={toSentence(place.many)} unit={targets === 1 ? place.one : place.many} min={1} max={12} value={targets} onChange={value => set('targets', value)} /></>,
       answer: { label: toSentence(place.many), value: targets },
@@ -85,22 +87,22 @@ export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: curr
     {
       id: 'perTarget',
       follows: ['venue'],
-      title: `Quantas pessoas em cada ${place.one}?`,
-      hint: venue === 'bowling' || venue === 'pegs' ? 'Elas se revezam, uma de cada vez.' : undefined,
+      title: t`Quantas pessoas em cada ${place.one}?`,
+      hint: venue === 'bowling' || venue === 'pegs' ? t('Elas se revezam, uma de cada vez.') : undefined,
       fields: [],
-      content: <>{line(inTurn)}<Stepper label="Pessoas" unit={perTarget === 1 ? 'pessoa' : 'pessoas'} min={1} max={limits.perTarget} value={perTarget} onChange={value => set('perTarget', value)} /></>,
-      answer: { label: `Pessoas em cada ${place.one}`, value: perTarget },
+      content: <>{line(inTurn)}<Stepper label={t('Pessoas')} unit={perTarget === 1 ? t('pessoa') : t('pessoas')} min={1} max={limits.perTarget} value={perTarget} onChange={value => set('perTarget', value)} /></>,
+      answer: { label: t`Pessoas em cada ${place.one}`, value: perTarget },
     },
     {
       id: 'pinCount',
       follows: ['venue'],
       skip: venue !== 'bowling',
-      title: 'Quem conta os pinos?',
+      title: t('Quem conta os pinos?'),
       fields: [],
       isChoice: true,
       content: answer => (
         <ChoiceList
-          label="Quem conta os pinos"
+          label={t('Quem conta os pinos')}
           choices={PIN_COUNTS}
           value={pinCount}
           onPick={value => answer(() => {
@@ -109,22 +111,22 @@ export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: curr
           })}
         />
       ),
-      answer: venue === 'bowling' ? { label: 'Quem conta os pinos', value: PIN_COUNTS.find(({ value }) => value === pinCount)?.label } : undefined,
+      answer: venue === 'bowling' ? { label: t('Quem conta os pinos'), value: PIN_COUNTS.find(({ value }) => value === pinCount)?.label } : undefined,
     },
     {
       id: 'pegValues',
       follows: ['venue'],
       skip: venue !== 'pegs',
-      title: 'Quanto vale cada pino?',
+      title: t('Quanto vale cada pino?'),
       fields: [],
       isChoice: true,
-      content: answer => <ChoiceList label="Valor dos pinos" choices={PEG_CHOICES} value={pegValues} onPick={value => answer(() => set('pegValues', value))} />,
-      answer: venue === 'pegs' ? { label: 'Cada pino', value: PEG_CHOICES.find(({ value }) => value === pegValues)?.label } : undefined,
+      content: answer => <ChoiceList label={t('Valor dos pinos')} choices={PEG_CHOICES} value={pegValues} onPick={value => answer(() => set('pegValues', value))} />,
+      answer: venue === 'pegs' ? { label: t('Cada pino'), value: PEG_CHOICES.find(({ value }) => value === pegValues)?.label } : undefined,
     },
     {
       id: 'rounds',
       follows: ['venue', 'pinCount'],
-      title: `Quantas ${round.many} cada pessoa ${venue === 'target' || venue === 'range' ? 'atira' : venue ? 'joga' : 'faz'}?`,
+      title: t`Quantas ${round.many} cada pessoa ${venue === 'target' || venue === 'range' ? bit`atira` : venue ? bit`joga` : bit`faz`}?`,
       fields: [],
       content: (
         <>
@@ -138,21 +140,21 @@ export const getRoundQuestions: GetQuestions = ({ form, values, set, venue: curr
       id: 'shots',
       follows: ['venue'],
       skip: venue === 'bowling',
-      title: `Quant${shot.isMasculine ? 'o' : 'a'}s ${shot.many} em cada ${round.one}?`,
+      title: t`${shot.isMasculine ? bit`Quantos` : bit`Quantas`} ${shot.many} em cada ${round.one}?`,
       fields: [],
       content: <>{sheet}<Stepper label={toSentence(shot.many)} unit={shots === 1 ? shot.one : shot.many} {...limits.shots} step={venue === 'range' && shots % 5 === 0 ? 5 : 1} value={shots} onChange={value => set('shots', value)} /></>,
-      answer: venue === 'bowling' ? undefined : { label: `${toSentence(shot.many)} em cada ${round.one}`, value: `${shots}. ${toSentence(summary)}.` },
+      answer: venue === 'bowling' ? undefined : { label: t`${toSentence(shot.many)} em cada ${round.one}`, value: `${shots}. ${toSentence(summary)}.` },
     },
     {
       id: 'shotValue',
       follows: ['venue'],
       skip: venue !== null,
-      title: 'Quanto vale cada jogada, no máximo?',
+      title: t('Quanto vale cada jogada, no máximo?'),
       fields: ['shotValue'],
       focus: 'shotValue',
       hideLabels: true,
-      content: <NumberField form={form} name="shotValue" label="Valor máximo" />,
-      answer: venue ? undefined : { label: 'Cada jogada vale até', value: `${values.shotValue}. ${summary}.` },
+      content: <NumberField form={form} name="shotValue" label={t('Valor máximo')} />,
+      answer: venue ? undefined : { label: t('Cada jogada vale até'), value: `${values.shotValue}. ${summary}.` },
     },
   ];
 };

@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { ReadScore } from './readScore';
+import { tSaved } from '@/i18n/t';
 
 /** O que vale, para ler de longe, ou por que não teve resultado */
 export const ResultText = ({ main, situation }: Pick<ReadScore, 'main' | 'situation'>) => (
   <span className={cn('block', situation ? 'ml-auto max-w-32 text-sm font-medium leading-tight' : 'font-display text-2xl font-bold leading-none tabular-nums')}>
-    {situation ?? main}
+    {situation ? tSaved(situation) : main}
   </span>
 );
 

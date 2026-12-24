@@ -12,6 +12,7 @@ import { changeResultType, createField, type FormField, getFieldError, getLanesE
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { FieldCard } from './FieldCard';
 import type { ModalityRules } from './useModalityRules';
+import { bit, rich, t } from '@/i18n/t';
 
 interface SwitchRowProps {
   label: string;
@@ -93,48 +94,48 @@ export function ScoringRulesDialog({ rules, isGone, onUnsaved, onStay, onClose, 
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="break-words leading-snug">{rules.name}</DialogTitle>
-            <DialogDescription>O que o juiz preenche e quem ganha.</DialogDescription>
+            <DialogDescription>{t('O que o juiz preenche e quem ganha.')}</DialogDescription>
           </DialogHeader>
 
           <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-5">
-            <Group title="Resultado">
+            <Group title={t('Resultado')}>
               <div className="space-y-2">
-                <Label htmlFor={`${id}-type`}>Como a prova é medida</Label>
+                <Label htmlFor={`${id}-type`}>{t('Como a prova é medida')}</Label>
                 <Select value={form.resultType} onValueChange={value => setForm(changeResultType(form, value as ResultType))}>
                   <SelectTrigger id={`${id}-type`}><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="tempo">Tempo (o menor ganha)</SelectItem>
-                    <SelectItem value="distancia">Distância (a maior ganha)</SelectItem>
-                    <SelectItem value="pontos">Pontos</SelectItem>
+                    <SelectItem value="tempo">{t('Tempo (o menor ganha)')}</SelectItem>
+                    <SelectItem value="distancia">{t('Distância (a maior ganha)')}</SelectItem>
+                    <SelectItem value="pontos">{t('Pontos')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {form.resultType === 'pontos' && (
                 <div className="space-y-2">
-                  <Label htmlFor={`${id}-order`}>Quem ganha</Label>
+                  <Label htmlFor={`${id}-order`}>{t('Quem ganha')}</Label>
                   <Select value={form.lowerWins ? 'menor' : 'maior'} onValueChange={value => update({ lowerWins: value === 'menor' })}>
                     <SelectTrigger id={`${id}-order`}><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="maior">Quem faz mais pontos</SelectItem>
-                      <SelectItem value="menor">Quem faz menos pontos</SelectItem>
+                      <SelectItem value="maior">{t('Quem faz mais pontos')}</SelectItem>
+                      <SelectItem value="menor">{t('Quem faz menos pontos')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               )}
             </Group>
 
-            <Group title="Baterias">
+            <Group title={t('Baterias')}>
               <SwitchRow
-                label="Dividir em baterias"
-                hint="Cada pessoa ou equipe recebe uma nota em cada bateria que disputar."
+                label={t('Dividir em baterias')}
+                hint={t('Cada pessoa ou equipe recebe uma nota em cada bateria que disputar.')}
                 checked={form.usesHeats}
                 onChange={usesHeats => update({ usesHeats })}
               />
               {form.usesHeats && (
                 <>
-                  <SwitchRow label="Tem bateria final" hint="Uma bateria a mais, para decidir os vencedores." checked={form.allowsFinal} onChange={allowsFinal => update({ allowsFinal })} />
+                  <SwitchRow label={t('Tem bateria final')} hint={t('Uma bateria a mais, para decidir os vencedores.')} checked={form.allowsFinal} onChange={allowsFinal => update({ allowsFinal })} />
                   <div className="space-y-2">
-                    <Label htmlFor={`${id}-lanes`}>Quantas raias <span className="font-normal text-muted-foreground">(opcional)</span></Label>
+                    <Label htmlFor={`${id}-lanes`}>{rich`Quantas raias ${<span className="font-normal text-muted-foreground">{bit`(opcional)`}</span>}`}</Label>
                     <Input
                       id={`${id}-lanes`}
                       inputMode="numeric"
@@ -149,7 +150,7 @@ export function ScoringRulesDialog({ rules, isGone, onUnsaved, onStay, onClose, 
               )}
             </Group>
 
-            <Group title="O que o juiz preenche">
+            <Group title={t('O que o juiz preenche')}>
               <ul className="space-y-4">
                 {form.fields.map((field, index) => (
                   <FieldCard
@@ -166,15 +167,15 @@ export function ScoringRulesDialog({ rules, isGone, onUnsaved, onStay, onClose, 
               </ul>
               <Button type="button" variant="outline" className="w-full border-dashed" onClick={() => update({ fields: [...form.fields, createField()] })}>
                 <Plus className="mr-2 h-4 w-4" />
-                Adicionar campo
+                {t('Adicionar campo')}
               </Button>
             </Group>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>Voltar</Button>
+              <Button type="button" variant="outline" onClick={handleClose}>{t('Voltar')}</Button>
               <Button type="submit" disabled={save.isPending}>
                 {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Salvar regras
+                {t('Salvar regras')}
               </Button>
             </DialogFooter>
           </form>
@@ -182,10 +183,10 @@ export function ScoringRulesDialog({ rules, isGone, onUnsaved, onStay, onClose, 
       </Dialog>
       {(isLeaving || isGone) && (
         <ConfirmDialog
-          title="Sair sem salvar?"
-          description="O que você mudou nas regras será perdido."
-          confirmLabel="Sair sem salvar"
-          cancelLabel="Continuar"
+          title={t('Sair sem salvar?')}
+          description={t('O que você mudou nas regras será perdido.')}
+          confirmLabel={t('Sair sem salvar')}
+          cancelLabel={t('Continuar')}
           destructive
           onConfirm={onClose}
           onClose={() => { setIsLeaving(false); if (isGone) onStay(); }}

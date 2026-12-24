@@ -8,6 +8,7 @@ import { getMaxCourts, hasLittleRest } from '@/lib/games';
 import { countNoun } from '@/lib/planText';
 import type { GameRules } from '@/lib/sports';
 import { cn } from '@/lib/utils';
+import { bit, t } from '@/i18n/t';
 
 interface CourtsPickerProps {
   rules: GameRules;
@@ -24,7 +25,7 @@ interface CourtsPickerProps {
 }
 
 /** "Quantas mesas ao mesmo tempo?" */
-export const askCourts = ({ sport: { place } }: GameRules) => `Quant${place.isMasculine ? 'os' : 'as'} ${place.many} ao mesmo tempo?`;
+export const askCourts = ({ sport: { place } }: GameRules) => t`${place.isMasculine ? bit`Quantos` : bit`Quantas`} ${place.many} ao mesmo tempo?`;
 
 /** Uma quadra, mesa ou tatame no desenho para cada um que existe de verdade */
 export function CourtsPicker({ rules, count, isTeam, courts, isWoman, onChange, className, children }: CourtsPickerProps) {
@@ -51,7 +52,7 @@ export function CourtsPicker({ rules, count, isTeam, courts, isWoman, onChange, 
         {hasLittleRest(rules, count, courts) && (
           <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">
             <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
-            Quase sem descanso: com {countNoun(courts, place)}, muita gente {getGameVerb(rules)} duas vezes seguidas.
+            {t`Quase sem descanso: com ${countNoun(courts, place)}, muita gente ${getGameVerb(rules).does} duas vezes seguidas.`}
           </p>
         )}
         {children}

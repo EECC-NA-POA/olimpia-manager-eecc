@@ -1,10 +1,11 @@
 import type { AthleteScore } from './api/scores';
 import { readGameKeys } from './gameKeys';
-import { getGameLabel, toFinalScore } from './gameText';
+import { getGameLabel, nameMove, toFinalScore } from './gameText';
 import { byWeight, type PlayedGame, readGames } from './games/notes';
 import { FIRST_EXTRA } from './games/plan';
 import { type GameRules, readGameRules } from './sports';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { bit, t } from '@/i18n/t';
 
 /** Um jogo do lado de quem está olhando: vencedor 0 é a própria pessoa ou a equipe dela */
 export interface OwnGame extends PlayedGame {
@@ -32,12 +33,12 @@ export function readOwnGames(fields: CampoModelo[], scores: Pick<AthleteScore, '
 
 /** "Jogo 3: vitória, 2 x 1", "Luta 2: derrota por ippon" ou "Jogo 1: vitória por W.O." */
 export function describeOwnGame(rules: GameRules, { number, winner, score, penalties, move, reason }: OwnGame): string {
-  const result = winner === 0 ? 'vitória' : winner === null && !reason ? 'empate' : 'derrota';
-  const how = move ? ` por ${move.toLowerCase().replace(/^por /, '')}`
-    : reason === 'missed' ? winner === 0 ? ' por W.O.' : ', não compareceu'
-    : reason && rules.sport.moves ? winner === 0 ? '' : reason === 'gaveUp' ? ', desistiu' : ', desclassificação'
-    : `, ${score.join(' x ')}${penalties ? ` e ${penalties.join(' x ')} nos ${rules.sport.tieLabel!.toLowerCase()}` : ''}`;
-  const ending = winner === 0 && reason === 'gaveUp' ? ', o adversário desistiu' : winner === 0 && reason === 'disqualified' ? ', o adversário foi desclassificado'
-    : rules.sport.moves ? '' : reason === 'gaveUp' ? ', desistiu' : reason === 'disqualified' ? ', desclassificação' : '';
+  const result = winner === 0 ? t('vitória') : winner === null && !reason ? t('empate') : t('derrota');
+  const how = move ? t` por ${nameMove(move)}`
+    : reason === 'missed' ? winner === 0 ? t(' por W.O.') : t(', não compareceu')
+    : reason && rules.sport.moves ? winner === 0 ? '' : reason === 'gaveUp' ? t(', desistiu') : t(', desclassificação')
+    : t`, ${score.join(' x ')}${penalties ? bit` e ${penalties.join(' x ')} nos ${rules.sport.tieLabel!.toLowerCase()}` : bit``}`;
+  const ending = winner === 0 && reason === 'gaveUp' ? t(', o adversário desistiu') : winner === 0 && reason === 'disqualified' ? t(', o adversário foi desclassificado')
+    : rules.sport.moves ? '' : reason === 'gaveUp' ? t(', desistiu') : reason === 'disqualified' ? t(', desclassificação') : '';
   return `${getGameLabel(rules, number)}: ${result}${how}${ending}`;
 }

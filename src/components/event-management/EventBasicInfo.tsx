@@ -13,12 +13,13 @@ import { supabase } from '@/lib/supabase';
 import type { Event } from '@/lib/types/database';
 import { EventAnswerDialog } from './EventAnswerDialog';
 import { EventPublicPage } from './EventPublicPage';
+import { t } from '@/i18n/t';
 
 const GROUPS: { title: string; questions: EventQuestionId[] }[] = [
-  { title: 'Divulgação', questions: ['publishing', 'status', 'photo'] },
-  { title: 'O evento', questions: ['name', 'type', 'about', 'features'] },
-  { title: 'Datas', questions: ['days', 'enrollment'] },
-  { title: 'Lugar e organização', questions: ['city', 'place', 'host'] },
+  { title: t('Divulgação'), questions: ['publishing', 'status', 'photo'] },
+  { title: t('O evento'), questions: ['name', 'type', 'about', 'features'] },
+  { title: t('Datas'), questions: ['days', 'enrollment'] },
+  { title: t('Lugar e organização'), questions: ['city', 'place', 'host'] },
 ];
 
 const QUESTION_IDS = GROUPS.flatMap(({ questions }) => questions);
@@ -44,7 +45,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
   const issues = eventSchema.safeParse(values).error?.issues ?? [];
   const missing: { label: string; onOpen: () => void }[] = [
     ...(hasBranches === false
-      ? [{ label: 'Marcar as sedes: sem isso ninguém se inscreve', onOpen: () => setParams({ [SECTION_PARAM]: 'branches' }) }] : []),
+      ? [{ label: t('Marcar as sedes: sem isso ninguém se inscreve'), onOpen: () => setParams({ [SECTION_PARAM]: 'branches' }) }] : []),
     ...QUESTION_IDS
       // A foto e o dia mostram um texto mesmo sem resposta
       .filter(id => !(id === 'photo' ? values.foto_evento : id === 'days' ? values.data_inicio_evento : getEventQuestion(id).describe(values)))
@@ -57,7 +58,7 @@ export function EventBasicInfo({ eventData }: { eventData: Event }) {
 
       {missing.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Falta preencher ({missing.length})</h2>
+          <h2 className="text-lg font-semibold">{t`Falta preencher (${missing.length})`}</h2>
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             {missing.map(({ label, onOpen }) => (
               <button

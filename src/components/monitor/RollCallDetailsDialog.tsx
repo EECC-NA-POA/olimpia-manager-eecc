@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { RollCallDraft } from '@/lib/rollCallDraft';
+import { t } from '@/i18n/t';
 
 interface RollCallDetailsDialogProps {
   draft: RollCallDraft;
@@ -17,30 +18,30 @@ export function RollCallDetailsDialog({ draft, dateError, onChange, onClose }: R
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Dia e hora da chamada</DialogTitle>
-          <DialogDescription>Mude só se não for agora.</DialogDescription>
+          <DialogTitle>{t('Dia e hora da chamada')}</DialogTitle>
+          <DialogDescription>{t('Mude só se não for agora.')}</DialogDescription>
         </DialogHeader>
         <form noValidate className="space-y-4" onSubmit={event => { event.preventDefault(); if (!dateError) onClose(); }}>
           <div className="space-y-2">
-            <Label htmlFor="roll-call-start">Início</Label>
+            <Label htmlFor="roll-call-start">{t('Início')}</Label>
             <Input id="roll-call-start" className="text-base" type="datetime-local" value={draft.start} onChange={event => onChange({ start: event.target.value })} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="roll-call-end">Fim (opcional)</Label>
+            <Label htmlFor="roll-call-end">{t('Fim (opcional)')}</Label>
             <Input id="roll-call-end" className="text-base" type="datetime-local" value={draft.end} onChange={event => onChange({ end: event.target.value })} />
             {dateError && <p role="alert" className="text-sm text-red-700">{dateError}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="roll-call-description">Descrição (opcional)</Label>
+            <Label htmlFor="roll-call-description">{t('Descrição (opcional)')}</Label>
             <Input
               id="roll-call-description"
               className="text-base"
-              placeholder="Ex.: Treino de terça"
+              placeholder={t('Ex.: Treino de terça')}
               value={draft.description}
               onChange={event => onChange({ description: event.target.value })}
             />
           </div>
-          <Button type="submit" className="w-full text-base">Pronto</Button>
+          <Button type="submit" className="w-full text-base">{t('Pronto')}</Button>
         </form>
       </DialogContent>
     </Dialog>

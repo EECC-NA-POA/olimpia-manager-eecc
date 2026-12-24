@@ -5,6 +5,7 @@ import { askHowMany } from '@/lib/gameText';
 import type { Pair, Side, SportVenue } from '@/lib/sports';
 import { MeasureKeypad } from '../MeasureKeypad';
 import { Main, Screen, Third } from './parts';
+import { t } from '@/i18n/t';
 
 /** O que foi digitado e não chegou ao fim: sair e voltar não perde */
 const unfinished = new Map<string, [string, string]>();
@@ -59,7 +60,7 @@ export function AskPair({ id, title, venue, pieces, names, pairs, noun, intro = 
   };
   return (
     <Screen id={id} title={title} question={askHowMany(names[side], noun, pairs?.[side])} onBack={side === 1 ? () => setSide(0) : onBack}>
-      <p role="status" className={`min-h-6 shrink-0 text-base leading-6 ${problem ? 'font-bold text-red-700' : ''}`}>{problem ? `${problem} Confira.` : `${intro}Digite e toque em OK.`}</p>
+      <p role="status" className={`min-h-6 shrink-0 text-base leading-6 ${problem ? 'font-bold text-red-700' : ''}`}>{problem ? t`${problem} Confira.` : t`${intro}Digite e toque em OK.`}</p>
       <CourtBoard
         venue={venue} label={title} className="game-board"
         sides={[0, 1].map(index => ({
@@ -69,7 +70,7 @@ export function AskPair({ id, title, venue, pieces, names, pairs, noun, intro = 
       />
       <div className="mt-auto grid shrink-0 gap-2 pt-1">
         <MeasureKeypad digits={digits[side]} onChange={change} onEnter={enter} canEnter={!!texts[side]} isPaused={false} maxDigits={3} allowsZero />
-        <Main onClick={enter} isDisabled={!texts[side]}>{!texts[side] ? `Digite os ${noun}` : `OK, ${isLast ? texts.join(' x ') : texts[side]}`}</Main>
+        <Main onClick={enter} isDisabled={!texts[side]}>{!texts[side] ? t`Digite os ${noun}` : t`OK, ${isLast ? texts.join(' x ') : texts[side]}`}</Main>
         {extra && <Third onClick={extra.onClick}>{extra.label}</Third>}
       </div>
     </Screen>

@@ -1,4 +1,5 @@
 import { endOfDateOnly, formatDateOnly, parseDateOnly } from '@/lib/dates';
+import { t } from '@/i18n/t';
 
 export type EnrollmentStatus = 'open' | 'upcoming' | 'closed' | 'suspended' | 'event_closed';
 
@@ -30,18 +31,18 @@ export function getEnrollmentStatus(event: EnrollmentDates, now = new Date()): E
 export function getEnrollmentClosedMessage(event: EnrollmentDates): string | null {
   switch (getEnrollmentStatus(event)) {
     case 'open': return null;
-    case 'upcoming': return `As inscrições abrem em ${formatDateOnly(event.data_inicio_inscricao)}.`;
-    case 'closed': return `As inscrições terminaram em ${formatDateOnly(event.data_fim_inscricao)}.`;
-    case 'suspended': return 'Este evento está suspenso. As inscrições estão fechadas.';
-    case 'event_closed': return 'Este evento já terminou. As inscrições estão fechadas.';
+    case 'upcoming': return t`As inscrições abrem em ${formatDateOnly(event.data_inicio_inscricao)}.`;
+    case 'closed': return t`As inscrições terminaram em ${formatDateOnly(event.data_fim_inscricao)}.`;
+    case 'suspended': return t('Este evento está suspenso. As inscrições estão fechadas.');
+    case 'event_closed': return t('Este evento já terminou. As inscrições estão fechadas.');
   }
 }
 
 /** Etiqueta das páginas públicas de evento */
 export const ENROLLMENT_BADGE = {
-  open: { label: 'Inscrições Abertas', variant: 'default' },
-  upcoming: { label: 'Em Breve', variant: 'outline' },
-  closed: { label: 'Inscrições Encerradas', variant: 'secondary' },
-  suspended: { label: 'Suspenso', variant: 'destructive' },
-  event_closed: { label: 'Encerrado', variant: 'secondary' },
+  open: { label: t('Inscrições Abertas'), variant: 'default' },
+  upcoming: { label: t('Em Breve'), variant: 'outline' },
+  closed: { label: t('Inscrições Encerradas'), variant: 'secondary' },
+  suspended: { label: t('Suspenso'), variant: 'destructive' },
+  event_closed: { label: t('Encerrado'), variant: 'secondary' },
 } as const satisfies Record<EnrollmentStatus, { label: string; variant: string }>;

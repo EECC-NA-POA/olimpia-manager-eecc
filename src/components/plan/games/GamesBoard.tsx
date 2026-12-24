@@ -12,7 +12,7 @@ import { COURTS } from '@/components/venue/courts';
 import { Figure, Piece } from '@/components/venue/Piece';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { getModalityLabel } from '@/hooks/useEventModalities';
-import { describeOpenSlot } from '@/lib/gameText';
+import { describeOpenSlot, getGameVerb } from '@/lib/gameText';
 import type { Seat } from '@/lib/heats';
 import { countEntrants, countNoun, ofNoun, toSentence } from '@/lib/planText';
 import { matchesSearch } from '@/lib/text';
@@ -26,7 +26,8 @@ import { type GameTab, getGroupTitle, listTabs } from './gamePages';
 import { CourtsDialog, GroupDialog, TieDialog } from './GamesDialogs';
 import { GameSheets } from './GameSheets';
 import type { GamesPlan } from './useGamesPlan';
-import { describeBypassed, getPastVerb } from './words';
+import { describeBypassed } from './words';
+import { bit, t } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 /** Quantos aparecem na espera antes de "Ver mais" */
@@ -92,7 +93,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
     return places.find(({ isDone }) => !isDone) ?? places[0];
   };
   const describeEntrant = (id: string) => {
-    if (unplaced.some(other => other.id === id)) return `Sem ${noun.one}`;
+    if (unplaced.some(other => other.id === id)) return t`Sem ${noun.one}`;
     const own = tournament.games.filter(({ sides }) => sides.some(side => side.id === id));
     const group = plan.groups?.findIndex(ids => ids.includes(id)) ?? -1;
     return group >= 0 && family !== 'court' ? getGroupTitle(games, group)
@@ -107,11 +108,11 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const matches = search?.trim() ? entrants.filter(({ name, number }) => matchesSearch(name, search) || Number(number) === Number(search)) : [];
   const finder = (search !== null || isWide) && entrants.length >= SEARCH_FROM && (
     <div className="relative lg:w-80 lg:shrink-0">
-      <SearchInput label={isTeam ? 'Achar uma equipe' : 'Achar pelo nome ou número'} value={search ?? ''} onChange={setSearch} />
+      <SearchInput label={isTeam ? t('Achar uma equipe') : t('Achar pelo nome ou número')} value={search ?? ''} onChange={setSearch} />
       {search?.trim() && (
         <div className="pt-2 lg:absolute lg:inset-x-0 lg:top-full lg:z-30 lg:mt-1 lg:rounded-xl lg:border lg:bg-card lg:p-2 lg:shadow-lg">
-          {matches.length === 0 && <p className="py-3 text-center">Ninguém com este nome ou número nesta prova.</p>}
-          <ChoiceList label="Encontrados" value={null} choices={matches.slice(0, 6).map(({ id, name }) => ({ value: id, label: name, hint: describeEntrant(id) }))} onPick={goTo} />
+          {matches.length === 0 && <p className="py-3 text-center">{t('Ninguém com este nome ou número nesta prova.')}</p>}
+          <ChoiceList label={t('Encontrados')} value={null} choices={matches.slice(0, 6).map(({ id, name }) => ({ value: id, label: name, hint: describeEntrant(id) }))} onPick={goTo} />
         </div>
       )}
     </div>
@@ -128,30 +129,30 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   };
 
   const isGrouped = !!plan.groups;
-  const everyone = isTeam ? 'Toda equipe tem' : 'Todo mundo tem';
+  const everyone = isTeam ? t('Toda equipe tem') : t('Todo mundo tem');
   const benchLimit = showsAll ? Infinity : BENCH_SIZE;
   /** Quem já chegou à vaga: a pergunta diz o mesmo nome que está na placa */
   const inHand = tournament.games.find(({ number }) => number === hand?.heat)?.sides.find(({ slot }) => slot === hand?.id)?.id;
   const benchPeople = unplaced.filter(({ id }, index) => index < benchLimit || hand?.id === id);
-  const benchWord = isGrouped && family !== 'court' ? 'grupo' : noun.one;
+  const benchWord = isGrouped && family !== 'court' ? t('grupo') : noun.one;
   // No computador, enquanto dá para tirar alguém, a faixa fica sempre no alto: se aparecesse só com alguém na mão, o desenho andaria
   const bench = canEdit && (unplaced.length > 0 || games.takeOut || (isWide && isGrouped && !hasStarted)) && (
     <Bench
-      title={unplaced.length > 0 ? `Sem ${benchWord} (${unplaced.length})` : `${everyone} ${benchWord}`}
+      title={unplaced.length > 0 ? t`Sem ${benchWord} (${unplaced.length})` : `${everyone} ${benchWord}`}
       people={benchPeople.map(({ id }) => ({ ...games.toEntrantPiece(id), id }))}
       pose="stand"
-      dropLabel={family === 'court' ? `Tirar dos ${noun.many}` : 'Tirar do grupo'}
+      dropLabel={family === 'court' ? t`Tirar dos ${noun.many}` : t('Tirar do grupo')}
       onDrop={games.takeOut}
-      more={benchPeople.length < unplaced.length ? { label: `Ver mais ${unplaced.length - benchPeople.length}`, onClick: () => setShowsAll(true) } : undefined}
+      more={benchPeople.length < unplaced.length ? { label: t`Ver mais ${unplaced.length - benchPeople.length}`, onClick: () => setShowsAll(true) } : undefined}
     />
   );
   const ask = (
     <PlanAsk
       question={!hand ? null
-        : hand.id === undefined ? ['Quem vai para', `o ${games.describeGroup(hand.heat!)}?`]
-        : games.isHandHeld ? [`Já ${getPastVerb(rules)}: só troca`, `de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${hand.heat}.`]
-        : ['Para onde vai', `${toSentence(games.getCall(inHand ?? hand.id))}?`]}
-      text={editor.lastText ?? (isOver ? `${noun.isMasculine ? 'Todos os' : 'Todas as'} ${noun.many} já têm resultado.` : `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no lugar dela.`)}
+        : hand.id === undefined ? [t('Quem vai para'), t`o ${games.describeGroup(hand.heat!)}?`]
+        : games.isHandHeld ? [t`Já ${getGameVerb(rules).did}: só troca`, t`de lado ${noun.isMasculine ? bit`no` : bit`na`} ${noun.one} ${hand.heat}.`]
+        : [t('Para onde vai'), `${toSentence(games.getCall(inHand ?? hand.id))}?`]}
+      text={editor.lastText ?? (isOver ? t`${noun.isMasculine ? bit`Todos os` : bit`Todas as`} ${noun.many} já têm resultado.` : t`Toque em uma ${isTeam ? bit`equipe` : bit`pessoa`} e depois no lugar dela.`)}
       status={editor.status}
       onRetry={editor.retry}
       onCancel={games.drop}
@@ -160,31 +161,31 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   );
   const summary = [
     countEntrants(entrants.length - unplaced.length, isTeam),
-    isGrouped && plan.groups!.length > 1 && countNoun(plan.groups!.length, { one: 'grupo', many: 'grupos' }),
-    `${countNoun(tournament.games.length, noun)} em ${countNoun(plan.size / 2, place)}`,
+    isGrouped && plan.groups!.length > 1 && countNoun(plan.groups!.length, { one: t('grupo'), many: t('grupos') }),
+    t`${countNoun(tournament.games.length, noun)} em ${countNoun(plan.size / 2, place)}`,
   ].filter(Boolean).join(', ').replace(/(\d) /g, '$1\u00a0');
   const advice = games.hasGone && !games.takeOutGone
-    ? unplaced.length > 0 ? 'Toque em quem chegou e depois em quem saiu da prova. Um entra no lugar do outro, e nada mais muda.'
-      : hasStarted ? `Quem saiu da prova perde por W.O. o que falta. O juiz marca na hora ${ofNoun(noun)}.`
-      : 'Quem saiu da prova ainda está na chave. Sorteie tudo de novo ou deixe assim: o adversário passa por W.O.'
+    ? unplaced.length > 0 ? t('Toque em quem chegou e depois em quem saiu da prova. Um entra no lugar do outro, e nada mais muda.')
+      : hasStarted ? t`Quem saiu da prova perde por W.O. o que falta. O juiz marca na hora ${ofNoun(noun)}.`
+      : t('Quem saiu da prova ainda está na chave. Sorteie tudo de novo ou deixe assim: o adversário passa por W.O.')
     : unplaced.length > 0 && !games.fillMissing && !isOver && (hasStarted
-      ? `${toSentence(noun.many)} já com resultado: quem chegou agora só entra no lugar de quem não vem mais. Toque em quem chegou e depois em quem vai sair.`
-      : `Para dar ${noun.one} a quem falta, sorteie tudo de novo.`);
+      ? t`${toSentence(noun.many)} já com resultado: quem chegou agora só entra no lugar de quem não vem mais. Toque em quem chegou e depois em quem vai sair.`
+      : t`Para dar ${noun.one} a quem falta, sorteie tudo de novo.`);
   /** Só a organização resolve: aqui ela fica sabendo em qual jogo, e embaixo dele lê as duas versões */
   const doubts = tournament.games.flatMap(({ number, conflicts, bypassed }) => [
-    conflicts.length > 0 && `${number}: dois juízes marcaram diferente. Combine com eles qual vale.`,
-    bypassed.length > 0 && `${number}. ${describeBypassed(games, bypassed)}. Para refazer, o juiz apaga o resultado.`,
+    conflicts.length > 0 && t`${number}: dois juízes marcaram diferente. Combine com eles qual vale.`,
+    bypassed.length > 0 && t`${number}. ${describeBypassed(games, bypassed)}. Para refazer, o juiz apaga o resultado.`,
   ]).filter(Boolean);
   const notices = canEdit && (
     <>
       {doubts.length > 0 && <Notice>{doubts.map(doubt => <p key={doubt}>{toSentence(noun.one)} {doubt}</p>)}</Notice>}
       {ties.length > 0 && (
         <Notice>
-          <p>Empate que a conta não separou. Falta dizer quem passa em {describeOpenSlot(rules, ties[0].slot)}.</p>
-          <Button size="sm" className="min-h-11 text-base" onClick={() => games.askTie(ties[0].slot)}>Escolher quem passa</Button>
+          <p>{t`Empate que a conta não separou. Falta dizer quem passa em ${describeOpenSlot(rules, ties[0].slot)}.`}</p>
+          <Button size="sm" className="min-h-11 text-base" onClick={() => games.askTie(ties[0].slot)}>{t('Escolher quem passa')}</Button>
         </Notice>
       )}
-      {family === 'fight' && !hasStarted && <Notice>O sorteio não sabe o peso. Confira antes de mostrar.</Notice>}
+      {family === 'fight' && !hasStarted && <Notice>{t('O sorteio não sabe o peso. Confira antes de mostrar.')}</Notice>}
       {advice && <Notice>{advice}</Notice>}
     </>
   );
@@ -196,23 +197,23 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       {games.fillMissing && !hand && (
         <Button variant="outline" className="border-primary text-base text-primary lg:text-sm" onClick={games.fillMissing}>
           <Shuffle className="mr-2 h-4 w-4 shrink-0" />
-          Colocar quem falta
+          {t('Colocar quem falta')}
         </Button>
       )}
       {games.takeOutGone && (
         <Button variant="outline" className="border-primary text-base text-primary lg:text-sm" onClick={games.takeOutGone}>
           <UserMinus className="mr-2 h-4 w-4 shrink-0" />
-          Tirar quem saiu da prova
+          {t('Tirar quem saiu da prova')}
         </Button>
       )}
       {/* Antes de escolher qual montagem fica, a folha podia sair com a que não vale */}
       {!editor.conflict && (
         <Button variant="outline" onClick={() => setPrintedAt(new Date())}>
           <Printer className="mr-2 h-4 w-4" />
-          {family === 'court' ? 'Imprimir a folha' : 'Imprimir as folhas'}
+          {family === 'court' ? t('Imprimir a folha') : t('Imprimir as folhas')}
         </Button>
       )}
-      {canEdit && !isOver && <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => setQuestion('courts')}>{countNoun(plan.size / 2, place)}: mudar</Button>}
+      {canEdit && !isOver && <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => setQuestion('courts')}>{t`${countNoun(plan.size / 2, place)}: mudar`}</Button>}
       {canEdit && !hasStarted && (
         <Button
           variant={isWide ? 'outline' : 'ghost'}
@@ -223,7 +224,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
             setQuestion('redraw');
           }}
         >
-          Sortear tudo de novo
+          {t('Sortear tudo de novo')}
         </Button>
       )}
     </div>
@@ -239,9 +240,9 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const step = (by: number) => openPage(tab.id, pageIndex + by);
   const pager = (tab.pages.length > 1 || tab.id === 'knockout') && (
     <div className="games-pager">
-      <button type="button" aria-label="Anteriores" disabled={pageIndex === 0} onClick={() => step(-1)}><ChevronLeft aria-hidden /></button>
+      <button type="button" aria-label={t('Anteriores')} disabled={pageIndex === 0} onClick={() => step(-1)}><ChevronLeft aria-hidden /></button>
       <p aria-live="polite">{page.label}</p>
-      <button type="button" aria-label="Próximos" disabled={pageIndex === tab.pages.length - 1} onClick={() => step(1)}><ChevronRight aria-hidden /></button>
+      <button type="button" aria-label={t('Próximos')} disabled={pageIndex === tab.pages.length - 1} onClick={() => step(1)}><ChevronRight aria-hidden /></button>
     </div>
   );
   return (
@@ -263,7 +264,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
           {isWide ? actions : entrants.length >= SEARCH_FROM && (
             <Button variant="outline" aria-expanded={search !== null} onClick={() => setSearch(search === null ? '' : null)}>
               {search === null ? <Search className="mr-2 h-4 w-4" /> : <X className="mr-2 h-4 w-4" />}
-              {search === null ? 'Achar' : 'Fechar'}
+              {search === null ? t('Achar') : t('Fechar')}
             </Button>
           )}
         </PlanHeader>
@@ -281,7 +282,7 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
             {canEdit && ask}
             <div {...room}>
               {tabs.length > 1 && (
-                <PlanTabs surface="games" label="O que ver">
+                <PlanTabs surface="games" label={t('O que ver')}>
                   {tabs.map(other => <PlanTab key={other.id} id={other.id} label={other.label} isShown={other === tab} isFull={isTabDone(other)} onClick={() => openPage(other.id, view.pages[other.id] ?? getOpenPage(other))} />)}
                 </PlanTabs>
               )}
@@ -301,8 +302,8 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
         <div className="mx-auto mt-4 max-w-xl lg:max-w-none">
           <ActionBar>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p className="text-sm">Por enquanto, só a organização e os juízes veem.</p>
-              <Button size="lg" className="flex-1 text-base sm:flex-none" onClick={editor.show}>Mostrar aos atletas</Button>
+              <p className="text-sm">{t('Por enquanto, só a organização e os juízes veem.')}</p>
+              <Button size="lg" className="flex-1 text-base sm:flex-none" onClick={editor.show}>{t('Mostrar aos atletas')}</Button>
             </div>
           </ActionBar>
         </div>
@@ -322,9 +323,9 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
       {openGroup !== null && plan.groups?.[openGroup] && <GroupDialog games={games} group={openGroup} title={getGroupTitle(games, openGroup)} onClose={() => setOpenGroup(null)} />}
       {question === 'redraw' && (
         <ConfirmDialog
-          title="Sortear tudo de novo?"
-          description="Os atletas já veem onde competem. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer. Se a prova já começou, não sorteie."
-          confirmLabel="Sortear de novo"
+          title={t('Sortear tudo de novo?')}
+          description={t('Os atletas já veem onde competem. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer. Se a prova já começou, não sorteie.')}
+          confirmLabel={t('Sortear de novo')}
           destructive
           onConfirm={onRedraw}
           onClose={() => setQuestion(null)}

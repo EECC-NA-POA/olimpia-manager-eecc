@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 import { isBlind } from '@/lib/votes';
 import { ShiftMark } from './noticeShift';
 import { WaitingList } from './WaitingList';
+import { showHour } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 interface QueueNoticeProps {
   className?: string;
@@ -28,7 +30,6 @@ const countGames = (waiting: QueuedScore[]) => new Set(waiting.flatMap(({ modali
 
 /** A partir daqui o envio demora o bastante para valer dizer quanto falta */
 const MANY = 8;
-const formatHour = (at: number) => new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 /** O que ainda não chegou ao sistema. Não aparece quando está tudo enviado, a não ser depois de um tempo sem internet. */
 export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticeProps) {
@@ -47,7 +48,7 @@ export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticePro
       <>
         {changed}
         {openList}
-        {isInBar && doneAt && <DetailActions><p role="status" className="text-sm">Tudo enviado, {formatHour(doneAt)}.</p></DetailActions>}
+        {isInBar && doneAt && <DetailActions><p role="status" className="text-sm">{t`Tudo enviado, ${showHour(doneAt)}.`}</p></DetailActions>}
       </>
     );
   }
@@ -60,7 +61,7 @@ export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticePro
     const sending = (
       <p role="status" className={cn('flex items-center gap-2 text-sm', className)}>
         <Icon className="h-4 w-4 shrink-0 animate-spin" />
-        {people > MANY ? `Enviando, faltam ${people} pessoas.` : 'Enviando...'}
+        {people > MANY ? t`Enviando, faltam ${people} pessoas.` : t('Enviando...')}
       </p>
     );
     return <>{changed}{openList}{isInBar ? <DetailActions>{sending}</DetailActions> : sending}</>;
@@ -68,16 +69,16 @@ export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticePro
 
   const games = countGames(waiting);
   const { name, model } = describeOwner(queryClient, currentEventId!, first);
-  const owner = people > 1 ? `${people} pessoas` : name ?? (model && isBlind(model.fields) ? '1 trabalho' : '1 pessoa');
-  const what = games === 1 ? '1 resultado ainda não foi enviado.' : games > 1 ? `${games} resultados ainda não foram enviados.`
-    : waiting.every(({ confirmed }) => confirmed) ? `A conferência de ${owner} ainda não foi enviada.` : `As marcas de ${owner} ainda não foram enviadas.`;
+  const owner = people > 1 ? t`${people} pessoas` : name ?? (model && isBlind(model.fields) ? t('1 trabalho') : t('1 pessoa'));
+  const what = games === 1 ? t('1 resultado ainda não foi enviado.') : games > 1 ? t`${games} resultados ainda não foram enviados.`
+    : waiting.every(({ confirmed }) => confirmed) ? t`A conferência de ${owner} ainda não foi enviada.` : t`As marcas de ${owner} ainda não foram enviadas.`;
   /** O que espera uma resposta não sobe com um toque aqui */
   const canSend = waiting.some(({ id }) => (notices.refusals[id]?.type ?? 'refused') === 'refused');
   const reasons = [...new Set(Object.values(notices.refusals).map(({ text }) => text))];
-  const why = reasons.length > 1 ? `${reasons.length} precisam de você.` : refused
-    ?? (isOffline ? 'Sem internet. ' : isServerDown ? 'O sistema não está respondendo. ' : '');
-  const where = !isStored ? ' Este celular não deixa guardar: não feche a página.'
-    : refused ? '' : `Está tudo guardado neste celular e sobe sozinho quando ${isOffline || !isServerDown ? 'a internet' : 'ele'} voltar.`;
+  const why = reasons.length > 1 ? t`${reasons.length} precisam de você.` : refused
+    ?? (isOffline ? t('Sem internet.') : isServerDown ? t('O sistema não está respondendo.') : '');
+  const where = !isStored ? t('Este celular não deixa guardar: não feche a página.')
+    : refused ? '' : t`Está tudo guardado neste celular e sobe sozinho quando ${isOffline || !isServerDown ? bit`a internet` : bit`ele`} voltar.`;
   return (
     <>
       {changed}
@@ -85,10 +86,10 @@ export function QueueNotice({ className, onlyProblems, isInBar }: QueueNoticePro
       <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900', className)}>
         {isInBar && <ShiftMark />}
         <Icon className="h-5 w-5 shrink-0" />
-        <p className="min-w-[12rem] flex-1">{what} {why}{where}</p>
-        {canSend && <Button type="button" variant="outline" size="sm" className="bg-background" onClick={() => { void retry(); }}>Enviar agora</Button>}
+        <p className="min-w-[12rem] flex-1">{[what, why, where].filter(Boolean).join(' ')}</p>
+        {canSend && <Button type="button" variant="outline" size="sm" className="bg-background" onClick={() => { void retry(); }}>{t('Enviar agora')}</Button>}
         {/* Só com a tela de lançar fechada: nela, o que foi descartado continuaria aparecendo como a última marca */}
-        {isInBar && <Button type="button" variant="ghost" size="sm" className="underline" onClick={() => list.open('lista')}>{refused ? 'Resolver' : 'Ver a lista'}</Button>}
+        {isInBar && <Button type="button" variant="ghost" size="sm" className="underline" onClick={() => list.open('lista')}>{refused ? t('Resolver') : t('Ver a lista')}</Button>}
       </div>
     </>
   );
@@ -104,9 +105,9 @@ function ChangedNotice({ modalityId }: { modalityId: number }) {
       <TriangleAlert className="h-5 w-5 shrink-0" />
       <p className="min-w-[12rem] flex-1">
         {modality && <strong>{modality}. </strong>}
-        A organização mudou esta prova enquanto este celular estava sem internet. {model && isBlind(model.fields) ? 'Confira os números.' : 'Confira os nomes e as marcas.'}
+        {t`A organização mudou esta prova enquanto este celular estava sem internet. ${model && isBlind(model.fields) ? bit`Confira os números.` : bit`Confira os nomes e as marcas.`}`}
       </p>
-      <Button type="button" variant="outline" size="sm" className="bg-background" onClick={() => dismissChange(modalityId)}>Já conferi</Button>
+      <Button type="button" variant="outline" size="sm" className="bg-background" onClick={() => dismissChange(modalityId)}>{t('Já conferi')}</Button>
     </div>
   );
 }

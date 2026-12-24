@@ -1,5 +1,6 @@
 import { isOpenWater, isSwimming } from '../templates/race';
 import type { VenueOption } from './venue';
+import { t } from '@/i18n/t';
 
 export type RaceVenue = 'track' | 'road' | 'pool' | 'trail' | 'walk' | 'bike' | 'open';
 
@@ -16,7 +17,7 @@ const HINTS: [RaceVenue, (name: string) => boolean][] = [
   ['track', has(/corrida.*\d\s*m|\brasos?\b|barreira|\bpista\b|atletismo|velocidade|\d\s*x\s*(?!25\b|50\b)\d{2,}|\b(?!25\b|50\b)\d{2,5}\s*m(etros)?\b/)],
 ];
 const LABELS: [RaceVenue, string][] = [
-  ['track', 'Pista'], ['road', 'Rua'], ['pool', 'Piscina'], ['trail', 'Trilha'], ['walk', 'Caminhada'], ['bike', 'Ciclismo'], ['open', 'Travessia'],
+  ['track', t('Pista')], ['road', t('Rua')], ['pool', t('Piscina')], ['trail', t('Trilha')], ['walk', t('Caminhada')], ['bike', t('Ciclismo')], ['open', t('Travessia')],
 ];
 
 /** Na ordem em que a pergunta mostra */

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { showDate } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 export interface ReviewItem {
   label: string;
@@ -17,16 +18,16 @@ interface AnswerReviewProps {
 }
 
 export const formatReviewDate = (date: Date | undefined) =>
-  date && !isNaN(date.getTime()) ? format(date, 'dd/MM/yyyy') : '';
+  date && !isNaN(date.getTime()) ? showDate(date, 'dd/MM/yyyy') : '';
 
 /** Tudo o que foi respondido, com um atalho para corrigir cada resposta */
-export const AnswerReview = ({ items, disabled, actionLabel = 'Corrigir', onCorrect }: AnswerReviewProps) => (
+export const AnswerReview = ({ items, disabled, actionLabel = t('Corrigir'), onCorrect }: AnswerReviewProps) => (
   <dl className="divide-y rounded-lg border">
     {items.map(({ label, value, step }) => (
       <div key={label} className="flex items-center justify-between gap-3 py-1.5 pl-3 pr-1">
         <div className="min-w-0">
           <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="whitespace-pre-line break-words font-medium text-foreground">{value || 'Não informado'}</dd>
+          <dd className="whitespace-pre-line break-words font-medium text-foreground">{value || t('Não informado')}</dd>
         </div>
         <dd className="shrink-0">
           <Button

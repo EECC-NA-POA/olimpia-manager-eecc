@@ -15,6 +15,7 @@ import { changeModality, deleteModality, refreshModalities } from './modalityApi
 import {
   describeVacancies, getModalityQuestion, MODALITY_QUESTIONS, type ModalityQuestionId, modalitySchema, type ModalityValues, toModalityValues,
 } from './modalityQuestions';
+import { bit, t } from '@/i18n/t';
 
 const QUESTION_IDS = Object.keys(MODALITY_QUESTIONS) as ModalityQuestionId[];
 
@@ -34,8 +35,8 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
 
   const remove = useSaveMutation({
     save: () => deleteModality(modality.id),
-    getSuccessText: () => `${modality.nome} excluída`,
-    errorText: 'A modalidade não foi excluída',
+    getSuccessText: () => t`${modality.nome} excluída`,
+    errorText: t('A modalidade não foi excluída'),
     refresh: queryClient => refreshModalities(queryClient, eventId),
   });
 
@@ -58,19 +59,19 @@ export function ModalityDialog({ eventId, modality, hasScoring, onClose }: Modal
         </RowBox>
         <div className="space-y-2">
           <Button asChild variant={hasScoring ? 'outline' : 'default'} className="w-full">
-            <Link to={{ search: getSetupSearch(modality.id) }}>{hasScoring ? 'Ver a pontuação' : 'Configurar a pontuação'}</Link>
+            <Link to={{ search: getSetupSearch(modality.id) }}>{hasScoring ? t('Ver a pontuação') : t('Configurar a pontuação')}</Link>
           </Button>
           <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={() => setIsDeleting(true)}>
-            Excluir modalidade
+            {t('Excluir modalidade')}
           </Button>
         </div>
         {isDeleting && (
           <ConfirmDialog
-            title={`Excluir ${modality.nome}?`}
+            title={t`Excluir ${modality.nome}?`}
             description={enrolled === 0
-              ? 'Ninguém está inscrito. Não dá para desfazer.'
-              : `${enrolled === 1 ? '1 pessoa está inscrita e perde' : `${enrolled} pessoas estão inscritas e perdem`} a inscrição. Não dá para desfazer.`}
-            confirmLabel="Excluir modalidade"
+              ? t('Ninguém está inscrito. Não dá para desfazer.')
+              : t`${enrolled === 1 ? bit`1 pessoa está inscrita e perde` : bit`${enrolled} pessoas estão inscritas e perdem`} a inscrição. Não dá para desfazer.`}
+            confirmLabel={t('Excluir modalidade')}
             destructive
             isSaving={remove.isPending}
             onConfirm={() => remove.mutate(undefined, { onSettled: () => setIsDeleting(false) })}
@@ -98,8 +99,8 @@ function ModalityAnswerDialog({ eventId, modality, questionId, onClose }: Modali
   });
   const save = useSaveMutation<ModalityValues>({
     save: values => changeModality(modality.id, getAnswer(values)),
-    getSuccessText: () => `Mudança salva: ${label.toLowerCase()}`,
-    errorText: 'A mudança não foi salva',
+    getSuccessText: () => t`Mudança salva: ${label.toLowerCase()}`,
+    errorText: t('A mudança não foi salva'),
     refresh: queryClient => refreshModalities(queryClient, eventId),
   });
 

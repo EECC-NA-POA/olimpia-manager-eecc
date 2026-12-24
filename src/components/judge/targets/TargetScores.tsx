@@ -22,6 +22,7 @@ import { describeSpot } from './roundEntry';
 import { TargetLauncher } from './TargetLauncher';
 import { TargetPaper } from './TargetPaper';
 import { type TargetLaunch, useTargetLaunch } from './useTargetLaunch';
+import { t } from '@/i18n/t';
 
 /** Na URL, o voltar do celular fecha a tela de lançar */
 const LAUNCH_PARAM = 'lancar';
@@ -78,7 +79,7 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, entrants, l
         branchName,
         seat ? describeSpot(launch, seat) : '',
         // Nota antiga pode ter só o total
-        isScored && !situation && done > 0 && done < series.length ? `Fez ${done} de ${countNoun(series.length, round)}` : '',
+        isScored && !situation && done > 0 && done < series.length ? t`Fez ${done} de ${countNoun(series.length, round)}` : '',
       ],
       scores: own,
       score: isScored ? { main: formatPoints(total), situation, rest: '' } : null,
@@ -86,13 +87,13 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, entrants, l
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       isWaiting: isWaiting(id),
       hasTwoAnswers: isDoubtful,
-      note: isDoubtful ? 'Outro juiz lançou um valor diferente. Aqui vale o seu.' : own.length === 0 && others.length > 0 ? 'Nota de outro juiz' : null,
+      note: isDoubtful ? t('Outro juiz lançou um valor diferente. Aqui vale o seu.') : own.length === 0 && others.length > 0 ? t('Nota de outro juiz') : null,
       onOpen: canEdit ? () => openLauncher(PAPER, id) : isScored ? () => reader.open(id) : undefined,
     };
   });
   const noAthletes = entrants.filter(({ members }) => members?.length === 0).map(({ id, name, branchName }): ScoreListEntry => ({
     id, name, details: [branchName], scores: [], score: null, isMine: false, isConfirmed: false, isWaiting: false, hasTwoAnswers: false,
-    note: 'Sem atletas: peça à organização ou à delegação para montar a equipe',
+    note: t('Sem atletas: peça à organização ou à delegação para montar a equipe'),
   }));
   const read = canEdit ? undefined : shooters.find(({ id }) => id === reader.value);
 
@@ -117,7 +118,7 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, entrants, l
         </LauncherWindow>
       )}
       {read && (
-        <ScoreDetails title={[read.number && `Nº ${read.number}`, read.name].filter(Boolean).join(', ')} context={modalityName} onClose={reader.close}>
+        <ScoreDetails title={[read.number && t`Nº ${read.number}`, read.name].filter(Boolean).join(', ')} context={modalityName} onClose={reader.close}>
           <SeriesTable rules={rules} calculation={calculation} values={read.values} />
         </ScoreDetails>
       )}

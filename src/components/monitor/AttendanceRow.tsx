@@ -4,6 +4,7 @@ import type { AttendanceStatus } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { cn } from '@/lib/utils';
 import { STATUS_TEXT } from './rollCallText';
+import { t } from '@/i18n/t';
 
 export const hasCome = (status: AttendanceStatus | undefined) => status === 'presente' || status === 'atrasado';
 
@@ -36,7 +37,7 @@ export function AttendanceRow({ athlete, status, disabled, onChange }: Attendanc
       </span>
       <span className="min-w-0">
         <span className="block break-words font-semibold leading-snug">{athlete.name}</span>
-        {athlete.number && <span className="block text-sm leading-snug text-muted-foreground">Nº {athlete.number}</span>}
+        {athlete.number && <span className="block text-sm leading-snug text-muted-foreground">{t`Nº ${athlete.number}`}</span>}
       </span>
     </>
   );
@@ -58,7 +59,7 @@ export function AttendanceRow({ athlete, status, disabled, onChange }: Attendanc
             <button
               type="button"
               aria-pressed={isLate}
-              aria-label={`${athlete.name}: atrasado`}
+              aria-label={t`${athlete.name}: atrasado`}
               disabled={disabled}
               onClick={() => tapLate(() => onChange(isLate ? 'presente' : 'atrasado'))}
               className={cn(
@@ -68,13 +69,13 @@ export function AttendanceRow({ athlete, status, disabled, onChange }: Attendanc
               )}
             >
               <Clock className="h-4 w-4" />
-              Atrasado
+              {t('Atrasado')}
             </button>
           </>
         ) : (
           <>
             <div className={PERSON_CLASS}>{person}</div>
-            <span className="shrink-0 pr-3 text-sm font-semibold">{status ? STATUS_TEXT[status] : 'Sem marcar'}</span>
+            <span className="shrink-0 pr-3 text-sm font-semibold">{status ? STATUS_TEXT[status] : t('Sem marcar')}</span>
           </>
         )}
       </div>

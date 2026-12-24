@@ -5,6 +5,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError } from './actionErrors';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
 import type { ScoringModel } from './scores';
+import { t } from '@/i18n/t';
 
 export interface PlanSource {
   modalityId: number;
@@ -45,11 +46,11 @@ export async function fetchPlanSources(eventId: string, modalityIds: number[]): 
 /** Outra pessoa gravou antes. Leva junto o que está no banco agora. */
 export class PlanConflictError extends ActionError {
   constructor(readonly current: HeatPlan | null) {
-    super('Outra pessoa também mudou esta prova. Falta escolher qual montagem fica.');
+    super(t('Outra pessoa também mudou esta prova. Falta escolher qual montagem fica.'));
   }
 }
 
-const NO_PERMISSION = 'Sua conta não pode salvar esta montagem. Peça para um administrador do evento. Imprimir dá mesmo assim.';
+const NO_PERMISSION = t('Sua conta não pode salvar esta montagem. Peça para um administrador do evento. Imprimir dá mesmo assim.');
 
 export interface SaveHeatPlanParams {
   modelId: number;
@@ -72,7 +73,7 @@ export async function saveHeatPlan({ modelId, before, next, onSend }: SaveHeatPl
   // A resposta do envio anterior pode ter se perdido no caminho
   if (isSamePlan(current, next)) return;
   // A montagem que a tela já leu não veio agora: tratar como vazia apagaria a da tela
-  if (before && data.length === 0) throw new Error('A montagem salva não voltou na leitura');
+  if (before && data.length === 0) throw new Error(t('A montagem salva não voltou na leitura'));
   if (!isSamePlan(current, before)) throw new PlanConflictError(current);
 
   onSend();

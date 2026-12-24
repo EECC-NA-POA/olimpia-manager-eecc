@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { isWorkVenue } from './venues/criteria';
 import { calculateResult, DISQUALIFIED, type FieldValue, formatSaved, getCalculation, getFieldFormat, getScoringFields, isConfirmed, MISSED, SITUATION_KEY } from './scoring';
+import { bit, t, tSaved } from '@/i18n/t';
 
 /** A nota do próprio jurado é a folha 1. As outras ele digita do papel, e moram na mesma nota com um começo só delas. */
 export const OWN_SHEET = 1;
@@ -88,16 +89,16 @@ export function getPanelScore(scores: JudgeScore[], fields: CampoModelo[]): Pane
 }
 
 /** Trabalho escrito ou exposto não falta: ele não é entregue */
-export const describeSituation = (situation: string, isWork: boolean) => isWork && situation === MISSED ? 'Trabalho não entregue' : situation;
+export const describeSituation = (situation: string, isWork: boolean) => isWork && situation === MISSED ? t('Trabalho não entregue') : tSaved(situation);
 
-const countJudges = (count: number) => count === 1 ? '1 jurado' : `${count} jurados`;
+const countJudges = (count: number) => count === 1 ? t('1 jurado') : t`${count} jurados`;
 
 /** "2 de 3 jurados deram nota". Nulo quando ainda não tem nenhuma. */
 export function describeVotes({ votes: { length }, panel }: PanelScore): string | null {
   if (length === 0) return null;
-  if (panel === null || panel === length) return `${countJudges(length)} ${length === 1 ? 'deu' : 'deram'} nota`;
-  if (length > panel) return `${length} notas para ${countJudges(panel)}`;
-  return `${length} de ${panel} jurados ${length === 1 ? 'deu' : 'deram'} nota`;
+  if (panel === null || panel === length) return t`${countJudges(length)} ${length === 1 ? bit`deu` : bit`deram`} nota`;
+  if (length > panel) return t`${length} notas para ${countJudges(panel)}`;
+  return t`${length} de ${panel} jurados ${length === 1 ? bit`deu` : bit`deram`} nota`;
 }
 
 interface OrderedPerson {

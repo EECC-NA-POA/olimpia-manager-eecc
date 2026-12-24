@@ -14,8 +14,9 @@ import { getModalityTitle, hasVacancy } from '@/lib/modalityEligibility';
 import { ALL_FULL, ModalitiesField } from './ModalitiesField';
 import { useChildrenModalities } from './useChildrenModalities';
 import { useDependentRegistration } from './useDependentRegistration';
+import { t, tSaved } from '@/i18n/t';
 
-const GENDERS = ['Feminino', 'Masculino'].map(gender => ({ value: gender, label: gender }));
+const GENDERS = ['Feminino', 'Masculino'].map(gender => ({ value: gender, label: tSaved(gender) }));
 
 interface DependentFormProps {
   guardianId: string;
@@ -43,7 +44,7 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
       data_nascimento: undefined,
       modalidades: [],
     },
-    notice: 'Falta inscrever a criança',
+    notice: t('Falta inscrever a criança'),
   });
   const modalities = useChildrenModalities(eventId, form);
 
@@ -61,7 +62,7 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
       <div className="space-y-3">
         {exitButton}
         <p className="rounded-lg bg-muted p-3 text-base">
-          {modalities.all.length > 0 ? ALL_FULL : 'Este evento não tem modalidade infantil aberta. Fale com a organização.'}
+          {modalities.all.length > 0 ? ALL_FULL : t('Este evento não tem modalidade infantil aberta. Fale com a organização.')}
         </p>
       </div>
     );
@@ -70,49 +71,49 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
   const chosenModalities = modalities.forChild?.filter(({ id }) => values.modalidades.includes(id.toString())) ?? [];
   const { tipo_documento: type, numero_documento: number } = values;
   const reviewItems: ReviewItem[] = [
-    { label: 'Nome', value: values.nome.trim(), step: 0 },
-    { label: 'Nascimento', value: formatReviewDate(values.data_nascimento), step: 1 },
-    { label: 'Documento', value: type === 'CPF' ? number : cleanDocument(type, number), step: 2 },
-    { label: 'Gênero', value: values.genero, step: 3 },
-    { label: 'Modalidades', value: chosenModalities.map(getModalityTitle).join('\n'), step: 4 },
+    { label: t('Nome'), value: values.nome.trim(), step: 0 },
+    { label: t('Nascimento'), value: formatReviewDate(values.data_nascimento), step: 1 },
+    { label: t('Documento'), value: type === 'CPF' ? number : cleanDocument(type, number), step: 2 },
+    { label: t('Gênero'), value: tSaved(values.genero), step: 3 },
+    { label: t('Modalidades'), value: chosenModalities.map(getModalityTitle).join('\n'), step: 4 },
   ];
 
   const steps: FormStep<DependentRegisterFormData>[] = [
     {
-      title: 'Qual é o nome completo da criança?',
-      hint: 'Só para crianças de até 12 anos. A partir dos 13, cada pessoa faz o próprio cadastro.',
+      title: t('Qual é o nome completo da criança?'),
+      hint: t('Só para crianças de até 12 anos. A partir dos 13, cada pessoa faz o próprio cadastro.'),
       fields: ['nome'],
       focus: 'nome',
       hideLabels: true,
       content: (
         <>
           {isRestored && <DraftNotice onRestart={() => { dropDraft(); onRestart(); }} />}
-          <FullNameField form={form} placeholder="Nome e sobrenome da criança" autoComplete="off" />
+          <FullNameField form={form} placeholder={t('Nome e sobrenome da criança')} autoComplete="off" />
         </>
       ),
     },
     {
-      title: 'Quando a criança nasceu?',
+      title: t('Quando a criança nasceu?'),
       fields: ['data_nascimento'],
       focus: 'data_nascimento',
       hideLabels: true,
       content: <BirthDateField form={form} autoComplete="off" />,
     },
     {
-      title: 'Qual é o documento da criança?',
-      hint: 'Se ela ainda não tem, deixe em branco e continue.',
+      title: t('Qual é o documento da criança?'),
+      hint: t('Se ela ainda não tem, deixe em branco e continue.'),
       fields: ['tipo_documento', 'numero_documento'],
       focus: 'numero_documento',
       content: <DocumentFields form={form} optional cpfFirst />,
     },
     {
-      title: 'Qual é o gênero da criança?',
-      hint: 'É por ele que aparecem as modalidades dela.',
+      title: t('Qual é o gênero da criança?'),
+      hint: t('É por ele que aparecem as modalidades dela.'),
       fields: ['genero'],
       isChoice: true,
       content: answer => (
         <ChoiceList
-          label="Gênero da criança"
+          label={t('Gênero da criança')}
           choices={GENDERS}
           value={values.genero}
           onPick={gender => answer(() => form.setValue('genero', gender))}
@@ -120,15 +121,15 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
       ),
     },
     {
-      title: 'Em que modalidades a criança vai competir?',
-      hint: 'Marque uma ou mais.',
+      title: t('Em que modalidades a criança vai competir?'),
+      hint: t('Marque uma ou mais.'),
       fields: ['modalidades'],
       follows: 3,
       content: <ModalitiesField form={form} eventId={eventId} modalities={modalities} />,
     },
     {
-      title: 'Está tudo certo?',
-      hint: 'A criança fica na mesma sede que você.',
+      title: t('Está tudo certo?'),
+      hint: t('A criança fica na mesma sede que você.'),
       fields: [],
       content: <AnswerReview items={reviewItems} disabled={isSubmitting} onCorrect={navigation.correct} />,
     },
@@ -145,8 +146,8 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
       form.setError('numero_documento', {
         type: 'document_refused',
         message: submitted.numero_documento
-          ? 'Já existe um cadastro com este documento. Confira o número.'
-          : 'Não deu para inscrever sem documento. Digite o CPF ou outro documento da criança.',
+          ? t('Já existe um cadastro com este documento. Confira o número.')
+          : t('Não deu para inscrever sem documento. Digite o CPF ou outro documento da criança.'),
       });
       navigation.correct(2);
     } else if (result) {
@@ -160,8 +161,8 @@ export const DependentForm = ({ guardianId, eventId, exitButton, onRegistered, o
       steps={steps}
       navigation={navigation}
       startLabel={exitButton}
-      submitLabel="Inscrever"
-      submittingLabel="Inscrevendo..."
+      submitLabel={t('Inscrever')}
+      submittingLabel={t('Inscrevendo...')}
       isSubmitting={isSubmitting}
       error={submitError}
       onSubmit={onSubmit}

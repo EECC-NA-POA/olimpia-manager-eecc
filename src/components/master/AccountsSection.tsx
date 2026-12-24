@@ -12,6 +12,7 @@ import { formatPhone, onlyDigits } from '@/lib/masks';
 import { matchesSearch } from '@/lib/text';
 import { type Account, fetchAccounts, getAccountProblem } from '@/services/userManagementService';
 import { AccountDialog } from './AccountDialog';
+import { bit, rich, t } from '@/i18n/t';
 
 export const NEW_ACCOUNT_PARAM = 'nova';
 
@@ -24,7 +25,7 @@ const matchesAccount = ({ name, email, branchName, documentNumber }: Account, se
 export function AccountsSection() {
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
   return (
-    <QuerySection query={accounts} errorMessage="Não foi possível carregar as contas">
+    <QuerySection query={accounts} errorMessage={t('Não foi possível carregar as contas')}>
       {everyone => <AccountList accounts={everyone} />}
     </QuerySection>
   );
@@ -52,12 +53,12 @@ function AccountList({ accounts }: { accounts: Account[] }) {
   return (
     <div className="space-y-4">
       <PageActions>
-        <Button size="lg" onClick={() => creation.open('1')}><UserPlus />Criar conta</Button>
+        <Button size="lg" onClick={() => creation.open('1')}><UserPlus />{t('Criar conta')}</Button>
       </PageActions>
       <div className="grid gap-3 md:flex md:items-center md:gap-4">
-        <p className="text-base"><strong>{accounts.length}</strong> {accounts.length === 1 ? 'conta' : 'contas'}</p>
+        <p className="text-base">{rich`${<strong>{accounts.length}</strong>} ${accounts.length === 1 ? bit`conta` : bit`contas`}`}</p>
         <div className="md:order-last md:ml-auto md:w-80 xl:w-96">
-          <SearchInput value={search} onChange={setSearch} label="Nome, e-mail, CPF ou sede" />
+          <SearchInput value={search} onChange={setSearch} label={t('Nome, e-mail, CPF ou sede')} />
         </div>
         {withProblem.length > 0 && (
           <Button
@@ -67,38 +68,38 @@ function AccountList({ accounts }: { accounts: Account[] }) {
             onClick={() => setWantsProblems(!onlyProblems)}
           >
             {onlyProblems
-              ? 'Ver todas as contas'
-              : `${withProblem.length} ${withProblem.length === 1 ? 'conta' : 'contas'} com problema`}
+              ? t('Ver todas as contas')
+              : t`${withProblem.length} ${withProblem.length === 1 ? bit`conta` : bit`contas`} com problema`}
             <ChevronRight className="text-primary" />
           </Button>
         )}
       </div>
 
       {found.length === 0 ? (
-        <EmptyState title="Ninguém com esse nome, documento ou sede" />
+        <EmptyState title={t('Ninguém com esse nome, documento ou sede')} />
       ) : (
         <RowList
           key={`${search} ${onlyProblems}`}
           pageSize={10}
-          label="Contas"
+          label={t('Contas')}
           gridClassName="md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.7fr)]"
           rows={found}
           rowKey={({ id }) => id}
           onPick={({ id }) => details.open(id)}
           columns={[
-            { header: 'Nome', cell: ({ name }) => name },
+            { header: t('Nome'), cell: ({ name }) => name },
             {
-              header: 'Contato',
+              header: t('Contato'),
               className: 'hidden md:block',
               cell: ({ email, phone }) => <><span className="block truncate">{email}</span>{formatPhone(phone)}</>,
             },
-            { header: 'Sede', cell: ({ branchName }) => branchName ?? 'Sem sede', className: 'md:text-base md:text-foreground' },
+            { header: t('Sede'), cell: ({ branchName }) => branchName ?? t('Sem sede'), className: 'md:text-base md:text-foreground' },
             {
-              header: 'Situação',
+              header: t('Situação'),
               cell: account => {
                 const problem = getAccountProblem(account);
                 if (problem) return <span className="font-medium text-olimpics-orange-strong">{problem}</span>;
-                return account.isDependent && 'Dependente';
+                return account.isDependent && t('Dependente');
               },
             },
           ]}

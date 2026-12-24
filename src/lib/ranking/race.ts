@@ -1,6 +1,7 @@
 import { formatSaved, getTimeField, parseTime, POSITION_KEY } from '../scoring';
 import { rankPlain } from './plain';
 import { findNext, listResults, placeBy, type Ranker } from './ranker';
+import { t } from '@/i18n/t';
 
 /** Ganha o menor tempo. O mesmo tempo é empate, a não ser que todos os empatados tenham chegado juntos na mesma largada, em ordem. */
 export const rankRace: Ranker = input => {
@@ -23,7 +24,7 @@ export const rankRace: Ranker = input => {
   return {
     ...findings,
     ranked: sorted.map(({ id, place, result, isConfirmed, time, arrival }) => (
-      { id, place, result, isConfirmed, ...(arrival && findNext(sorted, place)?.time === time && { detail: 'Chegou na frente' }) }
+      { id, place, result, isConfirmed, ...(arrival && findNext(sorted, place)?.time === time && { detail: t('Chegou na frente') }) }
     )),
   };
 };

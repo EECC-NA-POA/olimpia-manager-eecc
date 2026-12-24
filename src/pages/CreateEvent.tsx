@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useBranchData } from '@/hooks/dashboard/useBranchData';
 import { goBackScreens } from '@/hooks/useBackButton';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
+import { t } from '@/i18n/t';
 
 export default function CreateEvent() {
   const { user, profileError } = useAuth();
@@ -28,7 +29,7 @@ export default function CreateEvent() {
   const exitButton = (
     <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={leave}>
       <ArrowLeft className="mr-2 h-4 w-4" />
-      Voltar
+      {t('Voltar')}
     </Button>
   );
 
@@ -37,19 +38,19 @@ export default function CreateEvent() {
     // O cadastro, com a sede de quem cria, chega depois da conta
     const isProfileMissing = user?.confirmado === undefined && !profileError;
     if (!user || isProfileMissing || isLoading || permission.isLoading) return <LoadingState />;
-    if (permission.isError) return <ErrorState compact onRetry={permission.refetch} message="Não conseguimos conferir a sua permissão" />;
+    if (permission.isError) return <ErrorState compact onRetry={permission.refetch} message={t('Não conseguimos conferir a sua permissão')} />;
     const hasNoBranch = !profileError && !user.filial_id && !user.user_metadata?.filial_id;
     if (!permission.canCreateEvents || hasNoBranch) {
       return (
         <div className="space-y-3">
           {exitButton}
           <p className="rounded-lg bg-muted p-3 text-base">
-            {permission.canCreateEvents ? NO_BRANCH_TEXT : 'A sua conta não pode criar eventos. Peça a permissão para quem administra o sistema.'}
+            {permission.canCreateEvents ? NO_BRANCH_TEXT : t('A sua conta não pode criar eventos. Peça a permissão para quem administra o sistema.')}
           </p>
         </div>
       );
     }
-    if (!branches) return <ErrorState compact onRetry={() => refetch()} message="Não conseguimos carregar as sedes" />;
+    if (!branches) return <ErrorState compact onRetry={() => refetch()} message={t('Não conseguimos carregar as sedes')} />;
     return (
       <CreateEventForm
         key={attempt}
@@ -66,7 +67,7 @@ export default function CreateEvent() {
   return (
     <div className="min-h-screen bg-olimpics-background px-4 py-4 md:pb-10 md:pt-[12vh]">
       <div className="mx-auto w-full max-w-[35rem]">
-        <h1 className="sr-only">Criar evento</h1>
+        <h1 className="sr-only">{t('Criar evento')}</h1>
         <Card className="border-border/50 shadow-sm">
           <CardContent className="px-4 pt-3 sm:px-6">{renderContent()}</CardContent>
         </Card>

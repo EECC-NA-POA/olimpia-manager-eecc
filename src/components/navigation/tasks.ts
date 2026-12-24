@@ -4,6 +4,7 @@ import {
   SlidersHorizontal, Ticket, Trophy, UserCheck, UserCog, UserPlus, Users,
 } from 'lucide-react';
 import { AREAS, type RestrictedArea } from '@/lib/access/roles';
+import { t, tAs } from '@/i18n/t';
 
 /**
  * Cadastro único do que se faz no sistema. O menu do computador, a barra e a
@@ -45,109 +46,109 @@ export interface Task {
 const page = (path: string, extra?: Partial<Place>): Place => ({ path, ...extra });
 const inArea = (area: RestrictedArea, section?: string, extra?: Partial<Place>): Place => ({ path: AREAS[area].path, area, section, ...extra });
 
-const wholeEvent = (section: string, ...needs: Need[]) => inArea('organizador', section, { label: 'Evento inteiro', needs });
-const myDelegation = (section: string, ...needs: Need[]) => inArea('delegacao', section, { label: 'Minha delegação', needs });
-const myModalities = (section: string, ...needs: Need[]) => inArea('monitor', section, { label: 'Minhas modalidades', needs: ['attendance', ...needs] });
+const wholeEvent = (section: string, ...needs: Need[]) => inArea('organizador', section, { label: t('Evento inteiro'), needs });
+const myDelegation = (section: string, ...needs: Need[]) => inArea('delegacao', section, { label: t('Minha delegação'), needs });
+const myModalities = (section: string, ...needs: Need[]) => inArea('monitor', section, { label: t('Minhas modalidades'), needs: ['attendance', ...needs] });
 
 export const TASK_GROUPS: { title: string; icon: LucideIcon; tasks: Task[] }[] = [
   {
-    title: 'Meu evento',
+    title: t('Meu evento'),
     icon: House,
     tasks: [
-      { id: 'inicio', label: 'Início', icon: House, places: [page('/athlete-dashboard', { needs: ['ownDashboard'] })] },
+      { id: 'inicio', label: t('Início'), icon: House, places: [page('/athlete-dashboard', { needs: ['ownDashboard'] })] },
       {
-        id: 'visao-geral', label: 'Visão geral', icon: ChartColumn, hint: 'Quantos se inscreveram, quanto falta pagar e o que espera por você.',
+        id: 'visao-geral', label: t('Visão geral'), shortLabel: tAs('barra de baixo, até 10 letras')`Visão geral`, icon: ChartColumn, hint: t('Quantos se inscreveram, quanto falta pagar e o que espera por você.'),
         places: [wholeEvent('statistics'), myDelegation('statistics')],
       },
       {
-        id: 'cronograma', label: 'Cronograma', icon: CalendarDays, hint: 'O que acontece em cada dia, a que horas e onde.',
-        places: [page('/cronograma', { label: 'Ver' }), inArea('administracao', 'schedule', { label: 'Editar' }), { ...myModalities('cronograma', 'openEvent'), label: 'Editar' }],
+        id: 'cronograma', label: t('Cronograma'), icon: CalendarDays, hint: t('O que acontece em cada dia, a que horas e onde.'),
+        places: [page('/cronograma', { label: t('Ver') }), inArea('administracao', 'schedule', { label: t('Editar') }), { ...myModalities('cronograma', 'openEvent'), label: t('Editar') }],
       },
-      { id: 'pontuacoes', label: 'Pontuações', icon: Trophy, hint: 'Cada resultado aparece aqui assim que o juiz lança.', places: [page('/scores', { needs: ['scores', 'ownResults'] })] },
+      { id: 'pontuacoes', label: t('Pontuações'), icon: Trophy, hint: t('Cada resultado aparece aqui assim que o juiz lança.'), places: [page('/scores', { needs: ['scores', 'ownResults'] })] },
       {
-        id: 'regulamento', label: 'Regulamento', icon: BookOpen, hint: 'As regras oficiais do evento.',
-        places: [page('/regulamento', { label: 'Ler' }), inArea('administracao', 'regulations', { label: 'Editar' })],
+        id: 'regulamento', label: t('Regulamento'), icon: BookOpen, hint: t('As regras oficiais do evento.'),
+        places: [page('/regulamento', { label: t('Ler') }), inArea('administracao', 'regulations', { label: t('Editar') })],
       },
     ],
   },
   {
-    title: 'Pessoas e inscrições',
+    title: t('Pessoas e inscrições'),
     icon: Users,
     tasks: [
-      { id: 'atletas', label: 'Atletas', icon: Users, hint: 'Abra a ficha para ver contato, pagamento e modalidades.', places: [wholeEvent('athletes'), myDelegation('athletes')] },
-      { id: 'inscricoes', label: 'Inscrições', icon: ListChecks, hint: 'Aprove ou reprove quem pediu para competir.', places: [wholeEvent('enrollments'), myDelegation('enrollments')] },
+      { id: 'atletas', label: t('Atletas'), icon: Users, hint: t('Abra a ficha para ver contato, pagamento e modalidades.'), places: [wholeEvent('athletes'), myDelegation('athletes')] },
+      { id: 'inscricoes', label: t('Inscrições'), shortLabel: tAs('barra de baixo, até 10 letras')`Inscrições`, icon: ListChecks, hint: t('Aprove ou reprove quem pediu para competir.'), places: [wholeEvent('enrollments'), myDelegation('enrollments')] },
       {
-        id: 'inscricao-em-lote', label: 'Inscrição em lote', icon: ListPlus, notice: 'Inscreva várias pessoas de uma vez. A inscrição já entra confirmada.',
+        id: 'inscricao-em-lote', label: t('Inscrição em lote'), icon: ListPlus, notice: t('Inscreva várias pessoas de uma vez. A inscrição já entra confirmada.'),
         places: [wholeEvent('bulk-enroll'), myDelegation('bulk-enroll')],
       },
       {
-        id: 'representantes', label: 'Representantes', icon: UserCheck, notice: 'Quem responde por cada modalidade em cada sede. Só vale quem tem inscrição confirmada nela.',
+        id: 'representantes', label: t('Representantes'), icon: UserCheck, notice: t('Quem responde por cada modalidade em cada sede. Só vale quem tem inscrição confirmada nela.'),
         places: [wholeEvent('representatives'), myDelegation('representatives', 'representatives')],
       },
-      { id: 'delegacoes', label: 'Delegações', icon: Flag, notice: 'Junte sedes em uma delegação e diga quem responde por ela.', places: [wholeEvent('delegations')] },
+      { id: 'delegacoes', label: t('Delegações'), icon: Flag, notice: t('Junte sedes em uma delegação e diga quem responde por ela.'), places: [wholeEvent('delegations')] },
     ],
   },
   {
-    title: 'Provas e resultados',
+    title: t('Provas e resultados'),
     icon: Trophy,
     tasks: [
-      { id: 'provas', label: 'Provas', icon: ClipboardPen, notice: 'Escolha a modalidade para ver ou lançar os resultados.', places: [inArea('juiz', undefined, { needs: ['scores'] })] },
-      { id: 'chamadas', label: 'Chamadas', icon: ClipboardCheck, hint: 'Marque quem veio e veja as chamadas já feitas.', places: [myModalities('chamadas')] },
-      { id: 'minhas-modalidades', label: 'Minhas modalidades', icon: Medal, hint: 'As modalidades em que você é monitor e quem está em cada uma.', places: [myModalities('modalidades')] },
+      { id: 'provas', label: t('Provas'), shortLabel: tAs('barra de baixo, até 10 letras')`Provas`, icon: ClipboardPen, notice: t('Escolha a modalidade para ver ou lançar os resultados.'), places: [inArea('juiz', undefined, { needs: ['scores'] })] },
+      { id: 'chamadas', label: t('Chamadas'), icon: ClipboardCheck, hint: t('Marque quem veio e veja as chamadas já feitas.'), places: [myModalities('chamadas')] },
+      { id: 'minhas-modalidades', label: t('Minhas modalidades'), icon: Medal, hint: t('As modalidades em que você é monitor e quem está em cada uma.'), places: [myModalities('modalidades')] },
       {
-        id: 'montar-provas', label: 'Montar provas', icon: Rows4, notice: 'Escolha a prova e diga quem vai em cada lugar. O juiz já recebe tudo montado.',
+        id: 'montar-provas', label: t('Montar provas'), icon: Rows4, notice: t('Escolha a prova e diga quem vai em cada lugar. O juiz já recebe tudo montado.'),
         places: [inArea('provas', undefined, { needs: ['scores'] })],
       },
       {
-        id: 'equipes', label: 'Equipes', icon: Shirt, hint: 'Monte as equipes com quem tem inscrição confirmada.',
+        id: 'equipes', label: t('Equipes'), icon: Shirt, hint: t('Monte as equipes com quem tem inscrição confirmada.'),
         places: [wholeEvent('teams'), myDelegation('teams')],
       },
       {
-        id: 'classificacao', label: 'Classificação', icon: Award, notice: 'Escolha a modalidade para ver quem ganhou. Só a organização vê.',
+        id: 'classificacao', label: t('Classificação'), icon: Award, notice: t('Escolha a modalidade para ver quem ganhou. Só a organização vê.'),
         places: [page('/classificacao', { area: 'provas', needs: ['scores'] })],
       },
       {
-        id: 'frequencia', label: 'Frequência', icon: Percent, hint: 'Quantos vieram às chamadas e quem anda faltando.',
+        id: 'frequencia', label: t('Frequência'), icon: Percent, hint: t('Quantos vieram às chamadas e quem anda faltando.'),
         places: [wholeEvent('attendance-report'), myModalities('relatorios')],
       },
     ],
   },
   {
-    title: 'Comunicação',
+    title: t('Comunicação'),
     icon: Megaphone,
     tasks: [
-      { id: 'notificacoes', label: 'Notificações', icon: Bell, hint: 'Os avisos que chegaram para você.', places: [page('/notifications')] },
+      { id: 'notificacoes', label: t('Notificações'), icon: Bell, hint: t('Os avisos que chegaram para você.'), places: [page('/notifications')] },
       {
-        id: 'avisos-aos-atletas', label: 'Avisos aos atletas', icon: Megaphone, hint: 'O aviso chega nas notificações dos atletas.',
+        id: 'avisos-aos-atletas', label: t('Avisos aos atletas'), icon: Megaphone, hint: t('O aviso chega nas notificações dos atletas.'),
         places: [wholeEvent('notifications'), myDelegation('notifications'), myModalities('notificacoes', 'openEvent')],
       },
       {
-        id: 'grupos-de-whatsapp', label: 'Grupos de WhatsApp', icon: MessageCircle, notice: 'Quem tem inscrição confirmada vê o link na própria tela. Um grupo pode juntar várias modalidades.',
+        id: 'grupos-de-whatsapp', label: t('Grupos de WhatsApp'), icon: MessageCircle, notice: t('Quem tem inscrição confirmada vê o link na própria tela. Um grupo pode juntar várias modalidades.'),
         places: [wholeEvent('whatsapp-groups'), myDelegation('whatsapp-groups')],
       },
     ],
   },
   {
-    title: 'Configurar o evento',
+    title: t('Configurar o evento'),
     icon: Settings2,
     tasks: [
-      { id: 'dados-do-evento', label: 'Dados do evento', shortLabel: 'Evento', icon: FileText, hint: 'Nome, datas, local e a página que divulga o evento.', places: [inArea('administracao', 'basic-info')] },
-      { id: 'perfis-e-taxas', label: 'Taxas e papéis', icon: Ticket, hint: 'Quanto custa participar, como se paga e o que cada papel da equipe faz.', places: [inArea('administracao', 'profiles')] },
-      { id: 'sedes', label: 'Sedes que participam', icon: Building2, hint: 'Marque as sedes que entram neste evento.', places: [inArea('administracao', 'branches')] },
-      { id: 'modalidades', label: 'Modalidades', icon: Medal, hint: 'Crie as modalidades e diga quem pode competir em cada uma.', places: [inArea('administracao', 'modalities')] },
+      { id: 'dados-do-evento', label: t('Dados do evento'), shortLabel: t('Evento'), icon: FileText, hint: t('Nome, datas, local e a página que divulga o evento.'), places: [inArea('administracao', 'basic-info')] },
+      { id: 'perfis-e-taxas', label: t('Taxas e papéis'), icon: Ticket, hint: t('Quanto custa participar, como se paga e o que cada papel da equipe faz.'), places: [inArea('administracao', 'profiles')] },
+      { id: 'sedes', label: t('Sedes que participam'), icon: Building2, hint: t('Marque as sedes que entram neste evento.'), places: [inArea('administracao', 'branches')] },
+      { id: 'modalidades', label: t('Modalidades'), icon: Medal, hint: t('Crie as modalidades e diga quem pode competir em cada uma.'), places: [inArea('administracao', 'modalities')] },
       {
-        id: 'regras-de-pontuacao', label: 'Regras de pontuação', icon: SlidersHorizontal, notice: 'Escolha a modalidade e responda poucas perguntas. A ficha do juiz fica pronta.',
+        id: 'regras-de-pontuacao', label: t('Regras de pontuação'), icon: SlidersHorizontal, notice: t('Escolha a modalidade e responda poucas perguntas. A ficha do juiz fica pronta.'),
         places: [inArea('administracao', 'regras-de-pontuacao')],
       },
-      { id: 'documentacao', label: 'Documentações', icon: Library, hint: 'Guias do sistema para quem organiza.', places: [inArea('administracao', 'documentations')] },
+      { id: 'documentacao', label: t('Documentações'), icon: Library, hint: t('Guias do sistema para quem organiza.'), places: [inArea('administracao', 'documentations')] },
     ],
   },
   {
-    title: 'Usuários',
+    title: t('Usuários'),
     icon: UserCog,
     tasks: [
-      { id: 'perfis-dos-usuarios', label: 'Papéis no evento', shortLabel: 'Papéis', icon: UserCog, hint: 'Diga o que cada pessoa faz neste evento: atleta, juiz, monitor, organização.', places: [inArea('master', 'user-profiles')] },
-      { id: 'cadastro-de-usuarios', label: 'Contas', icon: UserPlus, hint: 'Crie a conta de uma pessoa, mude a sede ou tire o acesso.', places: [inArea('master', 'user-management')] },
+      { id: 'perfis-dos-usuarios', label: t('Papéis no evento'), shortLabel: t('Papéis'), icon: UserCog, hint: t('Diga o que cada pessoa faz neste evento: atleta, juiz, monitor, organização.'), places: [inArea('master', 'user-profiles')] },
+      { id: 'cadastro-de-usuarios', label: t('Contas'), icon: UserPlus, hint: t('Crie a conta de uma pessoa, mude a sede ou tire o acesso.'), places: [inArea('master', 'user-management')] },
     ],
   },
 ];

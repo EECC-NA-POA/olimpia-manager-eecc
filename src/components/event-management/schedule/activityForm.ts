@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { Activity, ActivityInput, WeeklySlot } from '@/lib/api/schedule';
 import type { ModalityOption } from '../ModalityChecklist';
+import { joinNames } from '@/lib/text';
+import { t } from '@/i18n/t';
 
 export interface ActivityForm extends ActivityInput {
   /** Algum dia da semana tem outro horário ou outro lugar. Sem isto, `start`, `end` e `place` valem para todos os dias. */
@@ -30,8 +32,8 @@ export const hasDayTimes = ({ isWeekly, isPerDay }: ActivityForm) => isWeekly &&
 const getNights = (form: ActivityForm) => {
   const nights = (hasDayTimes(form) ? form.slots : [form])
     .filter(({ start, end }) => start && end && end < start)
-    .map(({ start, end }) => `das ${start} às ${end}`);
-  return [...new Set(nights)].join(' e ');
+    .map(({ start, end }) => t`das ${start} às ${end}`);
+  return joinNames([...new Set(nights)]);
 };
 
 export function toForm(activity: Activity | null, options: ModalityOption[]): ActivityForm {
@@ -64,26 +66,26 @@ export const activitySchema = z.custom<ActivityForm>().superRefine((form, contex
     if (!isValid) context.addIssue({ code: 'custom', path, message });
   };
   const checkTimes = ({ start, end }: Pick<WeeklySlot, 'start' | 'end'>, path: (string | number)[] = []) => {
-    check(start, [...path, 'start'], 'Preencha a hora.');
-    check(end, [...path, 'end'], 'Preencha a hora.');
-    check(!end || end !== start, [...path, 'end'], 'O fim precisa ser depois do início.');
+    check(start, [...path, 'start'], t('Preencha a hora.'));
+    check(end, [...path, 'end'], t('Preencha a hora.'));
+    check(!end || end !== start, [...path, 'end'], t('O fim precisa ser depois do início.'));
   };
 
-  check(form.name.trim(), ['name'], 'Escreva o nome da atividade.');
-  if (form.isWeekly) check(form.slots.length > 0, ['slots'], 'Marque pelo menos um dia da semana.');
-  else check(form.date, ['date'], 'Escolha o dia.');
+  check(form.name.trim(), ['name'], t('Escreva o nome da atividade.'));
+  if (form.isWeekly) check(form.slots.length > 0, ['slots'], t('Marque pelo menos um dia da semana.'));
+  else check(form.date, ['date'], t('Escolha o dia.'));
 
   if (hasDayTimes(form)) {
     form.slots.forEach((slot, index) => {
       checkTimes(slot, ['slots', index]);
-      check(slot.place.trim(), ['slots', index, 'place'], 'Escreva o local.');
+      check(slot.place.trim(), ['slots', index, 'place'], t('Escreva o local.'));
     });
   } else {
     checkTimes(form);
-    if (form.isWeekly) check(form.place.trim(), ['place'], 'Escreva o local.');
+    if (form.isWeekly) check(form.place.trim(), ['place'], t('Escreva o local.'));
   }
 
   const nights = getNights(form);
   check(!nights || nights === form.confirmedNights, ['confirmedNights'], nights);
-  check(form.isForEveryone || form.modalityIds.length > 0, ['modalityIds'], 'Marque pelo menos uma modalidade.');
+  check(form.isForEveryone || form.modalityIds.length > 0, ['modalityIds'], t('Marque pelo menos uma modalidade.'));
 });

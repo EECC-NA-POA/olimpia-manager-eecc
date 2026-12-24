@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { format, isThisYear } from 'date-fns';
+import { isThisYear } from 'date-fns';
 import { getAthleteBranches } from '@/hooks/useBranchOptions';
 import type { PendingEnrollment } from '@/hooks/usePendingEnrollments';
 import { isPaymentSettled } from '@/lib/athleteStatus';
@@ -10,6 +10,8 @@ import { Pager } from '../components/Pager';
 import { SearchInput } from '../components/SearchInput';
 import { ReviewButtons } from './ReviewButtons';
 import { useReviewEnrollments } from './useReviewEnrollments';
+import { showDate } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 const PEOPLE_PER_PAGE = 10;
 
@@ -22,8 +24,8 @@ interface PendingPerson {
 }
 
 const GROUPS = [
-  { title: 'Pagamento em dia', isPaid: true },
-  { title: 'Falta confirmar o pagamento', isPaid: false },
+  { title: t('Pagamento em dia'), isPaid: true },
+  { title: t('Falta confirmar o pagamento'), isPaid: false },
 ];
 
 /** Quem está em dia vem primeiro, e as páginas seguem essa ordem */
@@ -42,7 +44,7 @@ const groupByPerson = (enrollments: PendingEnrollment[], paidIds: Set<string>): 
 
 const getRequestText = (value: string) => {
   const date = new Date(value);
-  return `pedido em ${format(date, isThisYear(date) ? 'dd/MM' : 'dd/MM/yyyy')}`;
+  return t`pedido em ${showDate(date, isThisYear(date) ? 'dd/MM' : 'dd/MM/yyyy')}`;
 };
 
 interface PendingEnrollmentsListProps {
@@ -76,7 +78,7 @@ export function PendingEnrollmentsList({ enrollments, athletes, readOnly }: Pend
 
   const renderButtons = ({ name, isPaid }: PendingPerson, chosen: PendingEnrollment[]) => !readOnly && (
     <ReviewButtons
-      name={chosen.length === 1 ? `${chosen[0].modalidade_nome} de ${name}` : `todas as ${chosen.length} de ${name}`}
+      name={chosen.length === 1 ? t`${chosen[0].modalidade_nome} de ${name}` : t`todas as ${chosen.length} de ${name}`}
       count={chosen.length === 1 ? undefined : chosen.length}
       isSaving={isSaving({ enrollments: chosen })}
       onReview={status => ask({ athleteName: name, isPaid, enrollments: chosen, status })}
@@ -88,12 +90,12 @@ export function PendingEnrollmentsList({ enrollments, athletes, readOnly }: Pend
       {people.length > PEOPLE_PER_PAGE && (
         <SearchInput value={search} onChange={value => { setSearch(value); setChosenPage(1); }} />
       )}
-      {found.length === 0 && <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com esta busca.</p>}
+      {found.length === 0 && <p className="py-8 text-center text-muted-foreground">{t('Ninguém encontrado com esta busca.')}</p>}
 
       {GROUPS.filter(({ isPaid }) => pagePeople.some(person => person.isPaid === isPaid)).map(({ title, isPaid }) => (
         <section key={title} className="space-y-2">
           <h2 className="font-semibold">
-            {title}: {countText(found.filter(person => person.isPaid === isPaid).length, 'pessoa', 'pessoas')}
+            {title}: {countText(found.filter(person => person.isPaid === isPaid).length, t('pessoa'), t('pessoas'))}
           </h2>
           <ul className={cn('divide-y rounded-xl border bg-card', !isPaid && 'border-amber-300')}>
             {pagePeople.filter(person => person.isPaid === isPaid).map(person => (

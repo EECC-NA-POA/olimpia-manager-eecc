@@ -19,9 +19,10 @@ import { parseRecoveryLink, RecoveryLink } from '@/lib/access/recoveryLink';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { isStrongPassword } from '@/lib/passwordRules';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/i18n/t';
 
 const resetPasswordSchema = z.object({
-  password: z.string().refine(isStrongPassword, 'A senha ainda não tem tudo o que está na lista'),
+  password: z.string().refine(isStrongPassword, t('A senha ainda não tem tudo o que está na lista')),
 });
 
 type ResetPasswordData = z.infer<typeof resetPasswordSchema>;
@@ -42,8 +43,8 @@ const openRecoveryLink = async (link: RecoveryLink) => {
 };
 
 const getUpdateErrorMessage = (error: unknown): string => {
-  if ((error as { code?: string })?.code === 'same_password') return 'A senha nova precisa ser diferente da antiga.';
-  return getAuthErrorMessage(error, 'Não foi possível salvar a senha nova. Tente de novo ou peça um link novo.');
+  if ((error as { code?: string })?.code === 'same_password') return t('A senha nova precisa ser diferente da antiga.');
+  return getAuthErrorMessage(error, t('Não foi possível salvar a senha nova. Tente de novo ou peça um link novo.'));
 };
 
 export default function ResetPassword() {
@@ -84,7 +85,7 @@ export default function ResetPassword() {
 
       // Senha trocada derruba quem estiver logado com a antiga em outros aparelhos
       await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined);
-      toast.success('Senha alterada.');
+      toast.success(t('Senha alterada.'));
       navigate(fromProfile ? '/athlete-profile' : '/', { replace: true });
     } catch (updateError) {
       console.error('Erro ao trocar a senha:', updateError);
@@ -95,7 +96,7 @@ export default function ResetPassword() {
   if (isLinkOffline && !isOpeningLink) {
     return (
       <AuthLayout>
-        <ErrorState onRetry={() => reopenLink()} message="Não foi possível abrir o link" />
+        <ErrorState onRetry={() => reopenLink()} message={t('Não foi possível abrir o link')} />
       </AuthLayout>
     );
   }
@@ -103,7 +104,7 @@ export default function ResetPassword() {
   if (isOpeningLink) {
     return (
       <AuthLayout>
-        <LoadingImage text="Abrindo o seu link..." size="lg" />
+        <LoadingImage text={t('Abrindo o seu link...')} size="lg" />
       </AuthLayout>
     );
   }
@@ -112,15 +113,14 @@ export default function ResetPassword() {
     return (
       <AuthLayout>
         <div className="space-y-4">
-          <AuthTitle>Este link não vale mais</AuthTitle>
+          <AuthTitle>{t('Este link não vale mais')}</AuthTitle>
           <p>
-            Ele já foi usado ou venceu. Se você estava confirmando o e-mail, é só entrar. Se queria trocar a senha,
-            peça um link novo.
+            {t('Ele já foi usado ou venceu. Se você estava confirmando o e-mail, é só entrar. Se queria trocar a senha, peça um link novo.')}
           </p>
           <div className="space-y-3">
-            <Button asChild size="lg" className="min-h-12 w-full text-base"><Link to="/login" replace>Entrar</Link></Button>
+            <Button asChild size="lg" className="min-h-12 w-full text-base"><Link to="/login" replace>{t('Entrar')}</Link></Button>
             <Button asChild size="lg" variant="outline" className="min-h-12 w-full text-base">
-              <Link to="/forgot-password" replace>Pedir um link novo</Link>
+              <Link to="/forgot-password" replace>{t('Pedir um link novo')}</Link>
             </Button>
           </div>
         </div>
@@ -132,15 +132,15 @@ export default function ResetPassword() {
     <AuthLayout>
       <Form {...form}>
         <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <AuthTitle>{fromProfile ? 'Trocar a senha' : 'Crie a sua senha nova'}</AuthTitle>
+          <AuthTitle>{fromProfile ? t('Trocar a senha') : t('Crie a sua senha nova')}</AuthTitle>
           <PasswordField form={form} />
           {error && <FormAlert message={error} />}
           <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="animate-spin" />}
-            {isSubmitting ? 'Salvando...' : 'Salvar a senha nova'}
+            {isSubmitting ? t('Salvando...') : t('Salvar a senha nova')}
           </Button>
           <Button asChild variant="link" className="min-h-12 w-full text-base underline">
-            <Link to={fromProfile ? '/athlete-profile' : '/'}>Voltar</Link>
+            <Link to={fromProfile ? '/athlete-profile' : '/'}>{t('Voltar')}</Link>
           </Button>
         </form>
       </Form>

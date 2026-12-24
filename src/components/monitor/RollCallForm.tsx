@@ -25,6 +25,7 @@ import { groupByBranch } from './groupByBranch';
 import { PagedRows } from './PagedRows';
 import { RollCallDetailsDialog } from './RollCallDetailsDialog';
 import { formatWhen, getAuthorship } from './rollCallText';
+import { bit, t } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 const STEP = 50;
@@ -64,10 +65,10 @@ const getInitial = (rollCall: RollCall | null): RollCallDraft => ({
 
 /** "12 vieram, 10 faltaram" */
 const getCountText = (cameCount: number, missedCount: number) => {
-  if (cameCount === 0) return 'ninguém veio';
-  const came = cameCount === 1 ? '1 veio' : `${cameCount} vieram`;
-  if (missedCount > 0) return `${came}, ${missedCount === 1 ? '1 faltou' : `${missedCount} faltaram`}`;
-  return cameCount === 1 ? came : `os ${came}`;
+  if (cameCount === 0) return t('ninguém veio');
+  const came = cameCount === 1 ? t('1 veio') : t`${cameCount} vieram`;
+  if (missedCount > 0) return t`${came}, ${missedCount === 1 ? bit`1 faltou` : bit`${missedCount} faltaram`}`;
+  return cameCount === 1 ? came : t`os ${came}`;
 };
 
 export function RollCallForm({
@@ -134,7 +135,7 @@ export function RollCallForm({
   const detailsChanged = canEditDetails && (['start', 'end', 'description', 'notes'] as const).some(field => draft[field] !== initial[field]);
   const isDirty = detailsChanged || athletes.some(({ id }) => marks[id] && marks[id] !== saved.get(id));
   const isAllSaved = !!rollCall && !isDirty && (!isFirstMarking || listed.length === 0);
-  const dateError = !draft.start ? 'Escolha a data e a hora do início.' : draft.end && draft.end <= draft.start ? 'O fim precisa ser depois do início.' : null;
+  const dateError = !draft.start ? t('Escolha a data e a hora do início.') : draft.end && draft.end <= draft.start ? t('O fim precisa ser depois do início.') : null;
 
   useEffect(() => {
     if (canMark && !isDone.current) setIsStored(writeDraft(userId, draftTarget, isDirty ? draft : null));
@@ -230,7 +231,7 @@ export function RollCallForm({
         {canEditDetails && (
           <Button variant="outline" className="shrink-0 text-base" disabled={isSaving} onClick={() => setOpenDialog('details')}>
             <Pencil />
-            Mudar
+            {t('Mudar')}
           </Button>
         )}
       </div>
@@ -238,29 +239,28 @@ export function RollCallForm({
       {!canEdit && <ReadOnlyNotice />}
       {rollCall && rollCall.createdBy !== userId && (
         <p className="break-words rounded-lg bg-muted p-3">
-          Chamada {representation.branchName && 'de '}{getAuthorship(rollCall)}.
-          {canEdit && (canMark ? ' Só quem fez a chamada muda a data, a descrição e a observação.' : ' Você pode ver, mas não mudar.')}
+          {t`Chamada ${representation.branchName && bit`de `}${getAuthorship(rollCall)}.${canEdit && (canMark ? bit` Só quem fez a chamada muda a data, a descrição e a observação.` : bit` Você pode ver, mas não mudar.`)}`}
         </p>
       )}
       {recovered && isDirty && (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-          <p className="min-w-[12rem] flex-1">Recuperamos o que você tinha marcado e não salvou.</p>
-          <Button variant="outline" className="bg-background" onClick={startOver}>Começar de novo</Button>
+          <p className="min-w-[12rem] flex-1">{t('Recuperamos o que você tinha marcado e não salvou.')}</p>
+          <Button variant="outline" className="bg-background" onClick={startOver}>{t('Começar de novo')}</Button>
         </div>
       )}
 
-      <section aria-label="Presença" className="space-y-3">
+      <section aria-label={t('Presença')} className="space-y-3">
         {athletes.length > SEARCH_FROM && (
           <div className="md:max-w-md">
-            <SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} />
+            <SearchInput label={t('Buscar por nome ou número')} value={search} onChange={setSearch} />
           </div>
         )}
-        {listed.length === 0 && !isSearching && <p>Ninguém de {representation.branchName} confirmado nesta modalidade.</p>}
+        {listed.length === 0 && !isSearching && <p>{t`Ninguém de ${representation.branchName} confirmado nesta modalidade.`}</p>}
         {listed.length > 0 && !isSearching && (canMark || !isFirstMarking) && (
           <div className="flex min-h-[var(--tap-min)] items-center justify-between gap-3">
             <div>
               {!isFirstMarking && <p className="font-semibold first-letter:uppercase">{getCountText(cameCount, missedCount)}</p>}
-              {canMark && <p>Toque em quem veio.</p>}
+              {canMark && <p>{t('Toque em quem veio.')}</p>}
             </div>
             {canMark && listed.length > 1 && (
               <Button
@@ -271,7 +271,7 @@ export function RollCallForm({
                   ? mark(listed.map(({ id }) => id), 'ausente')
                   : mark(listed.filter(athlete => !isHere(athlete)).map(({ id }) => id), 'presente'))}
               >
-                {isAllHere ? 'Desmarcar todos' : 'Marcar todos'}
+                {isAllHere ? t('Desmarcar todos') : t('Marcar todos')}
               </Button>
             )}
           </div>
@@ -281,7 +281,7 @@ export function RollCallForm({
 
         {foundNewcomers.length > 0 && (
           <FoldedSection
-            title={`Não estavam nesta chamada (${foundNewcomers.length})`}
+            title={t`Não estavam nesta chamada (${foundNewcomers.length})`}
             isOpen={isSearching || isNewcomersOpen}
             onToggle={() => setIsNewcomersOpen(!isNewcomersOpen)}
           >
@@ -290,11 +290,11 @@ export function RollCallForm({
         )}
         {foundFromOthers.length > 0 && (
           <FoldedSection
-            title={`Outras sedes (${foundFromOthers.length})`}
+            title={t`Outras sedes (${foundFromOthers.length})`}
             isOpen={isSearching || isOthersOpen}
             onToggle={() => setIsOthersOpen(!isOthersOpen)}
           >
-            {canMark && <p>Só quem você marcar entra na chamada.</p>}
+            {canMark && <p>{t('Só quem você marcar entra na chamada.')}</p>}
             {groupByBranch(foundFromOthers).map(({ id, name, athletes: people }) => (
               <div key={id} className="space-y-2">
                 <h3 className="break-words text-sm font-semibold">{name} ({people.length})</h3>
@@ -306,28 +306,28 @@ export function RollCallForm({
 
         {isSearching && foundListed.length + foundNewcomers.length + foundFromOthers.length === 0 && (
           <div className="space-y-3 py-6 text-center">
-            <p>Ninguém com este nome ou número.</p>
+            <p>{t('Ninguém com este nome ou número.')}</p>
             {canEditDetails && (
               <Button variant="outline" className="text-base" onClick={() => openNotes([draft.notes, search.trim()].filter(Boolean).join('\n'))}>
-                Anotar na observação
+                {t('Anotar na observação')}
               </Button>
             )}
           </div>
         )}
         {formerCount > 0 && (
           <p className="text-sm text-muted-foreground">
-            {formerCount === 1 ? '1 pessoa marcada nesta chamada já não está inscrita' : `${formerCount} pessoas marcadas nesta chamada já não estão inscritas`} na modalidade.
+            {t`${formerCount === 1 ? bit`1 pessoa marcada nesta chamada já não está inscrita` : bit`${formerCount} pessoas marcadas nesta chamada já não estão inscritas`} na modalidade.`}
           </p>
         )}
 
         {canEditDetails ? (
           <FoldedSection
-            title="Veio alguém fora da lista?"
+            title={t('Veio alguém fora da lista?')}
             isOpen={isNotesOpen}
             onToggle={() => isNotesOpen ? setIsNotesOpen(false) : openNotes()}
           >
             <div className="space-y-2">
-              <Label htmlFor="roll-call-notes">Escreva o nome aqui</Label>
+              <Label htmlFor="roll-call-notes">{t('Escreva o nome aqui')}</Label>
               <Textarea
                 ref={notesRef}
                 id="roll-call-notes"
@@ -341,7 +341,7 @@ export function RollCallForm({
           </FoldedSection>
         ) : draft.notes && (
           <div className="rounded-xl border bg-card p-4">
-            <p className="font-semibold">Observação</p>
+            <p className="font-semibold">{t('Observação')}</p>
             <p className="whitespace-pre-line break-words">{draft.notes}</p>
           </div>
         )}
@@ -356,7 +356,7 @@ export function RollCallForm({
           onClick={() => setOpenDialog('delete')}
         >
           <Trash2 />
-          Excluir esta chamada
+          {t('Excluir esta chamada')}
         </Button>
       )}
 
@@ -368,16 +368,16 @@ export function RollCallForm({
           onClick={() => setOpenDialog('forget')}
         >
           <Trash2 />
-          Apagar deste celular
+          {t('Apagar deste celular')}
         </Button>
       )}
 
       {canMark && (
         <ActionBar>
-          {!isStored && <p className="mb-2 text-sm">Este celular não deixa guardar a chamada. Salve antes de sair desta tela.</p>}
+          {!isStored && <p className="mb-2 text-sm">{t('Este celular não deixa guardar a chamada. Salve antes de sair desta tela.')}</p>}
           <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal px-3 text-base md:ml-auto md:flex md:w-80" disabled={isSaving || isAllSaved} onClick={submit}>
             {isSaving && <Loader2 className="animate-spin" />}
-            {isAllSaved && !isSaving ? (waiting ? 'Guardada, falta enviar' : 'Tudo salvo') : cameCount === 0 ? 'Salvar' : `Salvar: ${getCountText(cameCount, missedCount)}`}
+            {isAllSaved && !isSaving ? (waiting ? t('Guardada, falta enviar') : t('Tudo salvo')) : cameCount === 0 ? t('Salvar') : t`Salvar: ${getCountText(cameCount, missedCount)}`}
           </Button>
         </ActionBar>
       )}
@@ -387,10 +387,10 @@ export function RollCallForm({
       )}
       {openDialog === 'leave' && (
         <ConfirmDialog
-          title="Sair sem salvar?"
-          description="O que você marcou nesta chamada será perdido."
-          confirmLabel="Sair sem salvar"
-          cancelLabel="Continuar a chamada"
+          title={t('Sair sem salvar?')}
+          description={t('O que você marcou nesta chamada será perdido.')}
+          confirmLabel={t('Sair sem salvar')}
+          cancelLabel={t('Continuar a chamada')}
           destructive
           onConfirm={close}
           onClose={() => setOpenDialog(null)}
@@ -405,23 +405,19 @@ export function RollCallForm({
       )}
       {openDialog === 'nobody' && (
         <ConfirmDialog
-          title="Ninguém veio?"
-          description={`Você não marcou ninguém. ${
-            listed.length === 0 ? 'A chamada ficará vazia.'
-              : listed.length === 1 ? 'A pessoa da lista será salva como ausente.'
-                : `As ${listed.length} pessoas da lista serão salvas como ausentes.`
-          }`}
-          confirmLabel={listed.length === 0 ? 'Salvar chamada vazia' : 'Salvar todos como ausentes'}
-          cancelLabel="Voltar e marcar"
+          title={t('Ninguém veio?')}
+          description={t`Você não marcou ninguém. ${listed.length === 0 ? bit`A chamada ficará vazia.` : listed.length === 1 ? bit`A pessoa da lista será salva como ausente.` : bit`As ${listed.length} pessoas da lista serão salvas como ausentes.`}`}
+          confirmLabel={listed.length === 0 ? t('Salvar chamada vazia') : t('Salvar todos como ausentes')}
+          cancelLabel={t('Voltar e marcar')}
           onConfirm={submit}
           onClose={() => setOpenDialog(null)}
         />
       )}
       {openDialog === 'delete' && rollCall && (
         <ConfirmDialog
-          title="Excluir esta chamada?"
-          description={`A chamada de ${getRepresentationLabel(representation)} e todas as presenças dela serão apagadas. Não dá para desfazer.`}
-          confirmLabel="Excluir chamada"
+          title={t('Excluir esta chamada?')}
+          description={t`A chamada de ${getRepresentationLabel(representation)} e todas as presenças dela serão apagadas. Não dá para desfazer.`}
+          confirmLabel={t('Excluir chamada')}
           destructive
           isSaving={remove.isPending}
           onConfirm={submitDelete}

@@ -28,6 +28,7 @@ import { useDependentEnrollments } from './hooks/useDependentEnrollments';
 import { useModalityContacts } from './hooks/useModalityContacts';
 import { useModalitySchedules } from './hooks/useModalitySchedules';
 import { MyPlaces } from './places/MyPlaces';
+import { t } from '@/i18n/t';
 
 interface AthleteDashboardContentProps {
   userId: string;
@@ -74,7 +75,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   if (!event.data || essential.length > 0) {
     return (
       <ErrorState
-        message="Não foi possível abrir o seu painel"
+        message={t('Não foi possível abrir o seu painel')}
         onRetry={() => essential.forEach(query => query.refetch())}
       />
     );
@@ -102,9 +103,9 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
       <div>
         <p className="break-words text-xl font-bold leading-tight">{name}</p>
         <div className="flex min-h-11 items-center justify-between gap-3 text-base">
-          <p className="text-muted-foreground">{isAudience ? 'Público Geral' : identifier && `Atleta nº ${identifier}`}</p>
+          <p className="text-muted-foreground">{isAudience ? t('Público Geral') : identifier && t`Atleta nº ${identifier}`}</p>
           {/* No computador já está à vista no menu */}
-          <Button asChild variant="link" className="px-0 text-base underline lg:hidden"><Link to="/regulamento">Regulamento</Link></Button>
+          <Button asChild variant="link" className="px-0 text-base underline lg:hidden"><Link to="/regulamento">{t('Regulamento')}</Link></Button>
         </div>
       </div>
 
@@ -119,7 +120,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         {showsPayment && (
           <div className="empty:hidden lg:col-start-2 lg:row-start-1">
             {payment.data === undefined
-              ? payment.fetchStatus !== 'paused' && <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
+              ? payment.fetchStatus !== 'paused' && <ErrorState compact message={t('Não foi possível ver o seu pagamento')} onRetry={() => payment.refetch()} />
               : payment.data && <PaymentCard payment={payment.data} />}
           </div>
         )}
@@ -136,7 +137,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
               isReadOnly={isReadOnly}
             >
               {canChoose && isEnrolledInAny && (
-                <Button variant="outline" className="h-12 w-full text-base" onClick={() => chooser.open('1')}>Escolher outra modalidade</Button>
+                <Button variant="outline" className="h-12 w-full text-base" onClick={() => chooser.open('1')}>{t('Escolher outra modalidade')}</Button>
               )}
             </MyModalitiesSection>
           )}
@@ -173,14 +174,14 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
 
 const ReadOnlyCard = ({ isSuspended, showsResults }: { isSuspended: boolean; showsResults: boolean }) => (
   <section className={cn(CARD, 'p-4')}>
-    <h2 className="text-lg font-semibold leading-snug">{isSuspended ? 'Este evento está suspenso' : 'Este evento já terminou'}</h2>
+    <h2 className="text-lg font-semibold leading-snug">{isSuspended ? t('Este evento está suspenso') : t('Este evento já terminou')}</h2>
     <p className="mt-1 text-base">
       {isSuspended
-        ? 'Por enquanto não dá para se inscrever nem desistir. Fale com a organização.'
-        : 'Você ainda pode consultar as suas informações aqui.'}
+        ? t('Por enquanto não dá para se inscrever nem desistir. Fale com a organização.')
+        : t('Você ainda pode consultar as suas informações aqui.')}
     </p>
     {!isSuspended && showsResults && (
-      <Button asChild variant="outline" className="mt-4 h-12 w-full text-base"><Link to="/scores">Ver resultados</Link></Button>
+      <Button asChild variant="outline" className="mt-4 h-12 w-full text-base"><Link to="/scores">{t('Ver resultados')}</Link></Button>
     )}
   </section>
 );

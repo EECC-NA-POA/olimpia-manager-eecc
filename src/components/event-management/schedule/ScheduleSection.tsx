@@ -19,6 +19,8 @@ import type { ModalityOption } from '../ModalityChecklist';
 import { ActivityDialog } from './ActivityDialog';
 import { readActivityDraft } from './activityDraft';
 import { formatDay, getAudienceText, getPlaceText, getUntilText, getWhenLines } from './activityText';
+import { showHour } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 const NEW = 'nova';
 /** A partir daqui a lista ganha busca, e cada dia abre e fecha */
@@ -27,7 +29,7 @@ const LONG_FROM = 12;
 /** O nome do dia fica preso no alto enquanto as atividades dele passam. Em duas colunas não dá. */
 const STICKY_TITLE = 'max-xl:[&_h2]:sticky max-xl:[&_h2]:top-[var(--shell-top)] max-xl:[&_h2]:z-10 max-xl:[&_h2]:bg-white';
 
-const getCountText = (count: number) => count === 1 ? '1 atividade' : `${count} atividades`;
+const getCountText = (count: number) => count === 1 ? t('1 atividade') : t`${count} atividades`;
 
 interface ScheduleSectionProps {
   eventId: string;
@@ -50,7 +52,7 @@ export function ScheduleSection({ eventId, canEdit, ownModalityIds }: ScheduleSe
   };
 
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar o cronograma">
+    <QuerySection query={query} errorMessage={t('Não foi possível carregar o cronograma')}>
       {data => (
         <ActivityList
           eventId={eventId}
@@ -81,8 +83,8 @@ interface Group {
 /** O monitor procura o treino dele, que se repete. Quem administra segue os dias do evento. */
 const getGroups = (activities: Activity[], isWeeklyFirst: boolean): Group[] => {
   const single = activities.filter(({ isWeekly }) => !isWeekly);
-  const undated = { title: 'Sem data', activities: single.filter(({ date }) => !date), isOpenAtFirst: true };
-  const weekly = { title: 'Toda semana', activities: activities.filter(({ isWeekly }) => isWeekly), isOpenAtFirst: isWeeklyFirst };
+  const undated = { title: t('Sem data'), activities: single.filter(({ date }) => !date), isOpenAtFirst: true };
+  const weekly = { title: t('Toda semana'), activities: activities.filter(({ isWeekly }) => isWeekly), isOpenAtFirst: isWeeklyFirst };
   const dates = [...new Set(single.map(({ date }) => date).filter(Boolean))].sort();
   const today = format(new Date(), 'yyyy-MM-dd');
   const nextDate = dates.find(date => date >= today) ?? dates[0];
@@ -125,7 +127,7 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
   const newButton = canCreate && (
     <Button size="lg" onClick={() => panel.open(NEW)}>
       <Plus />
-      Nova atividade
+      {t('Nova atividade')}
     </Button>
   );
 
@@ -135,21 +137,21 @@ function ActivityList({ eventId, activities, options, ownModalityIds, canEdit }:
 
       {canCreate && !isFormOpen && readActivityDraft(getDraftTarget(NEW)) && (
         <div className="flex max-w-3xl flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-          <p className="min-w-[12rem] flex-1">Você começou uma atividade e não salvou.</p>
-          <Button variant="outline" className="bg-background" onClick={() => panel.open(NEW)}>Continuar</Button>
+          <p className="min-w-[12rem] flex-1">{t('Você começou uma atividade e não salvou.')}</p>
+          <Button variant="outline" className="bg-background" onClick={() => panel.open(NEW)}>{t('Continuar')}</Button>
         </div>
       )}
 
-      {isLong && <div className="md:max-w-md"><SearchInput label="Buscar atividade" value={search} onChange={setSearch} /></div>}
+      {isLong && <div className="md:max-w-md"><SearchInput label={t('Buscar atividade')} value={search} onChange={setSearch} /></div>}
 
       {activities.length === 0 ? (
         <EmptyState
-          title={isWholeEvent ? 'Nenhuma atividade ainda' : 'Nenhum treino ainda'}
-          description={canCreate ? 'O que você colocar aqui aparece no Cronograma dos atletas.' : 'Aqui aparecem as atividades das modalidades em que você é monitor.'}
+          title={isWholeEvent ? t('Nenhuma atividade ainda') : t('Nenhum treino ainda')}
+          description={canCreate ? t('O que você colocar aqui aparece no Cronograma dos atletas.') : t('Aqui aparecem as atividades das modalidades em que você é monitor.')}
           action={newButton}
         />
       ) : found.length === 0 ? (
-        <p className="py-6 text-center">Nenhuma atividade com este nome.</p>
+        <p className="py-6 text-center">{t('Nenhuma atividade com este nome.')}</p>
       ) : (
         // No computador, os dias correm em duas colunas, como num jornal
         <div className={cn('-mb-3', groups.length > 1 ? 'xl:columns-2 xl:gap-8' : 'max-w-3xl')}>
@@ -227,17 +229,17 @@ function ActivityRow({ activity, audience, hasDraft, isLocked, onOpen }: Activit
     <>
       {!isWeekly && (
         <span className="w-16 shrink-0 text-olimpics-green-deep">
-          <span className="block font-display text-2xl font-bold leading-none tabular-nums">{start}</span>
-          {end && <span className="mt-1 block text-sm leading-tight text-muted-foreground">às {end}</span>}
+          <span className="block font-display text-2xl font-bold leading-none tabular-nums">{showHour(start)}</span>
+          {end && <span className="mt-1 block text-sm leading-tight text-muted-foreground">{t`às ${showHour(end)}`}</span>}
         </span>
       )}
       <span className="min-w-0 flex-1">
         <span className="block break-words font-semibold leading-snug">{name}</span>
         {isWeekly && getWhenLines(activity).map(line => <span key={line} className="block break-words leading-snug">{line}</span>)}
         {details && <span className="block break-words text-sm text-muted-foreground">{details}</span>}
-        {!isWeekly && !date && <span className="block text-sm font-semibold text-olimpics-orange-strong">Falta escolher o dia</span>}
-        {hasDraft && <span className="block text-sm font-semibold text-amber-800">Você tem mudanças não salvas</span>}
-        {isLocked && <span className="block text-sm text-muted-foreground">Só a organização pode mudar</span>}
+        {!isWeekly && !date && <span className="block text-sm font-semibold text-olimpics-orange-strong">{t('Falta escolher o dia')}</span>}
+        {hasDraft && <span className="block text-sm font-semibold text-amber-800">{t('Você tem mudanças não salvas')}</span>}
+        {isLocked && <span className="block text-sm text-muted-foreground">{t('Só a organização pode mudar')}</span>}
       </span>
     </>
   );

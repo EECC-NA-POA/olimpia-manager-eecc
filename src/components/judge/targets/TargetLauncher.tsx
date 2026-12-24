@@ -11,6 +11,7 @@ import { LaunchHeader } from './LaunchHeader';
 import { StationLauncher } from './StationLauncher';
 import { StationPicker } from './StationPicker';
 import type { TargetLaunch } from './useTargetLaunch';
+import { bit, t } from '@/i18n/t';
 
 /** Na hora da prova: o juiz diz em que alvo está, e a tela segue com ele até o último turno */
 export function TargetLauncher({ launch, modalityName, onClose }: { launch: TargetLaunch; modalityName: string; onClose: () => void }) {
@@ -32,8 +33,8 @@ export function TargetLauncher({ launch, modalityName, onClose }: { launch: Targ
 
   const nextTurn = openTurns.find(number => number > turn);
   const goOn = () => { if (nextTurn) setTurn(nextTurn); else onClose(); };
-  const question = isAlone ? 'Qual turno?' : `Em qual ${place.one} você está?`;
-  const goOnLabel = nextTurn ? `Começar o turno ${nextTurn}` : 'Voltar para conferir';
+  const question = isAlone ? t('Qual turno?') : t`Em qual ${place.one} você está?`;
+  const goOnLabel = nextTurn ? t`Começar o turno ${nextTurn}` : t('Voltar para conferir');
 
   if (station) {
     return (
@@ -44,7 +45,7 @@ export function TargetLauncher({ launch, modalityName, onClose }: { launch: Targ
         station={station}
         onLeave={isAlone && turnCount === 1 ? undefined : leave}
         onDone={isAlone ? goOn : leave}
-        doneLabel={isAlone ? goOnLabel : 'Está certo'}
+        doneLabel={isAlone ? goOnLabel : t('Está certo')}
       />
     );
   }
@@ -67,15 +68,15 @@ export function TargetLauncher({ launch, modalityName, onClose }: { launch: Targ
         isTurnDone={isTurnDone}
         getStatus={current => {
           const people = getPeople(turn, current);
-          if (people.length === 0) return { text: launch.hasPlan ? 'vazio' : `0 de ${rounds}`, isDone: false };
-          return { text: `${countRounds(people, rounds, getState(turn, current))} de ${rounds}`, isDone: isDone(turn, current) };
+          if (people.length === 0) return { text: launch.hasPlan ? t('vazio') : t`0 de ${rounds}`, isDone: false };
+          return { text: t`${countRounds(people, rounds, getState(turn, current))} de ${rounds}`, isDone: isDone(turn, current) };
         }}
         onPick={({ key }) => setStationKey(key)}
       />
       <div className="mt-auto pt-2">
         {isTurnDone(turn) ? <Button size="lg" className="h-14 w-full text-lg" onClick={goOn}>{goOnLabel}</Button>
           : behind ? <Button size="lg" className="h-14 w-full text-lg" onClick={() => setStationKey(behind.key)}>{toSentence(behind.label)}, {roundWord.one} {behind.round}</Button>
-          : <p className="text-center text-gray-700">Toque n{place.isMasculine ? 'o' : 'a'} {place.one}.</p>}
+          : <p className="text-center text-gray-700">{t`Toque n${place.isMasculine ? bit`o` : bit`a`} ${place.one}.`}</p>}
       </div>
     </LauncherScreen>
   );

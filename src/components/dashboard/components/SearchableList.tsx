@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { MoreButton, RowBox } from '@/components/ui/row-box';
 import { matchesSearch } from '@/lib/text';
 import { SearchInput } from './SearchInput';
+import { t } from '@/i18n/t';
 
 const STEP = 50;
 const SEARCH_FROM = 8;
@@ -27,7 +28,7 @@ export function SearchableList<T>({ items, getText, searchLabel, children }: Sea
         <SearchInput label={searchLabel} value={search} onChange={value => { setSearch(value); setVisibleCount(STEP); }} />
       )}
       {found.length === 0
-        ? <p className="py-6 text-center text-muted-foreground">Nada encontrado com esta busca.</p>
+        ? <p className="py-6 text-center text-muted-foreground">{t('Nada encontrado com esta busca.')}</p>
         : <RowBox>{found.slice(0, visibleCount).map(children)}</RowBox>}
       <MoreButton hiddenCount={found.length - visibleCount} onClick={() => setVisibleCount(visibleCount + STEP)} />
     </div>

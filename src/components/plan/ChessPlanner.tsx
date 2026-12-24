@@ -11,6 +11,7 @@ import type { BoardProps, PlanBoard, PlannerProps, SeatPiece } from './board';
 import { BoardPlanner } from './BoardPlanner';
 import { ChessSheets } from './ChessSheets';
 import { PlanHeader } from './PlanHeader';
+import { bit, t } from '@/i18n/t';
 
 const MAX_BOARDS = 40;
 /** Seis mesas por aba: cabem na tela do celular com o título e o botão */
@@ -37,7 +38,7 @@ const isSameTable = (a: Pick<Runner, 'heat' | 'lane'>, b: Pick<Runner, 'heat' | 
 /** Quem sobra no número ímpar. Com mais de um sozinho, o juiz ainda junta os dois. */
 const getFreeDetail: PlanBoard['getFreeDetail'] = (seat, runners, getCall) => {
   const [alone, ...others] = runners.filter(runner => !runners.some(other => other !== runner && isSameTable(other, runner)));
-  return alone && others.length === 0 && isSameTable(alone, seat) ? `Se ficar assim, ${getCall(alone.id)} folga e ganha 1 ponto.` : undefined;
+  return alone && others.length === 0 && isSameTable(alone, seat) ? t`Se ficar assim, ${getCall(alone.id)} folga e ganha 1 ponto.` : undefined;
 };
 
 /** Xadrez e dama: a organização monta só a rodada 1. As outras saem do celular do juiz. */
@@ -51,15 +52,15 @@ export function ChessPlanner(props: PlannerProps) {
   const board: PlanBoard = {
     text: CHESS_TEXT,
     words: {
-      help: 'Toque em uma pessoa e depois na cadeira.', waiting: 'Sem mesa', complete: 'Todo mundo tem mesa', without: 'sem mesa',
-      takeOut: 'Tirar da mesa', draw: 'Sortear as mesas',
+      help: t('Toque em uma pessoa e depois na cadeira.'), waiting: t('Sem mesa'), complete: t('Todo mundo tem mesa'), without: t('sem mesa'),
+      takeOut: t('Tirar da mesa'), draw: t('Sortear as mesas'),
     },
     surface: 'hall',
     pose: 'stand',
     size: {
       initial: Math.min(MAX_BOARDS, getChessSettings(fields).boards) * 2,
       question: {
-        title: 'Quantos tabuleiros dá para usar?', unit: 'tabuleiros', hint: 'Duas pessoas em cada um. Vale só para esta prova.',
+        title: t('Quantos tabuleiros dá para usar?'), unit: t('tabuleiros'), hint: t('Duas pessoas em cada um. Vale só para esta prova.'),
         min: 2, max: MAX_BOARDS * 2, step: 2, format: size => String(size / 2),
       },
     },
@@ -69,7 +70,7 @@ export function ChessPlanner(props: PlannerProps) {
     getSpot: ({ heat, lane }) => `${heat}:${getBoard(lane ?? 0)}`,
     getStartText: (count, size) => {
       const turns = Math.ceil(Math.floor(count / 2) / (size / 2));
-      return turns > 1 ? `Com ${size / 2} ${size === 2 ? 'tabuleiro' : 'tabuleiros'}, cada rodada sai em ${turns} turnos.` : 'Todo mundo joga ao mesmo tempo.';
+      return turns > 1 ? t`Com ${size / 2} ${size === 2 ? bit`tabuleiro` : bit`tabuleiros`}, cada rodada sai em ${turns} turnos.` : t('Todo mundo joga ao mesmo tempo.');
     },
     Board: BOARDS[venue],
     Preview,
@@ -91,8 +92,8 @@ function CurrentRound({ modality, fields, entrants, scores, onBack, venue }: Pla
     <div className="mx-auto max-w-4xl space-y-3">
       <PlanHeader modality={modality} onBack={onBack} />
       <p className="rounded-lg bg-muted p-4">
-        <strong className="block font-display text-2xl">Rodada {rounds.length}</strong>
-        A disputa já começou. Daqui para a frente, quem monta é o juiz.
+        <strong className="block font-display text-2xl">{t`Rodada ${rounds.length}`}</strong>
+        {t('A disputa já começou. Daqui para a frente, quem monta é o juiz.')}
       </p>
       <ChessRound venue={venue} boards={getChessSettings(fields).boards} people={new Map(entrants.map(entrant => [entrant.id, entrant]))} tables={games} free={free} page={page} onPage={setPage} />
     </div>

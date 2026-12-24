@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useMarkAsRead } from '@/hooks/useMarkAsRead';
@@ -8,6 +7,8 @@ import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
 import { cn } from '@/lib/utils';
 import type { Notification } from '@/types/notifications';
 import { AUTHOR_LABELS } from './notificationAuthor';
+import { showDate } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 interface NotificationDetailDialogProps {
   notification: Notification | null;
@@ -45,7 +46,7 @@ export function NotificationDetailDialog({ notification, userId, isOpen, onClose
           <DialogTitle className="break-words text-xl leading-snug">{titulo}</DialogTitle>
           <DialogDescription>
             <span className="block break-words">{autor_nome}, {AUTHOR_LABELS[tipo_autor].toLowerCase()}</span>
-            <span className="block">{format(parseTimestamp(criado_em), "dd/MM/yyyy', às 'HH:mm")}</span>
+            <span className="block">{showDate(parseTimestamp(criado_em), t("dd/MM/yyyy 'às' HH:mm"))}</span>
           </DialogDescription>
         </DialogHeader>
         {/* O aviso do monitor é texto puro: as linhas dele só aparecem com pre-line */}
@@ -53,7 +54,7 @@ export function NotificationDetailDialog({ notification, userId, isOpen, onClose
           className={cn('rich-text min-w-0', !HTML_TAG.test(mensagem) && 'whitespace-pre-line')}
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(mensagem) }}
         />
-        <Button size="lg" className="min-h-12 w-full text-base" onClick={onClose}>Fechar</Button>
+        <Button size="lg" className="min-h-12 w-full text-base" onClick={onClose}>{t('Fechar')}</Button>
       </DialogContent>
     </Dialog>
   );

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { ResultStatus } from './ResultStatus';
+import { t } from '@/i18n/t';
 
 interface MarkLine {
   label: string;
@@ -30,7 +31,7 @@ export const MarkResult = ({ headline, lines, columns = 3, isConfirmed, isFinish
         {lines.map(({ label, text, isBest }) => (
           <div key={label} className={cn('flex min-h-14 flex-col justify-center rounded-lg border-2 px-1 py-1.5 text-center leading-tight', isBest ? 'border-primary bg-primary/10' : 'border-input')}>
             <dt className="text-sm">{label}</dt>
-            <dd className="font-bold">{text}{isBest && <span className="sr-only">, a melhor</span>}</dd>
+            <dd className="font-bold">{text}{isBest && <span className="sr-only">{t(', a melhor')}</span>}</dd>
           </div>
         ))}
       </dl>

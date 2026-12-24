@@ -1,6 +1,7 @@
 import { Delete } from 'lucide-react';
 import { useKeys } from '@/hooks/useKeys';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 // Em px: com a letra do aparelho maior, o OK embaixo continua na tela
@@ -34,11 +35,11 @@ export function MeasureKeypad({ digits, onChange, onEnter, canEnter = digits !==
   });
 
   return (
-    <div role="group" aria-label="Teclado" className="grid grid-cols-3 gap-2">
+    <div role="group" aria-label={t('Teclado')} className="grid grid-cols-3 gap-2">
       {[...NUMBERS, ...(allowsZero ? [] : ['00']), '0'].map(key => (
         <button key={key} type="button" tabIndex={-1} className={cn(KEY_CLASS, allowsZero && key === '0' && 'col-start-2')} onClick={() => press(key)}>{key}</button>
       ))}
-      <button type="button" tabIndex={-1} aria-label="Apagar um número" className={KEY_CLASS} onClick={erase}>
+      <button type="button" tabIndex={-1} aria-label={t('Apagar um número')} className={KEY_CLASS} onClick={erase}>
         <Delete className="h-6 w-6" />
       </button>
     </div>

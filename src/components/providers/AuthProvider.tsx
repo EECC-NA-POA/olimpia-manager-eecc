@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { User } from '@supabase/supabase-js';
 import { supabase, AUTH_STORAGE_KEY } from '@/lib/supabase';
-import i18n from '@/i18n';
 import { updateLastActivity, setFirstLoginIfNeeded, clearSessionTimestamps, isSessionExpiredByInactivity } from '@/lib/sessionActivity';
 import { AuthUser } from '@/types/auth';
 import { readSavedProfile, saveProfile } from '@/lib/savedProfile';
@@ -12,6 +11,7 @@ import { AuthContext } from '@/contexts/AuthContext';
 import { useAuthOperations } from '@/hooks/useAuthOperations';
 import { clearReturnTo } from '@/lib/access/returnTo';
 import { LoadingImage } from '@/components/ui/loading-image';
+import { t } from '@/i18n/t';
 
 const EVENT_STORAGE_KEY = 'currentEventId';
 const UUID_PATTERN = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -29,7 +29,7 @@ const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms
 const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> =>
   Promise.race([
     promise,
-    wait(ms).then((): never => { throw new Error('Tempo esgotado'); }),
+    wait(ms).then((): never => { throw new Error(t('Tempo esgotado')); }),
   ]);
 
 const readStoredEventId = (): string | null => {
@@ -125,7 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (isSigningOutRef.current) return;
         const wasLoggedIn = !!userIdRef.current;
         clearAuthState();
-        if (wasLoggedIn) toast.error(i18n.t('errors.sessionExpired'), { duration: 5000 });
+        if (wasLoggedIn) toast.error(t('Sua sessão expirou. Por favor, faça login novamente.'), { duration: 5000 });
         return;
       }
 
@@ -153,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (sessionUser && navigator.onLine && isSessionExpiredByInactivity()) {
           if (!mounted) return;
           await signOut();
-          toast.error(i18n.t('errors.sessionExpired'), { duration: 5000 });
+          toast.error(t('Sua sessão expirou. Por favor, faça login novamente.'), { duration: 5000 });
         } else if (sessionUser && mounted) {
           setUser(current => current?.id === sessionUser.id ? current : sessionUser as AuthUser);
         }
@@ -210,7 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (currentEventId && profile.papeis.length === 0 && await isEventGone(currentEventId)) {
             if (!cancelled) {
               setCurrentEventId(null);
-              toast.warning('O evento que estava aberto não está mais disponível. Escolha outro.');
+              toast.warning(t('O evento que estava aberto não está mais disponível. Escolha outro.'));
             }
             return;
           }
@@ -285,7 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen">
-        <LoadingImage text={i18n.t('errors.loadingAuth')} />
+        <LoadingImage text={t('Abrindo...')} />
       </div>
     );
   }

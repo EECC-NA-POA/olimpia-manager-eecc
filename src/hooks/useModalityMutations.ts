@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { isActiveEnrollment, isCancelledEnrollment } from "@/lib/athleteStatus";
 import { toast } from "sonner";
+import { t } from '@/i18n/t';
 
 const UNIQUE_VIOLATION = '23505';
 const AFFECTED_QUERIES = ['athlete-modalities', 'modalities', 'available-modalities-athlete', 'personal-schedule-activities'];
-const CONNECTION_HINT = 'Confira a internet e tente de novo. Se continuar, fale com a organização.';
+const CONNECTION_HINT = t('Confira a internet e tente de novo. Se continuar, fale com a organização.');
 
 export const useModalityMutations = (userId: string, eventId: string) => {
   const queryClient = useQueryClient();
@@ -26,15 +27,15 @@ export const useModalityMutations = (userId: string, eventId: string) => {
         .eq('id', inscricaoId)
         .select('id');
       if (error) throw error;
-      if (!data?.length) throw new Error('Inscrição não foi alterada');
+      if (!data?.length) throw new Error(t('Inscrição não foi alterada'));
     },
     onSuccess: () => {
-      toast.success('Pronto, você saiu da modalidade.');
+      toast.success(t('Pronto, você saiu da modalidade.'));
       return refresh();
     },
     onError: (error) => {
       console.error('Error withdrawing from modality:', error);
-      toast.error('Não foi possível registrar a sua desistência', { description: CONNECTION_HINT });
+      toast.error(t('Não foi possível registrar a sua desistência'), { description: CONNECTION_HINT });
     },
   });
 
@@ -69,12 +70,12 @@ export const useModalityMutations = (userId: string, eventId: string) => {
       if (error && !alreadyEnrolled) throw error;
     },
     onSuccess: () => {
-      toast.success('Inscrição feita!', { description: 'Agora é só aguardar a confirmação.' });
+      toast.success(t('Inscrição feita!'), { description: t('Agora é só aguardar a confirmação.') });
       return refresh();
     },
     onError: (error) => {
       console.error('Error registering for modality:', error);
-      toast.error('Não foi possível fazer a inscrição', { description: CONNECTION_HINT });
+      toast.error(t('Não foi possível fazer a inscrição'), { description: CONNECTION_HINT });
     },
   });
 

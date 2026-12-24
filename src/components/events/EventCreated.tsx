@@ -5,6 +5,7 @@ import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { EventShareButtons } from './EventShareButtons';
 import { CREATION_STEPS, type CreatedEvent } from './services/eventCreationService';
+import { bit, rich, t } from '@/i18n/t';
 
 export function EventCreated({ created: { event, missing } }: { created: CreatedEvent }) {
   const { setCurrentEventId } = useAuth();
@@ -23,37 +24,37 @@ export function EventCreated({ created: { event, missing } }: { created: Created
 
   return (
     <div className="space-y-6 pt-6">
-      <DoneTitle title="Evento criado"><p className="break-words text-lg">{event.nome}</p></DoneTitle>
+      <DoneTitle title={t('Evento criado')}><p className="break-words text-lg">{event.nome}</p></DoneTitle>
 
       {missing.length > 0 && (
         <div role="alert" className="space-y-2 rounded-lg bg-amber-100 p-4 text-base text-amber-950">
-          <p className="font-semibold">O evento existe, mas isto não foi gravado:</p>
+          <p className="font-semibold">{t('O evento existe, mas isto não foi gravado:')}</p>
           <ul className="list-disc pl-5">{missing.map(item => <li key={item}>{item}</li>)}</ul>
           <p>{canManage
-            ? 'Não crie outro. Complete antes de divulgar.'
-            : 'Não crie outro. Peça para quem administra o sistema completar este.'}</p>
+            ? t('Não crie outro. Complete antes de divulgar.')
+            : t('Não crie outro. Peça para quem administra o sistema completar este.')}</p>
         </div>
       )}
 
       <div className="space-y-3">
         {canManage && (blockingSection ? (
-          <Button size="lg" className="w-full text-base" onClick={() => openSection(blockingSection)}>Completar agora</Button>
+          <Button size="lg" className="w-full text-base" onClick={() => openSection(blockingSection)}>{t('Completar agora')}</Button>
         ) : (
           <>
-            <p className="text-base"><strong>Falta criar as modalidades.</strong> Sem elas ninguém consegue competir.</p>
-            <Button size="lg" className="w-full text-base" onClick={() => openSection('modalities')}>Criar as modalidades</Button>
+            <p className="text-base">{rich`${<strong>{bit`Falta criar as modalidades.`}</strong>} Sem elas ninguém consegue competir.`}</p>
+            <Button size="lg" className="w-full text-base" onClick={() => openSection('modalities')}>{t('Criar as modalidades')}</Button>
           </>
         ))}
         {canShare && (event.visibilidade_publica
           ? <EventShareButtons event={event} />
-          : <p className="text-base">A página está desligada. Ligue em Dados do evento quando quiser divulgar.</p>)}
+          : <p className="text-base">{t('A página está desligada. Ligue em Dados do evento quando quiser divulgar.')}</p>)}
         <Button
           size="lg"
           variant={canManage ? 'ghost' : 'default'}
           className="w-full text-base"
           onClick={() => navigate(EVENT_SELECTION_ROUTE, { replace: true })}
         >
-          Voltar para os eventos
+          {t('Voltar para os eventos')}
         </Button>
       </div>
     </div>

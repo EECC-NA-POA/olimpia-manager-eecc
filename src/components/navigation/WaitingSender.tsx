@@ -5,6 +5,7 @@ import { countWaitingRollCalls, listRollCalls, sendRollCalls, subscribeToRollCal
 import { getSender } from '@/lib/scoreSender';
 import { countWaiting } from '@/lib/waiting';
 import { describeUnsent, toNotice } from '@/lib/waitingKeys';
+import { t } from '@/i18n/t';
 
 const RETRY_MS = 15_000;
 
@@ -25,8 +26,8 @@ export default function WaitingSender({ userId, sendsRollCalls, onChange }: Wait
       const { people, refused } = countWaiting(userId);
       const unsent = describeUnsent({ marks: people > 0, rollCalls: countWaitingRollCalls(userId) > 0 });
       // O resto não sobe sozinho: espera uma resposta da pessoa
-      const stuck = refused > 0 ? 'Marcas não subiram. Abra Provas.'
-        : listRollCalls(userId).some(({ refusal }) => refusal) ? 'A chamada não subiu. Abra Chamadas.' : null;
+      const stuck = refused > 0 ? t('Marcas não subiram. Abra Provas.')
+        : listRollCalls(userId).some(({ refusal }) => refusal) ? t('A chamada não subiu. Abra Chamadas.') : null;
       onChange(toNotice(unsent) ?? stuck);
     };
     const sendCalls = async () => {

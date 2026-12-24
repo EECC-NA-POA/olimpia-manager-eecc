@@ -12,6 +12,7 @@ import { describeGame } from './NextGame';
 import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch, Ids } from './useGameLaunch';
 import type { Desk } from './useGames';
+import { bit, t } from '@/i18n/t';
 
 interface MissingProps {
   desk: Desk;
@@ -42,8 +43,8 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
 
   if (missing === null) {
     return (
-      <Screen id={`falta:${number}`} title={title} question={desk.isTeam ? 'Quem faltou?' : 'Quem não veio?'} onBack={launch.back}>
-        <p className="text-base">Toque em quem não veio.</p>
+      <Screen id={`falta:${number}`} title={title} question={desk.isTeam ? t('Quem faltou?') : t('Quem não veio?')} onBack={launch.back}>
+        <p className="text-base">{t('Toque em quem não veio.')}</p>
         <CourtBoard
           venue={rules.venue} label={title} className="game-board"
           sides={desk.getPieces(ids).map((piece, side) => piece && { ...piece, onPick: () => setMissing(side as Side) }) as [CourtSide, CourtSide]}
@@ -58,22 +59,22 @@ export function Missing({ desk, launch, game, ids, onConfirmed }: MissingProps) 
   const later = getPendingGames(tournament, absent).filter(other => isReady(other) && other.number !== number);
   const laterNotes = later.map(other => toNote({ number: other.number, ids: other.sides.map(({ id }) => id) as Ids }, other.sides[0].id === absent ? 1 : 0));
   return (
-    <Screen id={`falta:${number}:${missing}`} title={title} question={`${names[missing]} não ${pairs[missing] ? 'vieram' : 'veio'}`} onBack={() => setMissing(null)}>
-      <p className="text-base">{names[present]} {pairs[present] ? 'ganham' : 'ganha'} por W.O.</p>
+    <Screen id={`falta:${number}:${missing}`} title={title} question={t`${names[missing]} não ${pairs[missing] ? bit`vieram` : bit`veio`}`} onBack={() => setMissing(null)}>
+      <p className="text-base">{t`${names[present]} ${pairs[present] ? bit`ganham` : bit`ganha`} por W.O.`}</p>
       <CourtBoard
         venue={rules.venue} label={title} className="game-board"
         sides={desk.getPieces(ids).map((piece, side) => side === missing ? markMissing(piece) : markWinner(piece)) as [CourtSide, CourtSide]}
       >
-        <FlipWord side={missing}>W.O.</FlipWord>
+        <FlipWord side={missing}>{t('W.O.')}</FlipWord>
       </CourtBoard>
       <Footer>
-        <Main onClick={() => save([toNote({ number, ids }, present)])}>{later.length > 0 ? `${pairs[missing] ? 'Perdem' : 'Perde'} só ${noun.isMasculine ? 'este' : 'esta'} ${noun.one}` : 'Confirmar o W.O.'}</Main>
+        <Main onClick={() => save([toNote({ number, ids }, present)])}>{later.length > 0 ? t`${pairs[missing] ? bit`Perdem` : bit`Perde`} só ${noun.isMasculine ? bit`este` : bit`esta`} ${noun.one}` : t('Confirmar o W.O.')}</Main>
         {later.length > 0 && (
           <Second className="min-h-[64px] text-lg leading-6" onClick={() => save([toNote({ number, ids }, present), ...laterNotes])}>
-            {pairs[missing] ? 'Não vêm mais: perdem' : 'Não vem mais: perde'} {noun.isMasculine ? 'os' : 'as'} {later.length + 1} {noun.many} que faltam
+            {t`${pairs[missing] ? bit`Não vêm mais: perdem` : bit`Não vem mais: perde`} ${noun.isMasculine ? bit`os` : bit`as`} ${later.length + 1} ${noun.many} que faltam`}
           </Second>
         )}
-        <Third onClick={() => save([toNote({ number, ids }, null)])}>{names[present]} também não {pairs[present] ? 'vieram' : 'veio'}</Third>
+        <Third onClick={() => save([toNote({ number, ids }, null)])}>{t`${names[present]} também não ${pairs[present] ? bit`vieram` : bit`veio`}`}</Third>
       </Footer>
     </Screen>
   );

@@ -22,6 +22,7 @@ import { MonitorNotifications } from './MonitorNotifications';
 import { RollCallList, type RollCallView } from './RollCallList';
 import { RollCallQueueNotice } from './RollCallQueueNotice';
 import { RollCallScreen } from './RollCallScreen';
+import { t } from '@/i18n/t';
 
 export default function MonitorDashboard() {
   const { user, currentEventId } = useAuth();
@@ -66,7 +67,7 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
       {(section === 'chamadas' || section === 'relatorios') && !isFormOpen && (
         <RollCallQueueNotice queue={queue} eventId={eventId} isReadOnly={!!event.data?.isReadOnly} onOpen={rollCallPanel.open} />
       )}
-      <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
+      <QuerySection query={query} errorMessage={t('Não foi possível carregar as chamadas')}>
         {({ mine, rollCalls: savedCalls, isReadOnly }) => {
           const calls = listed ?? savedCalls;
           const rollCall = calls.find(({ id }) => id === rollCallPanel.value) ?? null;
@@ -90,8 +91,8 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
           if (mine.length === 0 && !isOrganizer) {
             return (
               <EmptyState
-                title="Você ainda não é monitor de nenhuma modalidade"
-                description="Peça à organização ou à sua delegação para colocar você em Representantes."
+                title={t('Você ainda não é monitor de nenhuma modalidade')}
+                description={t('Peça à organização ou à sua delegação para colocar você em Representantes.')}
               />
             );
           }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { format } from 'date-fns';
 import { MoreButton } from '@/components/ui/row-box';
 import type { RollCall, RollCallMark } from '@/lib/api/attendance';
 import { summarizeMarks } from '@/lib/attendanceReport';
 import { getRepresentationLabel } from './representation';
+import { showDate } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 const FIRST_COUNT = 10;
 const STEP = 20;
@@ -29,9 +30,9 @@ export function RollCallRates({ rollCalls, marksByRollCall, showModality }: Roll
             <li key={id} className="space-y-1.5 py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="min-w-0 break-words font-medium">
-                  {[format(new Date(start), 'dd/MM/yyyy'), showModality && getRepresentationLabel(representation)].filter(Boolean).join(', ')}
+                  {[showDate(new Date(start), 'dd/MM/yyyy'), showModality && getRepresentationLabel(representation)].filter(Boolean).join(', ')}
                 </p>
-                <p className="shrink-0 font-semibold tabular-nums">{rate === null ? 'Sem marcações' : `${rate}%`}</p>
+                <p className="shrink-0 font-semibold tabular-nums">{rate === null ? t('Sem marcações') : `${rate}%`}</p>
               </div>
               {showBranch && <p className="break-words text-sm text-muted-foreground">{representation.branchName}</p>}
               {rate !== null && (
@@ -39,7 +40,7 @@ export function RollCallRates({ rollCalls, marksByRollCall, showModality }: Roll
                   <div className="h-2 overflow-hidden rounded-r bg-accent" aria-hidden>
                     <div className="h-full rounded-r bg-primary" style={{ width: `${rate}%` }} />
                   </div>
-                  <p className="text-sm text-muted-foreground">Presentes: {presente}, atrasados: {atrasado}, ausentes: {ausente}</p>
+                  <p className="text-sm text-muted-foreground">{t`Presentes: ${presente}, atrasados: ${atrasado}, ausentes: ${ausente}`}</p>
                 </>
               )}
             </li>

@@ -4,8 +4,9 @@ import { mergeJudges } from './attempts';
 import { canMove, type FillOptions, getFreeLanes, getHeatNumbers, getHeatRunners, getRunnerId, type HeatPlan, listLanes, type Place, readHeatPlan, shuffle } from './heats';
 import type { PlanText } from './planText';
 import { calculateResult, type FieldValue, getCalculation, getScoringFields, MISSED, PASS, SITUATION_KEY } from './scoring';
-import type { Noun } from './sports';
+import type { Noun, SavedNoun } from './sports';
 import type { RoundVenue } from './venues/rounds';
+import { masculine, t } from '@/i18n/t';
 
 /** Arco, tiro ao alvo, boliche e argola: os lugares, as palavras e a conta de cada série */
 
@@ -13,7 +14,7 @@ interface TargetWords {
   /** Onde se atira: "alvo", "pista" */
   place: Noun;
   /** "série", "partida" */
-  round: Noun;
+  round: SavedNoun;
   /** O que se lança: "flecha", "bola" */
   shot: Noun;
   /** "Não atirou", "Não jogou" */
@@ -21,23 +22,23 @@ interface TargetWords {
   later: string;
 }
 
-const SERIES = { one: 'série', many: 'séries' };
-const ROUND = { one: 'rodada', many: 'rodadas' };
-const TARGET = { one: 'alvo', many: 'alvos', isMasculine: true };
-const POST = { one: 'posto', many: 'postos', isMasculine: true };
-const SHOOTS = { did: 'atirou', later: 'Atira depois' };
-const PLAYS = { did: 'jogou', later: 'Joga depois' };
+const SERIES = { one: t('série'), many: t('séries'), isMasculine: masculine('série'), saved: 'série' };
+const ROUND = { one: t('rodada'), many: t('rodadas'), isMasculine: masculine('rodada'), saved: 'rodada' };
+const TARGET = { one: t('alvo'), many: t('alvos'), isMasculine: masculine('alvo', true) };
+const POST = { one: t('posto'), many: t('postos'), isMasculine: masculine('posto', true) };
+const SHOOTS = { did: t('atirou'), later: t('Atira depois') };
+const PLAYS = { did: t('jogou'), later: t('Joga depois') };
 const WORDS: Record<RoundVenue, TargetWords> = {
-  target: { place: TARGET, round: SERIES, shot: { one: 'flecha', many: 'flechas' }, ...SHOOTS },
-  range: { place: TARGET, round: SERIES, shot: { one: 'tiro', many: 'tiros', isMasculine: true }, ...SHOOTS },
-  bowling: { place: { one: 'pista', many: 'pistas' }, round: ROUND, shot: { one: 'bola', many: 'bolas' }, ...PLAYS },
-  pegs: { place: POST, round: ROUND, shot: { one: 'argola', many: 'argolas' }, ...PLAYS },
+  target: { place: TARGET, round: SERIES, shot: { one: t('flecha'), many: t('flechas'), isMasculine: masculine('flecha') }, ...SHOOTS },
+  range: { place: TARGET, round: SERIES, shot: { one: t('tiro'), many: t('tiros'), isMasculine: masculine('tiro', true) }, ...SHOOTS },
+  bowling: { place: { one: t('pista'), many: t('pistas'), isMasculine: masculine('pista') }, round: ROUND, shot: { one: t('bola'), many: t('bolas'), isMasculine: masculine('bola') }, ...PLAYS },
+  pegs: { place: POST, round: ROUND, shot: { one: t('argola'), many: t('argolas'), isMasculine: masculine('argola') }, ...PLAYS },
 };
-const GENERIC: TargetWords = { place: POST, round: SERIES, shot: { one: 'jogada', many: 'jogadas' }, did: 'fez', later: 'Faz depois' };
+const GENERIC: TargetWords = { place: POST, round: SERIES, shot: { one: t('jogada'), many: t('jogadas'), isMasculine: masculine('jogada') }, did: t('fez'), later: t('Faz depois') };
 
 /** No boliche em que a pista mostra o total, cada nota é uma partida inteira */
 export const getTargetWords = (venue: RoundVenue | null, shots: number): TargetWords =>
-  venue === 'bowling' && shots === 1 ? { ...WORDS.bowling, round: { one: 'partida', many: 'partidas' } } : venue ? WORDS[venue] : GENERIC;
+  venue === 'bowling' && shots === 1 ? { ...WORDS.bowling, round: { one: t('partida'), many: t('partidas'), isMasculine: masculine('partida'), saved: 'partida' } } : venue ? WORDS[venue] : GENERIC;
 
 export interface TargetRules {
   /** Nulo quando não se sabe o lugar: aí o juiz lança só a soma */
@@ -106,11 +107,11 @@ export const listFillLanes = ({ targets, perTarget }: Layout) =>
   listLanes(perTarget).flatMap(position => listLanes(targets).map(target => toLane(target, position)));
 
 /** No boliche e na argola cada um joga na sua vez. No arco e no tiro, o lugar na linha tem letra. */
-const usesLetters = (venue: RoundVenue | null) => venue === 'target' || venue === 'range' || venue === null;
-export const getPositionLabel = (venue: RoundVenue | null, position: number) => usesLetters(venue) ? 'ABCDEFGHI'[position - 1] : `${position}º`;
+export const usesLetters = (venue: RoundVenue | null) => venue === 'target' || venue === 'range' || venue === null;
+export const getPositionLabel = (venue: RoundVenue | null, position: number) => usesLetters(venue) ? 'ABCDEFGHI'[position - 1] : t`${position}º`;
 // O espaço \u00A0 não quebra: a letra B nunca cai sozinha na linha de baixo
 const describePosition = (venue: RoundVenue | null, position: number) =>
-  usesLetters(venue) ? `letra\u00A0${getPositionLabel(venue, position)}` : `${position}º\u00A0a\u00A0jogar`;
+  usesLetters(venue) ? t`letra\u00A0${getPositionLabel(venue, position)}` : t`${position}º\u00A0a\u00A0jogar`;
 
 /** "alvo 3, letra B". Com uma pessoa por alvo, só "alvo 3". */
 export function describeTargetLane({ venue, shots, perTarget }: Pick<TargetRules, 'venue' | 'shots' | 'perTarget'>, lane: number) {
@@ -139,7 +140,7 @@ export function getStations({ venue, targets, perTarget, shots }: TargetRules): 
     const last = Math.min(targets, first + STATION_TARGETS - 1);
     return {
       key: String(first),
-      label: first === last ? `${place.one} ${first}` : `${place.many} ${first} a ${last}`,
+      label: first === last ? `${place.one} ${first}` : t`${place.many} ${first} a ${last}`,
       lanes: listLanes(last - first + 1).map(index => toLane(first + index - 1, 1)),
     };
   });
@@ -153,11 +154,11 @@ export const getRangeSurface = (venue: RoundVenue | null) => SURFACES[venue ?? '
 export function describeRounds({ venue, rounds, shots }: Pick<TargetRules, 'venue' | 'rounds' | 'shots'>) {
   const { round, shot } = getTargetWords(venue, shots);
   const count = `${rounds} ${rounds === 1 ? round.one : round.many}`;
-  return venue === 'bowling' ? count : `${count} de ${shots} ${shots === 1 ? shot.one : shot.many}`;
+  return venue === 'bowling' ? count : t`${count} de ${shots} ${shots === 1 ? shot.one : shot.many}`;
 }
 
 export const getTargetText = (rules: TargetRules): PlanText => ({
-  turn: { one: 'turno', many: 'turnos', isMasculine: true },
+  turn: { one: t('turno'), many: t('turnos'), isMasculine: masculine('turno', true) },
   getLane: lane => describeTargetLane(rules, lane),
   isLaneMasculine: getTargetWords(rules.venue, rules.shots).place.isMasculine,
 });

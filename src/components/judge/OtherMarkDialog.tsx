@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { parseField } from '@/lib/scoring';
 import { getExampleMark } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { t, tSaved } from '@/i18n/t';
 
 interface OtherMarkDialogProps {
   criterion: CampoModelo;
@@ -27,11 +28,11 @@ export function OtherMarkDialog({ criterion, onPick, onClose }: OtherMarkDialogP
       <DialogContent className="max-w-sm">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{criterion.rotulo_campo}</DialogTitle>
-            <DialogDescription>Digite a nota, como {getExampleMark(criterion)}.</DialogDescription>
+            <DialogTitle>{tSaved(criterion.rotulo_campo)}</DialogTitle>
+            <DialogDescription>{t`Digite a nota, como ${getExampleMark(criterion)}.`}</DialogDescription>
           </DialogHeader>
           <Input
-            aria-label="Nota"
+            aria-label={t('Nota')}
             aria-invalid={!!error}
             aria-describedby="erro-da-nota"
             inputMode="decimal"
@@ -41,7 +42,7 @@ export function OtherMarkDialog({ criterion, onPick, onClose }: OtherMarkDialogP
             onChange={event => { setText(event.target.value); setError(null); }}
           />
           <p id="erro-da-nota" role="alert" className="min-h-5 text-sm text-red-700">{error}</p>
-          <Button size="lg" className="h-14 text-lg">Usar esta nota</Button>
+          <Button size="lg" className="h-14 text-lg">{t('Usar esta nota')}</Button>
         </form>
       </DialogContent>
     </Dialog>

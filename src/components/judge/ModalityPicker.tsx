@@ -11,16 +11,17 @@ import { useKeptSearch } from '@/hooks/useKeptSearch';
 import { type ModalityProgress, useModalityProgress } from '@/hooks/useModalityProgress';
 import { isCancelledModality } from '@/lib/modalityEligibility';
 import { matchesSearch } from '@/lib/text';
+import { t } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 
 type Group = 'mine' | 'other' | 'done' | 'empty';
 const GROUPS: { group: Group; getTitle: (count: number) => string }[] = [
-  { group: 'mine', getTitle: () => 'Você já lançou aqui' },
-  { group: 'other', getTitle: () => 'Outras modalidades' },
+  { group: 'mine', getTitle: () => t('Você já lançou aqui') },
+  { group: 'other', getTitle: () => t('Outras modalidades') },
   // Aqui não se sabe o que falta conferir: "pronta" diria que o juiz já acabou
-  { group: 'done', getTitle: count => `Tudo lançado (${count})` },
-  { group: 'empty', getTitle: count => `Sem ninguém confirmado (${count})` },
+  { group: 'done', getTitle: count => t`Tudo lançado (${count})` },
+  { group: 'empty', getTitle: count => t`Sem ninguém confirmado (${count})` },
 ];
 
 const getGroup = (progress?: ModalityProgress): Group => {
@@ -62,7 +63,7 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
     .map(modality => ({ modality, label: getModalityLabel(modality), progress: progress?.get(modality.id) }))
     .filter(({ modality, progress }) => !!progress?.scored || !isCancelledModality(modality))
     .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { numeric: true }));
-  if (rows.length === 0) return <EmptyState title="Este evento ainda não tem modalidades" />;
+  if (rows.length === 0) return <EmptyState title={t('Este evento ainda não tem modalidades')} />;
   const found = rows.filter(({ label }) => matchesSearch(label, search));
   const groups = GROUPS
     .map(({ group, getTitle }) => ({ group, getTitle, rows: rows.filter(row => getGroup(row.progress) === group) }))
@@ -72,9 +73,9 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
   return (
     <div className="space-y-6">
       <OfflineReady {...download} />
-      {rows.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
+      {rows.length > SEARCH_FROM && <SearchInput label={t('Buscar modalidade')} value={search} onChange={setSearch} />}
       {found.length === 0 ? (
-        <p className="py-6 text-center">Nenhuma modalidade com este nome.</p>
+        <p className="py-6 text-center">{t('Nenhuma modalidade com este nome.')}</p>
       ) : isOneList ? (
         <ModalityList rows={found} onChoose={choose} />
       ) : groups.map(({ group, getTitle, rows }) => (
@@ -104,11 +105,11 @@ const ModalityList = ({ rows, onChoose }: { rows: ModalityItem[]; onChoose: (mod
 
 function Progress({ isTeam, scored = 0, total, isRunning, noun }: Partial<ModalityProgress> & { isTeam: boolean }) {
   const isPartial = !isRunning && scored > 0 && total !== undefined && scored < total;
-  const what = !noun ? 'com nota' : scored === 1 && !isPartial ? noun.one : noun.many;
-  const count = isRunning ? 'Já começou' : isPartial ? `${scored} de ${total} ${what}` : scored > 0 && `${scored} ${what}`;
+  const what = !noun ? t('com nota') : scored === 1 && !isPartial ? noun.one : noun.many;
+  const count = isRunning ? t('Já começou') : isPartial ? t`${scored} de ${total} ${what}` : scored > 0 && `${scored} ${what}`;
   return (
     <>
-      {(isTeam || count) && <span className="block text-sm">{[isTeam && 'Em equipe', count].filter(Boolean).join(', ')}</span>}
+      {(isTeam || count) && <span className="block text-sm">{[isTeam && t('Em equipe'), count].filter(Boolean).join(', ')}</span>}
       {isPartial && (
         <span className="block h-2 overflow-hidden rounded-full bg-accent md:max-w-96" aria-hidden>
           <span className="block h-full rounded-full bg-primary" style={{ width: `${(scored / total) * 100}%` }} />

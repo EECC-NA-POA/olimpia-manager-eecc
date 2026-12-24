@@ -1,5 +1,6 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { GameVenue, Venue } from './venues';
+import { bit, masculine, t, tAs } from '@/i18n/t';
 
 /** Os lugares com jogo de placar. O xadrez tem o motor dele. */
 export type SportVenue = Exclude<GameVenue, 'chess'>;
@@ -12,6 +13,8 @@ export type Pair = [number, number];
 export type GameFormat = Partial<Record<'melhor_de' | 'ate' | 'tempos' | 'minutos', number>>;
 
 export interface Noun { one: string; many: string; isMasculine?: boolean }
+/** `saved` é a palavra como vai para o banco, sempre em português */
+export interface SavedNoun extends Noun { saved: string }
 
 /** Até quanto vai um set */
 export interface Goal {
@@ -34,7 +37,7 @@ interface Sport {
   /** O jeito de montar: jogos espalhados pelas quadras, ou grupo que joga inteiro na mesma mesa. Luta começa em mata-mata. */
   family: 'court' | 'racket' | 'fight';
   /** "quadra 1", "campo 1", "mesa 1", "tatame 1" */
-  place: Noun;
+  place: SavedNoun;
   /** Quantos lugares ao mesmo tempo a montagem sugere */
   courts: number;
   unit: Noun;
@@ -79,16 +82,20 @@ interface Sport {
   inParts?: Partial<Sport>;
 }
 
-const QUADRA: Noun = { one: 'quadra', many: 'quadras' };
-const PONTO: Noun = { one: 'ponto', many: 'pontos', isMasculine: true };
-const GOL: Noun = { one: 'gol', many: 'gols', isMasculine: true };
-const GAME: Noun = { one: 'game', many: 'games', isMasculine: true };
-const SET: Noun = { one: 'set', many: 'sets', isMasculine: true };
-const PUXADA: Noun = { one: 'puxada', many: 'puxadas' };
-const LUTA: Noun = { one: 'luta', many: 'lutas' };
-const PARTIDA: Noun = { one: 'partida', many: 'partidas' };
-const DISPUTA: Noun = { one: 'disputa', many: 'disputas' };
-const MESA: Noun = { one: 'mesa', many: 'mesas' };
+const QUADRA: SavedNoun = { one: t('quadra'), many: t('quadras'), isMasculine: masculine('quadra'), saved: 'Quadra' };
+const PONTO: Noun = { one: t('ponto'), many: t('pontos'), isMasculine: masculine('ponto', true) };
+const GOL: Noun = { one: t('gol'), many: t('gols'), isMasculine: masculine('gol', true) };
+const GAME: Noun = { one: t('game'), many: t('games'), isMasculine: masculine('game', true) };
+const SET: Noun = { one: t('set'), many: t('sets'), isMasculine: masculine('set', true) };
+const HALF: Noun = { one: tAs('período do jogo')`tempo`, many: t('tempos'), isMasculine: masculine('tempo', true) };
+const QUARTER: Noun = { one: t('quarto'), many: t('quartos'), isMasculine: masculine('quarto', true) };
+const PUXADA: Noun = { one: t('puxada'), many: t('puxadas'), isMasculine: masculine('puxada') };
+/** Na queimada não se faz ponto: se queima gente */
+export const BURNED: Noun = { one: t('queimado'), many: t('queimados'), isMasculine: masculine('queimado', true) };
+const LUTA: Noun = { one: t('luta'), many: t('lutas'), isMasculine: masculine('luta') };
+const PARTIDA: Noun = { one: t('partida'), many: t('partidas'), isMasculine: masculine('partida') };
+const DISPUTA: Noun = { one: t('disputa'), many: t('disputas'), isMasculine: masculine('disputa') };
+const MESA: SavedNoun = { one: t('mesa'), many: t('mesas'), isMasculine: masculine('mesa'), saved: 'Mesa' };
 
 const sum = ([a, b]: Pair) => a + b;
 /** O primeiro a chegar na metade do set */
@@ -113,11 +120,11 @@ const TABLETOP: Sport = {
 };
 /** O jogo que não está na lista: em tempos, com o placar, ou em partidas que valem 1. Só o mata-mata em tempos desempata. */
 const OTHER: Omit<Sport, 'usual'> = {
-  ...COURT, unit: PONTO, part: PARTIDA, options: { ...TIMED, melhor_de: [1, 3, 5] }, points: [3, 1, 0], walkover: 1, tie: 'penalties', tieLabel: 'Pontos do desempate',
+  ...COURT, unit: PONTO, part: PARTIDA, options: { ...TIMED, melhor_de: [1, 3, 5] }, points: [3, 1, 0], walkover: 1, tie: 'penalties', tieLabel: t('Pontos do desempate'),
   inParts: { unit: PARTIDA, points: WINS, tie: undefined },
 };
 const FIGHT: Sport = {
-  family: 'fight', place: { one: 'tatame', many: 'tatames', isMasculine: true }, courts: 1, unit: PONTO, part: LUTA, match: LUTA, usual: { melhor_de: 1 }, options: {}, points: WINS,
+  family: 'fight', place: { one: t('tatame'), many: t('tatames'), isMasculine: masculine('tatame', true), saved: 'Tatame' }, courts: 1, unit: PONTO, part: LUTA, match: LUTA, usual: { melhor_de: 1 }, options: {}, points: WINS,
 };
 
 /** Tudo o que muda de um jogo para outro está aqui, uma vez só */
@@ -131,27 +138,27 @@ export const SPORTS: Record<SportVenue, Sport> = {
     // A cada 7 pontos somados no set de 21, e a cada 5 no de 15
     decider: 15, serve: 'scorer', switchesAt: (score, _, { to }) => sum(score) % (to / 3) === 0,
   },
-  futsal: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: TIMED, points: [3, 1, 0], walkover: 5, tie: 'penalties', tieLabel: 'Pênaltis' },
+  futsal: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: TIMED, points: [3, 1, 0], walkover: 5, tie: 'penalties', tieLabel: t('Pênaltis') },
   pitch: {
-    ...COURT, place: { one: 'campo', many: 'campos', isMasculine: true }, unit: GOL, usual: { tempos: 2, minutos: 25 }, options: TIMED, points: [3, 1, 0],
-    walkover: 3, tie: 'penalties', tieLabel: 'Pênaltis',
+    ...COURT, place: { one: t('campo'), many: t('campos'), isMasculine: masculine('campo', true), saved: 'Campo' }, unit: GOL, usual: { tempos: 2, minutos: 25 }, options: TIMED, points: [3, 1, 0],
+    walkover: 3, tie: 'penalties', tieLabel: t('Pênaltis'),
   },
   beachSoccer: {
-    ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: { ...TIMED, tempos: [1, 2, 3] }, points: [3, 1, 0], walkover: 3, tie: 'penalties', tieLabel: 'Pênaltis',
+    ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: { ...TIMED, tempos: [1, 2, 3] }, points: [3, 1, 0], walkover: 3, tie: 'penalties', tieLabel: t('Pênaltis'),
   },
-  basket: { ...COURT, unit: PONTO, steps: [1, 2, 3], usual: { tempos: 4, minutos: 8 }, options: TIMED, points: WINS, walkover: 20, tie: 'overtime', tieLabel: 'Prorrogação' },
-  handball: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: TIMED, points: [2, 1, 0], walkover: 10, tie: 'penalties', tieLabel: 'Tiros de 7 metros' },
+  basket: { ...COURT, unit: PONTO, steps: [1, 2, 3], usual: { tempos: 4, minutos: 8 }, options: TIMED, points: WINS, walkover: 20, tie: 'overtime', tieLabel: t('Prorrogação') },
+  handball: { ...COURT, unit: GOL, usual: { tempos: 2, minutos: 15 }, options: TIMED, points: [2, 1, 0], walkover: 10, tie: 'penalties', tieLabel: t('Tiros de 7 metros') },
   dodgeball: {
-    ...COURT, unit: { one: 'queimado', many: 'queimados', isMasculine: true }, part: PARTIDA,
-    usual: { tempos: 2, minutos: 10 }, options: { ...TIMED, melhor_de: [3] }, points: WINS, walkover: 1, tie: 'golden', tieLabel: 'Ganha quem queimar primeiro',
+    ...COURT, unit: BURNED, part: PARTIDA,
+    usual: { tempos: 2, minutos: 10 }, options: { ...TIMED, melhor_de: [3] }, points: WINS, walkover: 1, tie: 'golden', tieLabel: t('Ganha quem queimar primeiro'),
   },
   bocce: {
-    ...COURT, place: { one: 'cancha', many: 'canchas' }, unit: PONTO, part: PARTIDA, usual: { melhor_de: 1, ate: 12 }, options: { ate: [12, 15, 18, 24] }, points: WINS,
+    ...COURT, place: { one: t('cancha'), many: t('canchas'), isMasculine: masculine('cancha'), saved: 'Cancha' }, unit: PONTO, part: PARTIDA, usual: { melhor_de: 1, ate: 12 }, options: { ate: [12, 15, 18, 24] }, points: WINS,
     // No fim de cada rodada, um ponto por bocha mais perto do bolim. Quem chega primeiro ganha, sem diferença de 2.
     steps: [1, 2, 3, 4], limits: { 12: 12, 15: 15, 18: 18, 24: 24 },
   },
   tug: {
-    ...COURT, place: { one: 'cabo', many: 'cabos', isMasculine: true }, unit: PUXADA, part: PUXADA, match: DISPUTA,
+    ...COURT, place: { one: t('cabo'), many: t('cabos'), isMasculine: masculine('cabo', true), saved: 'Cabo' }, unit: PUXADA, part: PUXADA, match: DISPUTA,
     usual: { melhor_de: 3 }, options: { melhor_de: [1, 3, 5] }, points: WINS,
   },
   field: { ...OTHER, usual: { tempos: 2, minutos: 10 } },
@@ -212,20 +219,20 @@ export function readGameRules(fields: Pick<CampoModelo, 'metadados'>[]): GameRul
 
 /** "set", "partida", "puxada", "tempo" ou "quarto" */
 export const getPart = ({ sport, format: { tempos } }: GameRules): Noun =>
-  tempos ? { one: tempos === 4 ? 'quarto' : 'tempo', many: tempos === 4 ? 'quartos' : 'tempos', isMasculine: true } : sport.part ?? SET;
+  tempos ? tempos === 4 ? QUARTER : HALF : sport.part ?? SET;
 
 /** "1 set", "Melhor de 3 sets", "2 tempos" ou "4 quartos" */
 export function describeParts(rules: GameRules) {
   const { melhor_de, tempos } = rules.format;
   const count = tempos ?? melhor_de;
   const { one, many } = getPart(rules);
-  return `${melhor_de > 1 ? 'Melhor de ' : ''}${count} ${count === 1 ? one : many}`;
+  return t`${melhor_de > 1 ? bit`Melhor de ` : bit``}${count} ${count === 1 ? one : many}`;
 }
 
 /** "Melhor de 3 sets até 25", "1 set até 6 games" ou "2 tempos de 15 minutos" */
 export function describeFormat(rules: GameRules) {
   const { sport: { unit }, format: { ate, tempos, minutos } } = rules;
-  return [describeParts(rules), tempos && `de ${minutos} minutos`, ate && `até ${ate}`, ate && unit === GAME && GAME.many].filter(Boolean).join(' ');
+  return [describeParts(rules), tempos && t`de ${minutos} minutos`, ate && tAs('pontos do jogo')`até ${ate}`, ate && unit === GAME && GAME.many].filter(Boolean).join(' ');
 }
 
 /** Quantos sets fazem ganhar o jogo */

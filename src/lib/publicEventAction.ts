@@ -1,6 +1,8 @@
 import type { AuthUser, UserRole } from '@/types/auth';
-import { getAthleteDashboardLabel } from './access/athleteDashboard';
+import { ATHLETE_DASHBOARD, getAthleteDashboardLabel } from './access/athleteDashboard';
+import { getHomePath } from './access/roles';
 import type { PublicSituation } from './publicEvents';
+import { bit, t } from '@/i18n/t';
 
 export interface EventViewer {
   isLoggedIn: boolean;
@@ -27,8 +29,9 @@ interface PersonalEvent {
 }
 
 const getChildrenScreen = ({ roles }: PersonalEvent, user: Pick<AuthUser, 'is_master'>) => {
-  const label = getAthleteDashboardLabel({ papeis: roles as UserRole[], is_master: user.is_master });
-  return label === 'Início' ? undefined : label ?? 'Meu perfil';
+  const viewer = { papeis: roles as UserRole[], is_master: user.is_master };
+  const label = getAthleteDashboardLabel(viewer);
+  return label && getHomePath(viewer) === ATHLETE_DASHBOARD ? undefined : label ?? t('Meu perfil');
 };
 
 /** Sem a situação da pessoa, ninguém é dado como inscrito nem como liberado */
@@ -53,37 +56,37 @@ export interface EventAction {
   childHint?: string;
 }
 
-const OTHER_EVENTS: EventAction = { note: '', action: 'all-events', label: 'Ver outros eventos' };
-const CHILD_RULE = 'Criança de até 12 anos é inscrita por um adulto:';
+const OTHER_EVENTS: EventAction = { note: '', action: 'all-events', label: t('Ver outros eventos') };
+const CHILD_RULE = t('Criança de até 12 anos é inscrita por um adulto:');
 
 /** O que a pessoa pode fazer neste evento agora */
 export function getEventAction({ kind, text, canEnroll }: PublicSituation, viewer: EventViewer): EventAction {
   if (viewer.canAccess) {
     return {
-      note: viewer.isRegistered ? 'Sua inscrição está feita' : 'Você faz parte da equipe deste evento',
+      note: viewer.isRegistered ? t('Sua inscrição está feita') : t('Você faz parte da equipe deste evento'),
       action: 'open',
-      label: 'Abrir o evento',
+      label: t('Abrir o evento'),
       childHint: canEnroll
-        ? `${CHILD_RULE} abra o evento e${viewer.childrenScreen ? `, em “${viewer.childrenScreen}”,` : ''} toque em “Inscrever uma criança”.`
+        ? t`${CHILD_RULE} abra o evento e${viewer.childrenScreen ? bit`, em “${viewer.childrenScreen}”,` : bit``} toque em “Inscrever uma criança”.`
         : undefined,
     };
   }
-  if (kind === 'testing') return { note: 'A organização ainda está preparando esta página' };
-  if (kind === 'happening' && !canEnroll) return { ...OTHER_EVENTS, note: 'As inscrições já terminaram' };
+  if (kind === 'testing') return { note: t('A organização ainda está preparando esta página') };
+  if (kind === 'happening' && !canEnroll) return { ...OTHER_EVENTS, note: t('As inscrições já terminaram') };
   if (!canEnroll && kind !== 'upcoming') return { ...OTHER_EVENTS, note: text };
   if (viewer.hasBranchPermission === false) {
     return {
-      note: `A sua sede${viewer.branchName ? `, ${viewer.branchName},` : ''} não participa deste evento`,
+      note: t`A sua sede${viewer.branchName ? bit`, ${viewer.branchName},` : bit``} não participa deste evento`,
       action: 'own-events',
-      label: 'Ver eventos da minha sede',
+      label: t('Ver eventos da minha sede'),
     };
   }
-  if (kind === 'upcoming') return { note: 'Guarde este link e volte quando as inscrições abrirem', action: 'share', label: 'Enviar no WhatsApp' };
+  if (kind === 'upcoming') return { note: t('Guarde este link e volte quando as inscrições abrirem'), action: 'share', label: t('Enviar no WhatsApp') };
 
   if (!viewer.isLoggedIn) {
-    return { note: text, action: 'sign-in', label: 'Quero me inscrever', childHint: `${CHILD_RULE} primeiro a sua conta, depois o cadastro dela.` };
+    return { note: text, action: 'sign-in', label: t('Quero me inscrever'), childHint: t`${CHILD_RULE} primeiro a sua conta, depois o cadastro dela.` };
   }
-  if (viewer.needsBranch) return { note: 'Escolha a sua sede para continuar', action: 'choose-branch', label: 'Escolher minha sede' };
-  if (!viewer.hasOptions) return { ...OTHER_EVENTS, note: 'A organização ainda não liberou as inscrições' };
-  return { note: text, action: 'enroll', label: 'Quero me inscrever', childHint: `${CHILD_RULE} primeiro a sua inscrição e depois, dentro do evento, “Inscrever uma criança”.` };
+  if (viewer.needsBranch) return { note: t('Escolha a sua sede para continuar'), action: 'choose-branch', label: t('Escolher minha sede') };
+  if (!viewer.hasOptions) return { ...OTHER_EVENTS, note: t('A organização ainda não liberou as inscrições') };
+  return { note: text, action: 'enroll', label: t('Quero me inscrever'), childHint: t`${CHILD_RULE} primeiro a sua inscrição e depois, dentro do evento, “Inscrever uma criança”.` };
 }

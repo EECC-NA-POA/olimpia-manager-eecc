@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { cleanDocument, isValidCpf, onlyDigits } from '@/lib/masks';
 import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import { isStrongPassword } from '@/lib/passwordRules';
+import { t } from '@/i18n/t';
 
 /** Nome e sobrenome. Aceita os curtos, como "José Sá". */
 const isFullName = (value: string) => {
@@ -35,8 +36,8 @@ const isValidDocument = (type: string, number: string) =>
   type === 'CPF' ? isValidCpf(number) : cleanDocument(type, number).length <= (type === 'PASSAPORTE' ? 9 : 11);
 
 const DOCUMENT_ERRORS: Record<string, string> = {
-  CPF: 'validation.cpfInvalid',
-  PASSAPORTE: 'validation.passportInvalid',
+  CPF: t('CPF incorreto. Confira os números'),
+  PASSAPORTE: t('Passaporte incorreto: ele tem até 9 letras e números'),
 };
 
 export const isValidPhone = (ddi: string, phone: string) => {
@@ -44,60 +45,60 @@ export const isValidPhone = (ddi: string, phone: string) => {
   return ddi === '+55' ? length === 10 || length === 11 : length >= 6 && length <= 15;
 };
 
-export const createRegisterSchema = (t: (key: string) => string) => z.object({
-  nome: z.string().refine(isFullName, t('validation.nameMin')),
-  email: z.string().trim().email(t('validation.emailInvalid')),
-  ddi: z.string().regex(/^\+\d{1,3}$/, t('validation.countryCodeRequired')),
+export const registerSchema = z.object({
+  nome: z.string().refine(isFullName, t('Escreva o nome e o sobrenome')),
+  email: z.string().trim().email(t('Confira o e-mail: ele precisa ter @ e um ponto depois')),
+  ddi: z.string().regex(/^\+\d{1,3}$/, t('Digite o código do país, como +351')),
   telefone: z.string(),
-  password: z.string().refine(isStrongPassword, t('validation.passwordMin')),
+  password: z.string().refine(isStrongPassword, t('A senha ainda não tem tudo o que está na lista')),
   // Vêm da sede escolhida, e nem toda sede tem estado
   country: z.string(),
   state: z.string(),
-  branchId: z.string().min(1, t('validation.branchRequired')),
+  branchId: z.string().min(1, t('Escolha a sua sede')),
   tipo_documento: z.string(),
   numero_documento: z.string().trim(),
-  genero: z.string().refine(isKnownGender, t('validation.genderRequired')),
+  genero: z.string().refine(isKnownGender, t('Escolha uma das opções')),
   data_nascimento: birthDateSchema({
-    required: t('validation.birthDateRequired'),
-    invalid: t('validation.birthDateInvalid'),
+    required: t('Digite a data completa: dia, mês e ano'),
+    invalid: t('Esta data não existe. Confira o dia, o mês e o ano'),
   }),
-  acceptPrivacyPolicy: z.boolean().refine(accepted => accepted, t('validation.privacyRequired')),
+  acceptPrivacyPolicy: z.boolean().refine(accepted => accepted, t('Para continuar, marque que você aceita a política')),
 }).superRefine((data, ctx) => {
   const fail = (path: string, message: string) =>
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message: t(message) });
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
 
-  if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', data.ddi === '+55' ? 'validation.phoneMin' : 'validation.foreignPhoneMin');
-  if (!cleanDocument(data.tipo_documento, data.numero_documento)) fail('numero_documento', 'validation.docRequired');
+  if (!isValidPhone(data.ddi, data.telefone)) fail('telefone', data.ddi === '+55' ? t('Telefone incompleto: digite o DDD e o número') : t('Telefone incompleto: digite o número inteiro'));
+  if (!cleanDocument(data.tipo_documento, data.numero_documento)) fail('numero_documento', t('Digite o número do documento'));
   else if (!isValidDocument(data.tipo_documento, data.numero_documento)) {
-    fail('numero_documento', DOCUMENT_ERRORS[data.tipo_documento] ?? 'validation.docTooLong');
+    fail('numero_documento', DOCUMENT_ERRORS[data.tipo_documento] ?? t('Cabem até 11 letras e números. Se o seu for maior, use outro documento'));
   }
 });
 
-export type RegisterFormData = z.infer<ReturnType<typeof createRegisterSchema>>;
+export type RegisterFormData = z.infer<typeof registerSchema>;
 
 const CHILD_DOCUMENT_ERRORS: Record<string, string> = {
-  CPF: 'CPF incorreto. Confira os números',
-  PASSAPORTE: 'Passaporte incorreto: ele tem até 9 letras e números',
+  CPF: t('CPF incorreto. Confira os números'),
+  PASSAPORTE: t('Passaporte incorreto: ele tem até 9 letras e números'),
 };
 
 export const dependentRegisterSchema = z.object({
-  nome: z.string().refine(isFullName, 'Escreva o nome e o sobrenome'),
+  nome: z.string().refine(isFullName, t('Escreva o nome e o sobrenome')),
   tipo_documento: z.string(),
   numero_documento: z.string().trim(),
-  genero: z.string().refine(isKnownGender, 'Selecione o gênero'),
+  genero: z.string().refine(isKnownGender, t('Selecione o gênero')),
   data_nascimento: birthDateSchema(
-    { required: 'Digite a data completa: dia, mês e ano', invalid: 'Esta data não existe. Confira o dia, o mês e o ano' },
+    { required: t('Digite a data completa: dia, mês e ano'), invalid: t('Esta data não existe. Confira o dia, o mês e o ano') },
     date => differenceInYears(new Date(), date) > MAX_DEPENDENT_AGE
-      ? 'A criança precisa ter até 12 anos. A partir dos 13, cada pessoa faz o próprio cadastro'
+      ? t('A criança precisa ter até 12 anos. A partir dos 13, cada pessoa faz o próprio cadastro')
       : null
   ),
-  modalidades: z.array(z.string()).min(1, 'Escolha pelo menos uma modalidade'),
+  modalidades: z.array(z.string()).min(1, t('Escolha pelo menos uma modalidade')),
 }).superRefine((data, ctx) => {
   if (data.numero_documento && !isValidDocument(data.tipo_documento, data.numero_documento)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['numero_documento'],
-      message: CHILD_DOCUMENT_ERRORS[data.tipo_documento] ?? 'Cabem até 11 letras e números. Se for maior, deixe em branco',
+      message: CHILD_DOCUMENT_ERRORS[data.tipo_documento] ?? t('Cabem até 11 letras e números. Se for maior, deixe em branco'),
     });
   }
 });
@@ -106,16 +107,16 @@ export type DependentRegisterFormData = z.infer<typeof dependentRegisterSchema>;
 
 /** Dados que a própria pessoa corrige no perfil. E-mail e documento só a organização muda. */
 export const editProfileSchema = z.object({
-  nome: z.string().refine(isFullName, 'Escreva o nome e o sobrenome'),
+  nome: z.string().refine(isFullName, t('Escreva o nome e o sobrenome')),
   telefone: z.string().refine(
     value => onlyDigits(value).length >= 10 && onlyDigits(value).length <= 15,
-    'Digite o telefone completo, com DDD'
+    t('Digite o telefone completo, com DDD')
   ),
   data_nascimento: birthDateSchema({
-    required: 'Digite a data completa: dia, mês e ano',
-    invalid: 'Esta data não existe. Confira o dia, o mês e o ano',
+    required: t('Digite a data completa: dia, mês e ano'),
+    invalid: t('Esta data não existe. Confira o dia, o mês e o ano'),
   }),
-  genero: z.string().refine(isKnownGender, 'Selecione o gênero'),
+  genero: z.string().refine(isKnownGender, t('Selecione o gênero')),
 });
 
 export type EditProfileFormData = z.infer<typeof editProfileSchema>;

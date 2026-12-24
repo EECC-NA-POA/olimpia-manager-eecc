@@ -11,6 +11,7 @@ import { getShownMarks, overlayMarks, type WaitingRollCall } from '@/lib/rollCal
 import { RollCallForm } from './RollCallForm';
 import { RollCallHistory } from './RollCallHistory';
 import { OverruledNotice } from './OverruledNotice';
+import { bit, t } from '@/i18n/t';
 
 interface RollCallScreenProps {
   eventId: string;
@@ -42,15 +43,15 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
   // Presença: o monitor daquela sede e a organização. Data e observação: só quem fez a chamada, nem a organização.
   const canMark = canEdit && (!rollCall || isOrganizer || representation.userId === userId);
   const canEditDetails = canMark && (!rollCall || rollCall.createdBy === userId);
-  const title = `${rollCall ? 'Chamada' : 'Nova chamada'}: ${getRepresentationLabel(representation)}`;
+  const title = t`${rollCall ? bit`Chamada` : bit`Nova chamada`}: ${getRepresentationLabel(representation)}`;
   const withHeader = (content: ReactNode) => <><DetailHeader title={title} />{content}</>;
 
-  if (!query.data) return withHeader(<QuerySection query={query} errorMessage="Não foi possível carregar a chamada">{() => null}</QuerySection>);
+  if (!query.data) return withHeader(<QuerySection query={query} errorMessage={t('Não foi possível carregar a chamada')}>{() => null}</QuerySection>);
 
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar a chamada">
+    <QuerySection query={query} errorMessage={t('Não foi possível carregar a chamada')}>
       {data => data.athletes.length === 0 && data.marks.length === 0 ? withHeader(
-        <EmptyState title="Ninguém confirmado nesta modalidade" description="O atleta aparece aqui depois que a inscrição dele é confirmada." />
+        <EmptyState title={t('Ninguém confirmado nesta modalidade')} description={t('O atleta aparece aqui depois que a inscrição dele é confirmada.')} />
       ) : (
         <RollCallForm
           title={title}

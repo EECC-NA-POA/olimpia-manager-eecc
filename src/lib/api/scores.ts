@@ -8,6 +8,7 @@ import {
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ActionError, isRefusal } from './actionErrors';
 import { fetchAllPages } from './fetchAllPages';
+import { t } from '@/i18n/t';
 
 export interface Score {
   id: number;
@@ -272,7 +273,7 @@ async function createScore(params: WriteParams, parts: ScorePart[]) {
     .select('id')
     .single();
   if (error?.code === '23505') {
-    throw new RepeatedScoreError('Esta pessoa já tem uma nota nesta modalidade, e o sistema não aceitou outra. Avise a organização.');
+    throw new RepeatedScoreError(t('Esta pessoa já tem uma nota nesta modalidade, e o sistema não aceitou outra. Avise a organização.'));
   }
   if (error) throw error;
 

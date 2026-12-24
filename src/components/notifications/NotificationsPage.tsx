@@ -12,6 +12,7 @@ import { useUrlPanel } from '@/hooks/useUrlPanel';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { toPlainText } from '@/lib/security/htmlSanitizer';
 import { matchesSearch } from '@/lib/text';
+import { t } from '@/i18n/t';
 
 interface NotificationsPageProps {
   eventId: string;
@@ -35,13 +36,13 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
     );
   }, [notifications, search]);
 
-  if (hasLoadFailed(query)) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar as notificações" />;
+  if (hasLoadFailed(query)) return <ErrorState onRetry={() => query.refetch()} message={t('Não foi possível carregar as notificações')} />;
   if (!notifications) return <LoadingState />;
   if (notifications.length === 0) {
     return (
       <EmptyState
-        title="Nenhum aviso por enquanto"
-        description="Quando a organização, a delegação ou o monitor mandar um aviso, ele aparece aqui."
+        title={t('Nenhum aviso por enquanto')}
+        description={t('Quando a organização, a delegação ou o monitor mandar um aviso, ele aparece aqui.')}
       />
     );
   }
@@ -58,14 +59,14 @@ export function NotificationsPage({ eventId, userId }: NotificationsPageProps) {
 
   return (
     <div className="max-w-3xl space-y-3">
-      {unreadCount > 0 && <p className="font-semibold">{unreadCount === 1 ? '1 não lida' : `${unreadCount} não lidas`}</p>}
+      {unreadCount > 0 && <p className="font-semibold">{unreadCount === 1 ? t('1 não lida') : t`${unreadCount} não lidas`}</p>}
       {notifications.length > PAGE_SIZE && (
-        <SearchInput label="Buscar aviso" value={search} onChange={value => { setSearch(value); setPage(1); }} />
+        <SearchInput label={t('Buscar aviso')} value={search} onChange={value => { setSearch(value); setPage(1); }} />
       )}
       {found.length === 0 ? (
         <EmptyState
-          title="Nenhum aviso com essa palavra"
-          action={<Button variant="outline" onClick={() => setSearch('')}>Limpar busca</Button>}
+          title={t('Nenhum aviso com essa palavra')}
+          action={<Button variant="outline" onClick={() => setSearch('')}>{t('Limpar busca')}</Button>}
         />
       ) : (
         <ul className="border-t">

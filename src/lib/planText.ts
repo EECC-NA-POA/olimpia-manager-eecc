@@ -6,6 +6,7 @@ import { type GameRules, type Noun, readGameRules } from './sports';
 import { getTargetText, readTargetRules } from './targets';
 import type { RoundVenue } from './venues';
 import { isWorkVenue } from './venues/criteria';
+import { bit, masculine, t, tAs } from '@/i18n/t';
 
 /** Como cada modalidade chama a vez e o lugar de quem compete */
 export interface PlanText {
@@ -18,31 +19,33 @@ export interface PlanText {
 }
 
 export const HEAT_TEXT: PlanText = {
-  turn: { one: 'bateria', many: 'baterias' },
-  getLane: lane => `raia ${lane}`,
+  turn: { one: t('bateria'), many: t('baterias'), isMasculine: masculine('bateria') },
+  getLane: lane => t`raia ${lane}`,
+  isLaneMasculine: masculine('raia'),
 };
 
 /** Na rua, na trilha e na água aberta, a turma que larga junta é uma onda */
-const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: 'onda', many: 'ondas' } };
+const WAVE_TEXT: PlanText = { ...HEAT_TEXT, turn: { one: t('onda'), many: t('ondas'), isMasculine: masculine('onda') } };
 const WAVE_VENUES = ['road', 'trail', 'walk', 'bike', 'open'];
 
 /** Saltos e lançamentos: uma fila de cada vez */
-export const GROUP_TEXT: PlanText = { turn: { one: 'grupo', many: 'grupos', isMasculine: true }, getLane: lane => `vez ${lane}` };
+export const GROUP_TEXT: PlanText = { turn: { one: t('grupo'), many: t('grupos'), isMasculine: masculine('grupo', true) }, getLane: lane => t`vez ${lane}`, isLaneMasculine: masculine('vez') };
 /** Diante dos jurados: a ordem de quem se apresenta, ou o número escrito em cada trabalho */
-const TURN_TEXT: PlanText = { turn: { one: 'ordem', many: 'ordens' }, getLane: number => `vez ${number}` };
-const WORK_TEXT: PlanText = { ...TURN_TEXT, getLane: number => `trabalho ${number}`, isLaneMasculine: true };
+const TURN_TEXT: PlanText = { turn: { one: t('ordem'), many: t('ordens'), isMasculine: masculine('ordem') }, getLane: number => t`vez ${number}`, isLaneMasculine: masculine('vez') };
+const WORK_TEXT: PlanText = { ...TURN_TEXT, getLane: number => t`trabalho ${number}`, isLaneMasculine: masculine('trabalho', true) };
 export const getOrderText = (venue: string | null | undefined) => isWorkVenue(venue) ? WORK_TEXT : TURN_TEXT;
 /** Xadrez e dama: a cadeira diz a mesa e a cor */
 export const CHESS_TEXT: PlanText = {
-  turn: { one: 'turno', many: 'turnos', isMasculine: true },
-  getLane: seat => `mesa ${getBoard(seat)}, ${COLOR_NAMES[getColor(seat)]}`,
+  turn: { one: t('turno'), many: t('turnos'), isMasculine: masculine('turno', true) },
+  getLane: seat => t`mesa ${getBoard(seat)}, ${COLOR_NAMES[getColor(seat)]}`,
+  isLaneMasculine: masculine('mesa'),
 };
-const GAME: Noun = { one: 'jogo', many: 'jogos', isMasculine: true };
+const GAME: Noun = { one: t('jogo'), many: t('jogos'), isMasculine: masculine('jogo', true) };
 /** "jogo", "luta" no tatame ou "disputa" no cabo */
 export const getGameNoun = ({ sport }: GameRules) => sport.match ?? GAME;
 
 /** Na luta, de que cor é a roupa do primeiro e a do segundo */
-export const getSuitNames = ({ venue }: GameRules) => [venue === 'judo' ? 'branco' : 'vermelho', 'azul'];
+export const getSuitNames = ({ venue }: GameRules) => [venue === 'judo' ? t('branco') : t('vermelho'), t('azul')];
 
 /** Nos jogos a vez é o jogo, e cada lugar é um lado: 1 e 2 são os dois da quadra 1 */
 function getGameText(fields: CampoModelo[]): PlanText {
@@ -73,14 +76,17 @@ export const toSentence = (text: string) => text.charAt(0).toUpperCase() + text.
 export const countNoun = (count: number, { one, many }: Noun) => `${count} ${count === 1 ? one : many}`;
 
 /** "do jogo", "da quadra" */
-export const ofNoun = ({ one, isMasculine }: Noun) => `${isMasculine ? 'do' : 'da'} ${one}`;
+export const ofNoun = ({ one, isMasculine }: Noun) => t`${isMasculine ? bit`do` : bit`da`} ${one}`;
 
-const PEOPLE: Noun = { one: 'pessoa', many: 'pessoas' };
-const TEAMS: Noun = { one: 'equipe', many: 'equipes' };
+/** Sem número depois. Em português é igual, em inglês pede o artigo: "of the game", "of game 3" */
+export const ofTheNoun = ({ one, isMasculine }: Noun) => tAs('sem número')`${isMasculine ? bit`do` : bit`da`} ${one}`;
+
+const PEOPLE: Noun = { one: t('pessoa'), many: t('pessoas') };
+const TEAMS: Noun = { one: t('equipe'), many: t('equipes') };
 export const countEntrants = (count: number, isTeam: boolean) => countNoun(count, isTeam ? TEAMS : PEOPLE);
 
 /** "bateria 2" */
-export const describeTurn = ({ turn }: PlanText, heat: number) => heat === FINAL_HEAT ? 'final' : `${turn.one} ${heat}`;
+export const describeTurn = ({ turn }: PlanText, heat: number) => heat === FINAL_HEAT ? t('final') : `${turn.one} ${heat}`;
 
 /** "bateria 2, raia 4". Com uma vez só, não precisa dizer qual. */
 export const describePlace = (text: PlanText, { heat, lane }: { heat: number | null; lane: number | null }, turnCount: number) =>

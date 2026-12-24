@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { joinNames } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import { QuerySection, type QuerySectionProps } from '../components/QuerySection';
+import { t } from '@/i18n/t';
 
 interface StatCardProps {
   /** A resposta, não o assunto: "Falta receber R$ 14.090,90" */
@@ -29,7 +30,7 @@ export function NameList({ label, names, max }: { label?: ReactNode; names: stri
   return (
     <p className="mt-2 break-words">
       {label && <strong className="font-semibold">{label} </strong>}
-      {hiddenCount > 0 ? <>{names.slice(0, max).join(', ')} e mais&nbsp;{hiddenCount}</> : joinNames(names)}
+      {hiddenCount > 0 ? <>{t`${names.slice(0, max).join(', ')} e mais\u00A0${hiddenCount}`}</> : joinNames(names)}
     </p>
   );
 }

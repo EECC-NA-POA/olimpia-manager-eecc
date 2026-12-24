@@ -54,6 +54,17 @@ const stripGptEngineerScriptInProd = (mode: string) => ({
   },
 });
 
+// O App fica em um arquivo à parte, que espera o idioma. Pedido já no HTML, ele baixa junto com o principal.
+const preloadApp = () => ({
+  name: 'preload-app',
+  transformIndexHtml: {
+    order: 'post' as const,
+    handler: (_html: string, { bundle }: { bundle?: Record<string, { type: string; name?: string; fileName: string }> }) =>
+      Object.values(bundle ?? {}).filter(({ type, name }) => type === 'chunk' && name === 'App')
+        .map(({ fileName }) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${fileName}` }, injectTo: 'head' as const })),
+  },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => {
   if (command === 'build') failBuildIfSupabaseEnvMissing(mode);
@@ -68,6 +79,7 @@ export default defineConfig(({ mode, command }) => {
       mode === 'development' &&
       componentTagger(),
       stripGptEngineerScriptInProd(mode),
+      preloadApp(),
     ].filter(Boolean),
     resolve: {
       alias: {

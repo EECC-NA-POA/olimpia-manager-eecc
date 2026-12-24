@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Paper, PaperSheet, PaperTitle } from '../PlanSheets';
 import type { GamesPlan } from './useGamesPlan';
 import { REASONS, toText } from './words';
+import { bit, t, tAs } from '@/i18n/t';
 
 /** Linhas a mais, para o jogo que não estava marcado */
 const EXTRA_ROWS = 2;
@@ -28,14 +29,14 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
   /** Um placar por jogo. A puxada do cabo não tem pontos: anota quantas cada equipe ganhou. */
   const hasOneScore = !!tempos || part === unit;
   const hasTie = tie === 'penalties' && tournament.games.some(({ phase }) => phase);
-  const columns = moves ? ['Quem ganhou', 'Como ganhou']
-    : hasOneScore ? [tempos ? 'Placar' : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
+  const columns = moves ? [t('Quem ganhou'), t('Como ganhou')]
+    : hasOneScore ? [tempos ? t('Placar') : toSentence(part.many), ...(hasTie ? [tieLabel!] : [])]
     // Na bocha a partida é sempre uma só
-    : options.melhor_de ? Array.from({ length: melhor_de }, (_, index) => getPartLabel(rules, index)) : ['Placar'];
-  const sideHeaders = moves ? getSuitNames(rules).map(suit => `De ${suit}`) : isCourt && isTeam ? ['Equipe', 'Equipe'] : [`Quem ${getGameVerb(rules)}`, 'Contra'];
+    : options.melhor_de ? Array.from({ length: melhor_de }, (_, index) => getPartLabel(rules, index)) : [t('Placar')];
+  const sideHeaders = moves ? getSuitNames(rules).map(suit => t`De ${suit}`) : isCourt && isTeam ? [t('Equipe'), t('Equipe')] : [t`Quem ${getGameVerb(rules).does}`, t('Contra')];
   const headers = [toSentence(noun.one), ...(isCourt ? [toSentence(place.one)] : []), ...(hasStage ? [''] : []), sideHeaders[0], ...columns, sideHeaders[1]];
   // Uma mesa a menos no meio da prova: o que já foi jogado nela continua no papel
-  const pages = isCourt ? [{ heading: `${countNoun(tournament.games.length, noun)} em ${countNoun(plan!.size / 2, place)}`, own: tournament.games }]
+  const pages = isCourt ? [{ heading: t`${countNoun(tournament.games.length, noun)} em ${countNoun(plan!.size / 2, place)}`, own: tournament.games }]
     : Array.from({ length: Math.max(...tournament.games.map(({ court }) => court)) }, (_, index) => ({ heading: `${toSentence(place.one)} ${index + 1}`, own: tournament.games.filter(({ court }) => court === index + 1) }));
 
   const describeSide = ({ sides, result }: TournamentGame, index: number) => {
@@ -44,7 +45,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
     const entrant = byId.get(id);
     return (
       <span className={cn(result?.winner === index && 'font-bold')}>
-        {entrant?.number && `Nº ${entrant.number} `}{isCourt || !entrant?.members ? getName(id) : getLabel(id)}
+        {t`${entrant?.number && bit`Nº ${entrant.number} `}${isCourt || !entrant?.members ? getName(id) : getLabel(id)}`}
         {!entrant?.members && <span className="block text-xs">{entrant?.branchName}</span>}
       </span>
     );
@@ -55,7 +56,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
     const score = result ? toText(result.score) : 'x';
     if (hasOneScore) return [[score, reason].filter(Boolean).join(', '), ...(hasTie ? [result?.penalties ? toText(result.penalties) : ''] : [])];
     // O juiz pode não ter tido os pontos de cada set
-    const sets = reason ? [reason] : result?.sets?.map(toText) ?? [`${score} em ${part.many}`];
+    const sets = reason ? [reason] : result?.sets?.map(toText) ?? [tAs('placar em sets')`${score} em ${part.many}`];
     return columns.map((_, index) => result ? sets[index] ?? '' : 'x');
   };
 
@@ -71,7 +72,7 @@ export function GameSheets({ games, title, printedAt }: GameSheetsProps) {
             </thead>
             <tbody>
               {[...own, ...Array.from({ length: EXTRA_ROWS }, () => null)].map((game, row) => {
-                const cells = [game?.number, ...(isCourt ? [game?.court] : []), ...(hasStage ? [game && (game.phase ?? `Grupo\u00a0${getGroupLetter(game.group)}`)] : [])];
+                const cells = [game?.number, ...(isCourt ? [game?.court] : []), ...(hasStage ? [game && (game.phase ?? t`Grupo\u00a0${getGroupLetter(game.group)}`)] : [])];
                 return (
                   <tr key={row} style={{ breakInside: 'avoid' }}>
                     {cells.map((cell, index) => <td key={index} className={cn(cellClass, 'h-12', index === 0 && 'text-lg font-bold')}>{cell}</td>)}

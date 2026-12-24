@@ -1,6 +1,7 @@
-import { endOfDay, format } from 'date-fns';
+import { endOfDay } from 'date-fns';
 import type { AttendanceStatus, MarkedPerson, RollCall, RollCallMark } from './api/attendance';
 import { getWeek, getWeeksAgo, type Week } from './eventStats';
+import { showDate } from '@/i18n/format';
 
 export interface Attendance {
   presente: number;
@@ -78,7 +79,7 @@ export function getRollCallPoints(rollCalls: RollCall[], marks: RollCallMark[], 
     .filter(({ id }) => byRollCall.has(id))
     .slice(0, count)
     .map(({ id, start }) => {
-      const day = format(new Date(start), 'dd/MM');
+      const day = showDate(new Date(start), 'dd/MM');
       return { since: day, until: day, ...summarizeMarks(byRollCall.get(id)!) };
     })
     .reverse();

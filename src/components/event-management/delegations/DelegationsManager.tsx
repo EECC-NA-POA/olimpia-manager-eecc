@@ -12,6 +12,7 @@ import type { Delegation } from '@/lib/api/delegations';
 import { joinNames } from '@/lib/text';
 import { DelegationCard } from './DelegationCard';
 import { DelegationDialog, type DelegationQuestion } from './DelegationDialog';
+import { bit, t } from '@/i18n/t';
 
 /** Delegação junta sedes: quem a representa cuida dos atletas de todas elas */
 export function DelegationsManager({ eventId }: { eventId: string }) {
@@ -26,16 +27,16 @@ export function DelegationsManager({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
-      <QuerySection query={delegations} errorMessage="Não foi possível carregar as delegações">
+      <QuerySection query={delegations} errorMessage={t('Não foi possível carregar as delegações')}>
         {data => (
           <>
             {!isReadOnly && (
               <PageActions>
-                <NewButton label="Nova delegação" onClick={() => setEditing({ delegation: null, question: 'name' })} />
+                <NewButton label={t('Nova delegação')} onClick={() => setEditing({ delegation: null, question: 'name' })} />
               </PageActions>
             )}
             {data.length === 0 ? (
-              <EmptyState title="Nenhuma delegação" description="Sem delegação, cada representante cuida só da própria sede." />
+              <EmptyState title={t('Nenhuma delegação')} description={t('Sem delegação, cada representante cuida só da própria sede.')} />
             ) : (
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
                 {data.map(delegation => (
@@ -58,12 +59,12 @@ export function DelegationsManager({ eventId }: { eventId: string }) {
       )}
       {removing && (
         <ConfirmDialog
-          title={`Remover ${removing.name}?`}
+          title={t`Remover ${removing.name}?`}
           description={[
-            'As sedes e as pessoas continuam no evento.',
-            removing.representatives.length > 0 && `${joinNames(removing.representatives.map(({ name }) => name))} ${removing.representatives.length === 1 ? 'passa' : 'passam'} a ver só a própria sede.`,
+            t('As sedes e as pessoas continuam no evento.'),
+            removing.representatives.length > 0 && t`${joinNames(removing.representatives.map(({ name }) => name))} ${removing.representatives.length === 1 ? bit`passa` : bit`passam`} a ver só a própria sede.`,
           ].filter(Boolean).join(' ')}
-          confirmLabel="Remover delegação"
+          confirmLabel={t('Remover delegação')}
           destructive
           isSaving={remove.isPending}
           onConfirm={() => remove.mutate(removing, { onSettled: () => setRemoving(null) })}

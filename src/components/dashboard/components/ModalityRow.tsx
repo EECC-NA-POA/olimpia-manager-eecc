@@ -7,6 +7,7 @@ import type { EventModality } from '@/hooks/useEventModalities';
 import { keepNumbersTogether } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { tSaved } from '@/i18n/t';
 
 const ROW = 'flex h-full w-full items-center text-left transition-colors hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
@@ -34,7 +35,7 @@ export function ModalityRow({ modality: { nome, categoria }, modality, fields, t
       <span className={cn('min-w-0 flex-1', isCompact ? 'text-sm' : 'space-y-1')}>
         <span className="block break-words text-lg font-bold leading-6">{keepNumbersTogether(nome)}</span>
         {categoria && (
-          <span className={cn('w-fit rounded-md bg-accent font-semibold text-accent-foreground first-letter:uppercase', isCompact ? 'mr-1.5 inline-block px-1.5 text-[0.8125rem]' : 'block px-2')}>{categoria}</span>
+          <span className={cn('w-fit rounded-md bg-accent font-semibold text-accent-foreground first-letter:uppercase', isCompact ? 'mr-1.5 inline-block px-1.5 text-[0.8125rem]' : 'block px-2')}>{tSaved(categoria)}</span>
         )}
         {detail && <span className="inline-block">{detail}</span>}
         {children}

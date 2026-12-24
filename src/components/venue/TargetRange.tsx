@@ -7,6 +7,7 @@ import '@/styles/board.css';
 import '@/styles/boards/range.css';
 import { Figure, paint, type PieceData, Spot } from './Piece';
 import { TargetFace } from './TargetFace';
+import { bit, t } from '@/i18n/t';
 
 /** Cabem até 6 alvos em uma linha. Daí em diante são duas. */
 const ROW = 6;
@@ -64,7 +65,7 @@ export function TargetRow({ rules: { venue, values }, targets, hasStrip }: Targe
             {isDone && <span className="range-mark" aria-hidden><Check /></span>}
             <span className="range-plate" aria-hidden>{number}</span>
             <span className="range-people" aria-hidden>
-              {tone === 'full' ? <b>cheio</b> : status ? <b>{status}</b> : people.map((isIn, place) => <Person key={place} isIn={isIn} />)}
+              {tone === 'full' ? <b>{t('cheio')}</b> : status ? <b>{status}</b> : people.map((isIn, place) => <Person key={place} isIn={isIn} />)}
             </span>
           </>
         );
@@ -128,7 +129,7 @@ export function TargetRange({ rules, seats, label, children }: TargetRangeProps)
       tone: free ? 'target' : hasHand && isFull && !isSingle && !own.some(({ tone }) => tone === 'selected') ? 'full' : undefined,
       isOpen: isSingle ? own[0].tone === 'selected' : number === shown,
       isDone: taken > 0 && own.every(({ name, result }) => !name || result),
-      label: `${placeName} ${number}, ${taken} de ${own.length} com gente${free ? '. Colocar aqui' : ''}`,
+      label: t`${placeName} ${number}, ${taken} de ${own.length} com gente${free ? bit`. Colocar aqui` : bit``}`,
       onPick: isSingle && !own[0].onPick ? undefined : pick,
       drop: free && pick,
     };
@@ -167,7 +168,7 @@ export function RangePreview({ rules }: { rules: RangeRules }) {
   const { venue, targets, perTarget } = rules;
   const { place } = getTargetWords(venue, rules.shots);
   const people = Array.from({ length: perTarget }, () => true);
-  const description = `${targets} ${targets === 1 ? place.one : place.many}, com ${perTarget} ${perTarget === 1 ? 'pessoa' : 'pessoas'} em cada ${place.isMasculine ? 'um' : 'uma'}`;
+  const description = t`${targets} ${targets === 1 ? place.one : place.many}, com ${perTarget} ${perTarget === 1 ? bit`pessoa` : bit`pessoas`} em cada ${place.isMasculine ? bit`um` : bit`uma`}`;
   return (
     <div role="img" aria-label={description}>
       <RangeFrame venue={venue} className="is-range-preview">

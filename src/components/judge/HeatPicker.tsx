@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { describeTurn, type PlanText, toSentence } from '@/lib/planText';
 import { FINAL_HEAT } from '@/lib/scoring';
+import { bit, t } from '@/i18n/t';
 
 interface HeatPickerProps {
   text: PlanText;
@@ -36,21 +37,21 @@ export function HeatPicker({ text, scoredHeats, allowsFinal, lanes, canCreate, v
 
   return (
     <div role="group" aria-label={toSentence(one)} className="space-y-2 rounded-xl border bg-card p-4">
-      <p className="font-medium">Escolha {isMasculine ? 'o' : 'a'} {one}</p>
+      <p className="font-medium">{t`Escolha ${isMasculine ? bit`o` : bit`a`} ${one}`}</p>
       <div className="flex flex-wrap gap-2">
         {heats.map(heat => (
           <Button key={heat} variant={heat === value ? 'default' : 'outline'} aria-pressed={heat === value} onClick={() => onChange(heat)}>
-            {heat === null ? `Sem ${one}` : toSentence(describeTurn(text, heat))}
+            {heat === null ? t`Sem ${one}` : toSentence(describeTurn(text, heat))}
           </Button>
         ))}
         {canCreate && regular.at(-1)! < FINAL_HEAT - 1 && (
           <Button variant="outline" className="border-dashed" onClick={createHeat}>
             <Plus className="mr-1.5 h-4 w-4" />
-            {isMasculine ? 'Novo' : 'Nova'} {one}
+            {t`${isMasculine ? bit`Novo` : bit`Nova`} ${one}`}
           </Button>
         )}
       </div>
-      {lanes > 0 && <p className="text-sm text-muted-foreground">Cada {one} tem {lanes === 1 ? '1 raia' : `até ${lanes} raias`}.</p>}
+      {lanes > 0 && <p className="text-sm text-muted-foreground">{t`Cada ${one} tem ${lanes === 1 ? bit`1 raia` : bit`até ${lanes} raias`}.`}</p>}
     </div>
   );
 }

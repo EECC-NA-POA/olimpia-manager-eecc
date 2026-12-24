@@ -7,6 +7,7 @@ import { shortenName } from '@/lib/names';
 import type { ChessVenue } from '@/lib/venues';
 import { ChessHall, type ChessTable } from './ChessHall';
 import type { PieceData } from './Piece';
+import { t, tSaved } from '@/i18n/t';
 
 /** Três fileiras de mesas com nomes, junto com o título e o botão: duas mesas por fileira no celular e cinco no computador */
 export const useNamesPerPage = () => useIsMobile() ? 6 : 15;
@@ -41,12 +42,12 @@ export function ChessRound({ venue, boards, people, tables, free = [], page, onP
     if (!id) return { detail: opponent && getEmptyDetail?.(opponent) };
     const piece = getPiece?.(id, board);
     // Com o resultado ao lado, cabe menos do nome
-    return { name: shortenName(people.get(id)?.name ?? 'Nome não carregado', piece?.result ? 14 : 16), isWoman: people.get(id)?.isWoman, ...piece };
+    return { name: shortenName(people.get(id)?.name ?? t('Nome não carregado'), piece?.result ? 14 : 16), isWoman: people.get(id)?.isWoman, ...piece };
   };
   return (
     <div>
       {pages.length > 1 && (
-        <PlanTabs surface="hall" label="Mesas">
+        <PlanTabs surface="hall" label={t('Mesas')}>
           {pages.map(({ label }, index) => (
             <PlanTab key={label} id={String(index)} label={label} isShown={index === open} isFull={isChecked?.(index) ?? false} onClick={() => onPage(index)} />
           ))}
@@ -60,7 +61,7 @@ export function ChessRound({ venue, boards, people, tables, free = [], page, onP
           white: toPiece(table.white, table.black, table.board),
           alert: getAlert?.(table),
         }))}
-        free={open === pages.length - 1 ? free.map(({ id, situation }) => ({ id, label: situation, ...toPiece(id, undefined, null) })) : []}
+        free={open === pages.length - 1 ? free.map(({ id, situation }) => ({ id, label: tSaved(situation), ...toPiece(id, undefined, null) })) : []}
       />
     </div>
   );

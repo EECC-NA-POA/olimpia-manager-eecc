@@ -4,6 +4,7 @@ import type { AthleteManagement, AthleteModality } from '@/lib/api';
 import { getPaymentStatusDisplay, isConfirmedEnrollment, isPendingEnrollment } from '@/lib/athleteStatus';
 import { StatusBadge } from './components/StatusBadge';
 import { WhatsAppLink } from './components/WhatsAppLink';
+import { t } from '@/i18n/t';
 
 interface AthleteTableProps {
   athletes: AthleteManagement[];
@@ -18,11 +19,11 @@ function ModalitiesText({ modalities }: { modalities: AthleteModality[] }) {
   const confirmed = getNames(isConfirmedEnrollment);
   const pending = getNames(isPendingEnrollment);
 
-  if (!confirmed && !pending) return <span className="text-muted-foreground">Nenhuma</span>;
+  if (!confirmed && !pending) return <span className="text-muted-foreground">{t('Nenhuma')}</span>;
   return (
     <>
       {confirmed}
-      {pending && <span className="block font-medium text-amber-800">Para aprovar: {pending}</span>}
+      {pending && <span className="block font-medium text-amber-800">{t`Para aprovar: ${pending}`}</span>}
     </>
   );
 }
@@ -31,29 +32,29 @@ function ModalitiesText({ modalities }: { modalities: AthleteModality[] }) {
 export function AthleteTable({ athletes, currentUserId, showBranch, onSelect }: AthleteTableProps) {
   const columns: ResponsiveColumn<AthleteManagement>[] = [
     {
-      header: 'Nome',
+      header: t('Nome'),
       className: 'w-[27%]',
       cell: athlete => {
         const note = getAthleteNote(athlete, athlete.id === currentUserId);
         return (
-          <button type="button" aria-label={`Abrir ${athlete.nome_atleta}`} className="max-w-full break-words text-left text-base font-medium leading-snug">
+          <button type="button" aria-label={t`Abrir ${athlete.nome_atleta}`} className="max-w-full break-words text-left text-base font-medium leading-snug">
             {athlete.nome_atleta}
             {note && <span className="text-sm font-normal text-muted-foreground"> ({note})</span>}
           </button>
         );
       },
     },
-    { header: 'Nº', className: 'w-20 tabular-nums', cell: athlete => athlete.numero_identificador },
-    ...(showBranch ? [{ header: 'Sede', className: 'w-[18%] text-muted-foreground', cell: (athlete: AthleteManagement) => athlete.filial_nome }] : []),
+    { header: t('Nº'), className: 'w-20 tabular-nums', cell: athlete => athlete.numero_identificador },
+    ...(showBranch ? [{ header: t('Sede'), className: 'w-[18%] text-muted-foreground', cell: (athlete: AthleteManagement) => athlete.filial_nome }] : []),
     {
-      header: 'Pagamento',
+      header: t('Pagamento'),
       className: 'w-36',
       cell: athlete => {
         const { short, className } = getPaymentStatusDisplay(athlete.status_pagamento);
         return <StatusBadge label={short} className={className} />;
       },
     },
-    { header: 'Modalidades', className: 'break-words', cell: athlete => <ModalitiesText modalities={athlete.modalidades} /> },
+    { header: t('Modalidades'), className: 'break-words', cell: athlete => <ModalitiesText modalities={athlete.modalidades} /> },
     {
       header: '',
       className: 'w-14 p-0',

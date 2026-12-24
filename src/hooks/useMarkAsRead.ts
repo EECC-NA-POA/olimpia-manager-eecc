@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { supabase } from '@/lib/supabase';
 import type { Notification } from '@/types/notifications';
+import { t } from '@/i18n/t';
 
 const ALREADY_READ = '23505';
 
@@ -26,7 +27,7 @@ export function useMarkAsRead() {
       console.error('Erro ao marcar o aviso como lido:', error);
       // A pessoa só queria ler, e leu. Abrir de novo com internet marca.
       if (!onlineManager.isOnline()) return;
-      toast.error('Este aviso continua como não lido', { description: getActionErrorDescription(error) });
+      toast.error(t('Este aviso continua como não lido'), { description: getActionErrorDescription(error) });
     },
   });
 }

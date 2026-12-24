@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import '@/styles/boards/stage.css';
+import { t } from '@/i18n/t';
 
 interface JudgeSeat {
   /** "8,88". Sem ela, a placa fica vazia. */
@@ -34,7 +35,7 @@ export const JudgesTable = ({ seats, label, isBig, className }: JudgesTableProps
                 : <><path d="M18.500 14.500h2v5h-2zM39.500 14.500h2v5h-2z" className="judge-body" /><path d="M19.500 15A10.500 11 0 0 1 40.500 15Q40.500 22 35 24H25Q19.500 22 19.500 15Z" className="judge-hair" /><path d="M25 19.500Q30 22 35 19.500" className="judge-line" /></>}
             </svg>
             <span className={cn('judge-plate', !mark && 'is-empty')}>{mark}</span>
-            {name !== '' && <span className="judge-name">{name ?? <><span className={seats.length > 4 && !isBig ? 'sr-only' : ''}>Jurado </span>{index + 1}</>}</span>}
+            {name !== '' && <span className="judge-name">{name ?? <><span className={seats.length > 4 && !isBig ? 'sr-only' : ''}>{t('Jurado')} </span>{index + 1}</>}</span>}
           </Seat>
         </li>
       );

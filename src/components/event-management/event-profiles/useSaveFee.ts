@@ -2,6 +2,7 @@ import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { ActionError } from '@/lib/api/actionErrors';
 import { supabase } from '@/lib/supabase';
 import type { Profile, RegistrationFee } from './types';
+import { t } from '@/i18n/t';
 
 type FeeChanges = Partial<RegistrationFee>;
 
@@ -13,7 +14,7 @@ async function saveFee(eventId: string, profileId: number, changes: FeeChanges) 
     : fees.update(changes).eq('perfil_id', profileId)
   ).select('id');
   if (error) throw error;
-  if (!data.length) throw new ActionError('O sistema não aceitou a mudança. Confira se você é administrador deste evento.');
+  if (!data.length) throw new ActionError(t('O sistema não aceitou a mudança. Confira se você é administrador deste evento.'));
 }
 
 /** Grava só as colunas da pergunta respondida */
@@ -21,6 +22,6 @@ export const useSaveFee = <T,>(eventId: string, profile: Profile, getChanges: (v
   useSaveMutation<T>({
     save: values => saveFee(eventId, profile.id, getChanges(values)),
     getSuccessText: () => successText,
-    errorText: 'A mudança não foi salva',
+    errorText: t('A mudança não foi salva'),
     refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['event-profiles', eventId] }),
   });

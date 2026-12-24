@@ -1,5 +1,6 @@
 import { differenceInYears } from 'date-fns';
 import { parseDateOnly } from '@/lib/dates';
+import { bit, t, tSaved } from '@/i18n/t';
 
 /** Até esta idade a criança é inscrita por um responsável */
 export const MAX_DEPENDENT_AGE = 12;
@@ -30,17 +31,17 @@ export const hasVacancy = ({ status, limite_vagas, vagas_ocupadas }: ModalityRul
 /** "Vôlei, feminino", para quem compete. O misto é o comum: só se escreve o que separa duas de mesmo nome. */
 export function getModalityTitle({ nome, categoria }: { nome: string; categoria: string | null }): string {
   const category = categoria?.trim().toLowerCase();
-  return !category || category === 'misto' ? nome : `${nome}, ${category}`;
+  return !category || category === 'misto' ? nome : `${nome}, ${tSaved(category)}`;
 }
 
 /** As vagas em palavras, para quem inscreve os outros: a organização também vê a modalidade em análise */
 export function getVacancyText(modality: ModalityRules): string {
   const { status, limite_vagas, vagas_ocupadas } = modality;
-  if (status === 'Em análise') return 'Em análise, ainda não abriu';
-  if (!hasVacancy(modality)) return 'Sem vagas';
-  if (!limite_vagas) return 'Sem limite de vagas';
+  if (status === 'Em análise') return t('Em análise, ainda não abriu');
+  if (!hasVacancy(modality)) return t('Sem vagas');
+  if (!limite_vagas) return t('Sem limite de vagas');
   const freeSpots = limite_vagas - (vagas_ocupadas ?? 0);
-  return freeSpots === 1 ? 'Resta 1 vaga' : `Restam ${freeSpots} vagas`;
+  return freeSpots === 1 ? t('Resta 1 vaga') : t`Restam ${freeSpots} vagas`;
 }
 
 /**
@@ -55,13 +56,13 @@ export function getModalityMismatch(
   const category = categoria?.trim().toLowerCase();
   const gender = genero?.trim().toLowerCase();
   const isSingleGender = category === 'masculino' || category === 'feminino';
-  if (isSingleGender && gender && category !== gender) return `Modalidade ${category === 'masculino' ? 'masculina' : 'feminina'}`;
+  if (isSingleGender && gender && category !== gender) return t`Modalidade ${category === 'masculino' ? bit`masculina` : bit`feminina`}`;
 
   const birthDate = parseDateOnly(data_nascimento);
   if (!birthDate) return null;
   const isChild = differenceInYears(today, birthDate) <= MAX_DEPENDENT_AGE;
-  if (faixa_etaria === 'infantil' && !isChild) return 'Modalidade infantil';
-  if (faixa_etaria === 'adulto' && isChild) return 'Modalidade de adultos';
+  if (faixa_etaria === 'infantil' && !isChild) return t('Modalidade infantil');
+  if (faixa_etaria === 'adulto' && isChild) return t('Modalidade de adultos');
   return null;
 }
 

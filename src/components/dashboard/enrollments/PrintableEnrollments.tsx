@@ -2,6 +2,8 @@ import { createPortal } from 'react-dom';
 import { useActiveEvent } from '@/hooks/useActiveEvent';
 import { formatDocument, formatPhone } from '@/lib/masks';
 import { countEnrolled, type ModalityGroup } from '../utils/enrollmentUtils';
+import { showDate } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 const PRINT_CSS = `
 .print-list { display: none; }
@@ -27,15 +29,15 @@ export function PrintableEnrollments({ groups }: { groups: ModalityGroup[] }) {
   return createPortal(
     <div className="print-list">
       <style>{PRINT_CSS}</style>
-      <h1>Inscrições confirmadas</h1>
-      <p>{activeEvent?.nome}. {total === 1 ? '1 inscrição' : `${total} inscrições`}, em {new Date().toLocaleDateString('pt-BR')}.</p>
+      <h1>{t('Inscrições confirmadas')}</h1>
+      <p>{t`${activeEvent?.nome}. ${total === 1 ? bit`1 inscrição` : bit`${total} inscrições`}, em ${showDate(new Date(), 'dd/MM/yyyy')}.`}</p>
       {groups.map(({ modality, total: count, branches }) => (
         <table key={modality}>
           <colgroup><col style={{ width: '33%' }} /><col style={{ width: '18%' }} /><col style={{ width: '16%' }} /><col /></colgroup>
           {/* Dentro do thead, o nome da modalidade se repete em cada folha */}
           <thead>
             <tr><th className="modality" colSpan={4}>{modality}: {countEnrolled(count)}</th></tr>
-            <tr><th>Nome</th><th>Documento</th><th>Telefone</th><th>E-mail</th></tr>
+            <tr><th>{t('Nome')}</th><th>{t('Documento')}</th><th>{t('Telefone')}</th><th>{t('E-mail')}</th></tr>
           </thead>
           {branches.map(({ name, people }) => (
             <tbody key={name}>

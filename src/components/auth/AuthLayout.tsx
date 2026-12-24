@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import torch from '@/assets/brand/torch.webp';
 import torchWide from '@/assets/brand/torch-wide.webp';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -19,9 +20,9 @@ export const AuthLayout = ({ children, showsArt }: AuthLayoutProps) => (
       </picture>
       <figcaption className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-olimpics-green-deep via-olimpics-green-deep/90 to-transparent px-10 pb-10 pt-28 text-white lg:block">
         <p className="max-w-md font-display text-3xl font-semibold leading-tight">
-          Ó minha alma, não aspire à vida imortal, mas esgote o campo do possível.
+          {t('Ó minha alma, não aspire à vida imortal, mas esgote o campo do possível.')}
         </p>
-        <p className="mt-2 text-base">Píndaro, poeta dos Jogos</p>
+        <p className="mt-2 text-base">{t('Píndaro, poeta dos Jogos')}</p>
       </figcaption>
     </figure>
     <div className="mx-auto w-full max-w-md px-4 py-6 lg:pt-[16dvh] [&_input]:bg-white [&_input]:text-base [&_label]:text-base">{children}</div>

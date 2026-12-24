@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import { getShotPaint } from '@/components/venue/shotPaint';
 import { countBalls, getShotByKey, placeShot } from '@/lib/targetLaunch';
 import { getShotKeys, getStandingPins, isBowling, MISS, PINS, type TargetRules } from '@/lib/targets';
+import { t, tAs } from '@/i18n/t';
 
 interface ShotPadProps {
   rules: TargetRules;
@@ -20,10 +21,10 @@ interface ShotPadProps {
 
 /** O nome do lance, embaixo do número: strike, spare, erro */
 function getCaption(rules: TargetRules, key: string, standing: number): string | null {
-  if (isBowling(rules)) return Number(key) === standing ? standing === PINS ? 'strike' : 'spare' : null;
-  if (key === MISS) return 'erro';
-  if (key === '0') return rules.venue === 'range' ? 'erro' : 'fora';
-  return rules.venue === 'pegs' && rules.values?.length === 1 ? 'entrou' : null;
+  if (isBowling(rules)) return Number(key) === standing ? standing === PINS ? t('strike') : t('spare') : null;
+  if (key === MISS) return t('erro');
+  if (key === '0') return rules.venue === 'range' ? t('erro') : t('fora');
+  return rules.venue === 'pegs' && rules.values?.length === 1 ? tAs('argola')`entrou` : null;
 }
 
 /** Os quadrinhos da série e as teclas, da cor de cada anel: é o alvo desenrolado, do centro para fora */
@@ -61,19 +62,19 @@ export function ShotPad({ rules, round, shots, isDone, hint, isPaused, onShot, o
   const columns = keys.length > 9 ? 4 : keys.length > 2 ? 3 : 2;
   return (
     <>
-      <div className={`range-squares ${count > 6 ? 'has-two' : ''}`} style={{ '--count': count > 6 ? Math.ceil(count / 2) : count } as CSSProperties} role="group" aria-label="O que já foi lançado">
+      <div className={`range-squares ${count > 6 ? 'has-two' : ''}`} style={{ '--count': count > 6 ? Math.ceil(count / 2) : count } as CSSProperties} role="group" aria-label={t('O que já foi lançado')}>
         {Array.from({ length: count }, (_, index) => {
           const shot = shots[index];
           const isNext = picked === null ? isOpen && index === shots.length : picked === index;
           if (shot === undefined) return <span key={index} className={isNext ? 'is-next' : ''} aria-hidden />;
           return (
-            <button key={index} type="button" aria-pressed={picked === index} aria-label={`${shot}. Trocar`} style={getShotPaint(venue, shot)} className={isNext ? 'is-next' : ''} onClick={() => setPicked(picked === index ? null : index)}>
+            <button key={index} type="button" aria-pressed={picked === index} aria-label={t`${shot}. Trocar`} style={getShotPaint(venue, shot)} className={isNext ? 'is-next' : ''} onClick={() => setPicked(picked === index ? null : index)}>
               {shot}
             </button>
           );
         })}
       </div>
-      <div className="range-keys" style={{ '--columns': columns, '--rows': Math.ceil(keys.length / columns) } as CSSProperties} role="group" aria-label="Teclado">
+      <div className="range-keys" style={{ '--columns': columns, '--rows': Math.ceil(keys.length / columns) } as CSSProperties} role="group" aria-label={t('Teclado')}>
         {keys.map(key => {
           const caption = getCaption(rules, key, standing);
           return (

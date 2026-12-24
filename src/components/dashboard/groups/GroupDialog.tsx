@@ -8,6 +8,7 @@ import { joinNames } from '@/lib/text';
 import { parseGroupLink } from '@/lib/whatsapp';
 import { CheckRow } from '../components/CheckRow';
 import { SearchableList } from '../components/SearchableList';
+import { t } from '@/i18n/t';
 
 interface GroupDialogProps {
   eventId: string;
@@ -18,6 +19,9 @@ interface GroupDialogProps {
   modalities: EventModality[];
   onClose: () => void;
 }
+
+/** Vai para o banco: sempre em português */
+const suggestName = ({ nome, categoria }: EventModality) => categoria ? `${nome} (${categoria.toLowerCase()})` : nome;
 
 /** Duas perguntas: quais modalidades e qual o link. O nome vem pronto quando é uma modalidade só. */
 export function GroupDialog({ eventId, branch, group, otherGroups, modalities, onClose }: GroupDialogProps) {
@@ -35,7 +39,7 @@ export function GroupDialog({ eventId, branch, group, otherGroups, modalities, o
   const taken = modalities.filter(({ id, status }) => status === 'Ativa' && isTaken(id));
   const chosen = modalities.filter(({ id }) => chosenIds.includes(id));
 
-  const name = typedName ?? (chosen.length === 1 ? getModalityLabel(chosen[0]) : '');
+  const name = typedName ?? (chosen.length === 1 ? suggestName(chosen[0]) : '');
   const validLink = parseGroupLink(link);
 
   const goTo = (target: number) => {
@@ -58,19 +62,19 @@ export function GroupDialog({ eventId, branch, group, otherGroups, modalities, o
 
   return (
     <QuestionDialog
-      title={step === 0 ? 'Quem entra neste grupo?' : 'Cole o link do grupo'}
+      title={step === 0 ? t('Quem entra neste grupo?') : t('Cole o link do grupo')}
       description={branch.nome}
       step={step}
       onBack={() => goTo(0)}
       onClose={onClose}
       isDirty={(typedName ?? '') !== initial.name || link !== initial.link || [...chosenIds].sort().join() !== [...initial.modalityIds].sort().join()}
       isSaving={save.isPending}
-      submitLabel={step === 0 ? 'Continuar' : 'Salvar grupo'}
+      submitLabel={step === 0 ? t('Continuar') : t('Salvar grupo')}
       onSubmit={handleSubmit}
     >
       {step === 0 ? (
         <div className="space-y-3">
-          <SearchableList items={options} getText={modality => getModalityLabel(modality)} searchLabel="Buscar modalidade">
+          <SearchableList items={options} getText={modality => getModalityLabel(modality)} searchLabel={t('Buscar modalidade')}>
             {modality => (
               <li key={modality.id}>
                 <CheckRow
@@ -81,29 +85,29 @@ export function GroupDialog({ eventId, branch, group, otherGroups, modalities, o
               </li>
             )}
           </SearchableList>
-          {showErrors && chosenIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">Escolha pelo menos uma modalidade.</p>}
-          {taken.length > 0 && <p className="break-words text-sm text-muted-foreground">Já têm grupo: {joinNames(taken.map(getModalityLabel))}.</p>}
+          {showErrors && chosenIds.length === 0 && <p role="alert" data-form-error className="text-sm text-red-700">{t('Escolha pelo menos uma modalidade.')}</p>}
+          {taken.length > 0 && <p className="break-words text-sm text-muted-foreground">{t`Já têm grupo: ${joinNames(taken.map(getModalityLabel))}.`}</p>}
         </div>
       ) : (
         <>
           <TextField
             data-autofocus
-            label="Link do grupo"
-            hint="No WhatsApp, abra o grupo, entre nos dados dele e copie o link de convite."
+            label={t('Link do grupo')}
+            hint={t('No WhatsApp, abra o grupo, entre nos dados dele e copie o link de convite.')}
             placeholder="https://chat.whatsapp.com/..."
             inputMode="url"
             autoCapitalize="none"
             autoCorrect="off"
             value={link}
             onChange={setLink}
-            error={showErrors && !validLink && 'Cole o link do grupo. Ele começa com https://chat.whatsapp.com/'}
+            error={showErrors && !validLink && t('Cole o link do grupo. Ele começa com https://chat.whatsapp.com/')}
           />
           <TextField
-            label="Nome do grupo"
-            placeholder="Ex.: Atletismo"
+            label={t('Nome do grupo')}
+            placeholder={t('Ex.: Atletismo')}
             value={name}
             onChange={setTypedName}
-            error={showErrors && !name.trim() && 'Escreva o nome do grupo'}
+            error={showErrors && !name.trim() && t('Escreva o nome do grupo')}
           />
         </>
       )}

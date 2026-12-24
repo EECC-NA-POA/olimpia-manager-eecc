@@ -21,15 +21,16 @@ import { SetBoxes } from './SetBoxes';
 import { TypeScore } from './TypeScore';
 import type { GameLaunch, Ids } from './useGameLaunch';
 import type { Desk } from './useGames';
+import { bit, rich, t } from '@/i18n/t';
 
 /** Dois toques no mesmo lado antes disto são o mesmo ponto */
 const SAME_POINT_MS = 1000;
 
 /** O que desfaz o fim do set ou do jogo */
 function describeReturn(rules: GameRules, { index }: LiveGame, last?: Touch) {
-  if (last?.type === 'close') return `voltar ${namePart(rules, index).replace(/^o /, 'ao ').replace(/^a /, 'à ')}`;
+  if (last?.type === 'close') return namePart(rules, index, true);
   const { one, isMasculine } = last?.type === 'point' ? getTouchUnit(rules, index) : getGameNoun(rules);
-  return last?.type === 'point' ? `tirar ${isMasculine ? 'o último' : 'a última'} ${one}` : `voltar ${isMasculine ? 'ao' : 'à'} ${one}`;
+  return last?.type === 'point' ? t`tirar ${isMasculine ? bit`o último` : bit`a última`} ${one}` : t`voltar ${isMasculine ? bit`ao` : bit`à`} ${one}`;
 }
 
 interface OpenGameProps {
@@ -117,7 +118,7 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
     return (
       <AskPair
         key="penaltis" id={screen} title={title} venue={rules.venue} pieces={pieces} names={names} noun={sport.tieLabel!.toLowerCase()}
-        intro={`Empate, ${formatPair(live.points)}. `} isDraw={() => 'Alguém tem de ganhar.'} onBack={undo}
+        intro={t`Empate, ${formatPair(live.points)}. `} isDraw={() => t('Alguém tem de ganhar.')} onBack={undo}
         onDone={pair => press({ type: 'penalties', score: pair })}
       />
     );
@@ -128,14 +129,14 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
     const order: Side[] = live.left === 0 ? [0, 1] : [1, 0];
     const lastSet = live.sets.at(-1);
     const winner: Side | null = live.step === 'break' && lastSet ? lastSet[0] > lastSet[1] ? 0 : 1 : null;
-    const begin = `${rules.format.tempos || live.step === 'break' ? 'começar' : 'continuar'} ${live.step === 'switch' ? 'o jogo' : namePart(rules, live.index + 1)}`;
-    const hint = live.step === 'tied' ? sport.tie === 'golden' ? 'Ganha quem queimar primeiro.' : 'Este jogo não pode acabar empatado. Vai para a prorrogação.'
+    const begin = t`${rules.format.tempos || live.step === 'break' ? bit`começar` : bit`continuar`} ${live.step === 'switch' ? bit`o jogo` : namePart(rules, live.index + 1)}`;
+    const hint = live.step === 'tied' ? sport.tie === 'golden' ? t('Ganha quem queimar primeiro.') : t('Este jogo não pode acabar empatado. Vai para a prorrogação.')
       // Na mesa ninguém muda de cadeira: nem precisa dizer
-      : live.step === 'break' && [isPull && `${toSentence(getPart(rules).many)}: ${formatPair(live.wins, live.left)}.`, live.isSwitchDue ? 'Agora trocam de lado.' : !isPull && 'Agora ninguém troca de lado.'].filter(Boolean).join(' ');
-    const question = live.step === 'tied' ? `Empate, ${formatPair(live.points)}`
-      : live.step === 'switch' ? 'Hora de trocar de lado'
-      : winner !== null ? `${names[winner]} ${desk.getPairs(ids)[winner] ? 'ganharam' : 'ganhou'} ${part}`
-      : `Acabou ${part}`;
+      : live.step === 'break' && [isPull && `${toSentence(getPart(rules).many)}: ${formatPair(live.wins, live.left)}.`, live.isSwitchDue ? t('Agora trocam de lado.') : !isPull && t('Agora ninguém troca de lado.')].filter(Boolean).join(' ');
+    const question = live.step === 'tied' ? t`Empate, ${formatPair(live.points)}`
+      : live.step === 'switch' ? t('Hora de trocar de lado')
+      : winner !== null ? t`${names[winner]} ${desk.getPairs(ids)[winner] ? bit`ganharam` : bit`ganhou`} ${part}`
+      : t`Acabou ${part}`;
     return (
       <Screen id={screen} title={title} question={question}>
         {format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.step === 'switch' ? live.index : live.index + 1} pieces={pieces} />}
@@ -148,13 +149,13 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
         </CourtBoard>
         {hint && <p className="text-[min(1rem,5vw)]">{hint}</p>}
         <Footer>
-          {live.step === 'tied' ? <Main onClick={() => resume(false)}>Continuar o jogo</Main> : live.isSwitchDue ? (
+          {live.step === 'tied' ? <Main onClick={() => resume(false)}>{t('Continuar o jogo')}</Main> : live.isSwitchDue ? (
             <>
-              <Main onClick={() => resume(true)}><ArrowLeftRight /><span>Trocaram de lado:<br />{begin}</span></Main>
-              <Second onClick={() => resume(false)}>Não trocaram: {begin}</Second>
+              <Main onClick={() => resume(true)}><ArrowLeftRight /><span>{t('Trocaram de lado:')}<br />{begin}</span></Main>
+              <Second onClick={() => resume(false)}>{t`Não trocaram: ${begin}`}</Second>
             </>
           ) : <Main onClick={() => resume(false)}>{toSentence(begin)}</Main>}
-          <Third onClick={undo}>Não acabou: {describeReturn(rules, live, last)}</Third>
+          <Third onClick={undo}>{t`Não acabou: ${describeReturn(rules, live, last)}`}</Third>
         </Footer>
       </Screen>
     );
@@ -163,20 +164,20 @@ function LiveScreen({ desk, launch, game, ids, live, touches, setTouches, clock,
   const goal = format.tempos ? null : getGoal(rules, live.index);
   const closes = !goal?.to;
   return (
-    <Screen id={screen} title={title} question={`${toSentence(getPartLabel(rules, live.index))}${goal?.to && goal.to > 1 ? `, até ${goal.to}` : ''}`} onBack={launch.back}>
-      {!isDraftSaved(desk.judgeId, desk.modality.id, { number: game.number, ids }) && <Strip isWarning>Este celular não deixa guardar: não feche a página até acabar.</Strip>}
+    <Screen id={screen} title={title} question={t`${toSentence(getPartLabel(rules, live.index))}${goal?.to && goal.to > 1 ? bit`, até ${goal.to}` : bit``}`} onBack={launch.back}>
+      {!isDraftSaved(desk.judgeId, desk.modality.id, { number: game.number, ids }) && <Strip isWarning>{t('Este celular não deixa guardar: não feche a página até acabar.')}</Strip>}
       {format.tempos ? <GameClock clock={clock} length={getPeriodMs(format, live.index)} onChange={onClock} />
         : format.melhor_de! > 1 && <SetBoxes rules={rules} sets={live.sets} left={live.left} current={live.index} pieces={pieces} />}
       <LiveBoard rules={rules} pieces={pieces} live={live} onPoint={score} />
-      {live.server !== null && <p className="h-6 shrink-0 truncate text-center text-[min(1rem,5vw)] leading-6">Saca: <strong>{names[live.server]}</strong></p>}
+      {live.server !== null && <p className="h-6 shrink-0 truncate text-center text-[min(1rem,5vw)] leading-6">{rich`Saca: ${<strong>{names[live.server]}</strong>}`}</p>}
       <p className="sr-only" role="status">{last?.type === 'point' && `${endSentence(describeTouch(rules, last, names, getTouchUnit(rules, live.index)))} ${names[0]} ${live.points[0]}, ${names[1]} ${live.points[1]}.`}</p>
       <div className="grid shrink-0 gap-2">
         <UndoButton label={last ? describeTouch(rules, last, names, getTouchUnit(rules, live.index)) : null} onClick={undo} />
         <div className="grid grid-cols-2 gap-2">
           {closes
-            ? <Second onClick={() => press({ type: 'close' }, { startedAt: null, spent: getSpent(clock) })}>Terminar {part}</Second>
-            : <Second onClick={() => press({ type: 'swapSides' })}>Trocar lados</Second>}
-          <Second onClick={() => launch.open({ game: { number: game.number, ids }, view: { name: 'options' } })}>Mais opções</Second>
+            ? <Second onClick={() => press({ type: 'close' }, { startedAt: null, spent: getSpent(clock) })}>{t`Terminar ${part}`}</Second>
+            : <Second onClick={() => press({ type: 'swapSides' })}>{t('Trocar lados')}</Second>}
+          <Second onClick={() => launch.open({ game: { number: game.number, ids }, view: { name: 'options' } })}>{t('Mais opções')}</Second>
         </div>
       </div>
     </Screen>

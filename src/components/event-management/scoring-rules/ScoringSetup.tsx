@@ -13,6 +13,7 @@ import { ScoringRulesDialog } from './ScoringRulesDialog';
 import { SetupForm } from './SetupForm';
 import { getScoringListSearch, getSetupSearch, type SetupLinkState } from './setupLink';
 import { isReady, useModalityRules } from './useModalityRules';
+import { t } from '@/i18n/t';
 
 /** Uma modalidade das regras de pontuação: as perguntas, uma por tela, ou o resumo de quem já respondeu */
 export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalityId: number }) {
@@ -49,11 +50,11 @@ export function ScoringSetup({ eventId, modalityId }: { eventId: string; modalit
         onBack={depth > 0 ? () => navigate(-1) : questions.value ? questions.close : leave}
         isStep={depth > 0 || !!questions.value}
       />
-      <QuerySection query={query} errorMessage="Não foi possível carregar as regras de pontuação">
+      <QuerySection query={query} errorMessage={t('Não foi possível carregar as regras de pontuação')}>
         {data => {
           const rules = data.find(item => item.modalityId === modalityId);
           if (!rules) {
-            return <EmptyState title="Modalidade não encontrada" description="Ela pode ter sido apagada. Volte e escolha outra." />;
+            return <EmptyState title={t('Modalidade não encontrada')} description={t('Ela pode ter sido apagada. Volte e escolha outra.')} />;
           }
           const others = data.filter(item => item !== rules);
           const isAsking = !isSaved && (!isReady(rules) || !!questions.value);

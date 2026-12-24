@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatToCurrency } from "@/utils/formatters";
 import { FormAlert } from "../FormAlert";
 import type { EnrollmentOption } from "./useEventQuery";
+import { t } from '@/i18n/t';
 
 interface EnrollmentDialogProps {
   eventName: string;
@@ -17,8 +18,8 @@ interface EnrollmentDialogProps {
 }
 
 const OPTION_TEXT: Record<PerfilTipo, { title: string; description: string; icon: LucideIcon }> = {
-  ATL: { title: 'Quero competir', description: 'Atleta: participa das modalidades.', icon: Trophy },
-  PGR: { title: 'Vou assistir', description: 'Público Geral: acompanha o evento, sem competir.', icon: Eye },
+  ATL: { title: t('Quero competir'), description: t('Atleta: participa das modalidades.'), icon: Trophy },
+  PGR: { title: t('Vou assistir'), description: t('Público Geral: acompanha o evento, sem competir.'), icon: Eye },
 };
 
 export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: EnrollmentDialogProps) => {
@@ -30,7 +31,7 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
   const handleConfirm = async () => {
     const option = options.find(({ codigo }) => codigo === selected);
     if (!option) {
-      setError('Escolha como você vai participar.');
+      setError(t('Escolha como você vai participar.'));
       return;
     }
     setIsSubmitting(true);
@@ -39,17 +40,17 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
       await onConfirm(option);
     } catch (registrationError) {
       console.error('Erro ao inscrever no evento:', registrationError);
-      setError('Não foi possível fazer a inscrição. Verifique sua internet e tente de novo.');
+      setError(t('Não foi possível fazer a inscrição. Verifique sua internet e tente de novo.'));
       setIsSubmitting(false);
     }
   };
 
   return (
     <QuestionDialog
-      title="Como você vai participar?"
+      title={t('Como você vai participar?')}
       description={eventName}
       isSaving={isSubmitting}
-      submitLabel={isSubmitting ? 'Inscrevendo...' : 'Confirmar inscrição'}
+      submitLabel={isSubmitting ? t('Inscrevendo...') : t('Confirmar inscrição')}
       onSubmit={handleConfirm}
       onClose={onClose}
     >
@@ -57,7 +58,7 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
         value={selected}
         onValueChange={value => { setSelected(value as PerfilTipo); setError(null); }}
         disabled={isSubmitting}
-        aria-label="Como você vai participar?"
+        aria-label={t('Como você vai participar?')}
         className="gap-3"
       >
         {options.map(({ codigo, valor }) => {
@@ -79,7 +80,7 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
                 </span>
                 <span className="block text-sm text-muted-foreground">{description}</span>
                 <span className="block text-base font-semibold text-foreground">
-                  {valor > 0 ? `Taxa: ${formatToCurrency(valor)}` : 'Gratuito'}
+                  {valor > 0 ? t`Taxa: ${formatToCurrency(valor)}` : t('Gratuito')}
                 </span>
               </span>
             </Label>
@@ -87,7 +88,7 @@ export const EnrollmentDialog = ({ eventName, options, onConfirm, onClose }: Enr
         })}
       </RadioGroup>
 
-      <p className="text-sm text-muted-foreground">Vai inscrever uma criança? Escolha como você vai participar. A dela você faz depois.</p>
+      <p className="text-sm text-muted-foreground">{t('Vai inscrever uma criança? Escolha como você vai participar. A dela você faz depois.')}</p>
 
       {error && <FormAlert message={error} />}
     </QuestionDialog>

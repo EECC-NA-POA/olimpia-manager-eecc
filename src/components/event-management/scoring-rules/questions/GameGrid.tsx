@@ -3,6 +3,7 @@ import { ChoiceGrid } from '@/components/ui/choice-list';
 import { VenueMini } from '@/components/venue/VenueMini';
 import { isSport, SPORTS } from '@/lib/sports';
 import type { Venue } from '@/lib/venues';
+import { t } from '@/i18n/t';
 
 type View = 'court' | 'table' | 'other';
 /** Em que tela do quadro fica cada jogo */
@@ -27,14 +28,14 @@ export function GameGrid({ options, venue, onPick }: GameGridProps) {
   return (
     <ChoiceGrid<Venue | 'switch' | 'other'>
       isDense
-      label="Jogo"
+      label={t('Jogo')}
       value={isOther && venue === 'other' ? null : venue}
       choices={[
         ...options
           .filter(option => getView(option.venue) === view)
           .map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className="h-14 w-full rounded-none" /> })),
-        ...(isOther ? [] : [view === 'table' ? { value: 'switch' as const, label: 'Ver os de quadra' } : { value: 'switch' as const, label: 'Raquete, mesa ou luta', art: <Pieces venues={['table', 'cards', 'judo']} /> }]),
-        isOther ? { value: 'other', label: 'Ver a lista de jogos' } : { value: 'other', label: 'Outro', art: <Pieces venues={['field', 'desk']} /> },
+        ...(isOther ? [] : [view === 'table' ? { value: 'switch' as const, label: t('Ver os de quadra') } : { value: 'switch' as const, label: t('Raquete, mesa ou luta'), art: <Pieces venues={['table', 'cards', 'judo']} /> }]),
+        isOther ? { value: 'other', label: t('Ver a lista de jogos') } : { value: 'other', label: t('Outro'), art: <Pieces venues={['field', 'desk']} /> },
       ]}
       onPick={value => {
         if (value === 'switch') setView(view === 'table' ? 'court' : 'table');

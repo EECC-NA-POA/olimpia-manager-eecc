@@ -11,6 +11,7 @@ import type { GameRules } from '@/lib/sports';
 import { askCourts, CourtsPicker } from './CourtsPicker';
 import { DrawArt } from './DrawArt';
 import { describeDraw } from './words';
+import { bit, t } from '@/i18n/t';
 
 interface GamesStartProps {
   rules: GameRules;
@@ -39,11 +40,11 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
   const draws = useMemo(() => listDraws(rules, count, courts), [rules, count, courts]);
   const colors = useMemo(() => [...entrants].sort((a, b) => a.branchName.localeCompare(b.branchName, 'pt-BR')).map(({ id }) => paint(getColor(id))['--front']), [entrants, getColor]);
 
-  if (count < 2) return <p className="mx-auto max-w-xl rounded-lg bg-muted p-4">Só há {countEntrants(count, isTeam)} nesta prova. Para sortear, faltam os adversários.</p>;
+  if (count < 2) return <p className="mx-auto max-w-xl rounded-lg bg-muted p-4">{t`Só há ${countEntrants(count, isTeam)} nesta prova. Para sortear, faltam os adversários.`}</p>;
 
   const draw = draws.find(option => option.groupCount === groupCount) ?? draws[0];
   const noun = getGameNoun(rules);
-  const cancel = onCancel && <Button variant="ghost" className="px-3" onClick={onCancel}>Deixar como está</Button>;
+  const cancel = onCancel && <Button variant="ghost" className="px-3" onClick={onCancel}>{t('Deixar como está')}</Button>;
   const title = (text: string) => <h2 ref={titleRef} tabIndex={-1} id="games-question" className="font-display text-[28px] font-bold leading-8 outline-none">{text}</h2>;
   if (step === 'courts') {
     return (
@@ -53,10 +54,10 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
         <CourtsPicker rules={rules} count={count} isTeam={isTeam} courts={courts} isWoman={isWoman} onChange={setCourts} className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:space-y-0">
           <p className="text-center text-lg leading-6" aria-live="polite">
             <strong className="block font-display text-2xl">{countEntrants(count, isTeam)}</strong>
-            {countNoun(draw.games, noun)}{courts > 1 && `, até ${draw.mostPerCourt} por ${place.one}`}
+            {t`${countNoun(draw.games, noun)}${courts > 1 && bit`, até ${draw.mostPerCourt} por ${place.one}`}`}
           </p>
           <ActionBar>
-            <Button size="lg" className="w-full text-base" onClick={() => setStep('draw')}>Continuar<ArrowRight className="ml-2 h-5 w-5" /></Button>
+            <Button size="lg" className="w-full text-base" onClick={() => setStep('draw')}>{t('Continuar')}<ArrowRight className="ml-2 h-5 w-5" /></Button>
           </ActionBar>
         </CourtsPicker>
       </section>
@@ -69,19 +70,19 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
           {max > 1 && (
             <Button variant="ghost" className="px-3" onClick={() => setStep('courts')}>
               <ArrowLeft className="mr-2 h-4 w-4" />
-              {countNoun(courts, place)}: mudar
+              {t`${countNoun(courts, place)}: mudar`}
             </Button>
           )}
           {cancel}
         </div>
       )}
       <div className="max-lg:contents lg:space-y-4">
-        {title('Como vai ser a disputa?')}
+        {title(t('Como vai ser a disputa?'))}
         <div key={draw.groupCount} className="games-figure"><DrawArt groupCount={draw.groupCount} colors={colors} /></div>
       </div>
       <div className="max-lg:contents lg:space-y-4">
         <ChoiceList
-          label="Como vai ser a disputa"
+          label={t('Como vai ser a disputa')}
           isSelection
           choices={draws.map(option => ({ value: String(option.groupCount), ...describeDraw(rules, option, courts, isTeam) }))}
           value={String(draw.groupCount)}
@@ -90,7 +91,7 @@ export function GamesStart({ rules, entrants, getColor, isWoman, current, onDraw
         <ActionBar>
           <Button size="lg" className="w-full text-base" onClick={() => onDraw({ groupCount: draw.groupCount, courts })}>
             <Shuffle className="mr-2 h-5 w-5" />
-            Sortear {countNoun(draw.games, noun)}
+            {t`Sortear ${countNoun(draw.games, noun)}`}
           </Button>
         </ActionBar>
       </div>

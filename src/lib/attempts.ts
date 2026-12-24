@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score } from './api/scores';
 import { calculateResult, FOUL, type getCalculation, PASS, SITUATION_KEY } from './scoring';
+import { t } from '@/i18n/t';
 
 type Values = Score['values'];
 
@@ -121,11 +122,11 @@ export const formatMeters = (meters: number) => `${meters.toFixed(2).replace('.'
 
 /** O que perguntar antes de gravar uma medida possível, mas estranha */
 export function getDoubt(meters: number, otherMarks: Values, parts: CampoModelo[]): string | null {
-  if (meters < 1) return 'É menos de 1 metro. Faltou algum número?';
+  if (meters < 1) return t('É menos de 1 metro. Faltou algum número?');
   const best = getMarks(otherMarks, parts)[0];
   if (!best) return null;
   const other = best / 100;
   return Math.abs(meters - other) >= 1 && (meters > other * 1.4 || meters < other / 2)
-    ? `A melhor marca desta pessoa até agora é ${formatMeters(other)}.`
+    ? t`A melhor marca desta pessoa até agora é ${formatMeters(other)}.`
     : null;
 }

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { EMPTY_EVENT_INFO, type EventInfo } from '@/lib/eventInfo';
 import { parseMoney } from '@/lib/money';
 import type { Branch } from '@/types/api';
+import { t } from '@/i18n/t';
 
 const feeSchema = z.object({
   /** "same": quem assiste paga o mesmo que quem compete */
@@ -47,27 +48,27 @@ export const eventSchema = z.object({
   const { data_inicio_inscricao: opens, data_fim_inscricao: closes, data_inicio_evento: starts, data_fim_evento: ends } = data;
   const lastDay = ends || starts;
 
-  check(data.nome.trim().length >= 3, 'nome', 'Escreva o nome do evento');
-  check(!!data.tipo, 'tipo', 'Escolha uma opção');
-  check(data.descricao.trim().length >= 10, 'descricao', 'Conte em pelo menos uma frase como é o evento');
+  check(data.nome.trim().length >= 3, 'nome', t('Escreva o nome do evento'));
+  check(!!data.tipo, 'tipo', t('Escolha uma opção'));
+  check(data.descricao.trim().length >= 10, 'descricao', t('Conte em pelo menos uma frase como é o evento'));
 
-  check(!starts || isDate(starts), 'data_inicio_evento', 'Confira a data');
-  check(!ends || isDate(ends), 'data_fim_evento', 'Confira a data');
-  check(!ends || !!starts, 'data_inicio_evento', 'Escolha também quando começa');
-  check(!ends || !starts || ends >= starts, 'data_fim_evento', 'O evento termina antes de começar');
+  check(!starts || isDate(starts), 'data_inicio_evento', t('Confira a data'));
+  check(!ends || isDate(ends), 'data_fim_evento', t('Confira a data'));
+  check(!ends || !!starts, 'data_inicio_evento', t('Escolha também quando começa'));
+  check(!ends || !starts || ends >= starts, 'data_fim_evento', t('O evento termina antes de começar'));
 
-  check(isDate(opens), 'data_inicio_inscricao', opens ? 'Confira a data' : 'Escolha a data');
-  check(isDate(closes), 'data_fim_inscricao', closes ? 'Confira a data' : 'Escolha a data');
+  check(isDate(opens), 'data_inicio_inscricao', opens ? t('Confira a data') : t('Escolha a data'));
+  check(isDate(closes), 'data_fim_inscricao', closes ? t('Confira a data') : t('Escolha a data'));
   if (isDate(opens) && isDate(closes)) {
-    check(closes >= opens, 'data_fim_inscricao', 'As inscrições terminam antes de começar');
-    check(!lastDay || closes <= lastDay, 'data_fim_inscricao', 'As inscrições terminam depois do evento');
+    check(closes >= opens, 'data_fim_inscricao', t('As inscrições terminam antes de começar'));
+    check(!lastDay || closes <= lastDay, 'data_fim_inscricao', t('As inscrições terminam depois do evento'));
   }
 
-  check(data.selectedBranches.length > 0, 'selectedBranches', 'Marque pelo menos uma sede. Sem sede, ninguém consegue se inscrever.');
+  check(data.selectedBranches.length > 0, 'selectedBranches', t('Marque pelo menos uma sede. Sem sede, ninguém consegue se inscrever.'));
   (['athlete', 'audience'] as const).forEach(key => {
     const { kind, valor } = data.fees[key];
-    check(!!kind, `fees.${key}.kind`, 'Escolha uma opção');
-    check(kind !== 'paid' || !!parseMoney(valor), `fees.${key}.valor`, 'Escreva o valor assim: 149,90');
+    check(!!kind, `fees.${key}.kind`, t('Escolha uma opção'));
+    check(kind !== 'paid' || !!parseMoney(valor), `fees.${key}.valor`, t('Escreva o valor assim: 149,90'));
   });
 });
 

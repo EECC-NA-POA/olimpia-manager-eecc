@@ -243,6 +243,15 @@ Cada modalidade tem o desenho do lugar dela (piscina, pista, areia, alvos, palco
 - **Atletas confirmados com número**: `useNumberedAthletes`, para juiz e monitor. O número é o de `pagamentos.numero_identificador`, nunca o documento.
 - **Cronograma**: `ScheduleSection` (`src/components/event-management/schedule/`), a mesma tela para a organização e para o monitor, que só vê e muda o que é das modalidades dele. No celular a atividade é uma pergunta por tela (`ActivitySteps`); no computador, uma janela (`ActivityWindow`), com os mesmos campos (`ActivityFields`). Fim menor que o início pergunta se termina no dia seguinte. Gravação em `src/lib/api/schedule.ts`: salvar de novo depois de uma queda da internet continua na atividade que ficou gravada.
 
+## Idiomas (2026-12)
+
+- **O texto em português é a chave.** Texto novo na tela: `t('Salvar')`, `` t`Faltam ${n}` `` com valor no meio, `rich` em frase com negrito ou link (`src/i18n/t.ts`). Sem tradução, sai em português, sem erro.
+- **Traduzir** é pôr a mesma chave nos dois dicionários, `src/i18n/locales/es-ES.json` e `en-US.json`, com o valor virando `{0}`: `"Faltam {0}": "{0} left"`. Só baixa quem escolheu o idioma. Mudou o texto em português, mude a chave.
+- **Nunca se traduz o que vai para o banco nem o que é comparado com ele**: grava em português e traduz só ao mostrar, com `tSaved`. Também ficam como estão nome, endereço, chave de rascunho e o que o organizador escreveu.
+- **Nunca comparar nem cortar texto já traduzido** (`startsWith`, `slice`, `=== 'Enviado'`): decidir pelo dado.
+- **Frase inteira em um `t` só**, com `bit` no pedaço que muda. A mesma palavra com outro sentido usa `tAs('sentido')`, com a chave `texto (sentido)`, e o artigo de uma palavra que muda usa `masculine`. Data, hora e número na tela: `showDate`, `showHour` e `showNumber` (`src/i18n/format.ts`).
+- **Ligar e desligar**: `HAS_LANGUAGES`, em `src/i18n/language.ts`. Desligado, o seletor (`LanguagePicker`) some e tudo sai em português.
+
 ## Papéis de usuário
 
 Códigos em `perfis_tipo.codigo`, atribuídos por evento (`papeis_usuarios → perfis → perfis_tipo`). No front chegam em `useAuth().user.papeis` (`{ codigo, nome, descricao }`). Detecção: `hasRole(user, 'admin')` (`src/lib/access/roles.ts`).

@@ -10,6 +10,7 @@ import { Notice } from './Notice';
 import { Footer, Main, Screen, Second } from './parts';
 import type { GameLaunch, Ids, OpenIds } from './useGameLaunch';
 import type { Desk } from './useGames';
+import { bit, t } from '@/i18n/t';
 
 interface CourtPickerProps {
   desk: Desk;
@@ -44,10 +45,10 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
     <Screen
       id={`quadras:${kind}`}
       title={modality.nome}
-      question={kind === 'all' ? `Qual ${one} acabou?` : kind === 'sheet' ? `De qual ${one} é a folha?` : `Qual é ${isMasculine ? 'o seu' : 'a sua'} ${one}?`}
+      question={kind === 'all' ? t`Qual ${one} acabou?` : kind === 'sheet' ? t`De qual ${one} é a folha?` : t`Qual é ${isMasculine ? bit`o seu` : bit`a sua`} ${one}?`}
       onBack={onBack}
     >
-      <Notice desk={desk} launch={launch} last={last} hint={count === 0 ? 'Todos os resultados já foram lançados.' : `${count === 1 ? 'Falta' : 'Faltam'} ${count} ${count === 1 ? noun.one : noun.many}. Toque ${isMasculine ? 'no' : 'na'} ${one}.`} />
+      <Notice desk={desk} launch={launch} last={last} hint={count === 0 ? t('Todos os resultados já foram lançados.') : t`${count === 1 ? bit`Falta` : bit`Faltam`} ${count} ${count === 1 ? noun.one : noun.many}. Toque ${isMasculine ? bit`no` : bit`na`} ${one}.`} />
       <div className={SCROLL_AREA}>
         <div className={cn('grid gap-3', courts > 6 ? 'grid-cols-3' : courts > 2 && 'grid-cols-2')}>
           {Array.from({ length: courts }, (_, index) => index + 1).map(court => {
@@ -66,9 +67,9 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
                 {next && isOn ? (
                   <>
                     <span className={cn('game-small font-semibold leading-tight', courts > 6 && 'line-clamp-2')}>{desk.getNames(ids!).join(' x ')}</span>
-                    <span className="text-xs">{open.includes(next.number) ? 'Em jogo agora' : `${getGameLabel(rules, next.number)}, ${list.indexOf(next) + 1}${noun.isMasculine ? 'º' : 'ª'} de ${list.length}`}</span>
+                    <span className="text-xs">{open.includes(next.number) ? t('Em jogo agora') : t`${getGameLabel(rules, next.number)}, ${list.indexOf(next) + 1}${noun.isMasculine ? bit`º` : bit`ª`} de ${list.length}`}</span>
                   </>
-                ) : <span className="text-sm leading-tight">{next ? describeWait(desk, next) : list.length > 0 ? 'Acabou' : `Sem ${noun.one}`}</span>}
+                ) : <span className="text-sm leading-tight">{next ? describeWait(desk, next) : list.length > 0 ? t('Acabou') : t`Sem ${noun.one}`}</span>}
               </button>
             );
           })}
@@ -76,7 +77,7 @@ export function CourtPicker({ desk, launch, last, kind, onPick, onBack }: CourtP
       </div>
       <Footer>
         {kind === 'own'
-          ? <Second onClick={() => onPick(ALL_COURTS)}>Marco {isMasculine ? 'todos os' : 'todas as'} {many}</Second>
+          ? <Second onClick={() => onPick(ALL_COURTS)}>{t`Marco ${isMasculine ? bit`todos os` : bit`todas as`} ${many}`}</Second>
           : <Second onClick={() => launch.open({ view: { name: 'other' } })}>{getOtherLabel(rules)}</Second>}
       </Footer>
     </Screen>
@@ -90,11 +91,11 @@ export function NoGames({ desk, launch, court, last, onBack }: Pick<CourtPickerP
   const count = tournament.games.filter(isPending).length;
   const noun = getGameNoun(rules);
   return (
-    <Screen id={`acabaram:${court}`} title={getPlaceLabel(rules, court)} question={`Acabaram ${noun.isMasculine ? 'os' : 'as'} ${noun.many}`} onBack={onBack}>
-      <Notice desk={desk} launch={launch} last={last} hint={count > 0 ? `${count === 1 ? 'Falta 1' : `Faltam ${count}`} em ${isMasculine ? 'outro' : 'outra'} ${one}.` : 'Está tudo lançado.'} />
+    <Screen id={`acabaram:${court}`} title={getPlaceLabel(rules, court)} question={t`Acabaram ${noun.isMasculine ? bit`os` : bit`as`} ${noun.many}`} onBack={onBack}>
+      <Notice desk={desk} launch={launch} last={last} hint={count > 0 ? t`${count === 1 ? bit`Falta 1` : bit`Faltam ${count}`} em ${isMasculine ? bit`outro` : bit`outra`} ${one}.` : t('Está tudo lançado.')} />
       <span className="court-card-art is-large"><CourtGround venue={rules.venue} /></span>
       <Footer>
-        {onBack && count > 0 ? <Main onClick={onBack}>Ir para {isMasculine ? 'outro' : 'outra'} {one}</Main> : <Main onClick={launch.close}>Fechar</Main>}
+        {onBack && count > 0 ? <Main onClick={onBack}>{t`Ir para ${isMasculine ? bit`outro` : bit`outra`} ${one}`}</Main> : <Main onClick={launch.close}>{t('Fechar')}</Main>}
         <Second onClick={() => launch.open({ view: { name: 'other' } })}>{getOtherLabel(rules)}</Second>
       </Footer>
     </Screen>

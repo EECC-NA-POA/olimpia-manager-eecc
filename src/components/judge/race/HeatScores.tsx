@@ -26,6 +26,7 @@ import { EditTime } from './EditTime';
 import { HeatBoard } from './HeatBoard';
 import { HeatLauncher } from './HeatLauncher';
 import { HeatPaper } from './HeatPaper';
+import { bit, t, tSaved } from '@/i18n/t';
 
 /** Nulo: nota antiga, lançada sem bateria */
 type Heat = number | null;
@@ -132,9 +133,9 @@ export function HeatScores(props: LauncherProps) {
   const getPiece = ({ id, lane }: RacePerson): PieceData => {
     const mark = readShown(id);
     const onPick = canEdit && !isPending(heat) && race.canSave(id) ? () => panel.open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
-    if (race.getRefusal(id)) return { onPick, tone: 'you', action: race.getRefusal(id)!.type === 'refused' ? 'Não foi aceito. Toque aqui' : 'Precisa de você. Toque aqui' };
-    if (!mark) return { onPick, ...(!race.canSave(id) && { detail: 'Sem atletas na equipe' }) };
-    if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
+    if (race.getRefusal(id)) return { onPick, tone: 'you', action: race.getRefusal(id)!.type === 'refused' ? t('Não foi aceito. Toque aqui') : t('Precisa de você. Toque aqui') };
+    if (!mark) return { onPick, ...(!race.canSave(id) && { detail: t('Sem atletas na equipe') }) };
+    if ('situation' in mark) return { onPick, tone: 'muted', detail: tSaved(mark.situation) };
     return { onPick, result: race.describeMark(mark).replace(' s', '') };
   };
 
@@ -152,16 +153,16 @@ export function HeatScores(props: LauncherProps) {
   const isChanged = !!draft && !isPending(heat) && getPlanned(heat).length > 0 && listSeats(getPlanned(heat)) !== listSeats(people);
 
   const getDraftState = (current: HeatDraft) => {
-    if (isWaitingNames(current)) return ['Faltam os nomes', 'Colocar os nomes'];
-    if (isRunning(current)) return ['O relógio está correndo', 'Voltar ao cronômetro'];
-    return ['Falta enviar os tempos', 'Ver e enviar'];
+    if (isWaitingNames(current)) return [t('Faltam os nomes'), t('Colocar os nomes')];
+    if (isRunning(current)) return [t('O relógio está correndo'), t('Voltar ao cronômetro')];
+    return [t('Falta enviar os tempos'), t('Ver e enviar')];
   };
 
   return (
     <div className="space-y-4">
       {(heats.length > 1 || !race.hasPlan) && (
-        <section aria-label="Baterias" className="space-y-2">
-          <h3 className="text-lg font-semibold">Escolha a bateria</h3>
+        <section aria-label={t('Baterias')} className="space-y-2">
+          <h3 className="text-lg font-semibold">{t('Escolha a bateria')}</h3>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
             {heats.map(other => {
               const isShown = other === heat;
@@ -172,7 +173,7 @@ export function HeatScores(props: LauncherProps) {
                   key={toParam(other)}
                   type="button"
                   aria-pressed={isShown}
-                  aria-label={`${label}${isTimed ? ', falta enviar' : isDone(other) ? ', com resultado' : ''}`}
+                  aria-label={t`${label}${isTimed ? bit`, falta enviar` : isDone(other) ? bit`, com resultado` : bit``}`}
                   onClick={() => goToHeat(other)}
                   className={cn(
                     'relative flex min-h-14 items-center justify-center rounded-xl border-2 px-2 font-display text-2xl font-bold leading-none transition-colors',
@@ -194,7 +195,7 @@ export function HeatScores(props: LauncherProps) {
                 className="col-span-2 flex min-h-14 items-center justify-center rounded-xl border-2 border-dashed border-input px-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus aria-hidden className="mr-1 h-5 w-5" />
-                Nova bateria
+                {t('Nova bateria')}
               </button>
             )}
           </div>
@@ -208,8 +209,8 @@ export function HeatScores(props: LauncherProps) {
           </h3>
           {canEdit && heat !== null && (heat === FINAL_HEAT && people.length === 0 ? (
             <>
-              <p>Depois das baterias, escolha quem vai para a final. Os melhores já vêm marcados.</p>
-              <Button className={BIG_BUTTON} onClick={() => setQuestion('final')}>Escolher quem faz a final</Button>
+              <p>{t('Depois das baterias, escolha quem vai para a final. Os melhores já vêm marcados.')}</p>
+              <Button className={BIG_BUTTON} onClick={() => setQuestion('final')}>{t('Escolher quem faz a final')}</Button>
             </>
           ) : draft && isPending(heat) ? (
             <div className="space-y-3 rounded-xl bg-amber-50 p-3 text-amber-950 ring-2 ring-olimpics-orange-primary">
@@ -222,33 +223,33 @@ export function HeatScores(props: LauncherProps) {
               >
                 {getDraftState(draft)[1]}
               </Button>
-              <Button variant="ghost" className="h-12 w-full underline" onClick={() => setQuestion('discard')}>Descartar estes tempos</Button>
+              <Button variant="ghost" className="h-12 w-full underline" onClick={() => setQuestion('discard')}>{t('Descartar estes tempos')}</Button>
             </div>
           ) : (
             <>
               <Button variant={isComplete ? 'outline' : 'default'} className={BIG_BUTTON} onClick={() => panel.open('cronometro')}>
                 <Timer aria-hidden className="mr-2 h-6 w-6" />
-                {isComplete ? 'Cronometrar de novo' : 'Cronometrar'}
+                {isComplete ? t('Cronometrar de novo') : t('Cronometrar')}
               </Button>
               {(!isComplete || !race.hasPlan) && (
                 <Button variant="outline" className="h-14 w-full text-lg" onClick={() => panel.open('papel')}>
                   <ClipboardPen aria-hidden className="mr-2 h-5 w-5" />
-                  Passar do papel
+                  {t('Passar do papel')}
                 </Button>
               )}
               {isChanged && (
                 <p className="flex flex-wrap items-center text-sm">
-                  Você mudou as raias desta bateria.
-                  <Button variant="ghost" className="px-2 text-primary underline" onClick={() => change(heat, () => null)}>Usar a montagem</Button>
+                  {t('Você mudou as raias desta bateria.')}
+                  <Button variant="ghost" className="px-2 text-primary underline" onClick={() => change(heat, () => null)}>{t('Usar a montagem')}</Button>
                 </p>
               )}
               <p className="flex flex-wrap items-center text-sm">
-                Você marca {ownLane === null ? 'todas as raias' : `só a raia ${ownLane}`}.
-                <Button variant="ghost" className="px-2 text-primary underline" onClick={() => setQuestion('lane')}>Mudar</Button>
+                {t`Você marca ${ownLane === null ? bit`todas as raias` : bit`só a raia ${ownLane}`}.`}
+                <Button variant="ghost" className="px-2 text-primary underline" onClick={() => setQuestion('lane')}>{t('Mudar')}</Button>
               </p>
             </>
           ))}
-          {otherJudge > 0 && <p className="text-sm">Outro juiz já lançou {countEntrants(otherJudge, race.isTeam)} desta bateria.</p>}
+          {otherJudge > 0 && <p className="text-sm">{t`Outro juiz já lançou ${countEntrants(otherJudge, race.isTeam)} desta bateria.`}</p>}
         </div>
         {(people.length > 0 || heat !== FINAL_HEAT) && (
           <div className="mt-4 pb-1.5 lg:mt-0">
@@ -270,7 +271,7 @@ export function HeatScores(props: LauncherProps) {
         <ConfirmScores
           key={`conferir:${toParam(heat)}`}
           modalityId={modality.id}
-          context={ownLane === null ? toSentence(heatName) : `Raia ${ownLane}, todas as baterias`}
+          context={ownLane === null ? toSentence(heatName) : t`Raia ${ownLane}, todas as baterias`}
           fields={context.fields}
           entries={confirmed}
           waitingCount={own.filter(({ id }) => race.isWaiting(id)).length}
@@ -313,7 +314,7 @@ export function HeatScores(props: LauncherProps) {
         />
       )}
       {canEdit && kind === 'raia' && (
-        <LauncherShell title={`${toSentence(heatName)}, ${race.title}`} description={`Raia ${value}`} screen="raia" onClose={panel.close} header={<p className="font-display text-3xl font-bold leading-none">Quem está na raia {value}?</p>}>
+        <LauncherShell title={`${toSentence(heatName)}, ${race.title}`} description={t`Raia ${value}`} screen="raia" onClose={panel.close} header={<p className="font-display text-3xl font-bold leading-none">{t`Quem está na raia ${value}?`}</p>}>
           <div className={SCROLL_AREA}>
             <PersonPicker people={race.listPeople(people.map(({ id }) => id))} onPick={id => goToHeat(heat, { lancar: `pessoa:${id}:${value}` })} />
           </div>
@@ -327,15 +328,15 @@ export function HeatScores(props: LauncherProps) {
         <Dialog open onOpenChange={isOpen => { if (!isOpen) setQuestion(null); }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Qual raia você marca?</DialogTitle>
-              <DialogDescription>Escolha uma quando há um juiz em cada raia.</DialogDescription>
+              <DialogTitle>{t('Qual raia você marca?')}</DialogTitle>
+              <DialogDescription>{t('Escolha uma quando há um juiz em cada raia.')}</DialogDescription>
             </DialogHeader>
             {(() => {
               const pick = (lane: number | null) => { setOwnLane(lane); writeOwnLane(judgeId, modality.id, lane); setQuestion(null); };
               return (
                 <div className="space-y-4">
-                  <ChoiceList label="Todas" choices={[{ value: 'all', label: 'Todas as raias' }]} value={ownLane === null ? 'all' : null} onPick={() => pick(null)} />
-                  <NumberChoice label="Uma raia só" numbers={listLanes(race.size)} value={ownLane ?? 0} onPick={pick} />
+                  <ChoiceList label={t('Todas')} choices={[{ value: 'all', label: t('Todas as raias') }]} value={ownLane === null ? 'all' : null} onPick={() => pick(null)} />
+                  <NumberChoice label={t('Uma raia só')} numbers={listLanes(race.size)} value={ownLane ?? 0} onPick={pick} />
                 </div>
               );
             })()}
@@ -344,9 +345,9 @@ export function HeatScores(props: LauncherProps) {
       )}
       {question === 'discard' && (
         <ConfirmDialog
-          title="Descartar estes tempos?"
-          description={`Os tempos do cronômetro da ${heatName} somem deste celular. Não dá para recuperar.`}
-          confirmLabel="Descartar"
+          title={t('Descartar estes tempos?')}
+          description={heat === FINAL_HEAT ? t('Os tempos do cronômetro da final somem deste celular. Não dá para recuperar.') : t`Os tempos do cronômetro da ${heatName} somem deste celular. Não dá para recuperar.`}
+          confirmLabel={t('Descartar')}
           destructive
           onConfirm={() => { change(heat!, () => null); setQuestion(null); }}
           onClose={() => setQuestion(null)}

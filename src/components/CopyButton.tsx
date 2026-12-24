@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, ButtonProps } from '@/components/ui/button';
 import { copyText } from '@/lib/utils/copyText';
+import { t } from '@/i18n/t';
 
 interface CopyButtonProps extends Omit<ButtonProps, 'onClick'> {
   text: string;
@@ -14,7 +15,7 @@ export function CopyButton({ text, children, ...props }: CopyButtonProps) {
 
   const handleCopy = async () => {
     if (!(await copyText(text))) {
-      toast.error('O celular não deixou copiar', { description: 'Segure o dedo sobre o texto e escolha Copiar.' });
+      toast.error(t('O celular não deixou copiar'), { description: t('Segure o dedo sobre o texto e escolha Copiar.') });
       return;
     }
     setCopied(true);
@@ -24,7 +25,7 @@ export function CopyButton({ text, children, ...props }: CopyButtonProps) {
   return (
     <Button {...props} onClick={handleCopy}>
       {copied ? <Check /> : <Copy />}
-      <span aria-live="polite">{copied ? 'Copiado!' : children}</span>
+      <span aria-live="polite">{copied ? t('Copiado!') : children}</span>
     </Button>
   );
 }

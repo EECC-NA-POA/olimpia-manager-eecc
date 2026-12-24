@@ -22,6 +22,7 @@ import { LaunchButtons } from './LaunchButtons';
 import type { LauncherProps } from './launchers';
 import { SheetMarks } from './SheetMarks';
 import { useCriteriaDrafts } from './useCriteriaDrafts';
+import { bit, rich, t } from '@/i18n/t';
 
 const LIVE = 'ao-vivo';
 const PAPER = 'papel';
@@ -78,11 +79,11 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
       <div className="mx-auto max-w-md space-y-4">
         <div className="overflow-hidden rounded-2xl"><StageScene place={place} cast={[]} /></div>
         {withPeople.length === 0
-          ? <p className="text-lg font-semibold">As equipes ainda não têm atletas. Avise a organização.</p>
+          ? <p className="text-lg font-semibold">{t('As equipes ainda não têm atletas. Avise a organização.')}</p>
           : (
             <>
-              <p className="text-lg font-semibold">Falta numerar os trabalhos. Avise a organização.</p>
-              <p>Aqui o jurado vê só o número, e não o nome de quem fez. Quem numera é a organização, em Montar provas.</p>
+              <p className="text-lg font-semibold">{t('Falta numerar os trabalhos. Avise a organização.')}</p>
+              <p>{t('Aqui o jurado vê só o número, e não o nome de quem fez. Quem numera é a organização, em Montar provas.')}</p>
             </>
           )}
       </div>
@@ -94,20 +95,20 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
       <div className="rounded-2xl border bg-card p-3 sm:p-4">
         <div className="overflow-hidden rounded-xl">
           <StageScene place={place} cast={current ? toCast(current, getColor) : []} queue={next && toCast(next, getColor).slice(0, 1)} hasDone={open.length < ready.length} />
-          {current && <StageSign place={place} number={current.number} name={current.name} next={next && `Depois: ${describeEntry(next)}`} />}
+          {current && <StageSign place={place} number={current.number} name={current.name} next={next && t`Depois: ${describeEntry(next)}`} />}
         </div>
         <p className="my-3 text-lg font-semibold">
-          {open.length === 0 ? 'Você avaliou todos' : `Você avaliou ${ready.length - open.length} de ${ready.length}`}
+          {open.length === 0 ? t('Você avaliou todos') : t`Você avaliou ${ready.length - open.length} de ${ready.length}`}
         </p>
-        {canEdit && <LaunchButtons live="Dar nota agora" onLive={() => openLauncher(LIVE)} onPaper={() => openLauncher(PAPER)} />}
+        {canEdit && <LaunchButtons live={t('Dar nota agora')} onLive={() => openLauncher(LIVE)} onPaper={() => openLauncher(PAPER)} />}
       </div>
-      {withoutNumber > 0 && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{withoutNumber === 1 ? '1 trabalho está' : `${withoutNumber} trabalhos estão`} sem número. Avise a organização.</p>}
-      {withoutPeople > 0 && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{countEntrants(withoutPeople, isTeam)} sem atletas. Avise a organização.</p>}
+      {withoutNumber > 0 && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{t`${withoutNumber === 1 ? bit`1 trabalho está` : bit`${withoutNumber} trabalhos estão`} sem número. Avise a organização.`}</p>}
+      {withoutPeople > 0 && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{t`${countEntrants(withoutPeople, isTeam)} sem atletas. Avise a organização.`}</p>}
 
       {canEdit && unsent && (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-amber-900">
-          <p className="min-w-0 break-words"><strong>{unsent.name}</strong>: a nota{unsent.sheet !== OWN_SHEET && ` do Jurado ${unsent.sheet}`} ainda não foi enviada.</p>
-          <Button variant="outline" className="h-12 shrink-0 bg-background text-base text-foreground" onClick={() => openLauncher(unsent.sheet === OWN_SHEET ? LIVE : PAPER, unsent.id)}>Terminar</Button>
+          <p className="min-w-0 break-words">{rich`${<strong>{unsent.name}</strong>}: a nota${unsent.sheet !== OWN_SHEET && bit` do Jurado ${unsent.sheet}`} ainda não foi enviada.`}</p>
+          <Button variant="outline" className="h-12 shrink-0 bg-background text-base text-foreground" onClick={() => openLauncher(unsent.sheet === OWN_SHEET ? LIVE : PAPER, unsent.id)}>{t('Terminar')}</Button>
         </div>
       )}
 
@@ -124,7 +125,7 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
       )}
 
       <section className="space-y-3">
-        <h3 className="text-lg font-semibold">As suas notas</h3>
+        <h3 className="text-lg font-semibold">{t('As suas notas')}</h3>
         <CriteriaPicker
           entries={ready}
           sheet={OWN_SHEET}

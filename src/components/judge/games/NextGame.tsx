@@ -12,24 +12,25 @@ import { Notice } from './Notice';
 import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch, Ids, Mode, OpenIds } from './useGameLaunch';
 import type { Desk } from './useGames';
+import { bit, t } from '@/i18n/t';
 
 /** "Quadra 1, jogo 3 de 10, grupo A" ou, curto para caber ao lado da seta de voltar, "Tatame 2, luta 8, quartas" */
 export function describeGame({ rules, tournament: { games, tables } }: Desk, { number, court, group, phase }: TournamentGame) {
   const label = getGameLabel(rules, number);
   if (number >= FIRST_EXTRA) return label;
   const stage = phase?.toLowerCase().replace(' de final', '');
-  return [getPlaceLabel(rules, court), `${label.toLowerCase()}${stage ? '' : ` de ${games.length}`}`, stage ?? (tables.length > 1 && `grupo ${getGroupLetter(group)}`)].filter(Boolean).join(', ');
+  return [getPlaceLabel(rules, court), t`${label.toLowerCase()}${stage ? bit`` : bit` de ${games.length}`}`, stage ?? (tables.length > 1 && t`grupo ${getGroupLetter(group)}`)].filter(Boolean).join(', ');
 }
 
 /** Por que a vaga ainda não abriu */
 export function describeWait({ rules }: Desk, { sides }: TournamentGame) {
   const numbers = [...new Set(sides.flatMap(({ id, waitsFor = [] }) => id ? [] : waitsFor))].sort((a, b) => a - b);
   const { one, many, isMasculine } = getGameNoun(rules);
-  if (numbers.length === 0) return 'O grupo empatou: quem organiza escolhe quem passa.';
-  if (numbers.length > 3) return `Faltam ${numbers.length} ${many} antes ${isMasculine ? 'deste' : 'desta'}.`;
+  if (numbers.length === 0) return t('O grupo empatou: quem organiza escolhe quem passa.');
+  if (numbers.length > 3) return t`Faltam ${numbers.length} ${many} antes ${isMasculine ? bit`deste` : bit`desta`}.`;
   return numbers.length === 1
-    ? `Falta ${isMasculine ? 'o' : 'a'} ${one} ${numbers[0]}.`
-    : `Faltam ${isMasculine ? 'os' : 'as'} ${many} ${joinNames(numbers.map(String))}.`;
+    ? t`Falta ${isMasculine ? bit`o` : bit`a`} ${one} ${numbers[0]}.`
+    : t`Faltam ${isMasculine ? bit`os` : bit`as`} ${many} ${joinNames(numbers.map(String))}.`;
 }
 
 interface NextGameProps {
@@ -71,7 +72,7 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
   const board = (left === 0 ? [0, 1] as const : [1, 0] as const).map(side => {
     if (!pieces[side]) {
       const onPick = () => launch.open({ view: { name: 'slot', number, ids, side } });
-      return { name: describeOpenSlot(rules, sides[side].slot) || 'Ninguém ainda', tone: 'muted' as const, action: 'Dizer quem é', onPick };
+      return { name: describeOpenSlot(rules, sides[side].slot) || t('Ninguém ainda'), tone: 'muted' as const, action: t('Dizer quem é'), onPick };
     }
     const onPick = !isReady || draft ? undefined
       : sport.moves ? () => launch.open({ view: { name: 'move', number, ids: ids as Ids, winner: side } })
@@ -79,12 +80,12 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
     return { ...pieces[side], onPick };
   });
 
-  const [question, hint] = !isKnown ? [`Quem ${getGameVerb(rules)} aqui?`, `${describeWait(desk, game)} Se você já sabe, toque no lado vazio.`]
-    : !isReady ? ['Falta gente', 'As duas equipes estão sem atletas. Quem organiza precisa colocar antes.']
-    : draft ? [`${toSentence(one)} pela metade`, endSentence(describeProgress(rules, getLiveGame(rules, draft.touches, !!game.phase), names))]
-    : sport.moves ? ['Quem ganhou?', 'Toque em quem ganhou.']
-    : asksServer ? ['Quem saca primeiro?', 'Toque em quem saca, e o jogo começa.']
-    : [`${isMasculine ? 'Próximo' : 'Próxima'} ${one}`, endSentence(`${names[0]} contra ${names[1]}`)];
+  const [question, hint] = !isKnown ? [t`Quem ${getGameVerb(rules).does} aqui?`, t`${describeWait(desk, game)} Se você já sabe, toque no lado vazio.`]
+    : !isReady ? [t('Falta gente'), t('As duas equipes estão sem atletas. Quem organiza precisa colocar antes.')]
+    : draft ? [t`${toSentence(one)} pela metade`, endSentence(describeProgress(rules, getLiveGame(rules, draft.touches, !!game.phase), names))]
+    : sport.moves ? [t('Quem ganhou?'), t('Toque em quem ganhou.')]
+    : asksServer ? [t('Quem saca primeiro?'), t('Toque em quem saca, e o jogo começa.')]
+    : [t`${isMasculine ? bit`Próximo` : bit`Próxima`} ${one}`, endSentence(t`${names[0]} contra ${names[1]}`)];
 
   const others = tournament.games.filter(({ court }) => court === game.court);
   const position = others.findIndex(other => other.number === number);
@@ -99,25 +100,25 @@ export function NextGame({ desk, launch, game, last, onBack }: NextGameProps) {
       <Notice desk={desk} launch={launch} current={game} last={last} hint={hint} />
       <CourtBoard venue={rules.venue} sides={[board[0], board[1]]} label={names.join(' contra ')} className="game-board">
         {isReady && !draft && !sport.moves && !isPaper && (
-          <button type="button" className="game-swap" onClick={() => setLeft(left === 0 ? 1 : 0)} aria-label="Trocar os lados"><ArrowLeftRight /></button>
+          <button type="button" className="game-swap" onClick={() => setLeft(left === 0 ? 1 : 0)} aria-label={t('Trocar os lados')}><ArrowLeftRight /></button>
         )}
       </CourtBoard>
-      {position >= 0 && following && <p className="game-small line-clamp-2 shrink-0 leading-tight">Depois: {desk.getNames([following.sides[0].id, following.sides[1].id]).join(' contra ')}</p>}
+      {position >= 0 && following && <p className="game-small line-clamp-2 shrink-0 leading-tight">{t`Depois: ${desk.getNames([following.sides[0].id, following.sides[1].id]).join(' contra ')}`}</p>}
       <Footer>
-        {draft && <Main onClick={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}><Play />Continuar</Main>}
+        {draft && <Main onClick={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}><Play />{t('Continuar')}</Main>}
         {isReady && !draft && !sport.moves && (isPaper ? (
           <>
-            <Main onClick={() => begin('papel', [])}>Digitar o placar</Main>
-            <Second onClick={() => launch.open({ mode: 'ao-vivo', view: { name: 'game', number, ids } })}>Marcar na hora {isMasculine ? 'do' : 'da'} {one}</Second>
+            <Main onClick={() => begin('papel', [])}>{t('Digitar o placar')}</Main>
+            <Second onClick={() => launch.open({ mode: 'ao-vivo', view: { name: 'game', number, ids } })}>{t`Marcar na hora ${isMasculine ? bit`do` : bit`da`} ${one}`}</Second>
           </>
         ) : (
           <>
-            {!asksServer && <Main onClick={() => start()}><Play />Começar {isMasculine ? 'o' : 'a'} {one}</Main>}
-            <Second onClick={() => begin('papel', [])}>Só digitar o placar</Second>
+            {!asksServer && <Main onClick={() => start()}><Play />{t`Começar ${isMasculine ? bit`o` : bit`a`} ${one}`}</Main>}
+            <Second onClick={() => begin('papel', [])}>{t('Só digitar o placar')}</Second>
           </>
         ))}
         {isReady && !draft && (
-          <Third onClick={() => launch.open({ view: { name: 'missing', number, ids } })}>{desk.isTeam ? 'Faltou uma equipe' : 'Alguém não veio'}</Third>
+          <Third onClick={() => launch.open({ view: { name: 'missing', number, ids } })}>{desk.isTeam ? t('Faltou uma equipe') : t('Alguém não veio')}</Third>
         )}
         <div className="grid grid-cols-[1fr_auto_1fr] max-[359px]:[&_button]:text-[15px]">
           {before ? <Third className="justify-start gap-0.5 px-0 no-underline" onClick={() => goTo(before)}><ChevronLeft />{getGameLabel(rules, before.number)}</Third> : <span />}

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { LastSaved } from './LastSaved';
 import { QueueNotice } from './QueueNotice';
+import { t } from '@/i18n/t';
 
 interface SavedSlotProps {
   last: { name: string; text: string } | null;
@@ -36,13 +37,13 @@ function Unsent({ last, onUndo, onFix }: Omit<SavedSlotProps, 'hint'>) {
         <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden />
         <span className="min-w-0">
           {last && <span className="flex gap-1"><span className="truncate">{last.name}:</span><strong className="shrink-0">{last.text}</strong></span>}
-          <span className="block truncate font-semibold underline">Falta enviar. Por quê?</span>
+          <span className="block truncate font-semibold underline">{t('Falta enviar. Por quê?')}</span>
         </span>
       </button>
       {last && (
         <Button type="button" variant="ghost" className="shrink-0 px-3 underline" onClick={onFix ?? onUndo}>
           <Icon className="mr-1 h-4 w-4" />
-          {onFix ? 'Corrigir' : 'Desfazer'}
+          {onFix ? t('Corrigir') : t('Desfazer')}
         </Button>
       )}
       {isOpen && <QueueNotice className="absolute inset-x-0 top-full z-10 mt-1 border-2 border-amber-400 shadow-lg" />}

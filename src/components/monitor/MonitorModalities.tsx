@@ -10,6 +10,7 @@ import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { searchPeople } from '@/lib/text';
 import { getRepresentationLabel, hasManyBranches } from '@/components/attendance/representation';
 import { groupByBranch } from './groupByBranch';
+import { bit, t } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 const STEP = 50;
@@ -21,7 +22,7 @@ interface MonitorModalitiesProps {
 
 export function MonitorModalities({ eventId, mine }: MonitorModalitiesProps) {
   if (mine.length === 0) {
-    return <EmptyState title="Você não é monitor de nenhuma modalidade" description="A organização ou a delegação escolhe quem é monitor em Representantes." />;
+    return <EmptyState title={t('Você não é monitor de nenhuma modalidade')} description={t('A organização ou a delegação escolhe quem é monitor em Representantes.')} />;
   }
   if (mine.length === 1) {
     return (
@@ -41,9 +42,9 @@ export function MonitorModalities({ eventId, mine }: MonitorModalitiesProps) {
 }
 
 const getSummary = (athletes: NumberedAthlete[], { branchId, branchName }: Representation, hasManyBranches: boolean) => {
-  if (athletes.length === 0) return 'Ninguém confirmado ainda';
-  const total = athletes.length === 1 ? '1 atleta' : `${athletes.length} atletas`;
-  return `${total}, ${athletes.filter(athlete => athlete.branchId === branchId).length} ${hasManyBranches ? `de ${branchName}` : 'da sua sede'}`;
+  if (athletes.length === 0) return t('Ninguém confirmado ainda');
+  const total = athletes.length === 1 ? t('1 atleta') : t`${athletes.length} atletas`;
+  return t`${total}, ${athletes.filter(athlete => athlete.branchId === branchId).length} ${hasManyBranches ? bit`de ${branchName}` : bit`da sua sede`}`;
 };
 
 interface ModalityProps {
@@ -77,9 +78,9 @@ function Athletes({ eventId, representation }: { eventId: string; representation
   const [visibleCount, setVisibleCount] = useState(STEP);
 
   return (
-    <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+    <QuerySection query={athletes} errorMessage={t('Não foi possível carregar os atletas')}>
       {data => {
-        if (data.length === 0) return <p>Ninguém confirmado ainda.</p>;
+        if (data.length === 0) return <p>{t('Ninguém confirmado ainda.')}</p>;
         const found = groupByBranch(searchPeople(data, search), representation.branchId);
         const people = found.flatMap(branch => branch.athletes);
         // Aos poucos, contando todas as sedes juntas
@@ -88,10 +89,10 @@ function Athletes({ eventId, representation }: { eventId: string; representation
           <div className="space-y-5">
             {data.length > SEARCH_FROM && (
               <div className="md:max-w-md">
-                <SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} />
+                <SearchInput label={t('Buscar por nome ou número')} value={search} onChange={setSearch} />
               </div>
             )}
-            {shown.length === 0 && <p className="py-6 text-center">Ninguém com este nome ou número.</p>}
+            {shown.length === 0 && <p className="py-6 text-center">{t('Ninguém com este nome ou número.')}</p>}
             {shown.map(({ id, name, athletes: branchAthletes }) => (
               <section key={id} className="space-y-2">
                 <h3 className="break-words text-sm font-semibold">{name} ({found.find(branch => branch.id === id)!.athletes.length})</h3>

@@ -15,6 +15,7 @@ import { listNamePages, paginate, type TablePage } from '@/lib/chessTables';
 import { matchesSearch } from '@/lib/text';
 import { QueueNotice } from '../QueueNotice';
 import { type Desk, Extra, Footer, getResultPiece, Main, RoundCount, Top } from './parts';
+import { t } from '@/i18n/t';
 
 /** Como o salão estava quando o juiz abriu a última mesa: ele volta para o mesmo lugar */
 export interface HallView {
@@ -69,11 +70,11 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
   };
   useBackButton(hasNames ? 1 : 0, () => showNames(false));
 
-  const reopen = !onLeave && isInCharge && isUntouched && <Extra onClick={onReopen}>Mudar os pares</Extra>;
-  const check = !onLeave && isInCharge && missing === 0 && <Main onClick={onCheck}>Conferir a rodada {number}</Main>;
+  const reopen = !onLeave && isInCharge && isUntouched && <Extra onClick={onReopen}>{t('Mudar os pares')}</Extra>;
+  const check = !onLeave && isInCharge && missing === 0 && <Main onClick={onCheck}>{t`Conferir a rodada ${number}`}</Main>;
   /** Quem ajuda não confere: por que o botão não está ali */
   const waiting = !onLeave && !isInCharge && missing === 0
-    && (isRoundConfirmed(round) ? 'Já foi conferida. A próxima aparece aqui sozinha.' : 'Quem mostrou a rodada é quem confere.');
+    && (isRoundConfirmed(round) ? t('Já foi conferida. A próxima aparece aqui sozinha.') : t('Quem mostrou a rodada é quem confere.'));
   const drawNames = (tables: Game[], free: Round['free']) => (
     <ChessRound
       venue={venue}
@@ -84,7 +85,7 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
       page={page}
       onPage={setPage}
       getPiece={(id, board) => ({ ...getResultPiece(round.games, id), ...(board !== null && { onPick: () => onOpen(board, hasNames) }) })}
-      getAlert={({ board }) => tables.find(game => game.board === board)!.hasConflict ? `Mesa ${getTurn(board, boards).table}: dúvida` : undefined}
+      getAlert={({ board }) => tables.find(game => game.board === board)!.hasConflict ? t`Mesa ${getTurn(board, boards).table}: dúvida` : undefined}
     />
   );
 
@@ -93,12 +94,12 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
     return (
       <>
         <div className="flex h-12 shrink-0 items-center gap-1 pr-9">
-          <Button type="button" variant="ghost" size="icon" className="-ml-3 h-11 w-11 shrink-0" onClick={() => showNames(false)} aria-label="Voltar">
+          <Button type="button" variant="ghost" size="icon" className="-ml-3 h-11 w-11 shrink-0" onClick={() => showNames(false)} aria-label={t('Voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="min-w-0 max-w-md flex-1"><SearchInput label="Achar pelo nome" value={search} onChange={value => { setSearch(value); setPage(0); }} /></div>
+          <div className="min-w-0 max-w-md flex-1"><SearchInput label={t('Achar pelo nome')} value={search} onChange={value => { setSearch(value); setPage(0); }} /></div>
         </div>
-        {found.length === 0 ? <p className="py-6 text-center">Ninguém com este nome na rodada.</p> : drawNames(found, search ? [] : round.free)}
+        {found.length === 0 ? <p className="py-6 text-center">{t('Ninguém com este nome na rodada.')}</p> : drawNames(found, search ? [] : round.free)}
         <QueueNotice onlyProblems />
         {/* Embaixo, para nada mudar de lugar quando o aviso some */}
         <Footer>{reopen || check || <div className="flex-1">{notice}</div>}</Footer>
@@ -111,11 +112,11 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
   return (
     <>
       <Top
-        title={onLeave ? `Rodada ${number}` : missing === 0 ? 'Todas acabaram' : missing === 1 ? 'Falta 1 mesa' : `Faltam ${missing} mesas`}
+        title={onLeave ? t`Rodada ${number}` : missing === 0 ? t('Todas acabaram') : missing === 1 ? t('Falta 1 mesa') : t`Faltam ${missing} mesas`}
         side={tournament.rounds.length === 1 ? <RoundCount number={number} rounds={rounds} /> : (
           <button type="button" className="flex min-h-11 items-center gap-1 rounded-lg border-2 border-input px-2" onClick={() => setIsChoosing(true)}>
             <RoundCount number={number} rounds={rounds} />
-            <ChevronDown className="h-4 w-4" aria-label="Escolher outra rodada" />
+            <ChevronDown className="h-4 w-4" aria-label={t('Escolher outra rodada')} />
           </button>
         )}
       />
@@ -124,7 +125,7 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
       {isSmall ? drawNames(round.games, round.free) : (
         <div>
           {numberPages.length > 1 && (
-            <PlanTabs surface="hall" label="Mesas">
+            <PlanTabs surface="hall" label={t('Mesas')}>
               {numberPages.map(({ label, tables }, index) => (
                 <PlanTab key={label} id={String(index)} label={label} isShown={index === open} isFull={!tables.some(isPlaying)} onClick={() => setPage(index)} />
               ))}
@@ -138,10 +139,10 @@ export function Playing({ desk, number, rounds, notice, hall, onOpen, onChooseRo
       )}
       {!isSmall && waiting && <p className="text-sm">{waiting}</p>}
       <Footer>
-        {isSmall ? reopen : <Extra onClick={() => showNames(true)}>Ver os nomes</Extra>}
+        {isSmall ? reopen : <Extra onClick={() => showNames(true)}>{t('Ver os nomes')}</Extra>}
         {check}
-        {onLeave && <Main onClick={onLeave}>Voltar</Main>}
-        {waiting && <Extra onClick={onTakeOver}>Assumir a rodada</Extra>}
+        {onLeave && <Main onClick={onLeave}>{t('Voltar')}</Main>}
+        {waiting && <Extra onClick={onTakeOver}>{t('Assumir a rodada')}</Extra>}
         {isSmall && waiting && <p className="min-w-0 flex-1 self-center text-sm leading-[18px]">{waiting}</p>}
       </Footer>
       {isChoosing && <RoundPicker rounds={tournament.rounds} shown={number} onPick={round => { setIsChoosing(false); onChooseRound(round); }} onClose={() => setIsChoosing(false)} />}
@@ -160,16 +161,16 @@ const RoundPicker = ({ rounds, shown, onPick, onClose }: RoundPickerProps) => (
   <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="max-w-md">
       <DialogHeader>
-        <DialogTitle>Qual rodada?</DialogTitle>
-        <DialogDescription>Dá para corrigir as que já passaram.</DialogDescription>
+        <DialogTitle>{t('Qual rodada?')}</DialogTitle>
+        <DialogDescription>{t('Dá para corrigir as que já passaram.')}</DialogDescription>
       </DialogHeader>
       <ChoiceList
-        label="Rodadas"
+        label={t('Rodadas')}
         value={String(shown)}
         choices={rounds.map((round, index) => ({
           value: String(index + 1),
-          label: `Rodada ${index + 1}`,
-          hint: isRoundConfirmed(round) ? 'Conferida' : isRoundDone(round) ? 'Falta conferir' : 'Jogando agora',
+          label: t`Rodada ${index + 1}`,
+          hint: isRoundConfirmed(round) ? t('Conferida') : isRoundDone(round) ? t('Falta conferir') : t('Jogando agora'),
         })).reverse()}
         onPick={value => onPick(Number(value))}
       />

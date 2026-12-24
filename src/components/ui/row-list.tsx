@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react"
 import { Pager } from "@/components/dashboard/components/Pager"
 import { cn } from "@/lib/utils"
 import { RowBox } from "./row-box"
+import { t } from '@/i18n/t';
 
 const rowClass =
   "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -75,11 +76,11 @@ interface AnswerRowProps {
 }
 
 /** Uma resposta. Tocar em qualquer ponto da linha abre a pergunta dela. */
-export const AnswerRow = ({ label, value, emptyText = "Falta preencher", onEdit }: AnswerRowProps) => (
+export const AnswerRow = ({ label, value, emptyText = t('Falta preencher'), onEdit }: AnswerRowProps) => (
   <li>
     <button type="button" onClick={onEdit} className={cn(rowClass, "min-h-14 py-2.5")}>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm text-muted-foreground"><span className="sr-only">Mudar </span>{label}</span>
+        <span className="block text-sm text-muted-foreground"><span className="sr-only">{t('Mudar')} </span>{label}</span>
         <span className={cn("block whitespace-pre-line break-words text-base", value ? "text-foreground" : "font-medium text-olimpics-orange-strong")}>
           {value || emptyText}
         </span>

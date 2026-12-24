@@ -7,6 +7,7 @@ import { abbreviateName } from '@/lib/names';
 import { useSendStatus } from '../LastSaved';
 import { QueueNotice } from '../QueueNotice';
 import { Column, type Desk, Extra, Footer, Main, Side, Top } from './parts';
+import { t } from '@/i18n/t';
 
 /** Do 1º ao 3º lugar */
 const SHAPES: Shape[] = ['king', 'queen', 'rook'];
@@ -32,7 +33,7 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
   const podium = ranked.filter(({ place }) => place <= 3);
   return (
     <Column>
-      <Top title={hasClosed ? 'Acabou' : 'Falta encerrar'} side={<Side>Só juízes e<br />organização veem</Side>} />
+      <Top title={hasClosed ? t('Acabou') : t('Falta encerrar')} side={<Side>{t('Só juízes e')}<br />{t('organização veem')}</Side>} />
       <p role="status" className="-mt-2 text-sm">{status}</p>
       <QueueNotice onlyProblems />
       {/* Com muita gente empatada na frente não cabe todo mundo, e deixar alguém de fora seria injusto */}
@@ -43,7 +44,7 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
             <div key={player.id} className={`is-${player.place}`}>
               <ChessPiece venue={venue} color="white" shape={SHAPES[player.place - 1]} />
               <span>{abbreviateName(getName(player.id))}</span>
-              <strong>{player.place}º</strong>
+              <strong>{t`${player.place}º`}</strong>
             </div>
           ))}
         </div>
@@ -51,7 +52,7 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
       <ol className="space-y-2">
         {(isOpen ? ranked : podium).map(({ id, points, place, decidedBy }) => (
           <li key={id} className="flex items-center gap-3 rounded-xl border-2 bg-white px-3 py-2">
-            <strong className="w-9 shrink-0 font-display text-[28px] leading-8">{place}º</strong>
+            <strong className="w-9 shrink-0 font-display text-[28px] leading-8">{t`${place}º`}</strong>
             <span className="min-w-0 flex-1">
               <span className="block break-words font-semibold leading-5">{getName(id)}</span>
               {decidedBy && <span className="block text-sm">{CRITERION_TEXT[decidedBy]}</span>}
@@ -62,13 +63,13 @@ export function Standings({ desk: { venue, tournament, getName }, isRoundRobin, 
       </ol>
       {ranked.length > podium.length && (
         <Button type="button" variant="ghost" className="h-12 text-base underline" onClick={() => setIsOpen(!isOpen)}>
-          {isOpen ? 'Ver só os primeiros' : `Ver as ${ranked.length} pessoas`}
+          {isOpen ? t('Ver só os primeiros') : t`Ver as ${ranked.length} pessoas`}
         </Button>
       )}
       {canEdit && (
         <Footer>
-          <Extra onClick={onCorrect}>Corrigir</Extra>
-          {!hasClosed ? <Main onClick={onFinish}>Encerrar</Main> : canContinue && <Extra onClick={onContinue}>Jogar mais uma rodada</Extra>}
+          <Extra onClick={onCorrect}>{t('Corrigir')}</Extra>
+          {!hasClosed ? <Main onClick={onFinish}>{t('Encerrar')}</Main> : canContinue && <Extra onClick={onContinue}>{t('Jogar mais uma rodada')}</Extra>}
         </Footer>
       )}
     </Column>

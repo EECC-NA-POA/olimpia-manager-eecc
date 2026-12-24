@@ -7,6 +7,7 @@ import { EVENT_SELECTION_ROUTE, isEventsPath, isPublicPath } from '@/constants/r
 import { useAuth } from '@/contexts/AuthContext';
 import { isEventPagePath } from '@/lib/access/returnTo';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 /** Perto do topo da página o cabeçalho nunca some */
 const HIDE_AFTER = 100;
@@ -39,17 +40,17 @@ export function GlobalHeader() {
           <img src={eeccLogo} alt="" width={314} height={400} className="h-full w-auto py-1.5" />
           {/* As duas caixas quebram para fora da área visível: com letra grande, o nome que não cabe sai inteiro, em vez de aparecer cortado */}
           <span className="flex h-full w-min grow flex-col flex-wrap justify-center overflow-hidden text-olimpics-green-deep">
-            <span className="w-full font-semibold leading-[1.15]">Olímpia Manager</span>
-            <span className={cn('w-full text-xs/tight font-medium', user && 'hidden sm:block')}>Escola do Esporte com Coração</span>
+            <span className="w-full font-semibold leading-[1.15]">{t('Olímpia Manager')}</span>
+            <span className={cn('w-full text-xs/tight font-medium', user && 'hidden sm:block')}>{t('Escola do Esporte com Coração')}</span>
           </span>
         </Link>
         {isEventsPath(pathname) && (
           user ? (
-            <Button asChild className="h-11 shrink-0 px-4 text-base"><Link to={EVENT_SELECTION_ROUTE}>Meus eventos</Link></Button>
+            <Button asChild className="h-11 shrink-0 px-4 text-base"><Link to={EVENT_SELECTION_ROUTE}>{t('Meus eventos')}</Link></Button>
           ) : (
             // Na página do evento, quem entra por aqui volta para o mesmo evento
             <Button asChild variant={isEventPage ? 'outline' : 'default'} className={cn('h-11 shrink-0 px-4 text-base', isEventPage && 'border-primary text-primary')}>
-              <Link to="/login" state={isEventPage ? { from: pathname + search } : undefined}>Entrar</Link>
+              <Link to="/login" state={isEventPage ? { from: pathname + search } : undefined}>{t('Entrar')}</Link>
             </Button>
           )
         )}

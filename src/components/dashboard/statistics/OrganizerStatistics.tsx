@@ -14,6 +14,8 @@ import { ApprovalRow } from './ApprovalRow';
 import { EventNumbers } from './EventNumbers';
 import { PaymentCards } from './PaymentCards';
 import { PeopleHero } from './PeopleHero';
+import { showNumber } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 interface OrganizerStatisticsProps {
   eventId: string;
@@ -28,7 +30,7 @@ export function OrganizerStatistics({ eventId, athletes, analytics, onOpenAthlet
   const branches = useEventBranches(eventId);
 
   return (
-    <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, modalities, branches]} emptyTitle="Ninguém se inscreveu ainda">
+    <EventNumbers eventId={eventId} athletes={athletes} others={[analytics, modalities, branches]} emptyTitle={t('Ninguém se inscreveu ainda')}>
       {(people, event) => {
         const isOver = getEnrollmentStatus(event) === 'event_closed';
         const branchStats = branches.data && getBranchStats(branches.data, people, []);
@@ -37,16 +39,16 @@ export function OrganizerStatistics({ eventId, athletes, analytics, onOpenAthlet
           // Duas colunas no computador. Na tela larga são três, e com várias sedes os cartões se soltam das colunas
           <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3 2xl:items-stretch">
             {!isOver && <ApprovalRow people={people} onOpen={onOpenEnrollments} className="lg:col-span-full" />}
-            <PeopleHero people={people} event={event} label={people.length === 1 ? 'pessoa no evento' : 'pessoas no evento'} />
+            <PeopleHero people={people} event={event} label={people.length === 1 ? t('pessoa no evento') : t('pessoas no evento')} />
             <div className={cn('flex flex-col gap-4 md:gap-6', isSingleBranch ? '2xl:row-span-2' : '2xl:contents')}>
               <PaymentCards people={people} analytics={analytics} isOver={isOver} onOpenAthletes={onOpenAthletes} />
             </div>
             <div className={cn('flex flex-col gap-4 md:gap-6', isSingleBranch ? '2xl:col-span-2' : '2xl:contents')}>
-              <CardQuery query={modalities} errorMessage="Não foi possível carregar as modalidades">
+              <CardQuery query={modalities} errorMessage={t('Não foi possível carregar as modalidades')}>
                 {data => <VacanciesCard modalities={data.filter(isListedModality)} />}
               </CardQuery>
               {!isSingleBranch && (
-                <CardQuery query={branches} errorMessage="Não foi possível carregar as sedes">
+                <CardQuery query={branches} errorMessage={t('Não foi possível carregar as sedes')}>
                   {() => <BranchesCard branches={branchStats!} isOver={isOver} onOpenAthletes={onOpenAthletes} />}
                 </CardQuery>
               )}
@@ -76,22 +78,22 @@ function VacanciesCard({ modalities }: { modalities: EventModality[] }) {
   const fullCount = rows.filter(({ isFull }) => isFull).length;
   const emptyNames = rows.filter(({ isEmpty }) => isEmpty).map(({ name }) => name);
 
-  if (rows.length === 0) return <StatCard title="Nenhuma modalidade aberta ainda" />;
+  if (rows.length === 0) return <StatCard title={t('Nenhuma modalidade aberta ainda')} />;
   if (emptyNames.length === rows.length) {
-    return <StatCard title="Ninguém foi confirmado em modalidade ainda"><p className="mt-2">Todas as vagas estão livres.</p></StatCard>;
+    return <StatCard title={t('Ninguém foi confirmado em modalidade ainda')}><p className="mt-2">{t('Todas as vagas estão livres.')}</p></StatCard>;
   }
 
-  const fullText = countText(fullCount, 'modalidade lotada', 'modalidades lotadas');
-  const title = fullCount === rows.length ? 'Todas as modalidades estão lotadas'
-    : fullCount > 0 && emptyNames.length > 0 ? `${fullText}, ${emptyNames.length} sem ninguém confirmado`
+  const fullText = countText(fullCount, t('modalidade lotada'), t('modalidades lotadas'));
+  const title = fullCount === rows.length ? t('Todas as modalidades estão lotadas')
+    : fullCount > 0 && emptyNames.length > 0 ? t`${fullText}, ${emptyNames.length} sem ninguém confirmado`
     : fullCount > 0 ? fullText
-    : emptyNames.length > 0 ? `${countText(emptyNames.length, 'modalidade', 'modalidades')} sem ninguém confirmado`
-    : 'Todas as modalidades têm vaga';
+    : emptyNames.length > 0 ? t`${countText(emptyNames.length, t('modalidade'), t('modalidades'))} sem ninguém confirmado`
+    : t('Todas as modalidades têm vaga');
 
   return (
     <StatCard title={title}>
-      {emptyNames.length > 0 && <NameList label={fullCount > 0 && 'Sem ninguém confirmado:'} names={emptyNames} max={5} />}
-      <StatLabel>Vagas ocupadas</StatLabel>
+      {emptyNames.length > 0 && <NameList label={fullCount > 0 && t('Sem ninguém confirmado:')} names={emptyNames} max={5} />}
+      <StatLabel>{t('Vagas ocupadas')}</StatLabel>
       <RankedBars
         max={1}
         initialCount={5}
@@ -99,8 +101,8 @@ function VacanciesCard({ modalities }: { modalities: EventModality[] }) {
           id,
           name,
           value: limit && taken / limit,
-          label: limit ? `${taken} de ${limit}` : `${taken}`,
-          detail: isFull && (!limit || taken < limit) ? 'Marcada como esgotada' : limit ? undefined : 'Sem limite de vagas',
+          label: limit ? t`${taken} de ${limit}` : `${taken}`,
+          detail: isFull && (!limit || taken < limit) ? t('Marcada como esgotada') : limit ? undefined : t('Sem limite de vagas'),
         }))}
       />
     </StatCard>
@@ -116,21 +118,19 @@ interface BranchesCardProps {
 function BranchesCard({ branches, isOver, onOpenAthletes }: BranchesCardProps) {
   const emptyNames = branches.filter(({ people }) => people === 0).map(({ nome }) => nome);
   const count = emptyNames.length;
-  const title = count === 0 ? `As ${branches.length} sedes ${isOver ? 'tiveram' : 'já têm'} gente`
-    : `${count} das ${branches.length} sedes ${isOver
-      ? `${count === 1 ? 'ficou' : 'ficaram'} sem ninguém`
-      : `ainda não ${count === 1 ? 'tem' : 'têm'} ninguém`}`;
+  const title = count === 0 ? t`As ${branches.length} sedes ${isOver ? bit`tiveram` : bit`já têm`} gente`
+    : t`${count} das ${branches.length} sedes ${isOver ? bit`${count === 1 ? bit`ficou` : bit`ficaram`} sem ninguém` : bit`ainda não ${count === 1 ? bit`tem` : bit`têm`} ninguém`}`;
 
   return (
     <StatCard title={title}>
       {count > 0 && <NameList names={emptyNames} max={10} />}
-      <StatLabel>Pessoas por sede</StatLabel>
+      <StatLabel>{t('Pessoas por sede')}</StatLabel>
       <RankedBars
         items={branches.map(({ id, nome, people }) => ({
           id,
           name: nome,
           value: people,
-          label: people.toLocaleString('pt-BR'),
+          label: showNumber(people),
           onSelect: people > 0 ? () => onOpenAthletes({ branch: id }) : undefined,
         }))}
       />

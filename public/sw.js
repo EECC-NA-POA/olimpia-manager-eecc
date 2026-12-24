@@ -78,7 +78,8 @@ async function keep(openFiles, page) {
 
   const cache = await caches.open(FILES);
   const kept = (await cache.keys()).map(({ url }) => new URL(url).pathname);
-  const used = new Set([...openFiles, ...kept].map(getName));
+  // O App vem à parte do arquivo principal, e sem ele nada abre
+  const used = new Set([...openFiles, ...kept].map(getName)).add('App');
   const listFiles = ({ file, css = [], assets = [] }) => [file, ...css, ...assets].map(name => `/${name}`);
   const wanted = new Set();
   const add = item => {

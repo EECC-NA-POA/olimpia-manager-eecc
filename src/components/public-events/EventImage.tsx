@@ -1,4 +1,5 @@
 import type { Event } from '@/lib/types/database';
+import { bit, t } from '@/i18n/t';
 
 interface EventImageProps {
   event: Event;
@@ -22,7 +23,7 @@ export function EventImage({ event: { nome, foto_evento }, onBroken }: EventImag
     >
       <img
         src={foto_evento!}
-        alt={`Cartaz do evento ${nome}${isAddress ? '. Abrir o arquivo' : ''}`}
+        alt={t`Cartaz do evento ${nome}${isAddress ? bit`. Abrir o arquivo` : bit``}`}
         onError={onBroken}
         className="max-h-[80vh] w-full object-contain [aspect-ratio:auto_4/5] md:max-h-[22.5rem] md:object-right-top lg:max-h-[27.5rem]"
       />

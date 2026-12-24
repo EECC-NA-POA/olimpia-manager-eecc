@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { formatToCurrency } from '@/utils/formatters';
+import { bit, t } from '@/i18n/t';
 
 interface ExemptionDialogProps {
   athleteName: string;
@@ -20,9 +21,9 @@ export function ExemptionDialog({ athleteName, amount, isExempt, onConfirm, ...p
   if (isExempt) {
     return (
       <ConfirmDialog
-        title="Tirar a isenção?"
-        description={`${athleteName} volta a ter o pagamento${amount ? ` de ${formatToCurrency(amount)}` : ''} em aberto.`}
-        confirmLabel="Tirar isenção"
+        title={t('Tirar a isenção?')}
+        description={t`${athleteName} volta a ter o pagamento${amount ? bit` de ${formatToCurrency(amount)}` : bit``} em aberto.`}
+        confirmLabel={t('Tirar isenção')}
         destructive
         onConfirm={() => onConfirm(null)}
         {...props}
@@ -32,20 +33,20 @@ export function ExemptionDialog({ athleteName, amount, isExempt, onConfirm, ...p
 
   return (
     <ConfirmDialog
-      title="Dar isenção?"
-      description={`${athleteName} não vai precisar pagar a taxa. Fica registrado que foi você quem deu a isenção.`}
-      confirmLabel="Dar isenção"
+      title={t('Dar isenção?')}
+      description={t`${athleteName} não vai precisar pagar a taxa. Fica registrado que foi você quem deu a isenção.`}
+      confirmLabel={t('Dar isenção')}
       confirmDisabled={!reason.trim()}
       onConfirm={() => onConfirm(reason.trim())}
       {...props}
     >
       <div className="space-y-2">
-        <label htmlFor="exemption-reason" className="text-sm font-medium">Motivo da isenção (obrigatório)</label>
+        <label htmlFor="exemption-reason" className="text-sm font-medium">{t('Motivo da isenção (obrigatório)')}</label>
         <Textarea
           id="exemption-reason"
           value={reason}
           onChange={event => setReason(event.target.value)}
-          placeholder="Ex.: já pagou a taxa internacional"
+          placeholder={t('Ex.: já pagou a taxa internacional')}
           rows={3}
         />
       </div>

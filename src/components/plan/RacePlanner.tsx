@@ -18,33 +18,34 @@ import { RelayOrder } from './RelayOrder';
 import { StartGroupNote } from './StartGroupNote';
 import { StartSheets } from './StartSheets';
 import { TogetherPlan } from './TogetherPlan';
+import { bit, t } from '@/i18n/t';
 
 const createBoard = (place: LanePlace): ComponentType<BoardProps> => ({ seats, label, children }) => (
   <LaneBoard place={place} label={label} lanes={seats.map(({ lane, ...piece }) => ({ ...piece, number: lane }))}>{children}</LaneBoard>
 );
 const createPreview = (place: LanePlace) => ({ size }: { size: number }) => <LanePreview place={place} lanes={size} />;
 
-const LaneSheets = (props: SheetsProps) => <PlanSheets {...props} laneHeader="Raia" lanes={listLanes(props.size)} columns={['Tempo', 'Observação']} />;
+const LaneSheets = (props: SheetsProps) => <PlanSheets {...props} laneHeader={t('Raia')} lanes={listLanes(props.size)} columns={[t('Tempo'), t('Observação')]} />;
 
 const LANES: Omit<PlanBoard, 'words' | 'surface' | 'pose' | 'size' | 'Board' | 'Preview'> = {
   text: HEAT_TEXT,
   getLanes: listLanes,
   getFillOrder: getCenterLanes,
-  getStartText: (count, size) => `Com ${size} raias, ${Math.ceil(count / size) === 1 ? 'é' : 'são'} ${countNoun(Math.ceil(count / size), HEAT_TEXT.turn)}.`,
+  getStartText: (count, size) => t`Com ${size} raias, ${Math.ceil(count / size) === 1 ? bit`é` : bit`são`} ${countNoun(Math.ceil(count / size), HEAT_TEXT.turn)}.`,
   Sheets: LaneSheets,
   FinalPicker,
 };
-const SIZE = { title: 'Quantas raias dá para usar?', unit: 'raias', min: 2, max: 10 };
+const SIZE = { title: t('Quantas raias dá para usar?'), unit: t('raias'), min: 2, max: 10 };
 const getWords = (isTeam: boolean): Omit<PlanBoard['words'], 'waiting'> => ({
-  help: `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois na raia.`,
-  complete: isTeam ? 'Toda equipe tem raia' : 'Todo mundo tem raia',
-  without: 'sem raia',
-  takeOut: 'Tirar da raia',
-  draw: 'Sortear as raias',
+  help: t`Toque em uma ${isTeam ? bit`equipe` : bit`pessoa`} e depois na raia.`,
+  complete: isTeam ? t('Toda equipe tem raia') : t('Todo mundo tem raia'),
+  without: t('sem raia'),
+  takeOut: t('Tirar da raia'),
+  draw: t('Sortear as raias'),
 });
 
-const POOL = { ...LANES, waiting: 'Na borda, sem raia', surface: 'pool', pose: 'swim', Board: createBoard('pool'), Preview: createPreview('pool') } as const;
-const TRACK = { ...LANES, waiting: 'Na beira da pista, sem raia', surface: 'track', pose: 'stand', Board: createBoard('track'), Preview: createPreview('track') } as const;
+const POOL = { ...LANES, waiting: t('Na borda, sem raia'), surface: 'pool', pose: 'swim', Board: createBoard('pool'), Preview: createPreview('pool') } as const;
+const TRACK = { ...LANES, waiting: t('Na beira da pista, sem raia'), surface: 'track', pose: 'stand', Board: createBoard('track'), Preview: createPreview('track') } as const;
 
 /** Uma equipe por raia, com as pessoas na ordem em que correm */
 function getRelayBoard(place: LanePlace, legCount: number): Pick<PlanBoard, 'Board' | 'Preview' | 'Below' | 'getDetail'> {
@@ -56,12 +57,12 @@ function getRelayBoard(place: LanePlace, legCount: number): Pick<PlanBoard, 'Boa
     Below: props => <RelayOrder {...props} place={place} legCount={legCount} />,
     getDetail: (team, plan) => {
       const names = getOrderNames(team, plan, legCount);
-      return names ? <RelayLegs names={names} /> : 'Falta a ordem';
+      return names ? <RelayLegs names={names} /> : t('Falta a ordem');
     },
   };
 }
 
-const WAITING: Partial<Record<RaceVenue, string>> = { pool: 'Na borda', track: 'Na beira da pista', open: 'Na areia', trail: 'Fora da trilha' };
+const WAITING: Partial<Record<RaceVenue, string>> = { pool: t('Na borda'), track: t('Na beira da pista'), open: t('Na areia'), trail: t('Fora da trilha') };
 /** De 1 em 1 no ciclismo: cada um larga sozinho, contra o relógio. Nas outras, a turma é grande. */
 const getWaveSize = (venue: RaceVenue | null, count: number) => venue === 'bike'
   ? { initial: 1, min: 1, max: 50, step: 1 }
@@ -75,15 +76,15 @@ function getWavesBoard({ venue, text, count, isTeam, Below }: { venue: RaceVenue
     surface: 'track',
     pose: 'stand',
     words: {
-      help: `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois na ${turn.one}.`,
-      waiting: `${(venue && WAITING[venue]) ?? 'Na calçada'}, sem ${turn.one}`,
-      complete: `${isTeam ? 'Toda equipe' : 'Todo mundo'} tem ${turn.one}`,
-      without: `sem ${turn.one}`,
-      takeOut: `Tirar da ${turn.one}`,
-      draw: `Sortear as ${turn.many}`,
-      putHere: 'Pôr aqui',
+      help: t`Toque em uma ${isTeam ? bit`equipe` : bit`pessoa`} e depois na ${turn.one}.`,
+      waiting: t`${(venue && WAITING[venue]) ?? bit`Na calçada`}, sem ${turn.one}`,
+      complete: t`${isTeam ? bit`Toda equipe` : bit`Todo mundo`} tem ${turn.one}`,
+      without: t`sem ${turn.one}`,
+      takeOut: t`Tirar da ${turn.one}`,
+      draw: t`Sortear as ${turn.many}`,
+      putHere: t('Pôr aqui'),
     },
-    size: { initial, question: { title: `Quantas ${isTeam ? 'equipes' : 'pessoas'} em cada ${turn.one}?`, unit: `por ${turn.one}`, ...limits } },
+    size: { initial, question: { title: t`Quantas ${isTeam ? bit`equipes` : bit`pessoas`} em cada ${turn.one}?`, unit: t`por ${turn.one}`, ...limits } },
     getLanes: () => null,
     getStartText: (total, size) => describeWaves(total, size, text, isTeam),
     Board: ({ seats, label, children }) => <StartBoard venue={venue} people={seats} label={label}>{children}</StartBoard>,

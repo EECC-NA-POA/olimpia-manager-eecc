@@ -8,6 +8,7 @@ import { Figure, paint } from './Piece';
 import { Footprints, PitField, type PitPlace, PITS } from './PitField';
 import { getField, listArcs, ThrowField, type ThrowPlace, THROWS, WIDTH } from './ThrowField';
 import { Implement } from './Implement';
+import { t } from '@/i18n/t';
 
 /** Salto em altura também pode ter sido configurado como medida */
 export type MarkPlace = Extract<Venue, PitPlace | ThrowPlace | 'bar' | 'pole'>;
@@ -173,10 +174,10 @@ export function AttemptsPreview({ place, attempts, isWoman = attempts % 2 === 1,
     <MarksVenue
       place={shown}
       className={className}
-      label={attempts === 1 ? 'Uma tentativa' : `${attempts} tentativas, e vale a melhor`}
+      label={attempts === 1 ? t('Uma tentativa') : t`${attempts} tentativas, e vale a melhor`}
       marks={examples.map((part, index) => ({ number: index + 1, meters: part * longest }))}
       focus={examples.indexOf(Math.max(...examples)) + 1}
-      tag="vale esta"
+      tag={t('vale esta')}
       isWoman={isWoman}
       color={attempts}
     />

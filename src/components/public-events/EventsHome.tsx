@@ -22,6 +22,7 @@ import { EventList, ListSkeleton } from './EventList';
 import { HowItWorks, SchoolClosing, SchoolFooter } from './HomeSections';
 import { HomeBand, HomeCover } from './HomeTop';
 import { PAGE_WIDTH } from './pageWidth';
+import { bit, rich, t } from '@/i18n/t';
 
 const COVER_BUTTON = 'h-auto min-h-[3.25rem] w-full whitespace-normal bg-olimpics-orange-primary py-2 text-center text-lg font-semibold text-foreground hover:bg-olimpics-orange-primary/90 sm:w-auto lg:min-h-14';
 const BAND_BUTTON = 'h-11 shrink-0 border-white/60 bg-transparent px-4 text-base font-semibold text-white hover:bg-white/10 hover:text-white';
@@ -95,7 +96,7 @@ export function EventsHome() {
 
   const describeOwner = (event: Event) => {
     if (linksQuery.isLoading || branchesQuery.isLoading) return undefined;
-    if (!links && branch && personal.get(event.id)?.hasBranchPermission) return 'A sua sede participa';
+    if (!links && branch && personal.get(event.id)?.hasBranchPermission) return t('A sua sede participa');
     return describeEventOwner(event, branches, links, isElsewhere);
   };
   const isHosted = (event: Event) => !!branch && isHostedBy(event, branch);
@@ -140,21 +141,21 @@ export function EventsHome() {
   const renderCover = () => {
     if (hasFailed) {
       return (
-        <HomeCover titleRef={titleRef} title="Não conseguimos carregar os eventos" text="Confira a internet e tente de novo.">
-          <Button size="lg" className={COVER_BUTTON} onClick={() => eventsQuery.refetch()}>Tentar novamente</Button>
+        <HomeCover titleRef={titleRef} title={t('Não conseguimos carregar os eventos')} text={t('Confira a internet e tente de novo.')}>
+          <Button size="lg" className={COVER_BUTTON} onClick={() => eventsQuery.refetch()}>{t('Tentar novamente')}</Button>
         </HomeCover>
       );
     }
     if (hasEvents && all.length === 0) {
       return (
-        <HomeCover titleRef={titleRef} title="Nenhum evento divulgado agora" text="Já tem conta? Entre para conferir os da sua sede.">
-          <Button asChild size="lg" className={COVER_BUTTON}><Link to="/login">Entrar na minha conta</Link></Button>
+        <HomeCover titleRef={titleRef} title={t('Nenhum evento divulgado agora')} text={t('Já tem conta? Entre para conferir os da sua sede.')}>
+          <Button asChild size="lg" className={COVER_BUTTON}><Link to="/login">{t('Entrar na minha conta')}</Link></Button>
         </HomeCover>
       );
     }
     return (
-      <HomeCover titleRef={titleRef} title="Encontre o evento da sua sede" text="Você se inscreve pela sede da Nova Acrópole que frequenta.">
-        <Button size="lg" className={COVER_BUTTON} onClick={openPicker}>Escolher a minha sede</Button>
+      <HomeCover titleRef={titleRef} title={t('Encontre o evento da sua sede')} text={t('Você se inscreve pela sede da Nova Acrópole que frequenta.')}>
+        <Button size="lg" className={COVER_BUTTON} onClick={openPicker}>{t('Escolher a minha sede')}</Button>
       </HomeCover>
     );
   };
@@ -164,9 +165,9 @@ export function EventsHome() {
       return (
         <HomeBand
           titleRef={titleRef}
-          label={branch.nome && `A sua sede é ${keepHyphen(branch.nome)}`}
-          title="Eventos de outras sedes"
-          action={<Button variant="outline" className={BAND_BUTTON} onClick={closeElsewhere}>Ver a minha sede</Button>}
+          label={branch.nome && t`A sua sede é ${keepHyphen(branch.nome)}`}
+          title={t('Eventos de outras sedes')}
+          action={<Button variant="outline" className={BAND_BUTTON} onClick={closeElsewhere}>{t('Ver a minha sede')}</Button>}
         />
       );
     }
@@ -174,9 +175,9 @@ export function EventsHome() {
       return (
         <HomeBand
           titleRef={titleRef}
-          label={needsBranch ? 'Escolha a sua sede para continuar' : isBranchUnknown ? 'Não conseguimos ver qual é a sua sede' : isGone && 'A sede que você tinha escolhido saiu da lista'}
-          title="Eventos de todas as sedes"
-          action={(needsBranch || isGone) && <Button variant="outline" className={BAND_BUTTON} onClick={needsBranch ? () => navigate(EVENT_SELECTION_ROUTE) : openPicker}>Escolher</Button>}
+          label={needsBranch ? t('Escolha a sua sede para continuar') : isBranchUnknown ? t('Não conseguimos ver qual é a sua sede') : isGone && t('A sede que você tinha escolhido saiu da lista')}
+          title={t('Eventos de todas as sedes')}
+          action={(needsBranch || isGone) && <Button variant="outline" className={BAND_BUTTON} onClick={needsBranch ? () => navigate(EVENT_SELECTION_ROUTE) : openPicker}>{t('Escolher')}</Button>}
         />
       );
     }
@@ -184,28 +185,28 @@ export function EventsHome() {
     return (
       <HomeBand
         titleRef={titleRef}
-        label={isUnnamed ? 'Não conseguimos carregar as sedes' : isUncertain ? 'Sua sede' : user ? 'Eventos da sua sede' : 'Eventos da sede'}
-        title={branch?.nome ? keepHyphen(branch.nome) : isUnnamed ? 'Eventos da sua sede' : undefined}
-        action={!user && <Button variant="outline" className={BAND_BUTTON} onClick={openPicker}>Trocar</Button>}
+        label={isUnnamed ? t('Não conseguimos carregar as sedes') : isUncertain ? t('Sua sede') : user ? t('Eventos da sua sede') : t('Eventos da sede')}
+        title={branch?.nome ? keepHyphen(branch.nome) : isUnnamed ? t('Eventos da sua sede') : undefined}
+        action={!user && <Button variant="outline" className={BAND_BUTTON} onClick={openPicker}>{t('Trocar')}</Button>}
       />
     );
   };
 
   const renderEmpty = () => {
-    if (isElsewhere) return <p className="text-lg">Nenhuma outra sede está com inscrição aberta agora.</p>;
-    if (!branch) return <p className="text-lg">Nenhuma sede está com inscrição aberta agora.</p>;
+    if (isElsewhere) return <p className="text-lg">{t('Nenhuma outra sede está com inscrição aberta agora.')}</p>;
+    if (!branch) return <p className="text-lg">{t('Nenhuma sede está com inscrição aberta agora.')}</p>;
     const canAsk = !user && isUncertain;
     return (
       <div className="space-y-5">
         <p className="text-lg">
           {canAsk
-            ? `Não encontramos inscrição aberta em ${getStateName(branch.estado) || branch.nome || 'sua sede'}. Entre para conferir os eventos da sua sede.`
-            : `A ${branch.nome ? `sede ${branch.nome}` : 'sua sede'} não tem inscrição aberta agora.`}
+            ? t`Não encontramos inscrição aberta em ${getStateName(branch.estado) || branch.nome || bit`sua sede`}. Entre para conferir os eventos da sua sede.`
+            : t`A ${branch.nome ? bit`sede ${branch.nome}` : bit`sua sede`} não tem inscrição aberta agora.`}
         </p>
         {!user && (
           <div className="flex flex-col gap-3 sm:flex-row">
-            {canAsk && <Button asChild size="lg" className="h-12 text-base"><Link to="/login">Entrar</Link></Button>}
-            <Button size="lg" variant="outline" className={LIST_BUTTON} onClick={() => chooseBranch(null)}>Ver eventos de todas as sedes</Button>
+            {canAsk && <Button asChild size="lg" className="h-12 text-base"><Link to="/login">{t('Entrar')}</Link></Button>}
+            <Button size="lg" variant="outline" className={LIST_BUTTON} onClick={() => chooseBranch(null)}>{t('Ver eventos de todas as sedes')}</Button>
           </div>
         )}
       </div>
@@ -217,32 +218,32 @@ export function EventsHome() {
     if (hasFailed) {
       return (
         <div role="alert" className="space-y-5 py-4">
-          <p className="text-lg">Não conseguimos carregar os eventos. Confira a internet e tente de novo.</p>
-          <Button size="lg" className="h-14 w-full text-lg font-semibold sm:w-auto" onClick={() => eventsQuery.refetch()}>Tentar novamente</Button>
+          <p className="text-lg">{t('Não conseguimos carregar os eventos. Confira a internet e tente de novo.')}</p>
+          <Button size="lg" className="h-14 w-full text-lg font-semibold sm:w-auto" onClick={() => eventsQuery.refetch()}>{t('Tentar novamente')}</Button>
         </div>
       );
     }
     return (
       <>
         {user && personalQuery.isLoadingError && (
-          <ListNotice text="Não conseguimos conferir as suas inscrições.">
-            <Button variant="outline" className={LIST_BUTTON} onClick={() => personalQuery.refetch()}>Tentar novamente</Button>
+          <ListNotice text={t('Não conseguimos conferir as suas inscrições.')}>
+            <Button variant="outline" className={LIST_BUTTON} onClick={() => personalQuery.refetch()}>{t('Tentar novamente')}</Button>
           </ListNotice>
         )}
         {!user && isUncertain && blocks.length > 0 && (
-          <ListNotice text={`Para saber se a sua sede participa ${own.some(isHosted) ? 'dos outros' : 'destes'} eventos, entre na sua conta.`}>
-            <Button asChild variant="outline" className={LIST_BUTTON}><Link to="/login">Entrar</Link></Button>
+          <ListNotice text={t`Para saber se a sua sede participa ${own.some(isHosted) ? bit`dos outros` : bit`destes`} eventos, entre na sua conta.`}>
+            <Button asChild variant="outline" className={LIST_BUTTON}><Link to="/login">{t('Entrar')}</Link></Button>
           </ListNotice>
         )}
         <EventList registered={isElsewhere ? [] : registered} blocks={blocks} describeOwner={describeOwner} canEnroll={canEnroll} empty={renderEmpty()} />
         {others.length > 0 && !isElsewhere && (
           <Button variant="link" className="mt-6 h-auto min-h-12 whitespace-normal px-0 text-left text-base underline lg:mt-8" onClick={openElsewhere}>
-            Ver eventos de outras sedes
+            {t('Ver eventos de outras sedes')}
           </Button>
         )}
         {!user && (
           <p className="mt-4 border-t border-border pt-5 leading-relaxed lg:mt-7">
-            Já se inscreveu? <Link to="/login" className="tap-area font-semibold text-primary underline underline-offset-4">Entre</Link> para pagar, ver os horários e os resultados.
+            {rich`Já se inscreveu? ${<Link to="/login" className="tap-area font-semibold text-primary underline underline-offset-4">{bit`Entre`}</Link>} para pagar, ver os horários e os resultados.`}
           </p>
         )}
       </>
@@ -254,7 +255,7 @@ export function EventsHome() {
       {isCover ? renderCover() : renderBand()}
 
       {(!isCover || isLoading || all.length > 0) && (
-        <section className={cn(PAGE_WIDTH, 'pb-9 pt-4 lg:pb-16 lg:pt-10')} aria-label="Eventos" aria-busy={isLoading}>
+        <section className={cn(PAGE_WIDTH, 'pb-9 pt-4 lg:pb-16 lg:pt-10')} aria-label={t('Eventos')} aria-busy={isLoading}>
           {renderList()}
         </section>
       )}

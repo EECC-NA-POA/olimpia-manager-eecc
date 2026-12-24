@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { FOCUS_RING, RefreshButton } from './parts';
 import { TopNotice } from './TopNotice';
 import type { TaskMenu } from './useTaskMenu';
+import { t } from '@/i18n/t';
 
 export interface Detail {
   /** Enquanto não chega, fica o nome da seção */
@@ -94,7 +95,7 @@ export function PageHeader({ menu, title, back, status, actionsRef }: PageHeader
             className={cn('-ml-2 mb-1 hidden min-h-[max(2.25rem,var(--tap))] items-center gap-1.5 rounded-lg px-2 font-medium text-gray-700 transition-colors hover:bg-accent disabled:opacity-50 lg:flex', FOCUS_RING)}
           >
             <ArrowLeft className="h-[1.125rem] w-[1.125rem]" />
-            {back.label ?? 'Voltar'}
+            {back.label ?? t('Voltar')}
           </button>
         )}
         <h1 className="hidden break-words font-display text-[2.5rem] font-semibold leading-none text-olimpics-green-deep lg:block print:block">{title}</h1>
@@ -102,7 +103,7 @@ export function PageHeader({ menu, title, back, status, actionsRef }: PageHeader
       </div>
 
       {views.length > 1 && (
-        <nav aria-label={`Partes de ${title}`} className={cn(switchListClass, 'max-lg:mb-5 sm:col-span-2 sm:justify-self-start lg:mt-4')}>
+        <nav aria-label={t`Partes de ${title}`} className={cn(switchListClass, 'max-lg:mb-5 sm:col-span-2 sm:justify-self-start lg:mt-4')}>
           {views.map(({ label, to, isCurrent }) => (
             <Link key={label} to={to} aria-current={isCurrent ? 'page' : undefined} className={switchItemClass}>{label}</Link>
           ))}

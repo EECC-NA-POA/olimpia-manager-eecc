@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { ActionError } from '@/lib/api/actionErrors';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
 import { useSaveMutation } from './useSaveMutation';
+import { t } from '@/i18n/t';
 
 export interface WhatsAppGroup {
   id: number;
@@ -101,7 +102,7 @@ const updateGroup = async (groupId: number, { nome, linkGrupo, modalidadeIds }: 
     .eq('id', groupId)
     .select('id');
   if (error) throw error;
-  if (data.length === 0) throw new ActionError('Este grupo não existe mais ou você não pode mudá-lo.');
+  if (data.length === 0) throw new ActionError(t('Este grupo não existe mais ou você não pode mudá-lo.'));
 
   await addModalities(groupId, modalidadeIds);
 
@@ -116,8 +117,8 @@ const updateGroup = async (groupId: number, { nome, linkGrupo, modalidadeIds }: 
 export const useSaveWhatsAppGroup = () =>
   useSaveMutation({
     save: (group: GroupInput) => group.id ? updateGroup(group.id, group) : createGroup(group),
-    getSuccessText: ({ nome }) => `Grupo ${nome} salvo`,
-    errorText: 'O grupo não foi salvo',
+    getSuccessText: ({ nome }) => t`Grupo ${nome} salvo`,
+    errorText: t('O grupo não foi salvo'),
     refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['whatsapp-groups'] }),
   });
 
@@ -126,9 +127,9 @@ export const useDeleteWhatsAppGroup = () =>
     save: async ({ id }: WhatsAppGroup) => {
       const { data, error } = await supabase.from('grupos_whatsapp').delete().eq('id', id).select('id');
       if (error) throw error;
-      if (data.length === 0) throw new ActionError('Este grupo já tinha sido removido ou você não pode mudá-lo.');
+      if (data.length === 0) throw new ActionError(t('Este grupo já tinha sido removido ou você não pode mudá-lo.'));
     },
-    getSuccessText: ({ nome }) => `Grupo ${nome} removido`,
-    errorText: 'O grupo não foi removido',
+    getSuccessText: ({ nome }) => t`Grupo ${nome} removido`,
+    errorText: t('O grupo não foi removido'),
     refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['whatsapp-groups'] }),
   });

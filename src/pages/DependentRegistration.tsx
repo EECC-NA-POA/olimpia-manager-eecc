@@ -11,6 +11,7 @@ import { goBackScreens } from '@/hooks/useBackButton';
 import { useEventData } from '@/hooks/useEventData';
 import { ATHLETE_DASHBOARD, getAthleteDashboardLabel } from '@/lib/access/athleteDashboard';
 import { getEnrollmentClosedMessage } from '@/lib/eventEnrollment';
+import { t } from '@/i18n/t';
 
 export default function DependentRegistration() {
   const { user, currentEventId } = useAuth();
@@ -21,7 +22,7 @@ export default function DependentRegistration() {
   const [formKey, setFormKey] = useState(0);
 
   if (!user || !currentEventId || isLoading) return <LoadingState />;
-  if (!event) return <ErrorState message="Não foi possível abrir a inscrição" onRetry={() => refetch()} />;
+  if (!event) return <ErrorState message={t('Não foi possível abrir a inscrição')} onRetry={() => refetch()} />;
 
   const closedMessage = getEnrollmentClosedMessage(event);
   const dashboardLabel = getAthleteDashboardLabel(user);
@@ -32,7 +33,7 @@ export default function DependentRegistration() {
   const exitButton = (
     <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={leave}>
       <ArrowLeft className="mr-2 h-4 w-4" />
-      Voltar
+      {t('Voltar')}
     </Button>
   );
 
@@ -44,7 +45,7 @@ export default function DependentRegistration() {
             <Registered
               name={registeredName}
               childrenPath={childrenPath}
-              childrenPlace={dashboardLabel ?? 'Meu perfil'}
+              childrenPlace={dashboardLabel ?? t('Meu perfil')}
               onAnother={() => setRegisteredName(null)}
             />
           ) : closedMessage ? (
@@ -84,12 +85,12 @@ function Registered({ name, childrenPath, childrenPlace, onAnother }: Registered
     <div className="space-y-5 pt-6 text-center">
       <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
       <div className="space-y-2">
-        <h2 ref={titleRef} tabIndex={-1} className="break-words text-xl font-bold outline-none">Pronto! {name} está no evento.</h2>
-        <p className="text-base text-muted-foreground">A organização confirma as modalidades, e você acompanha tudo na tela {childrenPlace}.</p>
+        <h2 ref={titleRef} tabIndex={-1} className="break-words text-xl font-bold outline-none">{t`Pronto! ${name} está no evento.`}</h2>
+        <p className="text-base text-muted-foreground">{t`A organização confirma as modalidades, e você acompanha tudo na tela ${childrenPlace}.`}</p>
       </div>
       <div className="space-y-2">
-        <Button asChild className="h-12 w-full text-base"><Link to={childrenPath} replace>Ver a inscrição</Link></Button>
-        <Button variant="outline" className="h-12 w-full text-base" onClick={onAnother}>Inscrever outra criança</Button>
+        <Button asChild className="h-12 w-full text-base"><Link to={childrenPath} replace>{t('Ver a inscrição')}</Link></Button>
+        <Button variant="outline" className="h-12 w-full text-base" onClick={onAnother}>{t('Inscrever outra criança')}</Button>
       </div>
     </div>
   );

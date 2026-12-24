@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect } from 'react';
-import { format } from 'date-fns';
 import { createPortal } from 'react-dom';
 import { getHeatNumbers, getHeatRunners, type Runner } from '@/lib/heats';
 import { describeTurn, HEAT_TEXT, type PlanText, toSentence } from '@/lib/planText';
@@ -7,6 +6,8 @@ import { describeTeam } from '@/lib/relay';
 import { FINAL_HEAT } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import type { SheetsProps } from './board';
+import { showDate } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 /** Linhas a mais, para escrever quem entrou na hora */
 const EXTRA_ROWS = 3;
@@ -51,7 +52,7 @@ export const PaperTitle = ({ title, heading, hint, printedAt }: PaperTitleProps)
     <h1 className="text-2xl font-bold">{title}</h1>
     <p className="flex justify-between gap-4 text-lg">
       <strong>{heading}</strong>
-      <span className="shrink-0 text-base">Impresso em {format(printedAt, "dd/MM 'às' HH:mm")}</span>
+      <span className="shrink-0 text-base">{t`Impresso em ${showDate(printedAt, t("dd/MM 'às' HH:mm"))}`}</span>
     </p>
     {hint && <p>{hint}</p>}
   </>
@@ -75,7 +76,7 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
   const isTeam = entrants.some(({ members }) => members);
   const numbers = getHeatNumbers(runners);
   const heats = [...numbers, ...(getHeatRunners(runners, FINAL_HEAT).length > 0 ? [FINAL_HEAT] : [])];
-  const headers = [...(laneHeader ? [laneHeader] : []), ...(isTeam ? ['Equipe', 'Atletas'] : ['Nº', 'Nome', 'Sede']), ...columns];
+  const headers = [...(laneHeader ? [laneHeader] : []), ...(isTeam ? [t('Equipe'), t('Atletas')] : [t('Nº'), t('Nome'), t('Sede')]), ...columns];
 
   const getRows = (heat: number): { lane: number | null; runner?: Runner }[] => {
     const current = getHeatRunners(runners, heat);
@@ -95,7 +96,7 @@ export function PlanSheets({ title, printedAt, runners, entrants, text = HEAT_TE
           key={heat}
           title={title}
           // Com uma vez só, ela não tem nome, como nas telas
-          heading={heat === FINAL_HEAT ? toSentence(describeTurn(text, heat)) : numbers.length > 1 ? `${toSentence(describeTurn(text, heat))} de ${numbers.length}` : ''}
+          heading={heat === FINAL_HEAT ? toSentence(describeTurn(text, heat)) : numbers.length > 1 ? t`${toSentence(describeTurn(text, heat))} de ${numbers.length}` : ''}
           hint={hint}
           printedAt={printedAt}
         >

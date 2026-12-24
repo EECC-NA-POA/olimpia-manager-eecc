@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { MoreButton } from '@/components/ui/row-box';
 import { countText, matchesSearch, normalizeText } from '@/lib/text';
 import { SearchInput } from './SearchInput';
+import { bit, t } from '@/i18n/t';
 
 const STEP = 50;
 const SEARCH_FROM = 8;
@@ -52,24 +53,24 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
     <div className="space-y-3">
       {people.length > SEARCH_FROM && (
         <SearchInput
-          label={people.some(({ detail }) => detail) ? 'Buscar por nome ou sede' : undefined}
+          label={people.some(({ detail }) => detail) ? t('Buscar por nome ou sede') : undefined}
           value={search}
           onChange={value => { setSearch(value); setVisibleCount(STEP); }}
         />
       )}
 
       {found.length === 0 ? (
-        <p className="py-6 text-center text-muted-foreground">Ninguém encontrado.</p>
+        <p className="py-6 text-center text-muted-foreground">{t('Ninguém encontrado.')}</p>
       ) : (
         <>
           {/* Fora da lista: grudado na primeira pessoa, um toque errado marcava todo mundo */}
           <div className="flex min-h-11 items-center justify-between gap-3">
             <p aria-live="polite" className="text-sm text-muted-foreground">
-              {selectedIds.length === 0 ? 'Nenhuma marcada' : countText(selectedIds.length, 'marcada', 'marcadas')}
+              {selectedIds.length === 0 ? t('Nenhuma marcada') : countText(selectedIds.length, t('marcada'), t('marcadas'))}
             </p>
             {found.length > 1 && (
               <Button type="button" variant="link" className="px-0" onClick={toggleAll}>
-                {isAllSelected ? 'Desmarcar' : 'Marcar'} as {found.length}
+                {t`${isAllSelected ? bit`Desmarcar` : bit`Marcar`} as ${found.length}`}
               </Button>
             )}
           </div>
@@ -82,7 +83,7 @@ export function PersonChecklist({ people, selectedIds, onChange }: PersonCheckli
                     <span className="min-w-0 flex-1">
                       <span className="block break-words font-medium leading-snug">
                         {name}
-                        {number && isRepeated(name) && <span className="font-normal text-muted-foreground"> (nº {number})</span>}
+                        {number && isRepeated(name) && <span className="font-normal text-muted-foreground"> {t`(nº ${number})`}</span>}
                       </span>
                       {(detail || warning) && (
                         <span className="block text-sm text-muted-foreground">

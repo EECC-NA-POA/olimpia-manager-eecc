@@ -1,7 +1,7 @@
 import {
   flipOutcome, getPendingGames, getPodium, getTournament, isPending, listPhases, type PlayedGame, rankGroup, readGames, readSeats, type Reason, type TournamentGame,
 } from '../games';
-import { getGameLabel, getGameVerb, toFinalScore } from '../gameText';
+import { getGameLabel, getGameVerb, nameMove, toFinalScore } from '../gameText';
 import { readHeatPlan } from '../heats';
 import { joinNames } from '../text';
 import { countEntrants, countNoun, getGameNoun } from '../planText';
@@ -9,16 +9,17 @@ import { DISQUALIFIED, MISSED } from '../scoring';
 import { type GameRules, readGameRules } from '../sports';
 import { rankPlain } from './plain';
 import { describeDoubt, findNext, type Findings, formatPoints, groupScores, placeBy, type Ranker, readNotes, type Unranked } from './ranker';
+import { bit, t, tAs } from '@/i18n/t';
 
-const THIRD = '3º lugar';
-const GROUPS = 'Fase de grupos';
-const WINS = { one: 'vitória', many: 'vitórias' };
+const THIRD = t('3º lugar');
+const GROUPS = t('Fase de grupos');
+const WINS = { one: t('vitória'), many: t('vitórias') };
 
 /** O jogo que não foi até o fim guarda um placar que nunca aconteceu: vale o motivo, para quem ganhou e para quem perdeu */
 const ENDINGS: Record<Reason, [string, string]> = {
-  missed: ['Ganhou por W.O.', MISSED],
-  gaveUp: ['Ganhou por desistência', 'Desistiu'],
-  disqualified: ['Ganhou por desclassificação', DISQUALIFIED],
+  missed: [t('Ganhou por W.O.'), MISSED],
+  gaveUp: [t('Ganhou por desistência'), t('Desistiu')],
+  disqualified: [t('Ganhou por desclassificação'), DISQUALIFIED],
 };
 
 /** Como o jogo acabou para uma pessoa ou equipe: "2 x 1", "Ganhou por ippon", "Desistiu" */
@@ -29,9 +30,9 @@ function describeGame(rules: GameRules, game: PlayedGame, id: string) {
   return {
     result: reason ? ENDINGS[reason][hasWon ? 0 : 1]
       // O sinal que ninguém vê, depois do traço, não deixa "waza-ari" se partir em duas linhas
-      : sport.moves && move ? `${hasWon ? 'Ganhou' : 'Perdeu'} por ${move.toLowerCase().replace(/^por /, '').replace('-', '-\u2060')}`
+      : sport.moves && move ? t`${hasWon ? bit`Ganhou` : bit`Perdeu`} por ${nameMove(move).replace('-', '-\u2060')}`
       : score.join(' x '),
-    penalties: penalties && `${penalties.join(' x ')} nos ${sport.tieLabel!.toLowerCase()}`,
+    penalties: penalties && t`${penalties.join(' x ')} nos ${sport.tieLabel!.toLowerCase()}`,
   };
 }
 
@@ -42,13 +43,13 @@ const isDoubtful = ({ result, conflicts }: TournamentGame) => conflicts.length >
 function describeGameDoubt(rules: GameRules, { number, result, conflicts }: TournamentGame, id: string): string {
   const own = [result!, ...conflicts].filter(({ ids }) => ids.includes(id)).map(game => describeGame(rules, game, id));
   const scores = [...new Set(own.map(({ result: score, penalties }) => penalties ? `${score} (${penalties})` : score))];
-  return describeDoubt(scores.length > 1 ? scores : ['placares diferentes'], getGameLabel(rules, number));
+  return describeDoubt(scores.length > 1 ? scores : [t('placares diferentes')], getGameLabel(rules, number));
 }
 
-const describePhase = (name: string) => name === THIRD ? 'Disputa de 3º lugar' : name;
+const describePhase = (name: string) => name === THIRD ? t('Disputa de 3º lugar') : name;
 /** "Pararam nas quartas de final" */
 const describeStop = (name: string, count: number) =>
-  `${count === 1 ? 'Parou' : 'Pararam'} ${/^(Quartas|Oitavas)/.test(name) ? 'nas' : 'na'} ${describePhase(name).toLowerCase()}`;
+  t`${count === 1 ? bit`Parou` : bit`Pararam`} ${[t('Quartas de final'), t('Oitavas de final')].includes(name) ? bit`nas` : bit`na`} ${describePhase(name).toLowerCase()}`;
 
 /** Mata-mata: o pódio e a fase em que cada um parou. Um grupo só: a tabela. */
 export const rankGames: Ranker = input => {
@@ -61,9 +62,9 @@ export const rankGames: Ranker = input => {
   // Jogo, luta ou disputa
   const noun = getGameNoun(rules);
   const verb = getGameVerb(rules);
-  const none = `${noun.isMasculine ? 'nenhum' : 'nenhuma'} ${noun.one}`;
-  const playing = `Ainda ${verb}ndo`;
-  const onlyExtra = `Só em ${noun.one} extra`;
+  const none = t`${noun.isMasculine ? bit`nenhum` : bit`nenhuma`} ${noun.one}`;
+  const playing = t`Ainda ${verb.doing}`;
+  const onlyExtra = t`Só em ${noun.one} extra`;
 
   const plan = readHeatPlan(fields);
   const tournament = getTournament(rules, plan, played, readSeats(scores));
@@ -95,8 +96,8 @@ export const rankGames: Ranker = input => {
     return {
       ...findings, ...rest,
       progress: [
-        ...(pending > 0 ? [`${pending === 1 ? 'Falta' : 'Faltam'} ${pending} de ${countNoun(games.length, noun)}`] : []),
-        ...(unplanned > 0 ? [`${countEntrants(unplanned, entrants.some(({ members }) => members))} sem ${none}`] : []),
+        ...(pending > 0 ? [t`${pending === 1 ? bit`Falta` : bit`Faltam`} ${pending} de ${countNoun(games.length, noun)}`] : []),
+        ...(unplanned > 0 ? [t`${countEntrants(unplanned, entrants.some(({ members }) => members))} sem ${none}`] : []),
         ...progress,
       ],
       unconfirmed: unchecked > 0 ? countNoun(unchecked, noun) : undefined,
@@ -115,24 +116,24 @@ export const rankGames: Ranker = input => {
     table.forEach(({ id, place, points, reason }) => settle(id, () => findings.ranked.push({
       id, place,
       result: usesWins ? countNoun(points, WINS) : formatPoints(points),
-      detail: reason && findNext(table, place)?.points === points ? `Na frente ${reason}` : undefined,
+      detail: reason && findNext(table, place)?.points === points ? t`Na frente ${reason}` : undefined,
       isConfirmed: isChecked(id),
       isOpen: countOpen(id) > 0,
     })));
     left.filter(id => !table.some(row => row.id === id)).forEach(id => {
       const open = countOpen(id);
       if (listOwn(id).length > 0) findings.out.push({ id, text: MISSED, isConfirmed: isChecked(id) });
-      else findings.missing.push({ id, text: open > 0 ? `${open === 1 ? 'Falta' : 'Faltam'} ${countNoun(open, noun)}` : `Sem ${none}` });
+      else findings.missing.push({ id, text: open > 0 ? t`${open === 1 ? bit`Falta` : bit`Faltam`} ${countNoun(open, noun)}` : t`Sem ${none}` });
     });
-    return finish(plan ? [] : [`${noun.isMasculine ? 'Os' : 'As'} ${noun.many} não foram ${noun.isMasculine ? 'montados' : 'montadas'}: confira se todos já ${verb}ram`]);
+    return finish(plan ? [] : [t`${noun.isMasculine ? bit`Os` : bit`As`} ${noun.many} não foram ${noun.isMasculine ? bit`montados` : bit`montadas`}: confira se todos já ${verb.didMany}`]);
   }
 
   // Quem saiu depois da final deixa o lugar vago: quem sobe é a organização que diz
   const podium = getPodium(tournament).filter(({ id }) => left.includes(id));
   podium.forEach(({ id, position, isProvisional }) => settle(id, () => {
-    const phase = position < 3 ? 'Final' : phases.includes(THIRD) ? THIRD : 'Semifinal';
+    const phase = position < 3 ? t('Final') : phases.includes(THIRD) ? THIRD : t('Semifinal');
     const result = games.find(game => game.phase === phase && isIn(game, id))?.result;
-    const { result: text, penalties } = result ? describeGame(rules, result, id) : { result: 'Sem adversário', penalties: undefined };
+    const { result: text, penalties } = result ? describeGame(rules, result, id) : { result: t('Sem adversário'), penalties: undefined };
     findings.ranked.push({ id, place: position, result: text, detail: [describePhase(phase), penalties].filter(Boolean).join(', '), isConfirmed: !isProvisional });
   }));
   const vacant = [1, 2].filter(place => podium.some(({ position }) => position > place) && !podium.some(({ position }) => position === place));
@@ -144,23 +145,23 @@ export const rankGames: Ranker = input => {
     const group = plan?.groups?.findIndex(ids => ids.includes(id)) ?? -1;
     const isWaiting = group >= 0 && !last && games.some(game => game.group === group && isPending(game));
     const isTied = games.some(({ sides }) => sides.some(({ tied }) => tied?.includes(id)));
-    const open = next ? (next.phase ? `Falta ${verb}r: ${describePhase(next.phase).toLowerCase()}` : `Ainda ${verb} no grupo`)
-      : isWaiting ? `Espera ${noun.isMasculine ? 'os outros' : 'as outras'} ${noun.many} do grupo`
-      : isTied ? 'Empate no grupo: a organização escolhe quem passa'
-      : group >= 0 && phases.length === 0 ? 'Espera as finais' : undefined;
+    const open = next ? (next.phase ? t`Falta ${verb.toDo}: ${describePhase(next.phase).toLowerCase()}` : t`Ainda ${verb.does} no grupo`)
+      : isWaiting ? t`Espera ${noun.isMasculine ? bit`os outros` : bit`as outras`} ${noun.many} do grupo`
+      : isTied ? t('Empate no grupo: a organização escolhe quem passa')
+      : group >= 0 && phases.length === 0 ? t('Espera as finais') : undefined;
     if (open) stages.get(playing)!.push({ id, text: open });
-    else if (listOwn(id).length === 0) findings.missing.push({ id, text: `Sem ${none}` });
+    else if (listOwn(id).length === 0) findings.missing.push({ id, text: t`Sem ${none}` });
     else stages.get(last?.phase ?? (group >= 0 ? GROUPS : onlyExtra))!.push({
       id, isConfirmed: isChecked(id), ...(last?.result?.reason && { text: describeGame(rules, last.result, id).result }),
     });
   }));
   // Corrigiram quem passou depois de o jogo seguinte já ter resultado
   const changed = games.filter(({ bypassed }) => bypassed.length > 0).map(({ number }) => String(number));
-  const label = changed.length === 1 ? `${noun.isMasculine ? 'o' : 'a'} ${noun.one}` : `${noun.isMasculine ? 'os' : 'as'} ${noun.many}`;
-  return finish(phases.length > 0 ? [] : ['Falta montar as finais'], {
+  const label = changed.length === 1 ? t`${noun.isMasculine ? bit`o` : bit`a`} ${noun.one}` : t`${noun.isMasculine ? bit`os` : bit`as`} ${noun.many}`;
+  return finish(phases.length > 0 ? [] : [t('Falta montar as finais')], {
     hasNoTies: true,
     groups: [...stages].flatMap(([name, people]) => people.length === 0 ? [] : [{ title: name === playing || name === onlyExtra ? name : describeStop(name, people.length), people }]),
-    ...(vacant.length > 0 && { notice: { title: `Sem ${joinNames(vacant.map(place => `${place}º`))} lugar`, text: 'A organização decide quem sobe.' } }),
-    ...(changed.length > 0 && { notice: { title: `Conferir ${label} ${joinNames(changed)}`, text: `Uma correção mudou quem passou, e quem tem o lugar agora não ${verb.slice(0, -1)}ou. A organização decide.` } }),
+    ...(vacant.length > 0 && { notice: { title: t`Sem ${joinNames(vacant.map(place => tAs('antes de lugar')`${place}º`))} lugar`, text: t('A organização decide quem sobe.') } }),
+    ...(changed.length > 0 && { notice: { title: t`Conferir ${label} ${joinNames(changed)}`, text: t`Uma correção mudou quem passou, e quem tem o lugar agora não ${verb.did}. A organização decide.` } }),
   });
 };

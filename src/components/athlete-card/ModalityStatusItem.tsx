@@ -7,14 +7,15 @@ import type { AthleteManagement, AthleteModality } from '@/lib/api';
 import { getModalityStatusDisplay, isActiveEnrollment, isPaymentSettled, isPendingEnrollment, normalizeStatus } from '@/lib/athleteStatus';
 import { useUpdateModalityStatus } from './hooks/useAthleteUpdates';
 import { ModalityStatusForm } from './ModalityStatusForm';
+import { t, tSaved } from '@/i18n/t';
 
-const ORIGINS: Record<string, string> = { organizador: 'organização', delegacao: 'delegação' };
+const ORIGINS: Record<string, string> = { organizador: t('organização'), delegacao: t('delegação') };
 
 /** Só quando não foi o próprio atleta que se inscreveu */
 const getEnrolledBy = ({ tipo_inscricao, inscrito_por_nome }: AthleteModality) => {
   const origin = tipo_inscricao && ORIGINS[tipo_inscricao];
   if (!origin) return null;
-  return inscrito_por_nome ? `Inscrita por ${inscrito_por_nome}, da ${origin}` : `Inscrita pela ${origin}`;
+  return inscrito_por_nome ? t`Inscrita por ${inscrito_por_nome}, da ${origin}` : t`Inscrita pela ${origin}`;
 };
 
 interface ModalityStatusItemProps {
@@ -50,18 +51,18 @@ export function ModalityStatusItem({ athlete, modality, readOnly }: ModalityStat
             <Button
               variant="link"
               className="px-1"
-              aria-label={`Mudar a situação de ${modality.modalidade}`}
+              aria-label={t`Mudar a situação de ${modality.modalidade}`}
               aria-expanded={isChanging}
               onClick={() => setIsChanging(!isChanging)}
             >
-              Mudar
+              {t('Mudar')}
             </Button>
           )}
         </div>
       </div>
       {enrolledBy && <p className="break-words text-sm text-muted-foreground">{enrolledBy}</p>}
       {!isActiveEnrollment(status) && modality.justificativa_status && (
-        <p className="break-words text-sm text-muted-foreground">Motivo: {modality.justificativa_status}</p>
+        <p className="break-words text-sm text-muted-foreground">{t`Motivo: ${tSaved(modality.justificativa_status)}`}</p>
       )}
 
       {!readOnly && isPendingEnrollment(status) && (

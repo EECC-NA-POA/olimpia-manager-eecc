@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { hasManagementRole } from '@/lib/access/roles';
 import { isFinishRunning } from '@/lib/finishDraft';
 import { describeUnsent, findUnsent } from '@/lib/waitingKeys';
+import { t } from '@/i18n/t';
 
 const TIMEOUT_MS = 30 * 60_000;
 const WARNING_MS = 2 * 60_000;
@@ -44,10 +45,10 @@ export const useSessionTimeout = () => {
         ended = true;
         toast.dismiss(WARNING_TOAST_ID);
         await signOutRef.current();
-        toast.info('Você saiu da conta por ficar 30 minutos sem usar. Entre de novo para continuar.', { duration: 10_000 });
+        toast.info(t('Você saiu da conta por ficar 30 minutos sem usar. Entre de novo para continuar.'), { duration: 10_000 });
       } else if (idle >= TIMEOUT_MS - WARNING_MS && !warned) {
         warned = true;
-        toast.warning('Você vai sair da conta em 2 minutos por falta de uso. Toque na tela para continuar.', {
+        toast.warning(t('Você vai sair da conta em 2 minutos por falta de uso. Toque na tela para continuar.'), {
           id: WARNING_TOAST_ID,
           duration: Infinity,
         });

@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 interface ColumnsProps {
   /** Da mais antiga para a mais nova. `value` nulo = não houve nada para contar: a coluna fica vazia, sem "0" */
@@ -16,7 +17,7 @@ interface ColumnsProps {
 /** Colunas com o número em cima de cada uma: não precisam de eixo nem de toque para serem lidas */
 export function Columns({ points, label, ends, suffix = '', max, highlightLast = true }: ColumnsProps) {
   const full = max ?? Math.max(1, ...points.map(({ value }) => value ?? 0));
-  const texts = points.map(point => `${point.label}: ${point.value === null ? 'nada' : `${point.value}${suffix}`}`);
+  const texts = points.map(point => `${point.label}: ${point.value === null ? t('nada') : `${point.value}${suffix}`}`);
 
   return (
     <div className="mt-4">

@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { type ModalityEnrollment, type ModalityScheduleItem, type ScheduleRow, groupByDay } from '../hooks/useModalitySchedules';
 import { CARD } from './Section';
+import { showHour } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 /** Com quem falar sobre cada modalidade, na sede da pessoa */
 export interface ModalityContacts {
@@ -28,7 +30,7 @@ export function splitEnrollments<T extends ModalityEnrollment>(enrollments: T[])
   };
 }
 
-const CANCELLED = { label: 'A modalidade foi cancelada', className: TONES.danger };
+const CANCELLED = { label: t('A modalidade foi cancelada'), className: TONES.danger };
 
 const StatusBadge = ({ status, isCancelled }: { status: string; isCancelled?: boolean }) => {
   const { label, className } = isCancelled ? CANCELLED : getModalityStatusDisplay(status);
@@ -62,9 +64,9 @@ export function ModalityDays<T extends ModalityEnrollment>({ enrollments, schedu
       {groupByDay(enrollments, schedules).map(({ title, isToday, isPast, rows }) => (
         <div key={title}>
           <Heading className="mb-2 text-base font-semibold">
-            {isToday && <span className="mr-2 rounded bg-olimpics-orange-primary px-2 py-0.5">Hoje</span>}
+            {isToday && <span className="mr-2 rounded bg-olimpics-orange-primary px-2 py-0.5">{t('Hoje')}</span>}
             {title}
-            {isPast && <span className="font-normal text-muted-foreground"> (já aconteceu)</span>}
+            {isPast && <span className="font-normal text-muted-foreground"> {t('(já aconteceu)')}</span>}
           </Heading>
           <ul className={cn('divide-y divide-border', CARD)}>
             {rows.map(row => (
@@ -86,14 +88,14 @@ export function ModalityDays<T extends ModalityEnrollment>({ enrollments, schedu
 
 export const SchedulesError = ({ onRetry }: { onRetry: () => void }) => (
   <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-    <p className="text-base font-medium">Não foi possível carregar os dias e os horários.</p>
-    <Button variant="outline" className="mt-3 h-12 w-full text-base text-foreground" onClick={onRetry}>Tentar de novo</Button>
+    <p className="text-base font-medium">{t('Não foi possível carregar os dias e os horários.')}</p>
+    <Button variant="outline" className="mt-3 h-12 w-full text-base text-foreground" onClick={onRetry}>{t('Tentar de novo')}</Button>
   </div>
 );
 
 export const RejectedModalities = ({ enrollments, heading: Heading = 'h3' }: { enrollments: ModalityEnrollment[]; heading?: 'h3' | 'h4' }) => (
   <div>
-    <Heading className="mb-2 text-base font-semibold">Não aprovadas</Heading>
+    <Heading className="mb-2 text-base font-semibold">{t('Não aprovadas')}</Heading>
     <ul className={cn('divide-y divide-border', CARD)}>
       {enrollments.map(({ id, status, modalidade }) => (
         <li key={id} className="p-3">
@@ -102,7 +104,7 @@ export const RejectedModalities = ({ enrollments, heading: Heading = 'h3' }: { e
         </li>
       ))}
     </ul>
-    <p className="mt-2 text-sm text-muted-foreground">Quer saber o motivo? Fale com a organização.</p>
+    <p className="mt-2 text-sm text-muted-foreground">{t('Quer saber o motivo? Fale com a organização.')}</p>
   </div>
 );
 
@@ -127,10 +129,10 @@ function ModalityRow<T extends ModalityEnrollment>({ row: { enrollment, schedule
       {schedule && (
         <span className="w-16 shrink-0 self-start">
           {schedule.horario_inicio
-            ? <span className="block font-display text-[1.75rem] font-bold leading-none text-olimpics-green-deep">{schedule.horario_inicio.slice(0, 5)}</span>
-            : <span className="block text-sm leading-tight text-muted-foreground">Horário a definir</span>}
+            ? <span className="block font-display text-[1.75rem] font-bold leading-none text-olimpics-green-deep">{showHour(schedule.horario_inicio)}</span>
+            : <span className="block text-sm leading-tight text-muted-foreground">{t('Horário a definir')}</span>}
           {schedule.horario_inicio && schedule.horario_fim && (
-            <span className="mt-1 block text-sm leading-tight text-muted-foreground">às {schedule.horario_fim.slice(0, 5)}</span>
+            <span className="mt-1 block text-sm leading-tight text-muted-foreground">{t`às ${showHour(schedule.horario_fim)}`}</span>
           )}
         </span>
       )}
@@ -162,22 +164,22 @@ function ModalityRow<T extends ModalityEnrollment>({ row: { enrollment, schedule
         <div id={detailsId} className="space-y-2 px-3 pb-4">
           {group && (
             <Button asChild variant="outline" className={CONTACT_BUTTON}>
-              <a href={group.link} target="_blank" rel="noopener noreferrer"><MessageCircle />Entrar no grupo do WhatsApp</a>
+              <a href={group.link} target="_blank" rel="noopener noreferrer"><MessageCircle />{t('Entrar no grupo do WhatsApp')}</a>
             </Button>
           )}
           {representatives.map(({ id, name, phone }) => (
             <div key={id} className="space-y-1">
               {phone && (
                 <Button asChild variant="outline" className={CONTACT_BUTTON}>
-                  <a href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer"><MessageCircle />Falar com {name}</a>
+                  <a href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer"><MessageCircle />{t`Falar com ${name}`}</a>
                 </Button>
               )}
-              <p className="text-sm text-muted-foreground">{name} representa esta modalidade na sua sede.</p>
+              <p className="text-sm text-muted-foreground">{t`${name} representa esta modalidade na sua sede.`}</p>
             </div>
           ))}
           {onWithdraw && (
             <Button variant="link" className="px-0 text-base text-destructive underline" onClick={() => onWithdraw(enrollment)}>
-              Desistir desta modalidade
+              {t('Desistir desta modalidade')}
             </Button>
           )}
         </div>

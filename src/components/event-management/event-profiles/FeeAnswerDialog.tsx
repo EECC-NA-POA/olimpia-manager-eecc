@@ -12,6 +12,7 @@ import { formatToCurrency } from '@/utils/formatters';
 import { AnswerDialog } from '../AnswerDialog';
 import type { Profile, RegistrationFee } from './types';
 import { useSaveFee } from './useSaveFee';
+import { rich, t } from '@/i18n/t';
 
 export type FeeQuestionId = 'amount' | 'pix' | 'contact' | 'form' | 'deadline';
 
@@ -55,24 +56,24 @@ const getSchema = (fee: RegistrationFee | null) => z.object({
     if (!isValid) context.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
   };
   const amount = getAmount(data as FeeValues);
-  check(!!data.kind, 'kind', 'Escolha uma opção');
-  check(data.kind !== 'paid' || !!amount, 'valor', 'Escreva o valor assim: 149,90');
+  check(!!data.kind, 'kind', t('Escolha uma opção'));
+  check(data.kind !== 'paid' || !!amount, 'valor', t('Escreva o valor assim: 149,90'));
 
   const checkCode = (code: string, path: keyof FeeValues, expected: number | null) => {
     const codeAmount = getPixCodeAmount(code.trim());
-    check(!code.trim() || code.trim().startsWith('000201'), path, 'Este não é um código PIX copia e cola. Ele começa com 000201.');
+    check(!code.trim() || code.trim().startsWith('000201'), path, t('Este não é um código PIX copia e cola. Ele começa com 000201.'));
     check(codeAmount === null || !expected || isSameAmount(codeAmount, expected), path,
-      `Este código cobra ${formatToCurrency(codeAmount ?? 0)}, e a taxa é ${formatToCurrency(expected ?? 0)}.`);
+      t`Este código cobra ${formatToCurrency(codeAmount ?? 0)}, e a taxa é ${formatToCurrency(expected ?? 0)}.`);
   };
   checkCode(data.newCode, 'newCode', amount);
   checkCode(data.qr_code_codigo, 'qr_code_codigo', fee?.valor ?? null);
   check(!amount || !isCodeOutdated(fee, amount) || !!data.newCode.trim() || !!fee?.pix_key, 'newCode',
-    'Cole o código novo. Sem ele e sem chave PIX, a pessoa não tem como pagar.');
+    t('Cole o código novo. Sem ele e sem chave PIX, a pessoa não tem como pagar.'));
 
   const phone = onlyDigits(data.contato_telefone);
-  check(!phone || (phone.length >= 10 && phone.length <= 15), 'contato_telefone', 'Escreva o número com DDD');
-  check(!data.link_formulario.trim() || /^https?:\/\/\S+\.\S+$/.test(data.link_formulario.trim()), 'link_formulario', 'O link começa com https://');
-  check(!data.data_limite_inscricao || /^20\d\d-\d\d-\d\d$/.test(data.data_limite_inscricao), 'data_limite_inscricao', 'Confira a data');
+  check(!phone || (phone.length >= 10 && phone.length <= 15), 'contato_telefone', t('Escreva o número com DDD'));
+  check(!data.link_formulario.trim() || /^https?:\/\/\S+\.\S+$/.test(data.link_formulario.trim()), 'link_formulario', t('O link começa com https://'));
+  check(!data.data_limite_inscricao || /^20\d\d-\d\d-\d\d$/.test(data.data_limite_inscricao), 'data_limite_inscricao', t('Confira a data'));
 });
 
 const textOrNull = (text: string) => text.trim() || null;
@@ -89,9 +90,9 @@ interface FeeQuestion {
 
 const QUESTIONS: Record<FeeQuestionId, FeeQuestion> = {
   amount: {
-    title: isAthlete => isAthlete ? 'Quanto custa para competir?' : 'Quanto custa para assistir?',
+    title: isAthlete => isAthlete ? t('Quanto custa para competir?') : t('Quanto custa para assistir?'),
     fields: ['kind', 'valor', 'newCode'],
-    successText: 'Valor salvo',
+    successText: t('Valor salvo'),
     getChanges: (values, fee) => {
       const amount = getAmount(values)!;
       return {
@@ -104,9 +105,9 @@ const QUESTIONS: Record<FeeQuestionId, FeeQuestion> = {
     render: (form, fee) => <AmountQuestion form={form} fee={fee} />,
   },
   pix: {
-    title: () => 'Como a pessoa paga?',
+    title: () => t('Como a pessoa paga?'),
     fields: ['pix_key', 'qr_code_codigo'],
-    successText: 'Dados do PIX salvos',
+    successText: t('Dados do PIX salvos'),
     // A imagem do QR é do código antigo
     getChanges: (values, fee) => {
       const code = textOrNull(values.qr_code_codigo);
@@ -114,41 +115,41 @@ const QUESTIONS: Record<FeeQuestionId, FeeQuestion> = {
     },
     render: form => (
       <>
-        <TextField data-autofocus form={form} name="pix_key" label="Chave PIX" />
-        <TextField form={form} name="qr_code_codigo" label="Código PIX copia e cola, se tiver" description="Com ele, a pessoa paga sem digitar o valor." />
+        <TextField data-autofocus form={form} name="pix_key" label={t('Chave PIX')} />
+        <TextField form={form} name="qr_code_codigo" label={t('Código PIX copia e cola, se tiver')} description={t('Com ele, a pessoa paga sem digitar o valor.')} />
       </>
     ),
   },
   contact: {
-    title: () => 'Quem responde sobre o pagamento?',
-    hint: 'O nome e o WhatsApp aparecem para quem tem dúvida na hora de pagar.',
+    title: () => t('Quem responde sobre o pagamento?'),
+    hint: t('O nome e o WhatsApp aparecem para quem tem dúvida na hora de pagar.'),
     fields: ['contato_nome', 'contato_telefone'],
-    successText: 'Contato salvo',
+    successText: t('Contato salvo'),
     getChanges: values => ({ contato_nome: textOrNull(values.contato_nome), contato_telefone: onlyDigits(values.contato_telefone) || null }),
     render: form => (
       <>
-        <TextField data-autofocus form={form} name="contato_nome" label="Nome" />
-        <TextField form={form} name="contato_telefone" type="tel" label="WhatsApp" placeholder="(51) 99999-9999" />
+        <TextField data-autofocus form={form} name="contato_nome" label={t('Nome')} />
+        <TextField form={form} name="contato_telefone" type="tel" label={t('WhatsApp')} placeholder="(51) 99999-9999" />
       </>
     ),
   },
   form: {
-    title: () => 'Para onde a pessoa manda o comprovante?',
-    hint: 'Cole o link do formulário que recebe os comprovantes.',
+    title: () => t('Para onde a pessoa manda o comprovante?'),
+    hint: t('Cole o link do formulário que recebe os comprovantes.'),
     fields: ['link_formulario'],
     hideLabels: true,
-    successText: 'Link salvo',
+    successText: t('Link salvo'),
     getChanges: values => ({ link_formulario: textOrNull(values.link_formulario) }),
-    render: form => <TextField data-autofocus form={form} name="link_formulario" type="url" label="Link do formulário de comprovante" placeholder="https://" />,
+    render: form => <TextField data-autofocus form={form} name="link_formulario" type="url" label={t('Link do formulário de comprovante')} placeholder="https://" />,
   },
   deadline: {
-    title: () => 'Até que dia dá para pagar?',
-    hint: 'Pode ficar em branco, se não houver prazo.',
+    title: () => t('Até que dia dá para pagar?'),
+    hint: t('Pode ficar em branco, se não houver prazo.'),
     fields: ['data_limite_inscricao'],
     hideLabels: true,
-    successText: 'Prazo salvo',
+    successText: t('Prazo salvo'),
     getChanges: values => ({ data_limite_inscricao: values.data_limite_inscricao || null }),
-    render: form => <TextField form={form} name="data_limite_inscricao" type="date" label="Pagar até" />,
+    render: form => <TextField form={form} name="data_limite_inscricao" type="date" label={t('Pagar até')} />,
   },
 };
 
@@ -165,8 +166,8 @@ function AmountQuestion({ form, fee }: { form: UseFormReturn<FeeValues>; fee: Re
           <FormItem>
             <ChoiceList
               isSelection
-              label="Tem taxa?"
-              choices={[{ value: 'free', label: 'É gratuito' }, { value: 'paid', label: 'Tem um valor' }]}
+              label={t('Tem taxa?')}
+              choices={[{ value: 'free', label: t('É gratuito') }, { value: 'paid', label: t('Tem um valor') }]}
               value={field.value}
               onPick={field.onChange}
             />
@@ -175,19 +176,18 @@ function AmountQuestion({ form, fee }: { form: UseFormReturn<FeeValues>; fee: Re
         )}
       />
       {values.kind === 'paid' && (
-        <TextField data-autofocus form={form} name="valor" label="Valor (R$)" inputMode="decimal" placeholder="149,90" />
+        <TextField data-autofocus form={form} name="valor" label={t('Valor (R$)')} inputMode="decimal" placeholder="149,90" />
       )}
       {!!amount && isCodeOutdated(fee, amount) && (
         <div className="space-y-3 rounded-lg border border-olimpics-orange-primary bg-olimpics-orange-primary/10 p-3">
           <p className="text-base">
-            O código PIX de hoje cobra <strong>{formatToCurrency(codeAmount)}</strong>. Cole aqui o código novo,
-            de <strong>{formatToCurrency(amount)}</strong>, para a pessoa pagar o valor certo.
+            {rich`O código PIX de hoje cobra ${<strong>{formatToCurrency(codeAmount)}</strong>}. Cole aqui o código novo, de ${<strong>{formatToCurrency(amount)}</strong>}, para a pessoa pagar o valor certo.`}
           </p>
           <TextField
             form={form}
             name="newCode"
-            label="Código PIX copia e cola novo"
-            description={fee?.pix_key ? `Ainda não tem? Deixe em branco: o código antigo sai e a pessoa paga pela chave ${fee.pix_key}.` : undefined}
+            label={t('Código PIX copia e cola novo')}
+            description={fee?.pix_key ? t`Ainda não tem? Deixe em branco: o código antigo sai e a pessoa paga pela chave ${fee.pix_key}.` : undefined}
           />
         </div>
       )}

@@ -12,6 +12,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { type EventModality, isTeamModality } from './useEventModalities';
 import { getPlansQuery } from './usePlans';
 import { getTeamsQuery } from './useTeams';
+import { t } from '@/i18n/t';
 
 /** Os números ajudam a escolher, mas o juiz não fica esperando por eles */
 const LIMIT_MS = 3000;
@@ -91,7 +92,7 @@ export const useModalityProgress = (eventId: string, judgeId: string, modalities
     queryKey: ['modality-progress', eventId, judgeId],
     queryFn: () => Promise.race([
       fetchProgress(queryClient, eventId, judgeId, modalities),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado')), LIMIT_MS)),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error(t('Tempo esgotado'))), LIMIT_MS)),
     ]),
     enabled: modalities.length > 0,
     gcTime: 0,

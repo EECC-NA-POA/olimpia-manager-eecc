@@ -1,4 +1,5 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { bit, t, tSaved } from '@/i18n/t';
 
 /** Número com que a bateria final é gravada */
 export const FINAL_HEAT = 999;
@@ -107,7 +108,7 @@ export function getHeatSettings(fields: ScoringField[]) {
 /** Tentativa sem medida. O texto é que vale: o número gravado é 0 e nunca entra na conta. */
 export const FOUL: FieldValue = { value: 0, text: 'X' };
 export const PASS: FieldValue = { value: 0, text: '-' };
-const MISS_LABELS: Record<string, string> = { [FOUL.text]: 'Queimou', [PASS.text]: 'Passou a vez' };
+const MISS_LABELS: Record<string, string> = { [FOUL.text]: t('Queimou'), [PASS.text]: t('Passou a vez') };
 const isMiss = (text: string) => text.trim().toUpperCase() in MISS_LABELS;
 
 type ResultFormat = 'tempo' | 'distancia' | 'pontos';
@@ -193,12 +194,12 @@ type ParsedField = { error: string } | { value: FieldValue | null };
 
 /** Nenhuma prova do sistema passa disso: 532 no lugar de 5,32 é vírgula esquecida */
 const MAX_DISTANCE = 100;
-const NO_ZERO = 'O resultado não pode ser zero. Se não houve resultado, escolha o motivo mais abaixo.';
+const NO_ZERO = t('O resultado não pode ser zero. Se não houve resultado, escolha o motivo mais abaixo.');
 
 /** Confere o que foi digitado. `value` nulo é campo opcional em branco. */
 export function parseField(field: ScoringField, input: string): ParsedField {
   const text = input.trim();
-  if (!text) return field.obrigatorio ? { error: 'Preencha este campo.' } : { value: null };
+  if (!text) return field.obrigatorio ? { error: t('Preencha este campo.') } : { value: null };
 
   const format = getFieldFormat(field);
   if (format === 'distancia' && field.metadados?.parte && isMiss(text)) return { value: { value: 0, text: text.toUpperCase() } };
@@ -209,23 +210,23 @@ export function parseField(field: ScoringField, input: string): ParsedField {
     const time = parseTime(text);
     // Só segundos, sem minutos: 3245 é 32,45 sem a vírgula, e não 54 minutos
     if (time === null || Number(text.split(':').at(-1)!.replace(',', '.')) >= 60) {
-      return { error: 'Confira o tempo. Os segundos vão até 59, com até 3 casas depois da vírgula. Passou disso, use os minutos.' };
+      return { error: t('Confira o tempo. Os segundos vão até 59, com até 3 casas depois da vírgula. Passou disso, use os minutos.') };
     }
     return time === 0 ? { error: NO_ZERO } : { value: { value: time, text: formatTime(time, getTimeDecimals(text)) } };
   }
 
   const value = parseDecimal(text);
-  if (value === null) return { error: 'Digite só o número. Exemplo: 12,5.' };
-  if (format === 'integer' && !Number.isInteger(value)) return { error: 'Digite um número inteiro, sem vírgula.' };
+  if (value === null) return { error: t('Digite só o número. Exemplo: 12,5.') };
+  if (format === 'integer' && !Number.isInteger(value)) return { error: t('Digite um número inteiro, sem vírgula.') };
   if (format === 'distancia' || format === 'pontos') {
-    if (value < 0) return { error: 'O resultado não pode ser negativo.' };
-    if (countDecimals(text) > 2) return { error: 'Use no máximo 2 casas depois da vírgula.' };
+    if (value < 0) return { error: t('O resultado não pode ser negativo.') };
+    if (countDecimals(text) > 2) return { error: t('Use no máximo 2 casas depois da vírgula.') };
   }
   const { min, max = format === 'distancia' ? MAX_DISTANCE : undefined } = field.metadados ?? {};
   if (format === 'distancia' && value === 0) return { error: NO_ZERO };
-  if (typeof min === 'number' && value < min) return { error: `O menor valor aceito é ${toText(min)}.` };
+  if (typeof min === 'number' && value < min) return { error: t`O menor valor aceito é ${toText(min)}.` };
   if (typeof max === 'number' && value > max) {
-    return { error: `O maior valor aceito é ${toText(max)}.${format === 'distancia' && !/[.,]/.test(text) ? ' Faltou a vírgula?' : ''}` };
+    return { error: t`O maior valor aceito é ${toText(max)}.${format === 'distancia' && !/[.,]/.test(text) ? bit` Faltou a vírgula?` : bit``}` };
   }
 
   return { value: toResultValue(value, format === 'distancia') };
@@ -271,7 +272,7 @@ export const NOT_CONFIRMED: FieldValue = { value: 0, text: 'Não' };
 /** O que foi lançado, sempre no mesmo formato. Nota antiga que não dá para ler aparece como foi gravada. */
 export function formatSaved(field: ScoringField, saved: string): string {
   if (field.metadados?.parte && isMiss(saved)) {
-    return getFieldFormat(field) === 'pontos' && saved.trim() === PASS.text ? 'Não fez' : MISS_LABELS[saved.trim().toUpperCase()];
+    return getFieldFormat(field) === 'pontos' && saved.trim() === PASS.text ? t('Não fez') : MISS_LABELS[saved.trim().toUpperCase()];
   }
   if (getFieldFormat(field) === 'tempo') {
     const time = parseTime(saved);
@@ -297,7 +298,7 @@ export function splitFinal<T>(values: Record<string, T>): { prefix: string; valu
 export function getShownValues<T extends ScoringField>(fields: T[], values: Record<string, FieldValue>) {
   const situation = values[SITUATION_KEY];
   return [
-    ...(situation ? [{ key: SITUATION_KEY, label: 'Situação', text: situation.text }] : []),
+    ...(situation ? [{ key: SITUATION_KEY, label: t('Situação'), text: situation.text }] : []),
     ...fields.filter(({ chave_campo: key }) => values[key]).map(field => ({
       key: field.chave_campo,
       label: field.rotulo_campo,
@@ -305,13 +306,13 @@ export function getShownValues<T extends ScoringField>(fields: T[], values: Reco
     })),
     ...Object.entries(values)
       // No fim, "r" é quem parou de saltar
-      .flatMap(([key, { text }]) => parseHeightKey(key) ? [{ key, label: `${(parseHeightKey(key)! / 100).toFixed(2).replace('.', ',')} m`, text: text.replace(/r$/, ' parou').trim() }] : [])
+      .flatMap(([key, { text }]) => parseHeightKey(key) ? [{ key, label: `${(parseHeightKey(key)! / 100).toFixed(2).replace('.', ',')} m`, text: text.endsWith('r') ? t`${text.slice(0, -1)} parou`.trim() : text.trim() }] : [])
       .sort((a, b) => parseHeightKey(a.key)! - parseHeightKey(b.key)!),
   ];
 }
 
 export const summarizeScore = (fields: ScoringField[], values: Record<string, FieldValue>) =>
-  getShownValues(fields, values).map(({ label, text }) => `${label}: ${text}`).join(', ');
+  getShownValues(fields, values).map(({ label, text }) => `${tSaved(label)}: ${tSaved(text)}`).join(', ');
 
 interface PlacementRule {
   key: string;

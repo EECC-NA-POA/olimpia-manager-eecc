@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { cn } from '@/lib/utils';
 import { SearchInput } from './components/SearchInput';
+import { t } from '@/i18n/t';
 
 export interface AthleteFilterValues {
   name: string;
@@ -33,11 +34,11 @@ export function AthleteFilters({ filters, onChange, branches }: AthleteFiltersPr
 
       {hasManyBranches && (
         <div className="min-w-0 space-y-1.5">
-          <Label htmlFor={`${id}-branch`}>Sede</Label>
+          <Label htmlFor={`${id}-branch`}>{t('Sede')}</Label>
           <Select value={filters.branch} onValueChange={branch => onChange({ ...filters, branch })}>
             <SelectTrigger id={`${id}-branch`}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas</SelectItem>
+              <SelectItem value="all">{t('Todas')}</SelectItem>
               {branches.map(branch => (
                 <SelectItem key={branch.id} value={branch.id}>{branch.nome}</SelectItem>
               ))}
@@ -47,11 +48,11 @@ export function AthleteFilters({ filters, onChange, branches }: AthleteFiltersPr
       )}
 
       <div className={cn('min-w-0 space-y-1.5', !hasManyBranches && 'col-span-2 lg:col-span-1')}>
-        <Label htmlFor={`${id}-payment`}>Pagamento</Label>
+        <Label htmlFor={`${id}-payment`}>{t('Pagamento')}</Label>
         <Select value={filters.payment} onValueChange={payment => onChange({ ...filters, payment })}>
           <SelectTrigger id={`${id}-payment`}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value="all">{t('Todos')}</SelectItem>
             {PAYMENT_STATUSES.map(status => (
               <SelectItem key={status} value={status}>{getPaymentStatusDisplay(status).short}</SelectItem>
             ))}

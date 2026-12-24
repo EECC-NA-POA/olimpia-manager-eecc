@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import type { Branch } from '@/types/api';
 import { ActionError } from './actionErrors';
 import { fetchAllPages } from './fetchAllPages';
+import { t } from '@/i18n/t';
 
 interface NamedItem {
   id: string;
@@ -44,7 +45,7 @@ export async function fetchDelegations(eventId: string): Promise<Delegation[]> {
         .map(({ filiais }: { filiais: Branch }) => filiais)
         .sort((a: Branch, b: Branch) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' })),
       representatives: row.delegacao_representantes
-        .map(({ usuario_id, usuarios }: any) => ({ id: usuario_id, name: usuarios?.nome_completo || 'Nome não disponível' }))
+        .map(({ usuario_id, usuarios }: any) => ({ id: usuario_id, name: usuarios?.nome_completo || t('Nome não disponível') }))
         .sort(compareNames),
     }))
     .sort(compareNames);
@@ -63,7 +64,7 @@ export async function fetchDelegationCandidates(eventId: string): Promise<Delega
 
   const people = new Map<string, DelegationCandidate>(rows.map(({ usuario_id: id, usuarios: person }) => [id, {
     id,
-    name: person?.nome_completo || 'Nome não disponível',
+    name: person?.nome_completo || t('Nome não disponível'),
     branchName: person?.filiais?.nome ?? '',
   }]));
   return [...people.values()].sort(compareNames);
@@ -84,7 +85,7 @@ async function changeLinks(kind: keyof typeof LINKS, delegationId: string, previ
     const { error } = await supabase
       .from(table)
       .upsert(added.map(id => ({ delegacao_id: delegationId, [column]: id })), { onConflict: `delegacao_id,${column}`, ignoreDuplicates: true });
-    if (error?.code === '23505') throw new ActionError('Uma das pessoas já representa outra delegação. Confira a lista e tente de novo.');
+    if (error?.code === '23505') throw new ActionError(t('Uma das pessoas já representa outra delegação. Confira a lista e tente de novo.'));
     if (error) throw error;
   }
 
@@ -92,7 +93,7 @@ async function changeLinks(kind: keyof typeof LINKS, delegationId: string, previ
     // Sem permissão o banco não acusa erro, só não apaga nada
     const { data, error } = await supabase.from(table).delete().eq('delegacao_id', delegationId).in(column, removed).select('delegacao_id');
     if (error) throw error;
-    if (data.length === 0) throw new ActionError('Esta delegação já tinha mudado ou você não pode mudá-la.');
+    if (data.length === 0) throw new ActionError(t('Esta delegação já tinha mudado ou você não pode mudá-la.'));
   }
 }
 
@@ -106,7 +107,7 @@ export async function createDelegation(eventId: string, { name, branchIds, perso
   } catch (linkError) {
     // Pela metade ela não serve, e salvar de novo criaria outra igual
     const { data: undone } = await supabase.from('delegacoes').delete().eq('id', data.id).select('id');
-    if (!undone?.length) throw new ActionError('Ela ficou pela metade. Abra a delegação na lista e complete o que falta.');
+    if (!undone?.length) throw new ActionError(t('Ela ficou pela metade. Abra a delegação na lista e complete o que falta.'));
     throw linkError;
   }
 }
@@ -119,7 +120,7 @@ export async function updateDelegation(current: Delegation, { name, description,
       .eq('id', current.id)
       .select('id');
     if (error) throw error;
-    if (data.length === 0) throw new ActionError('Esta delegação não existe mais ou você não pode mudá-la.');
+    if (data.length === 0) throw new ActionError(t('Esta delegação não existe mais ou você não pode mudá-la.'));
   }
   await changeLinks('branches', current.id, current.branches.map(({ id }) => id), branchIds);
   await changeLinks('people', current.id, current.representatives.map(({ id }) => id), personIds);
@@ -128,5 +129,5 @@ export async function updateDelegation(current: Delegation, { name, description,
 export async function deleteDelegation(id: string) {
   const { data, error } = await supabase.from('delegacoes').delete().eq('id', id).select('id');
   if (error) throw error;
-  if (data.length === 0) throw new ActionError('Esta delegação já tinha sido removida ou você não pode mudá-la.');
+  if (data.length === 0) throw new ActionError(t('Esta delegação já tinha sido removida ou você não pode mudá-la.'));
 }

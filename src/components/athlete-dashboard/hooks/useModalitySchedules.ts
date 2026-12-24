@@ -2,6 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { formatDateOnly } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
+import { lowerDay } from '@/i18n/format';
+import { joinNames } from '@/lib/text';
+import { joinTimes } from '@/lib/dates';
+import { bit, t } from '@/i18n/t';
 
 export interface ModalityScheduleItem {
   modalidade_id: number;
@@ -44,18 +48,18 @@ export const useModalitySchedules = (eventId: string | null) => {
 
       const schedules: ModalityScheduleItem[] = [];
       const dayNameMap: Record<string, string> = {
-        'segunda': 'Segunda-feira',
-        'terça': 'Terça-feira',
-        'terca': 'Terça-feira',
-        'quarta': 'Quarta-feira',
-        'quinta': 'Quinta-feira',
-        'sexta': 'Sexta-feira',
-        'sábado': 'Sábado',
-        'sabado': 'Sábado',
-        'domingo': 'Domingo'
+        'segunda': t('Segunda-feira'),
+        'terça': t('Terça-feira'),
+        'terca': t('Terça-feira'),
+        'quarta': t('Quarta-feira'),
+        'quinta': t('Quinta-feira'),
+        'sexta': t('Sexta-feira'),
+        'sábado': t('Sábado'),
+        'sabado': t('Sábado'),
+        'domingo': t('Domingo')
       };
 
-      const dayNames = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const dayNames = [t('Domingo'), t('Segunda-feira'), t('Terça-feira'), t('Quarta-feira'), t('Quinta-feira'), t('Sexta-feira'), t('Sábado')];
       
       (data || []).forEach((item: any) => {
         const activity = item.cronograma_atividades;
@@ -127,9 +131,9 @@ export const getSchedulesForModality = (
 
 /** "08:00 às 09:30". Vazio quando a hora ainda não foi definida. */
 const formatScheduleTime = ({ horario_inicio, horario_fim }: ModalityScheduleItem) =>
-  [horario_inicio, horario_inicio && horario_fim].filter(Boolean).map(time => time!.slice(0, 5)).join(' às ');
+  horario_inicio ? joinTimes(horario_inicio.slice(0, 5), horario_fim && horario_fim.slice(0, 5)) : '';
 
-const WEEK_DAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+const WEEK_DAYS = [t('Segunda-feira'), t('Terça-feira'), t('Quarta-feira'), t('Quinta-feira'), t('Sexta-feira'), t('Sábado'), t('Domingo')];
 
 const getOrder = ({ dia, dia_semana, horario_inicio }: ModalityScheduleItem) =>
   `${dia ?? '9'}|${WEEK_DAYS.indexOf(dia_semana)}|${horario_inicio ?? '99:99'}`;
@@ -148,12 +152,12 @@ const getSessions = (schedules: ModalityScheduleItem[]): ModalityScheduleItem[][
 const describeWeekDays = (session: ModalityScheduleItem[]) => {
   const names = session.map(({ dia_semana }, index) => {
     const name = dia_semana.replace('-feira', '');
-    return index === 0 ? name : name.toLowerCase();
+    return index === 0 ? name : lowerDay(name);
   });
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
+  return joinNames(names);
 };
 
-const UNDATED = 'Dia ainda não divulgado';
+const UNDATED = t('Dia ainda não divulgado');
 
 /** Em uma linha: "Sáb, 10/04, 08:00 às 09:30, Pista de Atletismo e mais 1 dia" */
 export function describeSchedules(schedules: ModalityScheduleItem[]): string {
@@ -164,7 +168,7 @@ export function describeSchedules(schedules: ModalityScheduleItem[]): string {
   const text = [day, formatScheduleTime(first), first.local].filter(Boolean).join(', ');
   const otherDays = new Set(others.flat().map(({ dia, dia_semana }) => dia ?? dia_semana));
   session.forEach(({ dia, dia_semana }) => otherDays.delete(dia ?? dia_semana));
-  return otherDays.size === 0 ? text : `${text} e mais ${otherDays.size} ${otherDays.size === 1 ? 'dia' : 'dias'}`;
+  return otherDays.size === 0 ? text : t`${text} e mais ${otherDays.size} ${otherDays.size === 1 ? bit`dia` : bit`dias`}`;
 }
 
 /** O que a linha da modalidade usa de uma inscrição */
@@ -209,7 +213,7 @@ export function groupByDay<T extends ModalityEnrollment>(enrollments: T[], sched
   const describeDay = (day: string) => {
     const text = formatDateOnly(day, "EEEE, d 'de' MMMM");
     if (day === today) return text;
-    return day === tomorrow ? `Amanhã, ${text}` : text[0].toUpperCase() + text.slice(1);
+    return day === tomorrow ? t`Amanhã, ${text}` : text[0].toUpperCase() + text.slice(1);
   };
   const days = [...new Set(rows.flatMap(({ schedule }) => schedule?.dia ?? []))].sort().map(day => ({
     title: describeDay(day),
@@ -220,7 +224,7 @@ export function groupByDay<T extends ModalityEnrollment>(enrollments: T[], sched
 
   return [
     ...days.filter(({ isPast }) => !isPast),
-    { title: 'Toda semana', rows: rows.filter(({ schedule }) => schedule && !schedule.dia) },
+    { title: t('Toda semana'), rows: rows.filter(({ schedule }) => schedule && !schedule.dia) },
     { title: UNDATED, rows: rows.filter(({ schedule }) => !schedule) },
     ...days.filter(({ isPast }) => isPast),
   ].filter(group => group.rows.length > 0);

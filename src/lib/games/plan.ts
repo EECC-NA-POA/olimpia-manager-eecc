@@ -1,4 +1,5 @@
 import type { HeatPlan, Place } from '../heats';
+import { bit, t } from '@/i18n/t';
 
 /** Um jogo montado: a `bateria` é o número dele, e a `raia` diz a quadra e o lado */
 export interface Game {
@@ -40,10 +41,10 @@ export function parseSlot(id: string): Slot | null {
 }
 
 /** Só para a organização e o juiz: para o atleta, "1º do grupo A" seria a colocação */
-export function describeSlot(id: string) {
+export function describeSlot(id: string, ofGame = t('do jogo')) {
   const slot = parseSlot(id);
   if (!slot) return '';
-  return slot.type === 'group' ? `${slot.position}º do grupo ${getGroupLetter(slot.group)}` : `${slot.takesWinner ? 'Vencedor' : 'Perdedor'} do jogo ${slot.number}`;
+  return slot.type === 'group' ? t`${slot.position}º do grupo ${getGroupLetter(slot.group)}` : t`${slot.takesWinner ? bit`Vencedor` : bit`Perdedor`} ${ofGame} ${slot.number}`;
 }
 
 /** O grupo do jogo, a partir de 0. Menos 1 no mata-mata. */
@@ -55,7 +56,7 @@ export interface Phase {
   games: Game[];
 }
 
-const NAMES = ['Final', 'Semifinal', 'Quartas de final', 'Oitavas de final'];
+const NAMES = [t('Final'), t('Semifinal'), t('Quartas de final'), t('Oitavas de final')];
 
 /** O mata-mata, da primeira fase até a final. Sai das vagas: um jogo de atrasado pode ter número maior que o da final. */
 export function listPhases({ places, groups }: Pick<HeatPlan, 'places' | 'groups'>): Phase[] {
@@ -66,8 +67,8 @@ export function listPhases({ places, groups }: Pick<HeatPlan, 'places' | 'groups
 
   const rounds: Game[][] = [main.filter(game => !main.some(next => feeds(game, next, 'V')))];
   while (rounds[0].length > 0) rounds.unshift(main.filter(game => rounds[0].some(next => feeds(game, next, 'V'))));
-  const phases = rounds.slice(1).map((games, index, { length }) => ({ name: NAMES[length - 1 - index] ?? `${index + 1}ª fase`, games }));
-  return third.length > 0 ? [...phases.slice(0, -1), { name: '3º lugar', games: third }, ...phases.slice(-1)] : phases;
+  const phases = rounds.slice(1).map((games, index, { length }) => ({ name: NAMES[length - 1 - index] ?? t`${index + 1}ª fase`, games }));
+  return third.length > 0 ? [...phases.slice(0, -1), { name: t('3º lugar'), games: third }, ...phases.slice(-1)] : phases;
 }
 
 /** Os jogos que acontecem ao mesmo tempo. Começa outra leva quando a quadra não é maior que a do jogo anterior, e em cada fase das finais. */

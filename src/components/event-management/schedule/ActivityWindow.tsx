@@ -6,8 +6,9 @@ import { cn } from '@/lib/utils';
 import { AudienceFields, NameField, NextDayQuestion, PlaceFields, WhenFields } from './ActivityFields';
 import type { ActivityViewProps } from './ActivitySteps';
 import { DeleteActivityButton } from './DeleteActivityButton';
+import { t } from '@/i18n/t';
 
-const REPEATS = [{ isWeekly: false, label: 'Um dia só' }, { isWeekly: true, label: 'Toda semana' }];
+const REPEATS = [{ isWeekly: false, label: t('Um dia só') }, { isWeekly: true, label: t('Toda semana') }];
 
 /** No computador: tudo à vista, numa janela só */
 export function ActivityWindow({
@@ -21,7 +22,7 @@ export function ActivityWindow({
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-5">
       <NameField form={form} />
-      <div role="group" aria-label="Quando acontece" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+      <div role="group" aria-label={t('Quando acontece')} className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
         {REPEATS.map(option => (
           <button
             key={option.label}
@@ -44,10 +45,10 @@ export function ActivityWindow({
 
       <div className="sticky -bottom-6 -mx-6 -mb-6 flex items-center gap-2 border-t bg-background px-6 pb-6 pt-3">
         {onDelete && <DeleteActivityButton disabled={isSaving} onClick={onDelete} />}
-        <Button type="button" variant="outline" className="ml-auto text-base" disabled={isSaving} onClick={onLeave}>Voltar</Button>
+        <Button type="button" variant="outline" className="ml-auto text-base" disabled={isSaving} onClick={onLeave}>{t('Voltar')}</Button>
         <Button type="submit" className="text-base" disabled={isSaving}>
           {isSaving && <Loader2 className="animate-spin" />}
-          Salvar atividade
+          {t('Salvar atividade')}
         </Button>
       </div>
     </form>

@@ -9,6 +9,7 @@ import { type HeatPlan, isSamePlan, toSavedPlan } from '@/lib/heats';
 import { getPlanDraftKey, type PlanDraft, readPlanDraft, writePlanDraft } from '@/lib/planDraft';
 import { type GetSpot, listChanged, mergePlans } from '@/lib/planMerge';
 import { useUnsavedNotice } from './useUnsavedNotice';
+import { t } from '@/i18n/t';
 
 export type PlanStatus = 'idle' | 'saving' | 'saved' | 'failed';
 type Side = 'mine' | 'theirs';
@@ -46,7 +47,7 @@ export function usePlanEditor({ eventId, modelId, saved, getSpot, canEdit }: Pla
   const isSaving = useRef(false);
   /** O motivo que a pessoa já leu: mudar mais alguém não repete o aviso */
   const lastReason = useRef<string | null>(null);
-  useUnsavedNotice(() => status === 'failed', 'A montagem não foi salva', 'O que você fez continua guardado neste aparelho.');
+  useUnsavedNotice(() => status === 'failed', t('A montagem não foi salva'), t('O que você fez continua guardado neste aparelho.'));
 
   const keep = (next: Omit<PlanDraft, 'base'> | null) => {
     draft.current = next && { ...next, base: base.current };
@@ -68,7 +69,7 @@ export function usePlanEditor({ eventId, modelId, saved, getSpot, canEdit }: Pla
     base.current = current;
     keep(joined && !isSamePlan(joined, current) ? { plan: joined } : null);
     setPlan(joined);
-    if (isChanged && draft.current) toast.warning('Outra pessoa também mudou esta prova', { description: 'As duas mudanças estão juntas nesta tela.' });
+    if (isChanged && draft.current) toast.warning(t('Outra pessoa também mudou esta prova'), { description: t('As duas mudanças estão juntas nesta tela.') });
     return true;
   };
 
@@ -81,7 +82,7 @@ export function usePlanEditor({ eventId, modelId, saved, getSpot, canEdit }: Pla
       join(saved);
       setStatus(draft.current ? 'failed' : 'idle');
       // Sem isto, quem não quer mais a mudança de antes não teria como largar dela
-      if (isFirst.current && draft.current) setPast([{ plan: saved, text: 'Esta mudança tinha ficado sem salvar.' }]);
+      if (isFirst.current && draft.current) setPast([{ plan: saved, text: t('Esta mudança tinha ficado sem salvar.') }]);
     } else {
       if (!isSamePlan(saved, base.current)) setPast([]);
       base.current = saved;
@@ -115,7 +116,7 @@ export function usePlanEditor({ eventId, modelId, saved, getSpot, canEdit }: Pla
       setStatus('failed');
       console.error('Montagem não salva', error);
       const reason = getActionErrorDescription(error);
-      if (reason !== lastReason.current) toast.error('A mudança não foi salva', { description: reason });
+      if (reason !== lastReason.current) toast.error(t('A mudança não foi salva'), { description: reason });
       lastReason.current = reason;
     } finally {
       isSaving.current = false;
@@ -158,7 +159,7 @@ export function usePlanEditor({ eventId, modelId, saved, getSpot, canEdit }: Pla
         lastReason.current = null;
         setConflict(null);
         // Quem escolheu errado ainda desfaz
-        setPast([{ plan: side === 'mine' ? theirs : mine, text: side === 'mine' ? 'Ficou a sua montagem.' : 'Ficou a montagem que estava no sistema.' }]);
+        setPast([{ plan: side === 'mine' ? theirs : mine, text: side === 'mine' ? t('Ficou a sua montagem.') : t('Ficou a montagem que estava no sistema.') }]);
         if (chosen && side === 'mine') return set(chosen);
         ignoreSecondTap();
         keep(null);

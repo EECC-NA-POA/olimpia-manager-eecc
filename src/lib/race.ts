@@ -1,5 +1,6 @@
 import type { ScoreChanges } from './api/scores';
 import { DISQUALIFIED, type FieldValue, FINAL_HEAT, FINAL_PREFIX, formatTime, getTimeDecimals, LANE_KEY, MISSED, parseTime, SITUATION_KEY } from './scoring';
+import { t, tSaved } from '@/i18n/t';
 
 /** Os dois relógios do celular: o contínuo, que não muda com o acerto da hora, e a hora */
 export interface Instant {
@@ -44,10 +45,10 @@ export interface HeatDraft {
 /** Terminou a prova, mas ninguém tomou o tempo */
 export const NO_TIME = 'Chegou, sem tempo';
 export const RACE_SITUATIONS = [
-  { value: MISSED, label: MISSED },
-  { value: 'Não terminou', label: 'Não terminou' },
-  { value: NO_TIME, label: 'Chegou, mas ficou sem tempo' },
-  { value: DISQUALIFIED, label: DISQUALIFIED },
+  { value: MISSED, label: tSaved(MISSED) },
+  { value: 'Não terminou', label: t('Não terminou') },
+  { value: NO_TIME, label: t('Chegou, mas ficou sem tempo') },
+  { value: DISQUALIFIED, label: tSaved(DISQUALIFIED) },
 ];
 
 /** A hora do toque, e não a de quando a tela conseguiu atender */
@@ -114,7 +115,7 @@ const say = (draft: HeatDraft, ...said: Said[]): HeatDraft => ({ ...draft, said:
 
 /** Com toque esperando, basta o nome. Sem toque, falta dizer quem ficou sem tempo: `untimed`. */
 export function addArrival(draft: HeatDraft, id: string, untimed?: string): HeatDraft {
-  if (getPending(draft) === 0 && !untimed) throw new Error('Falta dizer quem ficou sem tempo');
+  if (getPending(draft) === 0 && !untimed) throw new Error(t('Falta dizer quem ficou sem tempo'));
   const isKnown = draft.people.some(person => person.id === id);
   const { [id]: _manual, ...manual } = draft.manual;
   const people = isKnown ? draft.people : [...draft.people, { id, lane: null }];

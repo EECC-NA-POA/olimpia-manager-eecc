@@ -4,6 +4,7 @@ import { updateModalityStatus } from '@/lib/api/modalities';
 import { updateExemption, updatePaymentAmount, updatePaymentStatus } from '@/lib/api/payments';
 import { getModalityStatusDisplay, getPaymentStatusDisplay } from '@/lib/athleteStatus';
 import { formatToCurrency } from '@/utils/formatters';
+import { t } from '@/i18n/t';
 
 const useAthleteUpdate = <T,>(update: (variables: T) => Promise<void>, getSuccessText: (variables: T) => string, errorText: string) =>
   useSaveMutation({
@@ -19,27 +20,27 @@ const useAthleteUpdate = <T,>(update: (variables: T) => Promise<void>, getSucces
 export const useUpdatePaymentAmount = (athleteId: string, eventId: string) =>
   useAthleteUpdate(
     (amount: number) => updatePaymentAmount(athleteId, amount, eventId),
-    amount => `Valor salvo: ${formatToCurrency(amount)}`,
-    'O valor não foi salvo'
+    amount => t`Valor salvo: ${formatToCurrency(amount)}`,
+    t('O valor não foi salvo')
   );
 
 export const useUpdatePaymentStatus = (athleteId: string, eventId: string) =>
   useAthleteUpdate(
     (status: string) => updatePaymentStatus(athleteId, status, eventId),
-    status => `Pagamento: ${getPaymentStatusDisplay(status).label.toLowerCase()}`,
-    'O pagamento não foi alterado'
+    status => t`Pagamento: ${getPaymentStatusDisplay(status).label.toLowerCase()}`,
+    t('O pagamento não foi alterado')
   );
 
 export const useUpdateExemption = (athleteId: string, eventId: string) =>
   useAthleteUpdate(
     (reason: string | null) => updateExemption(athleteId, eventId, reason),
-    reason => reason === null ? 'Isenção retirada' : 'Isenção registrada',
-    'A isenção não foi alterada'
+    reason => reason === null ? t('Isenção retirada') : t('Isenção registrada'),
+    t('A isenção não foi alterada')
   );
 
 export const useUpdateModalityStatus = () =>
   useAthleteUpdate(
     ({ id, status, reason }: { id: string; status: string; reason: string }) => updateModalityStatus(id, status, reason),
-    ({ status }) => `Inscrição: ${getModalityStatusDisplay(status).label.toLowerCase()}`,
-    'A inscrição não foi alterada'
+    ({ status }) => t`Inscrição: ${getModalityStatusDisplay(status).label.toLowerCase()}`,
+    t('A inscrição não foi alterada')
   );

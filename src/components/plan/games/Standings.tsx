@@ -4,6 +4,7 @@ import { paint } from '@/components/venue/Piece';
 import { toSentence } from '@/lib/planText';
 import { getPart, type Pair } from '@/lib/sports';
 import type { GamesPlan } from './useGamesPlan';
+import { bit, rich, t } from '@/i18n/t';
 
 interface StandingsProps {
   games: GamesPlan;
@@ -23,7 +24,7 @@ export function Standings({ games, group, title, isReadOnly, onAsk }: StandingsP
   const rows = tournament.tables[group];
   const hasGames = rows.some(({ played }) => played > 0);
   const passers = listPassers(group);
-  const headers = [points[0] === 1 ? 'Vitórias' : 'Pontos', toSentence(noun.many), moves ? 'Golpes' : tempos ? 'Saldo' : toSentence(getPart(rules).many)];
+  const headers = [points[0] === 1 ? t('Vitórias') : t('Pontos'), toSentence(noun.many), moves ? t('Golpes') : tempos ? t('Saldo') : toSentence(getPart(rules).many)];
   const describeScored = ([own, other]: Pair) => moves ? own : tempos ? `${own > other ? '+' : ''}${own - other}` : `${own} x ${other}`;
   return (
     <section className={`games-standings ${hasGames ? 'has-position' : ''} ${moves || tempos ? '' : 'has-pairs'} ${noun.many.length > 6 ? 'has-long-noun' : ''}`} aria-label={title}>
@@ -31,10 +32,10 @@ export function Standings({ games, group, title, isReadOnly, onAsk }: StandingsP
       {rows.map(({ id, position, points: total, played, scored, reason, isOut }, index) => {
         const { name, color, drag, onPick, tone, action } = toEntrantPiece(id);
         const isPassing = passers.includes(id);
-        const second = toSentence([isPassing && 'passa', isOut && 'não veio', reason && played > 0 && rows[index + 1].played > 0 && rows[index + 1].position > position && `na frente ${reason}`].filter(Boolean).join(', '));
+        const second = toSentence([isPassing && t('passa'), isOut && t('não veio'), reason && played > 0 && rows[index + 1].played > 0 && rows[index + 1].position > position && t`na frente ${reason}`].filter(Boolean).join(', '));
         const cells = (
           <>
-            {hasGames && <i>{position}º</i>}
+            {hasGames && <i>{t`${position}º`}</i>}
             <span className="min-w-0"><strong className={isLongName(name) ? 'is-long' : ''}>{name}</strong>{second && <small>{second}</small>}{action && !isReadOnly && <span className="sr-only">, {action}</span>}</span>
             {[total, played, describeScored(scored)].map((value, column) => <b key={column}><span className="sr-only">{headers[column]}: </span>{value}</b>)}
           </>
@@ -46,7 +47,7 @@ export function Standings({ games, group, title, isReadOnly, onAsk }: StandingsP
       })}
       {choices[group].map(({ slot }) => (
         <button key={slot} type="button" className="games-redo" onClick={() => { askTie(slot); onAsk?.(); }}>
-          {getLabel(slot)} passa por escolha da organização. <u>Escolher de novo</u>
+          {rich`${getLabel(slot)} passa por escolha da organização. ${<u>{bit`Escolher de novo`}</u>}`}
         </button>
       ))}
     </section>

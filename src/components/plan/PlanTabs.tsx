@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Check } from 'lucide-react';
+import { t } from '@/i18n/t';
 
 interface PlanTabsProps {
   /** `is-...` de `.board-tabs`: a aba é da cor do chão da prova */
@@ -33,7 +34,7 @@ export function PlanTab({ id, label, isShown, isFull, isTarget, onClick }: PlanT
   return (
     <button type="button" ref={node => { ref.current = node; setNodeRef(node); }} aria-pressed={isShown} className={isOver ? 'is-over' : isTarget ? 'is-target' : ''} onClick={onClick}>
       {label}
-      {isFull && <Check className="ml-1 inline h-4 w-4" strokeWidth={3} aria-label="com resultado" />}
+      {isFull && <Check className="ml-1 inline h-4 w-4" strokeWidth={3} aria-label={t('com resultado')} />}
     </button>
   );
 }

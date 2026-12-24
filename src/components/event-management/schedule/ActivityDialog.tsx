@@ -13,6 +13,7 @@ import { readActivityDraft, writeActivityDraft } from './activityDraft';
 import { type ActivityForm, activitySchema, toActivityInput, toForm } from './activityForm';
 import { ActivitySteps } from './ActivitySteps';
 import { ActivityWindow } from './ActivityWindow';
+import { rich, t } from '@/i18n/t';
 
 interface ActivityDialogProps {
   eventId: string;
@@ -84,14 +85,14 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
       <Dialog open inHistory onOpenChange={open => { if (!open) handleLeave(); }}>
         <DialogContent className={cn('max-w-2xl content-start md:scroll-pb-24', FULL_SCREEN_ON_PHONE)}>
           <DialogHeader className="text-left max-sm:px-0">
-            <DialogTitle>{activity ? 'Mudar atividade' : 'Nova atividade'}</DialogTitle>
-            <DialogDescription className="max-md:sr-only">Aparece na tela Cronograma dos atletas.</DialogDescription>
+            <DialogTitle>{activity ? t('Mudar atividade') : t('Nova atividade')}</DialogTitle>
+            <DialogDescription className="max-md:sr-only">{t('Aparece na tela Cronograma dos atletas.')}</DialogDescription>
           </DialogHeader>
 
           {recovered && (
             <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
-              <p className="min-w-[12rem] flex-1">Recuperamos o que você tinha preenchido e não salvou.</p>
-              <Button type="button" variant="outline" className="bg-background" onClick={() => { form.reset(initial); setRecovered(null); }}>Começar de novo</Button>
+              <p className="min-w-[12rem] flex-1">{t('Recuperamos o que você tinha preenchido e não salvou.')}</p>
+              <Button type="button" variant="outline" className="bg-background" onClick={() => { form.reset(initial); setRecovered(null); }}>{t('Começar de novo')}</Button>
             </div>
           )}
 
@@ -103,10 +104,10 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
 
       {question === 'leave' && (
         <ConfirmDialog
-          title="Sair sem salvar?"
-          description="O que você preencheu será perdido."
-          confirmLabel="Sair sem salvar"
-          cancelLabel="Continuar preenchendo"
+          title={t('Sair sem salvar?')}
+          description={t('O que você preencheu será perdido.')}
+          confirmLabel={t('Sair sem salvar')}
+          cancelLabel={t('Continuar preenchendo')}
           destructive
           onConfirm={close}
           onClose={() => setQuestion(null)}
@@ -114,9 +115,9 @@ export function ActivityDialog({ eventId, draftTarget, activity, options, canBeF
       )}
       {question === 'delete' && activity && (
         <ConfirmDialog
-          title="Excluir esta atividade?"
-          description={<><strong>{activity.name}</strong> sai do cronograma de todos. Não dá para desfazer.</>}
-          confirmLabel="Excluir atividade"
+          title={t('Excluir esta atividade?')}
+          description={<>{rich`${<strong>{activity.name}</strong>} sai do cronograma de todos. Não dá para desfazer.`}</>}
+          confirmLabel={t('Excluir atividade')}
           destructive
           isSaving={remove.isPending}
           // Apagada, a atividade some da lista e `ScheduleSection` fecha esta janela

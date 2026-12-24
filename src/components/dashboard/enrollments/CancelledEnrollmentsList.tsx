@@ -5,6 +5,7 @@ import { matchesSearch } from '@/lib/text';
 import { Pager } from '../components/Pager';
 import { SearchInput } from '../components/SearchInput';
 import { StatusBadge } from '../components/StatusBadge';
+import { t, tSaved } from '@/i18n/t';
 
 const PER_PAGE = 20;
 const SEARCH_FROM = 9;
@@ -29,7 +30,7 @@ export function CancelledEnrollmentsList({ enrollments }: { enrollments: Cancell
         <SearchInput value={search} onChange={value => { setSearch(value); setChosenPage(1); }} />
       )}
       {found.length === 0 ? (
-        <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com esta busca.</p>
+        <p className="py-8 text-center text-muted-foreground">{t('Ninguém encontrado com esta busca.')}</p>
       ) : (
         <ul className="divide-y rounded-xl border bg-card">
           {found.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(({ id, nome_atleta, modalidade_nome, filial, status, justificativa }) => (
@@ -39,7 +40,7 @@ export function CancelledEnrollmentsList({ enrollments }: { enrollments: Cancell
                 <StatusBadge {...getModalityStatusDisplay(status)} />
               </div>
               <p className="break-words text-sm text-muted-foreground">{modalidade_nome} · {filial}</p>
-              {justificativa && <p className="break-words text-sm">Motivo: {justificativa}</p>}
+              {justificativa && <p className="break-words text-sm">{t`Motivo: ${tSaved(justificativa)}`}</p>}
             </li>
           ))}
         </ul>

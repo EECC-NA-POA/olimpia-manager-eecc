@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useBackButton } from '@/hooks/useBackButton';
 import { useClosingTap } from '@/hooks/useSingleTap';
 import { getModalityStatusDisplay } from '@/lib/athleteStatus';
+import { bit, t } from '@/i18n/t';
 
 const STATUSES = ['pendente', 'confirmado', 'rejeitado', 'cancelado'];
 const REQUIRES_REASON = ['pendente', 'cancelado'];
@@ -34,9 +35,9 @@ export function ModalityStatusForm({ savedStatus, isSaving, onSave, onClose }: M
 
   return (
     <div ref={formRef} className="scroll-m-4 space-y-3 rounded-xl bg-muted/50 p-3">
-      <p className="font-medium">Qual é a situação?</p>
+      <p className="font-medium">{t('Qual é a situação?')}</p>
       <ChoiceList
-        label="Situação"
+        label={t('Situação')}
         isSelection
         choices={STATUSES.filter(value => value !== savedStatus).map(value => ({ value, label: getModalityStatusDisplay(value).label }))}
         value={status}
@@ -44,23 +45,23 @@ export function ModalityStatusForm({ savedStatus, isSaving, onSave, onClose }: M
       />
       {status && status !== 'confirmado' && (
         <div className="space-y-2">
-          <label htmlFor={id} className="text-sm font-medium">Motivo {isReasonRequired ? '(obrigatório)' : '(opcional)'}</label>
+          <label htmlFor={id} className="text-sm font-medium">{t`Motivo ${isReasonRequired ? bit`(obrigatório)` : bit`(opcional)`}`}</label>
           <Textarea
             id={id}
             rows={2}
             value={reason}
             disabled={isSaving}
             onChange={event => setReason(event.target.value)}
-            placeholder="Escreva o motivo em poucas palavras"
+            placeholder={t('Escreva o motivo em poucas palavras')}
           />
         </div>
       )}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-        <Button variant="outline" disabled={isSaving} onClick={onClose}>Voltar</Button>
+        <Button variant="outline" disabled={isSaving} onClick={onClose}>{t('Voltar')}</Button>
         {status && (
           <Button disabled={isSaving || (isReasonRequired && !reason.trim())} onClick={() => onSave(status, reason.trim())}>
             {isSaving && <Loader2 className="animate-spin" />}
-            Salvar
+            {t('Salvar')}
           </Button>
         )}
       </div>

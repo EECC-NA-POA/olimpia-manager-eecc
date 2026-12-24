@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 import { ModalityChecklist, type ModalityOption } from '../ModalityChecklist';
 import { type ActivityForm, hasDayTimes } from './activityForm';
 import { getWeekdayLabel } from './activityText';
+import { lowerDay } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 interface FieldsProps {
   form: UseFormReturn<ActivityForm>;
@@ -41,7 +43,7 @@ function TextField({ form, name, label, type = 'text', placeholder }: TextFieldP
         {...form.register(name, { onChange: () => form.clearErrors(name === 'start' ? ['start', 'end'] : name) })}
       />
       <FieldError>{form.formState.errors[name]?.message}</FieldError>
-      {type === 'date' && value && value < format(new Date(), 'yyyy-MM-dd') && <p role="status" className="text-sm text-amber-800">Este dia já passou.</p>}
+      {type === 'date' && value && value < format(new Date(), 'yyyy-MM-dd') && <p role="status" className="text-sm text-amber-800">{t('Este dia já passou.')}</p>}
     </div>
   );
 }
@@ -96,7 +98,7 @@ const PerDayButton = ({ form, children }: FieldsProps & { children: string }) =>
 };
 
 export const NameField = ({ form }: FieldsProps) =>
-  <TextField form={form} name="name" label="Nome da atividade" placeholder="Ex.: Treino de vôlei" />;
+  <TextField form={form} name="name" label={t('Nome da atividade')} placeholder={t('Ex.: Treino de vôlei')} />;
 
 function WeekdayButtons({ form }: FieldsProps) {
   const slots = form.watch('slots');
@@ -109,7 +111,7 @@ function WeekdayButtons({ form }: FieldsProps) {
   };
   return (
     <div className="space-y-2">
-      <div role="group" aria-label="Dias da semana" className="grid grid-cols-4 gap-1 min-[360px]:grid-cols-7 min-[360px]:gap-0.5 sm:gap-1.5">
+      <div role="group" aria-label={t('Dias da semana')} className="grid grid-cols-4 gap-1 min-[360px]:grid-cols-7 min-[360px]:gap-0.5 sm:gap-1.5">
         {WEEKDAYS.map(({ value, label }) => {
           const isOn = slots.some(({ weekday }) => weekday === value);
           return (
@@ -139,9 +141,9 @@ export function WhenFields({ form }: FieldsProps) {
   if (!values.isWeekly) {
     return (
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
-        <div className="col-span-2 sm:col-span-1"><TextField form={form} name="date" label="Dia" type="date" /></div>
-        <TextField form={form} name="start" label="Início" type="time" />
-        <TextField form={form} name="end" label="Fim" type="time" />
+        <div className="col-span-2 sm:col-span-1"><TextField form={form} name="date" label={t('Dia')} type="date" /></div>
+        <TextField form={form} name="start" label={t('Início')} type="time" />
+        <TextField form={form} name="end" label={t('Fim')} type="time" />
       </div>
     );
   }
@@ -156,8 +158,8 @@ export function WhenFields({ form }: FieldsProps) {
             <div key={weekday} role="group" aria-label={getWeekdayLabel(weekday)} className="space-y-2">
               <p className="font-semibold">{getWeekdayLabel(weekday)}</p>
               <div className="grid grid-cols-2 gap-3">
-                <SlotField form={form} index={index} name="start" label="Início" type="time" />
-                <SlotField form={form} index={index} name="end" label="Fim" type="time" />
+                <SlotField form={form} index={index} name="start" label={t('Início')} type="time" />
+                <SlotField form={form} index={index} name="end" label={t('Fim')} type="time" />
               </div>
             </div>
           ))}
@@ -169,20 +171,20 @@ export function WhenFields({ form }: FieldsProps) {
               form.setValue('isPerDay', false);
               form.clearErrors();
             }}>
-              Usar o mesmo horário e lugar em todos os dias
+              {t('Usar o mesmo horário e lugar em todos os dias')}
             </TextButton>
           )}
         </div>
       ) : (
         <div>
           <div className="grid grid-cols-2 gap-3">
-            <TextField form={form} name="start" label="Início" type="time" />
-            <TextField form={form} name="end" label="Fim" type="time" />
+            <TextField form={form} name="start" label={t('Início')} type="time" />
+            <TextField form={form} name="end" label={t('Fim')} type="time" />
           </div>
-          <PerDayButton form={form}>Um dos dias tem outro horário</PerDayButton>
+          <PerDayButton form={form}>{t('Um dos dias tem outro horário')}</PerDayButton>
         </div>
       )}
-      <TextField form={form} name="repeatUntil" label="Até quando? (se tiver fim)" type="date" />
+      <TextField form={form} name="repeatUntil" label={t('Até quando? (se tiver fim)')} type="date" />
     </div>
   );
 }
@@ -193,15 +195,15 @@ export function PlaceFields({ form }: FieldsProps) {
     return (
       <div className="space-y-4">
         {values.slots.map(({ weekday }, index) => (
-          <SlotField key={weekday} form={form} index={index} name="place" label={`Local de ${getWeekdayLabel(weekday).toLowerCase()}`} />
+          <SlotField key={weekday} form={form} index={index} name="place" label={t`Local de ${lowerDay(getWeekdayLabel(weekday))}`} />
         ))}
       </div>
     );
   }
   return (
     <div>
-      <TextField form={form} name="place" label={values.isWeekly ? 'Local' : 'Local (opcional)'} placeholder="Ex.: Ginásio Municipal" />
-      {values.isWeekly && <PerDayButton form={form}>Um dos dias é em outro lugar</PerDayButton>}
+      <TextField form={form} name="place" label={values.isWeekly ? t('Local') : t('Local (opcional)')} placeholder={t('Ex.: Ginásio Municipal')} />
+      {values.isWeekly && <PerDayButton form={form}>{t('Um dos dias é em outro lugar')}</PerDayButton>}
     </div>
   );
 }
@@ -222,8 +224,8 @@ export function AudienceFields({ form, options, canBeForEveryone }: AudienceFiel
       {canBeForEveryone && (
         <ChoiceList
           isSelection
-          label="Para quem é"
-          choices={[{ value: 'everyone', label: 'Todos do evento' }, { value: 'some', label: 'Só algumas modalidades' }]}
+          label={t('Para quem é')}
+          choices={[{ value: 'everyone', label: t('Todos do evento') }, { value: 'some', label: t('Só algumas modalidades') }]}
           value={isForEveryone ? 'everyone' : 'some'}
           onPick={value => change('isForEveryone', value === 'everyone')}
         />
@@ -231,7 +233,7 @@ export function AudienceFields({ form, options, canBeForEveryone }: AudienceFiel
       {!isForEveryone && (
         <div className="space-y-2">
           <FieldError>{form.formState.errors.modalityIds?.message}</FieldError>
-          <ModalityChecklist legend="Quais modalidades?" options={options} selectedIds={modalityIds} onChange={ids => change('modalityIds', ids)} />
+          <ModalityChecklist legend={t('Quais modalidades?')} options={options} selectedIds={modalityIds} onChange={ids => change('modalityIds', ids)} />
         </div>
       )}
     </div>
@@ -244,10 +246,10 @@ export function NextDayQuestion({ form, onConfirm }: FieldsProps & { onConfirm: 
   if (!nights) return null;
   return (
     <ConfirmDialog
-      title="Termina no dia seguinte?"
-      description={`Você colocou ${nights}.`}
-      confirmLabel="Sim, no dia seguinte"
-      cancelLabel="Corrigir"
+      title={t('Termina no dia seguinte?')}
+      description={t`Você colocou ${nights}.`}
+      confirmLabel={t('Sim, no dia seguinte')}
+      cancelLabel={t('Corrigir')}
       onConfirm={() => {
         form.clearErrors('confirmedNights');
         form.setValue('confirmedNights', nights);

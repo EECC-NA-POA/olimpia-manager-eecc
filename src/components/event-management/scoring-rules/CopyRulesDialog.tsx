@@ -13,6 +13,7 @@ import { getMaxDistance } from '@/lib/templates/attempts';
 import { matchesSearch, normalizeText } from '@/lib/text';
 import { guessVenue, VENUES } from '@/lib/venues';
 import { isReady, type ModalityRules } from './useModalityRules';
+import { bit, t } from '@/i18n/t';
 
 const SEARCH_FROM = 6;
 
@@ -65,29 +66,29 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
         onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
       >
         <DialogHeader>
-          <DialogTitle className="text-balance leading-snug">Usar a mesma regra em outras</DialogTitle>
-          <DialogDescription>Marque onde as regras de {source.name} também vão valer.</DialogDescription>
+          <DialogTitle className="text-balance leading-snug">{t('Usar a mesma regra em outras')}</DialogTitle>
+          <DialogDescription>{t`Marque onde as regras de ${source.name} também vão valer.`}</DialogDescription>
         </DialogHeader>
-        {targets.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
-        {found.length === 0 && <p className="py-4 text-center">Nenhuma modalidade com este nome.</p>}
+        {targets.length > SEARCH_FROM && <SearchInput label={t('Buscar modalidade')} value={search} onChange={setSearch} />}
+        {found.length === 0 && <p className="py-4 text-center">{t('Nenhuma modalidade com este nome.')}</p>}
         <ToggleList
-          label="Copiar para"
+          label={t('Copiar para')}
           selected={selected}
           onToggle={(value, isOn) => setSelected(current => isOn ? [...current, value] : current.filter(item => item !== value))}
           options={found.map(target => ({
             value: String(target.modalityId),
             label: target.name,
-            hint: isReady(target) ? 'Já tem regras' : 'Falta responder',
+            hint: isReady(target) ? t('Já tem regras') : t('Falta responder'),
           }))}
         />
         <div className="sticky -bottom-6 space-y-3 bg-background py-3">
           {replaced.length > 0 && (
             <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              As regras atuais de {replaced.map(({ name }) => name).join(', ')} serão trocadas.
+              {t`As regras atuais de ${replaced.map(({ name }) => name).join(', ')} serão trocadas.`}
             </p>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={onClose} disabled={copy.isPending}>Voltar</Button>
+            <Button variant="outline" onClick={onClose} disabled={copy.isPending}>{t('Voltar')}</Button>
             <Button
               disabled={chosen.length === 0 || copy.isPending}
               onClick={() => tapOnce(() => copy.mutate({
@@ -97,7 +98,7 @@ export function CopyRulesDialog({ source, targets, onClose }: CopyRulesDialogPro
               }, { onSuccess: onClose }))}
             >
               {copy.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Copiar{chosen.length > 0 && ` para ${chosen.length}`}
+              {t`Copiar${chosen.length > 0 && bit` para ${chosen.length}`}`}
             </Button>
           </DialogFooter>
         </div>

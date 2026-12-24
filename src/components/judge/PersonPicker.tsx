@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { ChoiceList } from '@/components/ui/choice-list';
 import { matchesSearch } from '@/lib/text';
+import { t } from '@/i18n/t';
 
 export interface PickablePerson {
   id: string;
@@ -15,10 +16,10 @@ export function PersonPicker({ people, onPick }: { people: PickablePerson[]; onP
   const found = people.filter(({ label, number }) => number === search.trim() || matchesSearch(label, search));
   return (
     <div className="space-y-3">
-      <SearchInput label="Buscar por nome ou número" value={search} onChange={setSearch} />
+      <SearchInput label={t('Buscar por nome ou número')} value={search} onChange={setSearch} />
       {found.length === 0
-        ? <p className="py-6 text-center text-muted-foreground">Ninguém encontrado.</p>
-        : <ChoiceList label="Pessoas" choices={found.map(({ id, label, hint }) => ({ value: id, label, hint }))} value={null} onPick={onPick} />}
+        ? <p className="py-6 text-center text-muted-foreground">{t('Ninguém encontrado.')}</p>
+        : <ChoiceList label={t('Pessoas')} choices={found.map(({ id, label, hint }) => ({ value: id, label, hint }))} value={null} onPick={onPick} />}
     </div>
   );
 }

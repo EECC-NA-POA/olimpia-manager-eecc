@@ -1,10 +1,11 @@
 import { formatDistanceToNowStrict } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { getDateLocale } from '@/i18n/language';
 import { parseTimestamp } from '@/lib/dates';
 import { toPlainText } from '@/lib/security/htmlSanitizer';
 import { cn } from '@/lib/utils';
 import type { Notification } from '@/types/notifications';
 import { AUTHOR_LABELS } from './notificationAuthor';
+import { t } from '@/i18n/t';
 
 interface NotificationCardProps {
   notification: Notification;
@@ -14,7 +15,7 @@ interface NotificationCardProps {
 /** Um aviso na lista: bolinha e negrito enquanto não foi lido */
 export function NotificationCard({ notification, onClick }: NotificationCardProps) {
   const { titulo, mensagem, lida, tipo_autor, criado_em } = notification;
-  const timeAgo = formatDistanceToNowStrict(parseTimestamp(criado_em), { addSuffix: true, locale: ptBR });
+  const timeAgo = formatDistanceToNowStrict(parseTimestamp(criado_em), { addSuffix: true, locale: getDateLocale() });
 
   return (
     <button
@@ -25,7 +26,7 @@ export function NotificationCard({ notification, onClick }: NotificationCardProp
       <span aria-hidden className={cn('ml-1 mt-[0.4375rem] h-2.5 w-2.5 shrink-0 rounded-full', !lida && 'bg-primary')} />
       <span className="min-w-0 flex-1">
         <span className={cn('block break-words', !lida && 'font-semibold')}>
-          {!lida && <span className="sr-only">Não lida: </span>}
+          {!lida && <span className="sr-only">{t('Não lida:')} </span>}
           {titulo}
         </span>
         <span className="block truncate text-sm text-muted-foreground">{toPlainText(mensagem)}</span>

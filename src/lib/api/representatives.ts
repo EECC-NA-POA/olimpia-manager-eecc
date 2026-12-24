@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { ActionError } from './actionErrors';
 import { fetchAllPages } from './fetchAllPages';
+import { t } from '@/i18n/t';
 
 export interface Representative {
   id: string;
@@ -62,7 +63,7 @@ export const addRepresentative = async (branchId: string, modalityId: number, at
     .eq('atleta_id', athleteId)
     .limit(1);
   if (existingError) throw existingError;
-  if (existing.length > 0) throw new ActionError('Esta pessoa já é representante desta modalidade.');
+  if (existing.length > 0) throw new ActionError(t('Esta pessoa já é representante desta modalidade.'));
 
   const { error } = await supabase
     .from('modalidade_representantes')
@@ -74,7 +75,7 @@ export const addRepresentative = async (branchId: string, modalityId: number, at
 export const removeRepresentative = async (id: string) => {
   const { data, error } = await supabase.from('modalidade_representantes').delete().eq('id', id).select('id');
   if (error) throw error;
-  if (data.length === 0) throw new ActionError('Esta pessoa já não era representante ou você não pode mudar isso.');
+  if (data.length === 0) throw new ActionError(t('Esta pessoa já não era representante ou você não pode mudar isso.'));
 };
 
 /** Se já há chamada de presença feita no nome desta representação */

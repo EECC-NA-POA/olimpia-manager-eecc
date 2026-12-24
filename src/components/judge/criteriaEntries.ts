@@ -5,6 +5,7 @@ import type { QueuedScore } from '@/lib/scoreQueue';
 import { calculateResult, formatSaved, SITUATION_KEY } from '@/lib/scoring';
 import { getCriteria, getMarks, getPanelScore, OWN_SHEET, sortByOrder } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { t } from '@/i18n/t';
 
 /** Uma pessoa, equipe ou trabalho, como este jurado vê */
 export interface CriteriaEntry {
@@ -43,7 +44,7 @@ export function getCriteriaEntries({ entrants, scores, modelFields, judgeId, que
     return {
       entrant,
       number,
-      name: hidesNames ? `Trabalho ${number}` : entrant.name,
+      name: hidesNames ? t`Trabalho ${number}` : entrant.name,
       athleteIds: entrant.members?.map(({ athleteId }) => athleteId) ?? [entrant.id],
       scores: mine,
       values: mine.at(-1)?.values ?? {},

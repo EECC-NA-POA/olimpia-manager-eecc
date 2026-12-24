@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from "react-hook-form";
-import { useTranslation } from 'react-i18next';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from '@/components/ui/button';
 import { ChoiceList } from '@/components/ui/choice-list';
@@ -17,11 +16,12 @@ import { DocumentFields } from './form-sections/personal-info/DocumentFields';
 import { FullNameField } from './form-sections/personal-info/FullNameField';
 import { PhoneInput } from './form-sections/phone/PhoneInput';
 import { PrivacyPolicySection } from './form-sections/PrivacyPolicySection';
-import { createRegisterSchema, RegisterFormData } from './types/form-types';
+import { type RegisterFormData, registerSchema } from './types/form-types';
 import { useRegisterForm } from './hooks/useRegisterForm';
 import { useFormSteps } from './hooks/useFormSteps';
 import { SIGN_UP_DRAFT } from './pendingConfirmation';
 import { type FormStep, StepForm } from './StepForm';
+import { rich, t } from '@/i18n/t';
 
 interface SignUpFormProps {
   /** Conta criada, falta abrir o link que foi para este e-mail */
@@ -42,11 +42,10 @@ interface SignUpDraft {
   answers: Omit<RegisterFormData, 'password' | 'acceptPrivacyPolicy'>;
 }
 
-const FINISH_MESSAGE = 'Não foi possível concluir o cadastro. Tente de novo em alguns minutos.';
+const FINISH_MESSAGE = t('Não foi possível concluir o cadastro. Tente de novo em alguns minutos.');
 
 /** Cadastro com uma pergunta por tela. Quem tira a pessoa daqui quando ela já fica logada é o RedirectIfLoggedIn. */
 export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, onGoToLogin, onStartedChange }: SignUpFormProps) => {
-  const { t } = useTranslation();
   const { isSubmitting, register } = useRegisterForm();
   const [draft, setDraft] = useSessionDraft<SignUpDraft | null>(SIGN_UP_DRAFT, null);
   const navigation = useFormSteps(draft?.furthestStep);
@@ -55,7 +54,7 @@ export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, o
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<RegisterFormData>({
-    resolver: zodResolver(createRegisterSchema(t)),
+    resolver: zodResolver(registerSchema),
     // Quem foca o primeiro erro é o scrollToFirstError, que também alcança seletores e caixas
     shouldFocusError: false,
     defaultValues: {
@@ -90,50 +89,50 @@ export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, o
 
   const steps: FormStep<RegisterFormData>[] = [
     {
-      title: 'Qual é o seu nome completo?',
+      title: t('Qual é o seu nome completo?'),
       fields: ['nome'],
       focus: 'nome',
       hideLabels: true,
       content: <FullNameField form={form} />,
     },
     {
-      title: 'Quando você nasceu?',
+      title: t('Quando você nasceu?'),
       fields: ['data_nascimento'],
       focus: 'data_nascimento',
       hideLabels: true,
       content: <BirthDateField form={form} />,
     },
     {
-      title: 'Qual é o seu gênero?',
-      hint: 'Algumas provas são separadas em masculino e feminino.',
+      title: t('Qual é o seu gênero?'),
+      hint: t('Algumas provas são separadas em masculino e feminino.'),
       fields: ['genero'],
       isChoice: true,
       content: answer => (
         <ChoiceList
-          label="Gênero"
-          choices={[{ value: 'Masculino', label: 'Masculino' }, { value: 'Feminino', label: 'Feminino' }]}
+          label={t('Gênero')}
+          choices={[{ value: 'Masculino', label: t('Masculino') }, { value: 'Feminino', label: t('Feminino') }]}
           value={form.watch('genero')}
           onPick={genero => answer(() => form.setValue('genero', genero))}
         />
       ),
     },
     {
-      title: usesCpf ? 'Qual é o seu CPF?' : 'Qual é o seu documento?',
+      title: usesCpf ? t('Qual é o seu CPF?') : t('Qual é o seu documento?'),
       fields: ['tipo_documento', 'numero_documento'],
       focus: 'numero_documento',
       hideLabels: usesCpf,
       content: <DocumentFields form={form} cpfFirst />,
     },
     {
-      title: 'Qual é o seu celular?',
-      hint: 'De preferência, o que tem WhatsApp.',
+      title: t('Qual é o seu celular?'),
+      hint: t('De preferência, o que tem WhatsApp.'),
       fields: ['ddi', 'telefone'],
       focus: 'telefone',
       content: <PhoneInput form={form} />,
     },
     {
-      title: 'Qual é o seu e-mail?',
-      hint: 'É com ele que você vai entrar no sistema.',
+      title: t('Qual é o seu e-mail?'),
+      hint: t('É com ele que você vai entrar no sistema.'),
       fields: ['email'],
       focus: 'email',
       hideLabels: true,
@@ -143,10 +142,10 @@ export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, o
           hint={emailAlreadyUsed && (
             <div className="grid grid-cols-2 gap-2">
               <Button type="button" variant="outline" onClick={() => { navigation.rewind(); onGoToLogin(form.getValues('email').trim()); }}>
-                Entrar
+                {t('Entrar')}
               </Button>
               <Button asChild variant="outline">
-                <Link to="/forgot-password" state={{ email: form.getValues('email').trim() }}>Esqueci a senha</Link>
+                <Link to="/forgot-password" state={{ email: form.getValues('email').trim() }}>{t('Esqueci a senha')}</Link>
               </Button>
             </div>
           )}
@@ -154,24 +153,24 @@ export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, o
       ),
     },
     {
-      title: 'Qual é a sua sede?',
-      hint: 'É a sede da Nova Acrópole que você frequenta.',
+      title: t('Qual é a sua sede?'),
+      hint: t('É a sede da Nova Acrópole que você frequenta.'),
       fields: ['branchId'],
       hideLabels: true,
       content: <LocationSelector form={form} startsWithRemembered />,
     },
     {
-      title: 'Crie a sua senha',
+      title: t('Crie a sua senha'),
       hint: (
         <span className="flex flex-wrap items-center gap-x-2">
-          <span className="min-w-0 break-words">Você vai entrar com <strong>{form.watch('email')}</strong></span>
+          <span className="min-w-0 break-words">{rich`Você vai entrar com ${<strong>{form.watch('email')}</strong>}`}</span>
           <button
             type="button"
             className="tap-area font-medium text-olimpics-green-primary underline"
             onClick={() => correct(emailStep)}
             disabled={isSubmitting}
           >
-            Corrigir e-mail
+            {t('Corrigir e-mail')}
           </button>
         </span>
       ),
@@ -206,7 +205,7 @@ export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, o
         navigation.rewind();
         onEmailToConfirmChange(values.email);
       } else if (result?.status === 'user_exists') {
-        showFieldError('email', 'user_exists', 'Este e-mail já tem cadastro.');
+        showFieldError('email', 'user_exists', t('Este e-mail já tem cadastro.'));
       }
     } catch (error) {
       console.error('Erro no cadastro:', error);
@@ -235,8 +234,8 @@ export const SignUpForm = ({ emailToConfirm, onEmailToConfirmChange, onFinish, o
       steps={steps}
       navigation={navigation}
       startLabel={<span />}
-      submitLabel="Criar conta"
-      submittingLabel="Criando a conta..."
+      submitLabel={t('Criar conta')}
+      submittingLabel={t('Criando a conta...')}
       isSubmitting={isSubmitting}
       error={submitError}
       onSubmit={onSubmit}

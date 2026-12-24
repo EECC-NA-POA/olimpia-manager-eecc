@@ -1,8 +1,10 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { QueueRefusal } from '@/lib/queueStore';
+import type { QueueNotices, QueueRefusal } from '@/lib/queueStore';
+import { describeRefusal } from '@/lib/queueText';
 import type { QueuedScore } from '@/lib/scoreQueue';
 import { getSender, type ScoreSender, type SenderState } from '@/lib/scoreSender';
+import { t } from '@/i18n/t';
 
 interface ScoreQueueValue extends SenderState, Pick<ScoreSender, 'add' | 'remove' | 'confirm' | 'answer' | 'retry' | 'dismissChange' | 'whenSettled'> {
   /** Por que alguma marca parou. De quem é: `getRefusal`. */
@@ -26,26 +28,32 @@ export function ScoreQueueProvider({ eventId, judgeId, children }: { eventId: st
   useEffect(() => { void sender.wake(); }, [sender]);
 
   const value = useMemo((): ScoreQueueValue => {
-    const { waiting, notices: { refusals } } = state;
+    const { waiting, notices } = state;
+    /** Guardado em português, e mostrado no idioma da pessoa */
+    const translate = ({ waiting: entries, notices: { refusals: saved } }: SenderState): QueueNotices['refusals'] => Object.fromEntries(Object.entries(saved).map(([id, refusal]) => {
+      const entry = entries.find(other => other.id === id);
+      return [id, entry ? { ...refusal, text: describeRefusal(queryClient, eventId, entry, refusal) } : refusal];
+    }));
+    const refusals = translate(state);
     const listOf = (modalityId: number, athleteId: string) => waiting.filter(entry => entry.modalityId === modalityId && entry.athleteId === athleteId);
     const { add, remove, confirm, answer, retry, dismissChange, whenSettled } = sender;
     return {
-      ...state, add, remove, confirm, answer, retry, dismissChange, whenSettled,
+      ...state, notices: { ...notices, refusals }, add, remove, confirm, answer, retry, dismissChange, whenSettled,
       refused: waiting.map(({ id }) => refusals[id]?.text).find(Boolean) ?? null,
       getRefusal: (modalityId, athleteId) => listOf(modalityId, athleteId).map(({ id }) => refusals[id]).find(Boolean) ?? null,
       discard: (modalityId, athleteId) => sender.discard(listOf(modalityId, athleteId).map(({ id }) => id)),
       discardEntries: sender.discard,
       isStoredNow: () => sender.getState().isStored,
-      findRefusal: ids => ids.map(id => sender.getState().notices.refusals[id]).find(Boolean),
+      findRefusal: ids => { const now = translate(sender.getState()); return ids.map(id => now[id]).find(Boolean); },
     };
-  }, [state, sender]);
+  }, [state, sender, queryClient, eventId]);
 
   return <ScoreQueueContext.Provider value={value}>{children}</ScoreQueueContext.Provider>;
 }
 
 export function useScoreQueue() {
   const value = useContext(ScoreQueueContext);
-  if (!value) throw new Error('useScoreQueue fora do ScoreQueueProvider');
+  if (!value) throw new Error(t('useScoreQueue fora do ScoreQueueProvider'));
   return value;
 }
 

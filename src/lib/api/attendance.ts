@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { ActionError, isRefusal } from './actionErrors';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
+import { t } from '@/i18n/t';
 
 export type AttendanceStatus = 'presente' | 'atrasado' | 'ausente';
 
@@ -134,7 +135,7 @@ export async function fetchRollCallDetails(id: string): Promise<RollCallDetails 
   return data[0] ? toDetails(data[0]) : null;
 }
 
-export const createGoneError = () => new ActionError('Esta chamada foi excluída, ou você não pode mais vê-la.');
+export const createGoneError = () => new ActionError(t('Esta chamada foi excluída, ou você não pode mais vê-la.'));
 
 interface SaveDetailsParams {
   /** Criado no celular: repetir o envio com internet ruim não cria duas chamadas */
@@ -166,7 +167,7 @@ export async function saveRollCallDetails({ id, isNew, representationId, userId,
     .select('id');
   if (error) throw error;
   if (data.length > 0) return;
-  throw await fetchRollCallDetails(id) ? new ActionError('Só quem criou a chamada pode mudar a data e a descrição dela.') : createGoneError();
+  throw await fetchRollCallDetails(id) ? new ActionError(t('Só quem criou a chamada pode mudar a data e a descrição dela.')) : createGoneError();
 }
 
 /** Pode ser repetida depois de uma falha: cada pessoa tem uma marca só em cada chamada */
@@ -188,7 +189,7 @@ export async function deleteRollCall(id: string) {
     result = await remove();
   }
   if (result.error) throw result.error;
-  if (result.data.length === 0) throw new ActionError('Esta chamada já tinha sido excluída ou você não pode excluí-la.');
+  if (result.data.length === 0) throw new ActionError(t('Esta chamada já tinha sido excluída ou você não pode excluí-la.'));
 }
 
 export interface RollCallChange {
@@ -199,13 +200,13 @@ export interface RollCallChange {
   date: string;
 }
 
-const STATUS_TEXT: Record<string, string> = { presente: 'presente', atrasado: 'atrasado', ausente: 'ausente' };
+const STATUS_TEXT: Record<string, string> = { presente: t('presente'), atrasado: t('atrasado'), ausente: t('ausente') };
 
 const describeChange = ({ entidade, operation, old_data: before, new_data: after }: any) => {
-  if (entidade === 'chamada') return operation === 'INSERT' ? 'Chamada criada' : operation === 'UPDATE' ? 'Data, descrição ou observação alterada' : 'Chamada excluída';
-  if (operation === 'DELETE') return 'Presença apagada';
+  if (entidade === 'chamada') return operation === 'INSERT' ? t('Chamada criada') : operation === 'UPDATE' ? t('Data, descrição ou observação alterada') : t('Chamada excluída');
+  if (operation === 'DELETE') return t('Presença apagada');
   const status = STATUS_TEXT[after?.status] ?? after?.status;
-  return operation === 'UPDATE' ? `De ${STATUS_TEXT[before?.status] ?? before?.status} para ${status}` : `Marcado como ${status}`;
+  return operation === 'UPDATE' ? t`De ${STATUS_TEXT[before?.status] ?? before?.status} para ${status}` : t`Marcado como ${status}`;
 };
 
 /** Só a organização consegue ler */
@@ -218,7 +219,7 @@ export async function fetchRollCallHistory(rollCallId: string): Promise<RollCall
     id: row.id,
     text: describeChange(row),
     athleteId: row.atleta_id,
-    authorName: names.get(row.user_id) ?? 'Pessoa não identificada',
+    authorName: names.get(row.user_id) ?? t('Pessoa não identificada'),
     date: row.timestamp,
   }));
 }

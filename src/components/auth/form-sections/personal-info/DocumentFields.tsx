@@ -6,6 +6,7 @@ import { MaskedInput } from "@/components/ui/masked-input";
 import { cleanDocument, maskCpf } from '@/lib/masks';
 import { UseFormReturn } from 'react-hook-form';
 import { formRow, formColumn } from '@/lib/utils/form-layout';
+import { bit, t } from '@/i18n/t';
 
 interface DocumentFieldsProps {
   form: UseFormReturn<any>;
@@ -33,20 +34,20 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
         name="tipo_documento"
         render={({ field }) => (
           <FormItem className={formColumn}>
-            <FormLabel className="text-gray-700">Tipo de documento</FormLabel>
+            <FormLabel className="text-gray-700">{t('Tipo de documento')}</FormLabel>
             <Select
               onValueChange={handleDocTypeChange}
               value={field.value || 'CPF'}
             >
               <FormControl>
                 <SelectTrigger className="bg-white text-gray-900">
-                  <SelectValue placeholder="Selecione" />
+                  <SelectValue placeholder={t('Selecione')} />
                 </SelectTrigger>
               </FormControl>
               <SelectContent className="bg-white">
-                <SelectItem value="CPF">CPF</SelectItem>
-                <SelectItem value="PASSAPORTE">Passaporte</SelectItem>
-                <SelectItem value="OUTRO">Outro</SelectItem>
+                <SelectItem value="CPF">{t('CPF')}</SelectItem>
+                <SelectItem value="PASSAPORTE">{t('Passaporte')}</SelectItem>
+                <SelectItem value="OUTRO">{t('Outro')}</SelectItem>
               </SelectContent>
             </Select>
             <FormMessage />
@@ -60,8 +61,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
         render={({ field }) => (
           <FormItem className={formColumn}>
             <FormLabel className="text-gray-700">
-              {showsOnlyCpf ? 'CPF' : tipoDocumento === 'PASSAPORTE' ? 'Número do passaporte' : 'Número do documento'}
-              {optional && ' (se tiver)'}
+              {t`${showsOnlyCpf ? bit`CPF` : tipoDocumento === 'PASSAPORTE' ? bit`Número do passaporte` : bit`Número do documento`}${optional && bit` (se tiver)`}`}
             </FormLabel>
             <FormControl>
               {tipoDocumento === 'CPF' ? (
@@ -75,7 +75,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
               ) : (
                 <Input
                   {...field}
-                  placeholder={tipoDocumento === 'PASSAPORTE' ? 'A12345678' : 'Número do documento'}
+                  placeholder={tipoDocumento === 'PASSAPORTE' ? 'A12345678' : t('Número do documento')}
                   className="bg-white uppercase text-gray-900 placeholder:normal-case"
                   autoCapitalize="characters"
                   autoCorrect="off"
@@ -85,7 +85,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
                 />
               )}
             </FormControl>
-            {tipoDocumento === 'OUTRO' && <FormDescription className="text-gray-700">Até 11 letras e números, sem pontos.</FormDescription>}
+            {tipoDocumento === 'OUTRO' && <FormDescription className="text-gray-700">{t('Até 11 letras e números, sem pontos.')}</FormDescription>}
             <FormMessage />
             {showsOnlyCpf && (
               <Button
@@ -94,7 +94,7 @@ export const DocumentFields = ({ form, optional = false, cpfFirst = false }: Doc
                 className="min-h-12 self-start px-0 text-base underline"
                 onClick={() => handleDocTypeChange('PASSAPORTE')}
               >
-                {optional ? 'Usar outro documento' : 'Não tenho CPF'}
+                {optional ? t('Usar outro documento') : t('Não tenho CPF')}
               </Button>
             )}
           </FormItem>

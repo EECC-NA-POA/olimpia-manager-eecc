@@ -5,6 +5,7 @@ import { formatPhone, toBrazilianPhoneDigits } from '@/lib/masks';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
 import { isDependent } from './athleteText';
 import { usePerson } from './hooks/usePerson';
+import { t } from '@/i18n/t';
 
 const WhatsAppButton = ({ label, phone }: { label: string; phone: string }) => (
   <Button asChild variant="outline" className="h-auto w-full whitespace-normal sm:w-auto">
@@ -22,10 +23,10 @@ export function AthleteContact({ athlete }: { athlete: AthleteManagement }) {
 
   return (
     <div className="space-y-2">
-      {guardian && <p className="break-words text-sm">Responsável: {guardian.nome_completo}</p>}
+      {guardian && <p className="break-words text-sm">{t('Responsável:')} {guardian.nome_completo}</p>}
       <div className="flex flex-wrap gap-2">
-        {athlete.telefone && <WhatsAppButton label="WhatsApp" phone={athlete.telefone} />}
-        {hasOtherPhone && <WhatsAppButton label="WhatsApp do responsável" phone={guardian.telefone} />}
+        {athlete.telefone && <WhatsAppButton label={t('WhatsApp')} phone={athlete.telefone} />}
+        {hasOtherPhone && <WhatsAppButton label={t('WhatsApp do responsável')} phone={guardian.telefone} />}
       </div>
     </div>
   );

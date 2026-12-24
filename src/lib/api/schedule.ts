@@ -1,15 +1,16 @@
 import { supabase } from '@/lib/supabase';
 import { ActionError, isRefusal } from './actionErrors';
 import { fetchAllPages } from './fetchAllPages';
+import { t } from '@/i18n/t';
 
 export const WEEKDAYS = [
-  { value: 'segunda', label: 'Segunda-feira' },
-  { value: 'terca', label: 'Terça-feira' },
-  { value: 'quarta', label: 'Quarta-feira' },
-  { value: 'quinta', label: 'Quinta-feira' },
-  { value: 'sexta', label: 'Sexta-feira' },
-  { value: 'sabado', label: 'Sábado' },
-  { value: 'domingo', label: 'Domingo' },
+  { value: 'segunda', label: t('Segunda-feira') },
+  { value: 'terca', label: t('Terça-feira') },
+  { value: 'quarta', label: t('Quarta-feira') },
+  { value: 'quinta', label: t('Quinta-feira') },
+  { value: 'sexta', label: t('Sexta-feira') },
+  { value: 'sabado', label: t('Sábado') },
+  { value: 'domingo', label: t('Domingo') },
 ];
 
 export interface WeeklySlot {
@@ -124,7 +125,7 @@ const replaceModalities = async (activityId: number, modalityIds: number[]) => {
     .in('modalidade_id', removed)
     .select('modalidade_id');
   if (result.error) throw result.error;
-  if (result.data.length < removed.length) throw new ActionError('Alguma modalidade não pôde ser tirada desta atividade.');
+  if (result.data.length < removed.length) throw new ActionError(t('Alguma modalidade não pôde ser tirada desta atividade.'));
 };
 
 export async function saveActivity({ eventId, id, activity }: { eventId: string; id?: number; activity: ActivityInput }) {
@@ -132,7 +133,7 @@ export async function saveActivity({ eventId, id, activity }: { eventId: string;
   if (id) {
     const { data, error } = await supabase.from('cronograma_atividades').update(toColumns(activity)).eq('id', id).select('id');
     if (error) throw error;
-    if (data.length === 0) throw new ActionError('Esta atividade já não existe ou você não pode mudá-la.');
+    if (data.length === 0) throw new ActionError(t('Esta atividade já não existe ou você não pode mudá-la.'));
     return replaceModalities(id, modalityIds);
   }
 
@@ -160,5 +161,5 @@ export async function saveActivity({ eventId, id, activity }: { eventId: string;
 export async function deleteActivity(id: number) {
   const { data, error } = await supabase.from('cronograma_atividades').delete().eq('id', id).select('id');
   if (error) throw error;
-  if (data.length === 0) throw new ActionError('Esta atividade já tinha sido excluída ou você não pode excluí-la.');
+  if (data.length === 0) throw new ActionError(t('Esta atividade já tinha sido excluída ou você não pode excluí-la.'));
 }

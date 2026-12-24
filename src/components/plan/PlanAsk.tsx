@@ -1,5 +1,6 @@
 import { Check, Loader2 } from 'lucide-react';
 import type { PlanStatus } from '@/hooks/usePlanEditor';
+import { t } from '@/i18n/t';
 
 interface PlanAskProps {
   /** Em duas linhas: "Para onde vai" e "Ana Beatriz?" */
@@ -23,7 +24,7 @@ export function PlanAsk({ question, text, status, onRetry, onCancel, onUndo }: P
           {/* A folga embaixo é para o corte não comer a perna do "g" e do "j" */}
           {isLong ? question.join(' ') : question.map(line => <span key={line} className="-mb-1 block truncate pb-1">{line}</span>)}
         </p>
-        <button type="button" className="board-chip" onClick={onCancel}>Desistir</button>
+        <button type="button" className="board-chip" onClick={onCancel}>{t('Desistir')}</button>
       </div>
     );
   }
@@ -31,9 +32,9 @@ export function PlanAsk({ question, text, status, onRetry, onCancel, onUndo }: P
     // Com os dois botões, só o texto curto cabe na altura fixa
     return (
       <div className="board-ask">
-        <p className="min-w-0 flex-1 text-sm font-medium leading-5 text-destructive" role="alert">{onUndo ? 'Ainda não foi salva.' : 'A mudança ainda não foi salva. Ela continua aqui na tela.'}</p>
-        {onUndo && <button type="button" className="board-chip" onClick={onUndo}>Desfazer</button>}
-        <button type="button" className="board-chip" onClick={onRetry}>{onUndo ? 'Salvar' : 'Tentar de novo'}</button>
+        <p className="min-w-0 flex-1 text-sm font-medium leading-5 text-destructive" role="alert">{onUndo ? t('Ainda não foi salva.') : t('A mudança ainda não foi salva. Ela continua aqui na tela.')}</p>
+        {onUndo && <button type="button" className="board-chip" onClick={onUndo}>{t('Desfazer')}</button>}
+        <button type="button" className="board-chip" onClick={onRetry}>{onUndo ? t('Salvar') : t('Tentar de novo')}</button>
       </div>
     );
   }
@@ -41,10 +42,10 @@ export function PlanAsk({ question, text, status, onRetry, onCancel, onUndo }: P
     <div className="board-ask">
       <div className="min-w-0 flex-1 text-sm leading-[18px]" aria-live="polite">
         <p className="line-clamp-2">{text}</p>
-        {status === 'saving' && <p className="flex items-center gap-1 text-gray-600"><Loader2 className="h-3.5 w-3.5 animate-spin" />Salvando</p>}
-        {status === 'saved' && <p className="flex items-center gap-1 font-medium text-primary"><Check className="h-3.5 w-3.5" strokeWidth={3} />Salvo</p>}
+        {status === 'saving' && <p className="flex items-center gap-1 text-gray-600"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t('Salvando')}</p>}
+        {status === 'saved' && <p className="flex items-center gap-1 font-medium text-primary"><Check className="h-3.5 w-3.5" strokeWidth={3} />{t('Salvo')}</p>}
       </div>
-      {onUndo && <button type="button" className="board-chip" onClick={onUndo}>Desfazer</button>}
+      {onUndo && <button type="button" className="board-chip" onClick={onUndo}>{t('Desfazer')}</button>}
     </div>
   );
 }

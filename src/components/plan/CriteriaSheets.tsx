@@ -4,6 +4,7 @@ import { isWorkVenue } from '@/lib/venues/criteria';
 import { getCriteria, getKeypadMarks, getPanelSize, isBlind } from '@/lib/votes';
 import type { SheetsProps } from './board';
 import { Paper, PaperPage } from './PlanSheets';
+import { bit, t, tSaved } from '@/i18n/t';
 
 const CELL = 'border border-gray-500 px-2';
 /** `markCount`: as últimas colunas são para escrever a nota, todas da mesma largura */
@@ -23,9 +24,9 @@ export function CriteriaSheets({ title, printedAt, runners, entrants, fields }: 
   const hidesNames = isBlind(fields);
   const byId = new Map(entrants.map(entrant => [entrant.id, entrant]));
   const people = runners.map(({ id, lane }) => ({ number: lane, person: byId.get(id) }));
-  const numberHeader = isWorkVenue(getSavedVenue(fields)) ? 'Trabalho' : 'Vez';
-  const nameHeader = entrants.some(({ members }) => members) ? 'Equipe' : 'Nome';
-  const criteriaHeaders = criteria.map(({ id, rotulo_campo: label, metadados }) => <span key={id}>{label}{(metadados?.peso ?? 1) > 1 && <><br />(vale {metadados!.peso})</>}</span>);
+  const numberHeader = isWorkVenue(getSavedVenue(fields)) ? t('Trabalho') : t('Vez');
+  const nameHeader = entrants.some(({ members }) => members) ? t('Equipe') : t('Nome');
+  const criteriaHeaders = criteria.map(({ id, rotulo_campo: label, metadados }) => <span key={id}>{tSaved(label)}{(metadados?.peso ?? 1) > 1 && <><br />{t`(vale ${metadados!.peso})`}</>}</span>);
 
   const page = { title, printedAt };
 
@@ -35,8 +36,8 @@ export function CriteriaSheets({ title, printedAt, runners, entrants, fields }: 
         <PaperPage
           key={index}
           {...page}
-          heading={`${panel > 1 ? `Jurado ${index + 1}` : 'Jurado'}: ______________________________`}
-          hint={`Notas de ${min} a ${max}${hasHalves ? ', de meio em meio ponto' : ''}. Não precisa somar.`}
+          heading={t`${panel > 1 ? bit`Jurado ${index + 1}` : bit`Jurado`}: ______________________________`}
+          hint={t`Notas de ${min} a ${max}${hasHalves ? bit`, de meio em meio ponto` : bit``}. Não precisa somar.`}
         >
           <Table
             markCount={criteria.length}
@@ -46,8 +47,8 @@ export function CriteriaSheets({ title, printedAt, runners, entrants, fields }: 
         </PaperPage>
       ))}
       {hidesNames && (
-        <PaperPage {...page} heading="Só para a organização: de quem é cada trabalho" hint="Não mostre esta folha para os jurados.">
-          <Table headers={[numberHeader, nameHeader, 'Sede']} rows={people.map(({ number, person }) => [<strong key="numero" className="text-lg">{number}</strong>, person?.name, person?.branchName])} />
+        <PaperPage {...page} heading={t('Só para a organização: de quem é cada trabalho')} hint={t('Não mostre esta folha para os jurados.')}>
+          <Table headers={[numberHeader, nameHeader, t('Sede')]} rows={people.map(({ number, person }) => [<strong key="numero" className="text-lg">{number}</strong>, person?.name, person?.branchName])} />
         </PaperPage>
       )}
     </Paper>
