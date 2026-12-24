@@ -3,13 +3,16 @@ import { CalendarDays, MapPin } from 'lucide-react';
 import { ModalityMini } from '@/components/venue/ModalityMini';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import type { MyPlace } from '@/lib/api/myPlaces';
+import { cn } from '@/lib/utils';
 import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
-import { describeMyPlace, describeWhen } from './placeText';
+import { describeMyPlace, describeSeenAt, describeWhen } from './placeText';
 
 export interface PlaceCardProps {
   item: MyPlace;
   /** A atividade desta modalidade no cronograma, quando já tem dia */
   activity?: ModalityScheduleItem;
+  /** De quando é a leitura, quando não deu para ler agora */
+  seenAt?: number;
 }
 
 interface PlaceFrameProps extends PlaceCardProps {
@@ -22,7 +25,7 @@ interface PlaceFrameProps extends PlaceCardProps {
 }
 
 /** O que o cartão de toda modalidade tem igual: de quem é, qual é a prova, quando, e o aviso */
-export function PlaceFrame({ item, activity, phrase, children, note }: PlaceFrameProps) {
+export function PlaceFrame({ item, activity, seenAt, phrase, children, note }: PlaceFrameProps) {
   const { childName, modality, team, fields, kind } = item;
   const when = describeWhen(item, activity);
   return (
@@ -40,7 +43,7 @@ export function PlaceFrame({ item, activity, phrase, children, note }: PlaceFram
       <div className="space-y-1">
         {when && <p className="flex gap-2"><CalendarDays aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{when}</p>}
         {activity?.local && <p className="flex gap-2"><MapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{activity.local}</p>}
-        <p className="pt-1 text-sm text-muted-foreground">{note ?? `Pode mudar até ${kind === 'race' ? 'a largada' : 'a hora da prova'}. Escute a chamada.`}</p>
+        <p className={cn('pt-1 text-sm', seenAt ? 'font-semibold' : 'text-muted-foreground')}>{seenAt ? describeSeenAt(seenAt) : note ?? `Pode mudar até ${kind === 'race' ? 'a largada' : 'a hora da prova'}. Escute a chamada.`}</p>
       </div>
     </article>
   );

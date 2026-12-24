@@ -1,11 +1,10 @@
-import { useSyncExternalStore } from 'react';
-import { onlineManager } from '@tanstack/react-query';
 import { WifiOff } from 'lucide-react';
 import { LoadingImage } from '@/components/ui/loading-image';
+import { useIsOnline } from '@/hooks/useIsOnline';
 
 export function LoadingState({ text }: { text?: string }) {
   // Sem internet a consulta fica parada, sem acusar erro, e continua sozinha quando ela volta
-  const isOnline = useSyncExternalStore(onlineManager.subscribe, () => onlineManager.isOnline());
+  const isOnline = useIsOnline();
 
   return (
     <div role="status" className="flex min-h-[40vh] flex-col items-center justify-center gap-4 px-4 text-center">

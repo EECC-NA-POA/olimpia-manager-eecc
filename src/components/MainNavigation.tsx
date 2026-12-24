@@ -14,6 +14,7 @@ import { InstallInvite } from './navigation/InstallApp';
 import { type Detail, type Heading, PageHeader, PageProvider } from './navigation/PageHeader';
 import { Sidebar } from './navigation/Sidebar';
 import { TopBar } from './navigation/TopBar';
+import { useTopNotice } from './navigation/TopNotice';
 import { useTaskMenu } from './navigation/useTaskMenu';
 
 const SITE_TITLE = 'Olímpia Manager';
@@ -33,7 +34,9 @@ export default function MainNavigation() {
   const page = useMemo(() => ({ actionsSlot, barSlot, setDetail }), [actionsSlot, barSlot]);
 
   const backToList = () => state?.fromList ? goBackScreens() : navigate(menu.listUrl!, { replace: true });
+  const status = useTopNotice();
   const heading: Heading = {
+    status,
     title: detail?.title ?? menu.title,
     back: detail || menu.isInnerPath ? { label: detail?.title && !detail.isStep ? menu.title : undefined, onClick: detail?.onBack ?? backToList, disabled: detail?.isBackDisabled } : undefined,
   };
