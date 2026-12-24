@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { hasManagementRole } from '@/lib/access/roles';
 import { isFinishRunning } from '@/lib/finishDraft';
+import { describeUnsent, findUnsent } from '@/lib/waitingKeys';
 
 const TIMEOUT_MS = 30 * 60_000;
 const WARNING_MS = 2 * 60_000;
@@ -35,6 +36,8 @@ export const useSessionTimeout = () => {
       if (isFinishRunning()) lastActivity = Date.now();
       // Sem internet a pessoa não conseguiria entrar de novo
       if (!navigator.onLine) lastActivity = Date.now();
+      // Fora da conta, o que falta enviar deste aparelho não sobe
+      if (user && describeUnsent(findUnsent(user.id))) lastActivity = Date.now();
       const idle = Date.now() - lastActivity;
 
       if (idle >= TIMEOUT_MS) {
@@ -79,5 +82,5 @@ export const useSessionTimeout = () => {
         document.removeEventListener(name, registerActivity, { capture: true })
       );
     };
-  }, [enabled]);
+  }, [enabled, user?.id]);
 };

@@ -4,15 +4,18 @@ import { NoRollCalls } from '@/components/attendance/NoRollCalls';
 import { getRepresentationLabel } from '@/components/attendance/representation';
 import { RequireArea } from '@/components/auth/RequireArea';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
+import { OfflineReady } from '@/components/dashboard/components/OfflineReady';
 import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { ReadOnlyNotice } from '@/components/dashboard/components/ReadOnlyNotice';
 import { ScheduleSection } from '@/components/event-management/schedule/ScheduleSection';
 import { useSection } from '@/components/navigation/useSection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRollCalls } from '@/hooks/useAttendance';
+import { useMonitorDownload } from '@/hooks/useMonitorDownload';
 import { useRollCallQueue } from '@/hooks/useRollCallQueue';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import type { Representation, RollCall } from '@/lib/api/attendance';
 import { overlayRollCalls } from '@/lib/rollCallQueue';
 import { MonitorModalities } from './MonitorModalities';
 import { MonitorNotifications } from './MonitorNotifications';
@@ -99,6 +102,7 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
           return (
             <div className="space-y-4">
               {isReadOnly && <ReadOnlyNotice />}
+              {section === 'chamadas' && !isReadOnly && <MonitorReady eventId={eventId} userId={userId} mine={mine} rollCalls={savedCalls} />}
               {section === 'chamadas' && (
                 <RollCallList
                   userId={userId}
@@ -129,4 +133,8 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
       </QuerySection>
     </>
   );
+}
+
+function MonitorReady({ eventId, userId, mine, rollCalls }: { eventId: string; userId: string; mine: Representation[]; rollCalls: RollCall[] }) {
+  return <OfflineReady {...useMonitorDownload(eventId, userId, mine, rollCalls)} />;
 }

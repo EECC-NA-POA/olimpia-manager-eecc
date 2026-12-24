@@ -15,6 +15,7 @@ import { type Detail, type Heading, PageHeader, PageProvider } from './navigatio
 import { Sidebar } from './navigation/Sidebar';
 import { TopBar } from './navigation/TopBar';
 import { useTopNotice } from './navigation/TopNotice';
+import { useWaitingSender } from './navigation/useWaitingSender';
 import { useTaskMenu } from './navigation/useTaskMenu';
 
 const SITE_TITLE = 'Olímpia Manager';
@@ -34,7 +35,8 @@ export default function MainNavigation() {
   const page = useMemo(() => ({ actionsSlot, barSlot, setDetail }), [actionsSlot, barSlot]);
 
   const backToList = () => state?.fromList ? goBackScreens() : navigate(menu.listUrl!, { replace: true });
-  const status = useTopNotice();
+  const { unsent, sender } = useWaitingSender();
+  const status = useTopNotice(unsent);
   const heading: Heading = {
     status,
     title: detail?.title ?? menu.title,
@@ -57,6 +59,7 @@ export default function MainNavigation() {
       </a>
       <p role="status" className="sr-only">{title}</p>
       <Sidebar menu={menu} />
+      {sender}
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar menu={menu} {...heading} title={title ?? SITE_TITLE} actionsRef={setBarSlot} />
         <div id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[90rem] flex-1 px-4 pb-28 pt-4 outline-none sm:px-6 lg:px-8 lg:pb-12 lg:pt-9 xl:px-10">

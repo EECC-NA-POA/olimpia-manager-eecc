@@ -70,6 +70,12 @@ export const listCopies = async (owner: string): Promise<DeviceCopy[]> =>
 export const writeCopy = (owner: string, copy: DeviceCopy) =>
   run('readwrite', store => store.put({ ...copy, id: owner + copy.queryHash, format: FORMAT } satisfies Row));
 
+/** Muda uma leitura que já está guardada. A hora dela continua a mesma. */
+export async function changeCopy<T>(owner: string, queryHash: string, edit: (data: T) => T) {
+  const copy = await readCopy(owner, queryHash);
+  if (copy) await writeCopy(owner, { ...copy, data: edit(copy.data as T) });
+}
+
 /** Tudo, ao sair da conta. Com `owner`, só o que é de outra conta, de outro evento, ou velho demais. */
 export async function clearCopies(owner?: string) {
   if (!owner) return run('readwrite', store => store.clear());

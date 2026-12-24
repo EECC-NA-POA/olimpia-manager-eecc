@@ -7,7 +7,8 @@ import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDisplayName, getInitials } from '@/lib/userDisplay';
 import { cn } from '@/lib/utils';
-import { FOCUS_RING, useLogout } from './parts';
+import { FOCUS_RING } from './parts';
+import { useLogout } from './useLogout';
 import { NARROW_ITEM, NarrowGroups, OpenGroups } from './SidebarGroups';
 import type { TaskMenu } from './useTaskMenu';
 
@@ -19,7 +20,7 @@ const ON_CREAM = cn('rounded-lg text-gray-900 transition-colors hover:bg-olimpic
 /** Menu do computador */
 export function Sidebar({ menu }: { menu: TaskMenu }) {
   const { user } = useAuth();
-  const logout = useLogout();
+  const { logout, question } = useLogout();
   const [isNarrow, setIsNarrow] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
 
   const toggle = () => {
@@ -92,6 +93,7 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
           <LogOut className="h-[1.125rem] w-[1.125rem] shrink-0" />
           Sair
         </button>
+        {question}
       </div>
     </aside>
   );

@@ -1,8 +1,9 @@
-import { notifyManager, type QueryClient } from '@tanstack/react-query';
+import { hashKey, notifyManager, type QueryClient } from '@tanstack/react-query';
 import { getActionErrorDescription, isRefusal } from './api/actionErrors';
 import {
   fetchScores, fetchScoringModel, getContent, isOwnedBy, removeScores, RepeatedScoreError, type Score, type ScoringModel, StaleScoreError, writeChanges, writeConfirmed,
 } from './api/scores';
+import { changeCopy, getOwner } from './deviceCopy';
 import { createQueueStore, type QueueNotices, type QueueRefusal } from './queueStore';
 import { describeDoubt, describeOwner } from './queueText';
 import {
@@ -141,6 +142,7 @@ function createSender(queryClient: QueryClient, judgeId: string, eventId: string
       scores = await withTimeout(fetchScores(eventId, modalityId));
     }
     const at = Date.now();
+    const withMine = (all: Score[]) => [...all.filter(score => score.judgeId !== judgeId), ...scores.filter(score => score.judgeId === judgeId)].sort((a, b) => a.id - b.id);
     // Sem a conta certa o banco responde uma lista vazia, sem erro
     await assertAccount();
     // Uma leitura começada antes da gravação chegaria depois, e a marca sumiria da lista
@@ -149,11 +151,13 @@ function createSender(queryClient: QueryClient, judgeId: string, eventId: string
     else {
       const shown = queryClient.getQueryState<Score[]>(queryKey);
       if (shown?.data) {
-        queryClient.setQueryData(queryKey, [...shown.data.filter(score => score.judgeId !== judgeId), ...scores].sort((a, b) => a.id - b.id), { updatedAt: shown.dataUpdatedAt });
+        queryClient.setQueryData(queryKey, withMine(shown.data), { updatedAt: shown.dataUpdatedAt });
       }
     }
     // A tela só recebe a leitura no passo seguinte. Sem esperar, a marca some por um instante e a próxima vai para a pessoa errada.
     await new Promise<void>(resolve => { notifyManager.schedule(() => resolve()); });
+    // A marca só sai da fila depois de estar aqui: quem reabre sem internet lê a cópia do aparelho
+    await changeCopy(getOwner(judgeId, eventId), hashKey(queryKey), withMine);
     return { scores, mine: scores.filter(score => score.judgeId === judgeId), isAll, at };
   };
 

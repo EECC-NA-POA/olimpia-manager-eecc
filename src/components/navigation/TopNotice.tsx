@@ -31,10 +31,11 @@ function useOldestRead(isWanted: boolean) {
   return readAt;
 }
 
-/** O que a pessoa precisa saber em qualquer tela. */
-export function useTopNotice(): string | undefined {
+/** O que a pessoa precisa saber em qualquer tela. O que falta enviar vem antes: fechar o site atrasa a marca. */
+export function useTopNotice(unsent: string | null): string | undefined {
   const isOnline = useIsOnline();
-  const readAt = useOldestRead(!isOnline);
+  const readAt = useOldestRead(!isOnline && !unsent);
+  if (unsent) return `Falta enviar ${unsent}. Deixe o site aberto.`;
   if (!isOnline) return readAt ? `Sem internet. Dados de ${describeReadTime(readAt)}.` : 'Sem internet.';
   return undefined;
 }
