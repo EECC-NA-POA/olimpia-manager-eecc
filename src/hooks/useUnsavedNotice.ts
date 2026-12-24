@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { AUTH_STORAGE_KEY } from '@/lib/supabase';
 
 /** Quem sai da tela sem salvar fica sabendo, e volta com um toque para onde estava. `isUnsaved` responde na hora da saída. */
-export function useUnsavedNotice(isUnsaved: () => boolean, title: string) {
+export function useUnsavedNotice(isUnsaved: () => boolean, title: string, description = 'O que você fez continua guardado enquanto o site estiver aberto.') {
   const navigate = useNavigate();
   const isUnsavedRef = useRef(isUnsaved);
   isUnsavedRef.current = isUnsaved;
@@ -16,7 +16,7 @@ export function useUnsavedNotice(isUnsaved: () => boolean, title: string) {
       if (!isUnsavedRef.current() || !localStorage.getItem(AUTH_STORAGE_KEY)) return;
       toast.warning(title, {
         id: title,
-        description: 'O que você fez continua guardado enquanto o site estiver aberto.',
+        description,
         action: { label: 'Voltar e terminar', onClick: () => navigate({ pathname, search }) },
       });
     };

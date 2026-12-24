@@ -4,6 +4,7 @@ import type { Entrant } from '@/hooks/useEntrants';
 import type { EventModality } from '@/hooks/useEventModalities';
 import type { Score } from '@/lib/api/scores';
 import type { FillOptions, HeatPlan, Place, Runner, Seat } from '@/lib/heats';
+import type { GetSpot } from '@/lib/planMerge';
 import type { PlanText } from '@/lib/planText';
 import type { CampoModelo } from '@/types/dynamicScoring';
 
@@ -112,6 +113,8 @@ export interface PlanBoard {
   };
   /** Os lugares de uma vez. Nulo quando não há lugar marcado, como na largada em ondas. Com `heat`, só os que aparecem nessa vez. */
   getLanes: (size: number, heat?: number) => number[] | null;
+  /** O que conta como o mesmo lugar quando duas pessoas montam ao mesmo tempo. Sem isto, cada raia. */
+  getSpot?: GetSpot;
   /** Em que ordem os lugares enchem, quando não é a do desenho */
   getFillOrder?: (size: number) => number[];
   /** "Com 6 raias, são 3 baterias." */

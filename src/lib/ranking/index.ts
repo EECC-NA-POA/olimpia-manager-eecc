@@ -12,7 +12,7 @@ import { rankRounds } from './rounds';
 import { listSituations, type Situation } from './situations';
 
 export type { Ranked, Unranked } from './ranker';
-export type { Situation } from './situations';
+export { listLateSituations, type Situation } from './situations';
 
 /** Um arquivo por jeito de ganhar. Jogo e xadrez têm a final deles. */
 const RANKERS: Record<TemplateKind, Ranker> = {

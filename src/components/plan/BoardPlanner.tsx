@@ -24,6 +24,7 @@ import { joinNames, matchesSearch } from '@/lib/text';
 import type { PlanBoard, PlannerProps, SeatPiece } from './board';
 import { detectVisible, EDGE_SCROLL } from './detectVisible';
 import { PlanAsk } from './PlanAsk';
+import { PlanConflict } from './PlanConflict';
 import { PlanHeader } from './PlanHeader';
 import { PlanStart } from './PlanStart';
 import { PlanTab, PlanTabs } from './PlanTabs';
@@ -48,10 +49,12 @@ interface Panel {
 }
 
 /** Montar a prova em cima do desenho: tocar na pessoa e no lugar, ou arrastar. Cada mudança se salva sozinha. */
-export function BoardPlanner({ board, eventId, modality, modelId, fields, entrants, scores, canEdit, onBack }: PlannerProps & { board: PlanBoard }) {
+export function BoardPlanner({ board, eventId, modality, modelId, fields, entrants, scores, canEdit: isOpen, onBack }: PlannerProps & { board: PlanBoard }) {
   const { text, words, queue, Board, Below, Sheets, FinalPicker } = board;
   const isWide = useMediaQuery('(min-width: 1024px)');
-  const editor = usePlanEditor(modelId, useMemo(() => readHeatPlan(fields), [fields]));
+  const editor = usePlanEditor({ eventId, modelId, saved: useMemo(() => readHeatPlan(fields), [fields]), getSpot: board.getSpot, canEdit: isOpen });
+  // Antes de mexer, a pessoa escolhe qual das duas montagens vale
+  const canEdit = isOpen && !editor.conflict;
   const [firstSize, setFirstSize] = useState(board.size.initial);
   /** Aberta à mão, ainda sem ninguém */
   const [newTurn, setNewTurn] = useState<number | null>(null);
@@ -63,6 +66,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const [search, setSearch] = useState<string | null>(null);
   const [question, setQuestion] = useState<'size' | 'redraw' | 'final' | null>(null);
   const [printedAt, setPrintedAt] = useState<Date | null>(null);
+  // A escolha entre as duas montagens fica embaixo da janela
+  if (editor.conflict && question) setQuestion(null);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: TOUCH }));
 
   const { plan } = editor;
@@ -278,15 +283,24 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     else if (Math.hypot(delta.x, delta.y) > TOUCH.tolerance) setPicked(null);
   };
 
+  const describeAll = (id: string) => toSentence(runners.filter(runner => runner.id === id && runner.heat !== null).map(describe).join(' e ') || words.without);
   const header = (
-    <PlanHeader modality={modality} title={board.title} onBack={onBack}>
-      {!isWide && turns.length > 0 && entrants.length >= SEARCH_FROM && (
-        <Button variant="outline" onClick={() => setSearch(search === null ? '' : null)}>
-          {search === null ? <Search className="mr-2 h-4 w-4" /> : <X className="mr-2 h-4 w-4" />}
-          {search === null ? 'Achar' : 'Fechar'}
-        </Button>
+    <>
+      <PlanHeader modality={modality} title={board.title} onBack={onBack}>
+        {!isWide && turns.length > 0 && entrants.length >= SEARCH_FROM && (
+          <Button variant="outline" onClick={() => setSearch(search === null ? '' : null)}>
+            {search === null ? <Search className="mr-2 h-4 w-4" /> : <X className="mr-2 h-4 w-4" />}
+            {search === null ? 'Achar' : 'Fechar'}
+          </Button>
+        )}
+      </PlanHeader>
+      {editor.conflict && (
+        <PlanConflict
+          conflict={editor.conflict}
+          describe={id => byId.has(id) && <><strong>{getName(id)}:</strong> {describeAll(id)}{plan?.order?.[id] && board.getDetail?.(byId.get(id)!, plan)}</>}
+        />
       )}
-    </PlanHeader>
+    </>
   );
 
   if (turns.length === 0) {
@@ -317,7 +331,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         label="Encontrados"
         value={null}
         choices={matches.slice(0, 8).map(({ id, name }) => ({
-          value: id, label: name, hint: toSentence(getPlaces(id).filter(({ heat }) => heat !== null).map(describe).join(' e ') || words.without),
+          value: id, label: name, hint: describeAll(id),
         }))}
         onPick={goTo}
       />
@@ -400,7 +414,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
           Colocar quem falta
         </Button>
       )}
-      {numbers.length > 0 && (
+      {/* Antes de escolher qual montagem fica, a folha podia sair com a que não vale */}
+      {numbers.length > 0 && !editor.conflict && (
         <Button variant="outline" onClick={() => setPrintedAt(new Date())}>
           <Printer className="mr-2 h-4 w-4" />
           Imprimir as folhas

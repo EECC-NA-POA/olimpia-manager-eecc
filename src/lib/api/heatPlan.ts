@@ -45,7 +45,7 @@ export async function fetchPlanSources(eventId: string, modalityIds: number[]): 
 /** Outra pessoa gravou antes. Leva junto o que está no banco agora. */
 export class PlanConflictError extends ActionError {
   constructor(readonly current: HeatPlan | null) {
-    super('Outra pessoa mudou esta prova agora há pouco. Veja como ficou e, se precisar, mude de novo.');
+    super('Outra pessoa também mudou esta prova. Falta escolher qual montagem fica.');
   }
 }
 
@@ -56,13 +56,15 @@ export interface SaveHeatPlanParams {
   /** O que o banco tinha antes da mudança, até onde a tela sabe */
   before: HeatPlan | null;
   next: HeatPlan;
+  /** Conferiu e vai gravar: daqui em diante a mudança pode chegar mesmo sem resposta */
+  onSend: () => void;
 }
 
 /**
  * Grava quem vai em cada lugar, só no campo próprio disso. Se outra pessoa mudou
  * enquanto a tela estava aberta, não grava: apagaria a mudança dela.
  */
-export async function saveHeatPlan({ modelId, before, next }: SaveHeatPlanParams) {
+export async function saveHeatPlan({ modelId, before, next, onSend }: SaveHeatPlanParams) {
   const { data, error } = await supabase
     .from('campos_modelo').select('id, chave_campo, metadados').eq('modelo_id', modelId).eq('chave_campo', PLAN_KEY).order('id');
   if (error) throw error;
@@ -73,6 +75,7 @@ export async function saveHeatPlan({ modelId, before, next }: SaveHeatPlanParams
   if (before && data.length === 0) throw new Error('A montagem salva não voltou na leitura');
   if (!isSamePlan(current, before)) throw new PlanConflictError(current);
 
+  onSend();
   const metadados = toPlanMetadata(next);
   const { data: saved, error: saveError } = data.length > 0
     ? await supabase.from('campos_modelo').update({ metadados }).eq('id', data[0].id).select('id')

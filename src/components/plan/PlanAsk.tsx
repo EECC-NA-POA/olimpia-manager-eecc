@@ -28,10 +28,12 @@ export function PlanAsk({ question, text, status, onRetry, onCancel, onUndo }: P
     );
   }
   if (status === 'failed') {
+    // Com os dois botões, só o texto curto cabe na altura fixa
     return (
       <div className="board-ask">
-        <p className="min-w-0 flex-1 text-sm font-medium leading-5 text-destructive" role="alert">A mudança ainda não foi salva. Ela continua aqui na tela.</p>
-        <button type="button" className="board-chip" onClick={onRetry}>Tentar de novo</button>
+        <p className="min-w-0 flex-1 text-sm font-medium leading-5 text-destructive" role="alert">{onUndo ? 'Ainda não foi salva.' : 'A mudança ainda não foi salva. Ela continua aqui na tela.'}</p>
+        {onUndo && <button type="button" className="board-chip" onClick={onUndo}>Desfazer</button>}
+        <button type="button" className="board-chip" onClick={onRetry}>{onUndo ? 'Salvar' : 'Tentar de novo'}</button>
       </div>
     );
   }

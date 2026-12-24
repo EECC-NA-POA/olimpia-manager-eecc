@@ -19,6 +19,7 @@ import { matchesSearch } from '@/lib/text';
 import type { PlannerProps } from '../board';
 import { detectVisible, EDGE_SCROLL } from '../detectVisible';
 import { PlanAsk } from '../PlanAsk';
+import { PlanConflict } from '../PlanConflict';
 import { PlanHeader } from '../PlanHeader';
 import { PlanTab, PlanTabs } from '../PlanTabs';
 import { type GameTab, getGroupTitle, listTabs } from './gamePages';
@@ -75,6 +76,8 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
   const [search, setSearch] = useState<string | null>(null);
   const [question, setQuestion] = useState<'courts' | 'redraw' | null>(null);
   const [printedAt, setPrintedAt] = useState<Date | null>(null);
+  // A escolha entre as duas montagens fica embaixo da janela
+  if (editor.conflict && question) setQuestion(null);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: TOUCH }));
 
   const tab = tabs.find(({ id }) => id === view.tab) ?? tabs[0];
@@ -202,10 +205,13 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
           Tirar quem saiu da prova
         </Button>
       )}
-      <Button variant="outline" onClick={() => setPrintedAt(new Date())}>
-        <Printer className="mr-2 h-4 w-4" />
-        {family === 'court' ? 'Imprimir a folha' : 'Imprimir as folhas'}
-      </Button>
+      {/* Antes de escolher qual montagem fica, a folha podia sair com a que não vale */}
+      {!editor.conflict && (
+        <Button variant="outline" onClick={() => setPrintedAt(new Date())}>
+          <Printer className="mr-2 h-4 w-4" />
+          {family === 'court' ? 'Imprimir a folha' : 'Imprimir as folhas'}
+        </Button>
+      )}
       {canEdit && !isOver && <Button variant={isWide ? 'outline' : 'ghost'} onClick={() => setQuestion('courts')}>{countNoun(plan.size / 2, place)}: mudar</Button>}
       {canEdit && !hasStarted && (
         <Button
@@ -261,6 +267,9 @@ export function GamesBoard({ games, modality, entrants, canEdit, onBack, onRedra
             </Button>
           )}
         </PlanHeader>
+        {editor.conflict && (
+          <PlanConflict conflict={editor.conflict} describe={id => games.byId.has(id) && <><strong>{games.getName(id)}:</strong> {describeEntrant(id)}</>} />
+        )}
         {!isWide && finder}
         {(isWide || !search?.trim()) && (
           <>
