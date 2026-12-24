@@ -27,3 +27,6 @@ export function findUnsent(userId?: string): { marks: boolean; rollCalls: boolea
 export function describeUnsent({ marks, rollCalls }: ReturnType<typeof findUnsent>): string | null {
   return [marks && 'marcas', rollCalls && 'a chamada'].filter(Boolean).join(' e ') || null;
 }
+
+/** O que falta, na frase do alto da tela */
+export const toNotice = (unsent: string | null) => unsent && `Falta enviar ${unsent}. Deixe o site aberto.`;
