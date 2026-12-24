@@ -9,8 +9,8 @@ export const LANGUAGES = [
 ] as const;
 export type Language = typeof LANGUAGES[number]['code'];
 
-/** Desligado até as traduções serem revisadas: ninguém vê o seletor, e tudo abre em português */
-export const HAS_LANGUAGES = false as boolean;
+/** Com `false`, ninguém vê o seletor e tudo volta a abrir em português, também para quem já tinha escolhido outro idioma */
+export const HAS_LANGUAGES = true as boolean;
 
 /** Chave nova: a antiga `olimpia-language` pode ter um idioma que a pessoa nunca escolheu */
 const STORAGE_KEY = 'olimpia_idioma';
