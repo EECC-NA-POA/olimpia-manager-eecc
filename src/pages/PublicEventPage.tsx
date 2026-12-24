@@ -111,7 +111,7 @@ const EventPage = ({ event, userEvent, isLoadingUser, userFailed, onRetryUser }:
   const { openEvent, enroll } = useEventEntry();
   const shareUrl = useEventShareUrl(event);
 
-  const { data: needsBranch = false, isLoading: isCheckingBranch } = useNeedsBranch(user?.id);
+  const { data: needsBranch = false, isLoading: isCheckingBranch } = useNeedsBranch(user);
   const { data: branches, isLoading: isLoadingBranches } = usePublicBranches();
   const { data: links = null, isLoading: isLoadingLinks } = usePublicEventBranches([event.id]);
   const { branch: remembered, choose } = useChosenBranch(branches);

@@ -91,6 +91,13 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - Chaves gravadas no aparelho (`olimpics_auth_token`, `olimpia_last_activity`, `olimpia_first_login`, `olimpia-language`): trocar o nome de qualquer uma desloga ou perde a preferência de quem já usa.
 - `src/components/ui/` tem peças sem uso no momento: é a biblioteca, pode ficar. Fora dali, tela ou hook que nada importa deve ser apagado, não guardado.
 
+## Sem internet e instalar no celular (2026-12)
+
+- **Site guardado no aparelho**: `public/sw.js`, ligado e desligado pela constante de `src/lib/siteOffline.ts` (`nobody`, `judges`, `everyone`). Só guarda páginas e arquivos do site, nunca dados. Para desligar, voltar a constante para `nobody` e publicar. **Nunca apagar o `public/sw.js`**: quem já o tem continuaria com o antigo. O build não converte `public/`: ali, só o JavaScript que o iOS 15 entende.
+- **Versão nova** entra inteira ou não entra: com sinal ruim abre a que já está no aparelho, e a nova fica para a próxima abertura. Não publicar na véspera nem no dia de um evento.
+- **Papéis guardados** (`src/lib/savedProfile.ts`): sem internet, ou depois de 3 s sem resposta, valem os últimos que o servidor deu. Só decidem que tela aparece, e somem ao sair da conta.
+- **Instalar no celular**: `public/instalar.json`, `src/lib/install.ts` e `navigation/InstallApp.tsx`. No Android a pergunta é a do navegador; no iPhone, passo a passo.
+
 ## Base visual (2026-12)
 
 - **Tamanho de toque**: `src/index.css` define `--tap-min` (44 px), `--tap-field` (48 px), `--tap-box` (24 px) e `--tap`. As peças de `src/components/ui/` usam como tamanho **mínimo** no celular e tablet; no computador com mouse valem `auto` e nada muda. `h-8` ou `size="sm"` numa tela continua com 44 px no celular. Botão sem usar `<Button>`: pôr `min-h-[var(--tap-min)]`, ou a classe `tap-area` (aumenta só a área que responde ao dedo).

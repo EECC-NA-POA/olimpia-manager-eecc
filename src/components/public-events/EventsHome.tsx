@@ -51,7 +51,7 @@ export function EventsHome() {
   const branchesQuery = usePublicBranches();
   const linksQuery = usePublicEventBranches((eventsQuery.data ?? []).map(({ id }) => id));
   const personalQuery = useEventQuery(user?.id);
-  const { data: needsBranch = false, isLoading: isCheckingBranch } = useNeedsBranch(user?.id);
+  const { data: needsBranch = false, isLoading: isCheckingBranch } = useNeedsBranch(user);
   const { branch: chosen, isGone, choose } = useChosenBranch(branchesQuery.data);
 
   const [isPicking, setIsPicking] = useState(false);

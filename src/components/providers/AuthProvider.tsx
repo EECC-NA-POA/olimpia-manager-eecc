@@ -6,6 +6,7 @@ import { supabase, AUTH_STORAGE_KEY } from '@/lib/supabase';
 import i18n from '@/i18n';
 import { updateLastActivity, setFirstLoginIfNeeded, clearSessionTimestamps, isSessionExpiredByInactivity } from '@/lib/sessionActivity';
 import { AuthUser } from '@/types/auth';
+import { readSavedProfile, saveProfile } from '@/lib/savedProfile';
 import { fetchUserProfile, UserProfile } from '@/services/authService';
 import { AuthContext } from '@/contexts/AuthContext';
 import { useAuthOperations } from '@/hooks/useAuthOperations';
@@ -20,6 +21,8 @@ const PROFILE_RETRY_DELAYS_MS = [2_000, 5_000];
 /** Depois disso a tela já oferece "Tentar novamente", sem parar as tentativas */
 const PROFILE_PATIENCE_MS = 8_000;
 const PROFILE_REFRESH_AFTER_MS = 5 * 60_000;
+/** Com a internet ruim, depois disso valem os papéis que o aparelho guardou */
+const SAVED_PROFILE_AFTER_MS = 3_000;
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -64,6 +67,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Para qual usuário + evento os papéis em `user` valem
   const [loadedProfileKey, setLoadedProfileKey] = useState<string | null>(null);
   const [profileError, setProfileError] = useState(false);
+  /** Os papéis na tela são os que o aparelho guardou: o servidor ainda não respondeu */
+  const [isProfileSaved, setIsProfileSaved] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const navigate = useNavigate();
   const { signIn, signOut: endSession, signUp, resendVerificationEmail } = useAuthOperations();
@@ -137,13 +142,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        const session = await Promise.race([
+        // Sem internet, a pessoa guardada no aparelho já serve
+        const session = !navigator.onLine && readStoredUser() ? null : await Promise.race([
           supabase.auth.getSession().then(({ data }) => data.session),
           wait(SESSION_TIMEOUT_MS).then(() => null),
         ]);
         const sessionUser = session?.user ?? readStoredUser();
 
-        if (sessionUser && isSessionExpiredByInactivity()) {
+        // Sem internet não dá para entrar de novo: o prazo espera ela voltar
+        if (sessionUser && navigator.onLine && isSessionExpiredByInactivity()) {
           if (!mounted) return;
           await signOut();
           toast.error(i18n.t('errors.sessionExpired'), { duration: 5000 });
@@ -181,6 +188,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(current => current?.papeis ? { ...current, papeis: undefined } : current);
     }
 
+    const showSaved = () => {
+      const saved = !cancelled && loadedProfileKeyRef.current !== key && readSavedProfile(userId, currentEventId);
+      if (!saved) return;
+      setUser(current => current?.id === userId ? mergeProfile(current, saved) : current);
+      loadedProfileKeyRef.current = key;
+      setLoadedProfileKey(key);
+      setProfileError(false);
+      setIsProfileSaved(true);
+    };
+    if (!navigator.onLine) showSaved();
+    const savedTimer = setTimeout(showSaved, SAVED_PROFILE_AFTER_MS);
+
     const startedAt = Date.now();
     (async () => {
       for (let attempt = 0; ; attempt++) {
@@ -197,6 +216,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
           if (cancelled) return;
 
+          saveProfile(userId, currentEventId, profile);
+          setIsProfileSaved(false);
           setUser(current => current?.id === userId ? mergeProfile(current, profile) : current);
           loadedProfileKeyRef.current = key;
           setLoadedProfileKey(key);
@@ -211,7 +232,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Atualização em segundo plano: a pessoa segue com os papéis que já tinha
           if (isRefresh) return;
           const isLastAttempt = attempt >= PROFILE_RETRY_DELAYS_MS.length;
-          if (isLastAttempt || !navigator.onLine || Date.now() - startedAt > PROFILE_PATIENCE_MS) {
+          if (loadedProfileKeyRef.current === key) {
+            // Já há papéis na tela, os guardados: as tentativas seguem por trás
+          } else if (isLastAttempt || !navigator.onLine || Date.now() - startedAt > PROFILE_PATIENCE_MS) {
             setProfileError(true);
           }
           if (isLastAttempt) return;
@@ -225,15 +248,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      clearTimeout(savedTimer);
+    };
   }, [userId, currentEventId, reloadToken, setCurrentEventId]);
 
   // A internet voltou: tenta de novo sem a pessoa precisar fazer nada
   useEffect(() => {
-    if (!profileError) return;
+    if (!profileError && !isProfileSaved) return;
     window.addEventListener('online', reloadProfile);
     return () => window.removeEventListener('online', reloadProfile);
-  }, [profileError, reloadProfile]);
+  }, [profileError, isProfileSaved, reloadProfile]);
 
   // Papel dado pela organização aparece ao voltar para o app, sem novo login
   useEffect(() => {

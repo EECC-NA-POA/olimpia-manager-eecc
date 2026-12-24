@@ -33,6 +33,8 @@ export const useSessionTimeout = () => {
       if (ended) return;
       // Quem marca a chegada pode ficar uma hora sem tocar na tela
       if (isFinishRunning()) lastActivity = Date.now();
+      // Sem internet a pessoa não conseguiria entrar de novo
+      if (!navigator.onLine) lastActivity = Date.now();
       const idle = Date.now() - lastActivity;
 
       if (idle >= TIMEOUT_MS) {

@@ -11,7 +11,7 @@ import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 const Dashboard = () => {
   const { user, currentEventId, signOut } = useAuth();
 
-  const { data: needsBranch, isLoading: isCheckingBranch, refetch } = useNeedsBranch(user?.id);
+  const { data: needsBranch, isLoading: isCheckingBranch, refetch } = useNeedsBranch(user);
 
   if (!currentEventId) {
     return <Navigate to={EVENT_SELECTION_ROUTE} replace />;
