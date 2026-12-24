@@ -3,10 +3,11 @@ import { addTeamMembers, createTeam, deleteTeam, fetchTeams, removeTeamMember, t
 import { type RefetchInterval, useRefreshedQuery } from './useRefreshedQuery';
 import { useSaveMutation } from './useSaveMutation';
 
+export const getTeamsQuery = (eventId: string) => ({ queryKey: ['teams', eventId], queryFn: () => fetchTeams(eventId) });
+
 export const useTeams = (eventId: string, refetchInterval?: RefetchInterval) =>
   useRefreshedQuery({
-    queryKey: ['teams', eventId],
-    queryFn: () => fetchTeams(eventId),
+    ...getTeamsQuery(eventId),
     enabled: !!eventId,
     refetchInterval,
   });

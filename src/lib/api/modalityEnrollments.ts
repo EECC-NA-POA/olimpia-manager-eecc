@@ -132,6 +132,17 @@ export interface ConfirmedAthlete {
   isWoman?: boolean;
 }
 
+const toAthletes = (rows: any[]): ConfirmedAthlete[] => {
+  const athletes = new Map<string, ConfirmedAthlete>(rows.map(({ atleta_id: id, usuarios: person }) => [id, {
+    id,
+    name: person.nome_completo,
+    branchId: person.filial_id,
+    branchName: person.filiais?.nome ?? '',
+    isWoman: isWoman(person.genero),
+  }]));
+  return [...athletes.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+};
+
 /** Quem tem inscrição confirmada na modalidade. `filialIds` undefined = evento inteiro. */
 export async function fetchConfirmedAthletes(eventId: string, modalityId: number, filialIds?: string[]): Promise<ConfirmedAthlete[]> {
   const rows = await fetchWithGender(gender => fetchAllPages<any>((from, to) => {
@@ -145,14 +156,26 @@ export async function fetchConfirmedAthletes(eventId: string, modalityId: number
     return query.order('id').range(from, to);
   }));
 
-  const athletes = new Map<string, ConfirmedAthlete>(rows.map(({ atleta_id: id, usuarios: person }) => [id, {
-    id,
-    name: person.nome_completo,
-    branchId: person.filial_id,
-    branchName: person.filiais?.nome ?? '',
-    isWoman: isWoman(person.genero),
-  }]));
-  return [...athletes.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+  return toAthletes(rows);
+}
+
+/** O mesmo de `fetchNumberedAthletes`, de todas as modalidades do evento em uma leitura só */
+export async function fetchEventAthletes(eventId: string): Promise<Map<number, NumberedAthlete[]>> {
+  const rows = await fetchWithGender(gender => fetchAllPages<any>((from, to) =>
+    supabase
+      .from('inscricoes_modalidades')
+      .select(`id, atleta_id, modalidade_id, usuarios!inscricoes_modalidades_atleta_id_fkey!inner(nome_completo, ${gender}filial_id, filiais(nome))`)
+      .eq('evento_id', eventId)
+      .in('status', ['confirmado', 'confirmada'])
+      .order('id')
+      .range(from, to)
+  ));
+  const numbers = await fetchAthleteNumbers(eventId, rows.map(({ atleta_id: id }) => id));
+  const modalityIds = new Set<number>(rows.map(row => row.modalidade_id));
+  return new Map([...modalityIds].map(modalityId => [
+    modalityId,
+    toAthletes(rows.filter(row => row.modalidade_id === modalityId)).map(athlete => ({ ...athlete, number: numbers.get(athlete.id) })),
+  ]));
 }
 
 export interface NumberedAthlete extends ConfirmedAthlete {

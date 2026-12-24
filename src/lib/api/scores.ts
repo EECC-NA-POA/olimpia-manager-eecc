@@ -90,6 +90,20 @@ export async function fetchScores(eventId: string, modalityId: number, judgeId?:
   return rows.flatMap(toScores);
 }
 
+/** O mesmo de `fetchScores`, de todas as modalidades do evento em uma leitura só */
+export async function fetchEventScores(eventId: string): Promise<Map<number, Score[]>> {
+  const rows = await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('pontuacoes')
+      .select('id, atleta_id, equipe_id, juiz_id, modalidade_id, observacoes, tentativas_pontuacao(*)')
+      .eq('evento_id', eventId)
+      .order('id')
+      .range(from, to)
+  );
+  const modalityIds = new Set<number>(rows.map(row => row.modalidade_id));
+  return new Map([...modalityIds].map(modalityId => [modalityId, rows.filter(row => row.modalidade_id === modalityId).flatMap(toScores)]));
+}
+
 /** A nota de uma pessoa, de qualquer modalidade do evento */
 export interface AthleteScore extends Score {
   modalityId: number;

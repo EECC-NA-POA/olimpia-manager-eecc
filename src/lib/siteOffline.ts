@@ -1,10 +1,11 @@
 import { showsInMenu } from '@/lib/access/roles';
+import { clearCopies } from '@/lib/deviceCopy';
 import type { AuthUser } from '@/types/auth';
 
-/** Para quem o site fica guardado no aparelho e abre sem internet. 'nobody' também desliga em quem já tinha. */
+/** Para quem o site e os dados do evento ficam guardados no aparelho e abrem sem internet. 'nobody' também desliga e apaga em quem já tinha. */
 const KEEPS_SITE_FOR = 'nobody' as 'nobody' | 'judges' | 'everyone';
 
-const isKept = (user: AuthUser | null) =>
+export const isSiteKeptFor = (user: AuthUser | null) =>
   !!user && (KEEPS_SITE_FOR === 'everyone' || (KEEPS_SITE_FOR === 'judges' && (showsInMenu(user, 'juiz') || showsInMenu(user, 'monitor'))));
 
 /** Os arquivos que esta página já baixou. A tela de passagem entra sempre: é por ela que o endereço principal abre. */
@@ -22,10 +23,11 @@ export async function keepSite(user: AuthUser | null) {
   try {
     if (KEEPS_SITE_FOR === 'nobody') {
       for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
+      void clearCopies();
       for (const name of await caches.keys()) if (name.startsWith('olimpia-')) await caches.delete(name);
       return;
     }
-    if (!isKept(user)) return;
+    if (!isSiteKeptFor(user)) return;
     await navigator.serviceWorker.register(`/sw.js?v=${import.meta.env.VITE_WORKER_VERSION}`);
     const { active } = await navigator.serviceWorker.ready;
     active?.postMessage({ keep: listOpenFiles() });
@@ -34,7 +36,10 @@ export async function keepSite(user: AuthUser | null) {
   }
 }
 
-/** Dá para abrir sem internet neste aparelho? */
+/** Este aparelho sabe guardar o site? */
+export const canKeepSite = 'serviceWorker' in navigator && 'caches' in window;
+
+/** O site já está guardado inteiro? */
 export const isSiteKept = async () => {
   try {
     return !!await (await caches.open('olimpia-pagina')).match('/');

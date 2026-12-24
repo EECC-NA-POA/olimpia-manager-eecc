@@ -1,7 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchPlanSources } from '@/lib/api/heatPlan';
+import { type QueryClient, type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchPlayedGames, fetchScoredModalities, fetchScores, getTeamKey } from '@/lib/api/scores';
-import { fetchTeams } from '@/lib/api/teams';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { isClosed, readTournament } from '@/lib/boardGames';
 import { listGames } from '@/lib/games';
@@ -12,6 +10,8 @@ import { getRulesKind } from '@/lib/scoringTemplates';
 import { type Noun, readGameRules } from '@/lib/sports';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { type EventModality, isTeamModality } from './useEventModalities';
+import { getPlansQuery } from './usePlans';
+import { getTeamsQuery } from './useTeams';
 
 /** Os números ajudam a escolher, mas o juiz não fica esperando por eles */
 const LIMIT_MS = 3000;
@@ -46,11 +46,15 @@ async function isTournamentRunning(eventId: string, modalityId: number, fields: 
   return tournament.rounds.length > 0 && !isClosed(scores, tournament, getPlacementRule(fields)?.key ?? 'resultado');
 }
 
-async function fetchProgress(eventId: string, judgeId: string, modalities: EventModality[]) {
+/** Fica na memória: a prova que o juiz abrir a seguir já começa com isto */
+const read = <T>(queryClient: QueryClient, query: { queryKey: QueryKey; queryFn: () => Promise<T> }): Promise<T | null> =>
+  queryClient.fetchQuery({ ...query, retry: false, networkMode: 'always' }).catch(() => null);
+
+async function fetchProgress(queryClient: QueryClient, eventId: string, judgeId: string, modalities: EventModality[]) {
   const [scored, sources, teams, played] = await Promise.all([
     fetchScoredModalities(eventId),
-    fetchPlanSources(eventId, modalities.map(({ id }) => id)).catch(() => null),
-    modalities.some(isTeamModality) ? fetchTeams(eventId).catch(() => null) : [],
+    read(queryClient, getPlansQuery(eventId, modalities.map(({ id }) => id))),
+    modalities.some(isTeamModality) ? read(queryClient, getTeamsQuery(eventId)) : [],
     fetchPlayedGames(eventId).catch(() => null),
   ]);
   const tournaments = sources?.filter(({ modalityId, fields }) => getRulesKind(fields) === 'chess' && scored.has(modalityId)) ?? [];
@@ -78,11 +82,12 @@ async function fetchProgress(eventId: string, judgeId: string, modalities: Event
  * Quanto falta em cada modalidade. Lê tudo junto, uma vez, ao abrir a lista: chegando aos poucos,
  * os números mudariam a lista de lugar embaixo do dedo do juiz.
  */
-export const useModalityProgress = (eventId: string, judgeId: string, modalities: EventModality[]) =>
-  useQuery({
+export const useModalityProgress = (eventId: string, judgeId: string, modalities: EventModality[]) => {
+  const queryClient = useQueryClient();
+  return useQuery({
     queryKey: ['modality-progress', eventId, judgeId],
     queryFn: () => Promise.race([
-      fetchProgress(eventId, judgeId, modalities),
+      fetchProgress(queryClient, eventId, judgeId, modalities),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado')), LIMIT_MS)),
     ]),
     enabled: modalities.length > 0,
@@ -91,3 +96,4 @@ export const useModalityProgress = (eventId: string, judgeId: string, modalities
     // Sem internet falha logo, em vez de esperar ela voltar
     networkMode: 'always',
   });
+};

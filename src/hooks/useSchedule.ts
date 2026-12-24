@@ -2,8 +2,8 @@ import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { deleteActivity, fetchActivities, saveActivity } from '@/lib/api/schedule';
 import { useSaveMutation } from './useSaveMutation';
 
-export const useActivities = (eventId: string) =>
-  useQuery({ queryKey: ['schedule-activities', eventId], queryFn: () => fetchActivities(eventId) });
+export const getActivitiesQuery = (eventId: string) => ({ queryKey: ['schedule-activities', eventId], queryFn: () => fetchActivities(eventId) });
+export const useActivities = (eventId: string) => useQuery(getActivitiesQuery(eventId));
 
 const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ['schedule-activities'] });
 
