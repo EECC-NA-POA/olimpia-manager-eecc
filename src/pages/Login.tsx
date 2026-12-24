@@ -9,6 +9,7 @@ import { SignUpForm } from '@/components/auth/SignUpForm';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { readConfirmation } from '@/lib/access/recoveryLink';
 import { cn } from '@/lib/utils';
+import { describeUnsent, findUnsent } from '@/lib/waitingKeys';
 
 type AuthTab = 'login' | 'register';
 
@@ -41,6 +42,9 @@ export default function Login() {
   const [registerOpened, setRegisterOpened] = useState(activeTab === 'register');
   const [signUpStarted, setSignUpStarted] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
+
+  // Não diz de quem: qualquer pessoa pode estar com o aparelho
+  const [unsent] = useState(() => describeUnsent(findUnsent()));
 
   const isLogin = activeTab === 'login';
   // No meio do cadastro sobra só a pergunta, para ela e o botão caberem com o teclado aberto
@@ -107,6 +111,11 @@ export default function Login() {
 
         <TabsContent value="login" forceMount className="space-y-4 data-[state=inactive]:hidden">
           {linkResult && <LinkNotice result={linkResult} />}
+          {unsent && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-amber-900">
+              Falta enviar {unsent} deste aparelho. Entre com a conta de quem marcou.
+            </p>
+          )}
           <LoginForm key={loginEmail} initialEmail={loginEmail} />
           <div className="flex items-center justify-center gap-6 pt-2">
             <img src={eeccLogo} alt="Escola do Esporte com Coração" className="h-14 w-14 object-contain" />

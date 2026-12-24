@@ -2,22 +2,11 @@ import { type AriaAttributes, type ReactNode, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DialogClose } from '@/components/ui/dialog';
-import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 
 export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
-
-export function useLogout() {
-  const { signOut } = useAuth();
-  return async () => {
-    await signOut();
-    // Com o nome, o toque duplo não mostra o aviso duas vezes
-    toast.success('Você saiu da sua conta.', { id: 'logout' });
-  };
-}
 
 export const UnreadBadge = ({ count, className }: { count: number; className?: string }) => count > 0 && (
   <span className={cn('flex h-5 min-w-5 items-center justify-center rounded-full bg-olimpics-orange-primary px-1.5 text-xs font-bold text-gray-950', className)}>

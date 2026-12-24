@@ -11,6 +11,7 @@ import {
   saveRollCallDetails,
 } from './api/attendance';
 import { AUTH_STORAGE_KEY } from './supabase';
+import { ROLL_CALLS_KEY } from './waitingKeys';
 
 type Marks = Record<string, AttendanceStatus>;
 
@@ -51,7 +52,7 @@ export interface RollCallQueueState {
   isStored: boolean;
 }
 
-const PREFIX = 'chamada-a-enviar:';
+const PREFIX = ROLL_CALLS_KEY;
 const TIMEOUT_MS = 30_000;
 /** Quem acabou de salvar estava vendo o sistema como ele é. Depois disto, confere antes de gravar. */
 const FRESH_MS = 10_000;

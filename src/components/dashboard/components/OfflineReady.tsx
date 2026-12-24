@@ -1,5 +1,5 @@
 import { CircleCheck, CloudOff, Loader2 } from 'lucide-react';
-import type { DownloadState } from '@/hooks/useJudgeDownload';
+import type { DownloadState } from '@/hooks/useDownload';
 import { describeReadTime } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 

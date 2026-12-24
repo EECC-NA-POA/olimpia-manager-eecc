@@ -9,13 +9,14 @@ import { useNeedsBranch } from '@/hooks/useNeedsBranch';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
+import { useLogout } from '@/components/navigation/useLogout';
 import { useCanCreateEvents } from '@/hooks/useCanCreateEvents';
 import { CREATE_EVENT_ROUTE } from '@/constants/routes';
 
 export function EventSelectionContainer() {
   const { user, signOut, currentEventId } = useAuth();
   const { canCreateEvents } = useCanCreateEvents();
+  const { logout, question } = useLogout();
 
   const { data: needsBranch, isLoading: isCheckingBranch, refetch: recheckBranch } = useNeedsBranch(user);
 
@@ -25,11 +26,6 @@ export function EventSelectionContainer() {
   const finishBranchChoice = () => {
     if (hasPendingEventPage()) window.location.assign(takeReturnTo()!);
     else window.location.reload();
-  };
-
-  const handleExit = async () => {
-    await signOut();
-    toast.success('Você saiu da sua conta.');
   };
 
   if (needsBranch) return <WelcomePolicyBranchModal onSignOut={signOut} onComplete={finishBranchChoice} />;
@@ -60,7 +56,8 @@ export function EventSelectionContainer() {
         {isCheckingBranch ? <LoadingState />
           : needsBranch === undefined ? <ErrorState message="Não foi possível carregar os eventos" onRetry={() => recheckBranch()} />
           : <EventSelection />}
-        <Button onClick={handleExit} variant="ghost" className="-ml-4 h-12 text-base">Sair da conta</Button>
+        <Button onClick={logout} variant="ghost" className="-ml-4 h-12 text-base">Sair da conta</Button>
+        {question}
       </main>
     </div>
   );

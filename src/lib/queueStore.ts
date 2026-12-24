@@ -1,16 +1,17 @@
 import type { ScoreChanges } from './api/scores';
 import { byOrder, type Doubt, type QueueChange, type QueuedScore, queueMark } from './scoreQueue';
+import { MARKS_KEY, OLD_MARKS_KEY } from './waitingKeys';
 
 /**
  * Onde a fila mora no aparelho. O número é o do formato: mudou o formato, muda o número, e a versão
  * que ficou aberta em outra aba não mexe no que não conhece.
  */
-const ENTRIES = 'fila-do-juiz:1:';
+const ENTRIES = MARKS_KEY;
 const NOTICES = 'avisos-da-fila:1:';
 /** Desde quando uma gravação está a caminho do sistema */
 const WRITING = 'gravando-da-fila:1:';
 /** O formato de antes, com todas as marcas em uma chave só. Uma aba antiga ainda pode escrever nele. */
-const OLD = 'marcas-a-enviar:';
+const OLD = OLD_MARKS_KEY;
 
 /** Por que um pedido não sobe sozinho. Só a pessoa resolve. */
 export interface QueueRefusal {
