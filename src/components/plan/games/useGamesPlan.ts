@@ -13,6 +13,7 @@ import { toFinalScore } from '@/lib/gameText';
 import { isWomenOnly } from '@/lib/gender';
 import { type HeatPlan, isSameSeat, readHeatPlan, type Seat } from '@/lib/heats';
 import { getFirstName } from '@/lib/names';
+import { getHeatSpot } from '@/lib/planMerge';
 import { countEntrants, countNoun, getGameNoun, toSentence } from '@/lib/planText';
 import { readGameRules } from '@/lib/sports';
 import type { PlannerProps } from '../board';
@@ -34,9 +35,11 @@ interface Tie {
 }
 
 /** O plano dos jogos, os resultados e quem está na mão. Cada toque muda o torneio inteiro e se salva sozinho. */
-export function useGamesPlan({ modality, modelId, fields, entrants, scores, canEdit }: PlannerProps) {
+export function useGamesPlan({ eventId, modality, modelId, fields, entrants, scores, canEdit: isOpen }: PlannerProps) {
   const rules = useMemo(() => readGameRules(fields)!, [fields]);
-  const editor = usePlanEditor(modelId, useMemo(() => readHeatPlan(fields), [fields]));
+  const editor = usePlanEditor({ eventId, modelId, saved: useMemo(() => readHeatPlan(fields), [fields]), getSpot: getHeatSpot, canEdit: isOpen });
+  // Antes de mexer, a pessoa escolhe qual das duas montagens vale
+  const canEdit = isOpen && !editor.conflict;
   const [picked, setPicked] = useState<Seat | null>(null);
   /** A vaga da pergunta aberta */
   const [askedSlot, askTie] = useState<string | null>(null);
@@ -242,7 +245,7 @@ export function useGamesPlan({ modality, modelId, fields, entrants, scores, canE
   );
 
   return {
-    rules, noun, editor, plan, tournament, hand, isTeam, isWoman, isHandHeld, hasStarted, isOver, unplaced, byId,
+    rules, noun, editor, canEdit, plan, tournament, hand, isTeam, isWoman, isHandHeld, hasStarted, isOver, unplaced, byId,
     getName, getLabel, getCall, isPair, getColor, describeGroup,
     pick, hold: setPicked, drop: () => setPicked(null),
     undo: editor.lastText && canUndo() ? editor.undo : undefined,

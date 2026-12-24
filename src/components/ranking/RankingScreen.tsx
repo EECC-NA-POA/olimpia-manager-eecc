@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { CloudOff, EyeOff } from 'lucide-react';
@@ -8,16 +8,19 @@ import { DetailHeader, PageActions } from '@/components/navigation/PageHeader';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { type Entrant, useEntrants } from '@/hooks/useEntrants';
 import { getModalityLabel } from '@/hooks/useEventModalities';
+import { useIsOnline } from '@/hooks/useIsOnline';
 import type { PlanItem } from '@/hooks/usePlans';
 import { useScores } from '@/hooks/useScoring';
 import type { Score } from '@/lib/api/scores';
-import { getRanking } from '@/lib/ranking';
+import { getRanking, listLateSituations } from '@/lib/ranking';
 import { cn } from '@/lib/utils';
 import { listNamed, Podium } from './Podium';
 import { PeopleSection, RankedList } from './RankingRows';
 import { SituationNote } from './SituationNote';
 
 const REFRESH_MS = 30_000;
+/** O celular pode achar que tem internet e não ter: a leitura que não chega até aqui falhou */
+const READ_LIMIT_MS = 15_000;
 /** Com até esta gente ao lado do pódio, ele fica com a parte maior da tela */
 const FEW = 4;
 
@@ -31,40 +34,52 @@ interface RankingScreenProps {
 export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
   const entrants = useEntrants(eventId, item.modality);
   const scores = useScores(eventId, item.modality.id);
+  const data = entrants.data && scores.data && { entrants: entrants.data, scores: scores.data };
   // Lê tudo de novo sozinha e guarda a hora: se parar de conseguir, o aviso do alto diz, sem tirar nada do lugar
   const reading = useQuery({
     queryKey: ['ranking-read', eventId, item.modality.id],
     queryFn: async () => {
-      await Promise.all([entrants, scores].map(({ refetch }) => refetch({ throwOnError: true, cancelRefetch: false })));
+      await Promise.race([
+        Promise.all([entrants, scores].map(({ refetch }) => refetch({ throwOnError: true, cancelRefetch: false }))),
+        // A primeira leitura pode demorar: enquanto ela não chega, não há nada velho na tela
+        ...(data ? [new Promise((_, reject) => setTimeout(() => reject(new Error('A leitura demorou demais')), READ_LIMIT_MS))] : []),
+      ]);
       return Date.now();
     },
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
     retry: false,
   });
-  const data = entrants.data && scores.data && { entrants: entrants.data, scores: scores.data };
+  const isOnline = useIsOnline();
+  /** Quando o sinal caiu: até ler tudo de novo, o que está na tela é de antes */
+  const [lostAt, setLostAt] = useState(0);
+  useEffect(() => { if (!isOnline) setLostAt(Date.now()); }, [isOnline]);
   // No computador, ao lado do título: no notebook, essa linha a menos deixa o resultado do pódio aparecer sem rolar
   const isWide = useMediaQuery('(min-width: 1024px)');
-  const notice = <ReadNotice readAt={reading.data} isLate={!!data && (reading.isError || reading.isPaused)} />;
+  const isLate = !!data && (!isOnline || lostAt > (reading.data ?? 0) || reading.isError || reading.isPaused);
+  /** De que hora é o que está na tela. Sem leitura desta tela, vale a que veio de outra. */
+  const time = format(reading.data ?? scores.dataUpdatedAt, 'HH:mm');
+  const late = isLate ? isOnline ? `Sem atualizar desde ${time}` : `Sem internet. Dados das ${time}` : undefined;
+  // Sem internet, o alto da tela já diz de que hora são os dados
+  const notice = <ReadNotice time={reading.data ? time : undefined} late={isOnline ? late : undefined} />;
   return (
     <div className="mx-auto max-w-xl space-y-3 lg:max-w-none lg:space-y-4">
       <DetailHeader title={getModalityLabel(item.modality)} onBack={onBack} />
       {isWide ? <PageActions>{notice}</PageActions> : <div><p className="font-medium text-gray-700">Classificação</p>{notice}</div>}
       <QuerySection query={{ data, isError: !data && (reading.isError || reading.isPaused), refetch: reading.refetch }} errorMessage="Não foi possível carregar a classificação">
-        {shown => <RankingContent item={item} {...shown} />}
+        {shown => <RankingContent item={item} late={late} {...shown} />}
       </QuerySection>
     </div>
   );
 }
 
 /** Os dois textos têm o mesmo tamanho: trocar um pelo outro não empurra o resto */
-function ReadNotice({ readAt, isLate }: { readAt?: number; isLate: boolean }) {
-  const time = readAt && format(readAt, 'HH:mm');
-  const Icon = isLate ? CloudOff : EyeOff;
+function ReadNotice({ time, late }: { time?: string; late?: string }) {
+  const Icon = late ? CloudOff : EyeOff;
   return (
-    <p className={cn('flex shrink-0 gap-1.5 text-sm', isLate ? 'font-medium text-olimpics-orange-strong' : 'text-gray-700')}>
+    <p className={cn('flex shrink-0 gap-1.5 text-sm', late ? 'font-medium text-olimpics-orange-strong' : 'text-gray-700')}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      {isLate ? `${time ? `Sem atualizar desde ${time}` : 'Não deu para atualizar'}: pode ter mudado.` : `Só a organização vê.${time ? ` Atualizada às ${time}.` : ''}`}
+      {late ? `${late}.` : `Só a organização vê.${time ? ` Atualizada às ${time}.` : ''}`}
     </p>
   );
 }
@@ -84,8 +99,9 @@ function StillColumn({ children }: { children: ReactNode }) {
 /** "Porto Alegre - Centro", "Revezamento A": o traço não começa linha, e a letra do fim não fica sozinha em uma */
 const holdTogether = (text: string) => text.replace(/ (?=- |\S$)/g, '\u00a0');
 
-function RankingContent({ item: { modality, fields }, entrants, scores }: Pick<RankingScreenProps, 'item'> & { entrants: Entrant[]; scores: Score[] }) {
-  const { ranked, groups, doubts, missing, out, situations, hasResults } = getRanking({ modality, fields, entrants, scores });
+function RankingContent({ item: { modality, fields }, late, entrants, scores }: Pick<RankingScreenProps, 'item'> & { late?: string; entrants: Entrant[]; scores: Score[] }) {
+  const { ranked, groups, doubts, missing, out, situations: found, hasResults } = getRanking({ modality, fields, entrants, scores });
+  const situations = late ? listLateSituations(found, late) : found;
   if (!hasResults) return <EmptyState title="Nenhum resultado chegou aqui ainda" description="A classificação aparece conforme os juízes lançam. Se eles já lançaram e nada aparece, fale com quem administra o evento." />;
 
   const people = new Map(entrants.map(entrant => [entrant.id, { ...entrant, name: holdTogether(entrant.name), branchName: holdTogether(entrant.branchName) }]));

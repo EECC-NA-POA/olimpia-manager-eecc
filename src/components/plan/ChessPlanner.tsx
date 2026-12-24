@@ -65,6 +65,8 @@ export function ChessPlanner(props: PlannerProps) {
     },
     // Mesa que ninguém vai usar não aparece, nem no último turno
     getLanes: (size, turn = 1) => listLanes(Math.max(2, Math.min(size, seatCount - (turn - 1) * size))),
+    // Mudar uma cadeira muda o jogo de quem está na outra
+    getSpot: ({ heat, lane }) => `${heat}:${getBoard(lane ?? 0)}`,
     getStartText: (count, size) => {
       const turns = Math.ceil(Math.floor(count / 2) / (size / 2));
       return turns > 1 ? `Com ${size / 2} ${size === 2 ? 'tabuleiro' : 'tabuleiros'}, cada rodada sai em ${turns} turnos.` : 'Todo mundo joga ao mesmo tempo.';

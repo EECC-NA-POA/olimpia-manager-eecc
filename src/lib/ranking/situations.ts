@@ -3,8 +3,8 @@ import { countEntrants, countNoun } from '../planText';
 import type { Findings } from './ranker';
 
 export interface Situation {
-  /** `decide`: a conta acabou, e o resto é com a organização */
-  kind: 'doubt' | 'missing' | 'unconfirmed' | 'decide' | 'ready' | 'nobody';
+  /** `late`: o que está na tela pode ser velho. `decide`: a conta acabou, e o resto é com a organização */
+  kind: 'late' | 'doubt' | 'missing' | 'unconfirmed' | 'decide' | 'ready' | 'nobody';
   title: string;
   text?: string;
 }
@@ -41,3 +41,9 @@ export function listSituations(findings: Findings, total: number, isTeam: boolea
   if (found.length > 0) return found;
   return [ranked.length > 0 ? { kind: 'ready', title: 'Pronta para a premiação' } : { kind: 'nobody', title: 'Acabou sem ninguém no pódio' }];
 }
+
+/** Com leitura velha ninguém sabe se a conta acabou: um juiz pode ter corrigido um resultado. O que já faltava continua faltando. */
+export const listLateSituations = (situations: Situation[], late: string): Situation[] =>
+  ['ready', 'decide', 'nobody'].includes(situations[0].kind)
+    ? [{ kind: 'late', title: 'Confira antes de premiar', text: `${late}. Um juiz pode ter corrigido algum resultado.` }, ...situations.filter(({ kind }) => kind === 'decide')]
+    : situations;

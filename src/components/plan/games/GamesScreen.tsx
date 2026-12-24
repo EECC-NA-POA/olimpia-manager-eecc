@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import '@/styles/boards/games.css';
 import type { PlannerProps } from '../board';
+import { PlanConflict } from '../PlanConflict';
 import { PlanHeader } from '../PlanHeader';
 import { GamesBoard } from './GamesBoard';
 import { GamesStart } from './GamesStart';
@@ -8,16 +9,17 @@ import { useGamesPlan } from './useGamesPlan';
 
 /** Primeiro as duas perguntas e o sorteio, depois os jogos em cima do desenho */
 export function GamesScreen(props: PlannerProps) {
-  const { modality, entrants, canEdit, onBack } = props;
+  const { modality, entrants, onBack } = props;
   const games = useGamesPlan(props);
-  const { rules, noun, plan } = games;
+  const { rules, noun, plan, canEdit, editor } = games;
   const [isRedrawing, setIsRedrawing] = useState(false);
 
   // Se um resultado chega durante as perguntas, já não dá para sortear de novo
-  if (plan && (!isRedrawing || games.hasStarted)) return <GamesBoard {...{ games, modality, entrants, canEdit, onBack }} onRedraw={() => setIsRedrawing(true)} />;
+  if (plan && (!isRedrawing || games.hasStarted || editor.conflict)) return <GamesBoard {...{ games, modality, entrants, canEdit, onBack }} onRedraw={() => setIsRedrawing(true)} />;
   return (
     <div className="space-y-3">
       <PlanHeader modality={modality} onBack={onBack} />
+      {editor.conflict && <PlanConflict conflict={editor.conflict} describe={() => null} />}
       {canEdit ? (
         <GamesStart
           rules={rules}

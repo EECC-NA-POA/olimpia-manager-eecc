@@ -1,8 +1,9 @@
-import { AlertTriangle, CheckCircle2, CircleSlash, ClipboardCheck, Hourglass, type LucideIcon, Scale } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleSlash, ClipboardCheck, CloudOff, Hourglass, type LucideIcon, Scale } from 'lucide-react';
 import type { Situation } from '@/lib/ranking';
 import { cn } from '@/lib/utils';
 
 const LOOKS: Record<Situation['kind'], { icon: LucideIcon; look: string }> = {
+  late: { icon: CloudOff, look: 'border-olimpics-orange-strong bg-[#FFF1DC] text-[#6B3200]' },
   doubt: { icon: AlertTriangle, look: 'border-[#B91C1C] bg-[#FDECEC] text-[#7F1414]' },
   missing: { icon: Hourglass, look: 'border-[#3A464D] bg-[#E9EEF1] text-[#161D21]' },
   unconfirmed: { icon: ClipboardCheck, look: 'border-olimpics-orange-strong bg-[#FFF1DC] text-[#6B3200]' },

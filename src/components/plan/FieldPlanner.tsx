@@ -6,6 +6,7 @@ import { fillQueue } from '@/lib/callOrder';
 import { listLanes } from '@/lib/heats';
 import { formatBar, getHeightField } from '@/lib/heights';
 import { countNoun, GROUP_TEXT } from '@/lib/planText';
+import { getHeatSpot } from '@/lib/planMerge';
 import { getCalculation } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { CampoModelo } from '@/types/dynamicScoring';
@@ -37,7 +38,7 @@ const getStartText = (count: number, size: number) =>
   count > size ? `Com ${size} de cada vez, são ${countNoun(Math.ceil(count / size), GROUP_TEXT.turn)}.` : 'Todo mundo na mesma fila.';
 
 const QUEUE = {
-  text: GROUP_TEXT, pose: 'stand', queue: 'closed', borrowsTurn: true, getLanes: listLanes, fill: fillQueue, getStartText,
+  text: GROUP_TEXT, pose: 'stand', queue: 'closed', borrowsTurn: true, getLanes: listLanes, getSpot: getHeatSpot, fill: fillQueue, getStartText,
 } satisfies Partial<PlanBoard>;
 const SIZE = { title: 'Quantas pessoas de cada vez?', unit: 'de cada vez', hint: 'Se passar disso, a prova se divide em grupos.', min: 4, max: 20 };
 
