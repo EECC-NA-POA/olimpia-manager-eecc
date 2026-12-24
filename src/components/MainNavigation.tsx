@@ -35,8 +35,8 @@ export default function MainNavigation() {
   const page = useMemo(() => ({ actionsSlot, barSlot, setDetail }), [actionsSlot, barSlot]);
 
   const backToList = () => state?.fromList ? goBackScreens() : navigate(menu.listUrl!, { replace: true });
-  const { unsent, sender } = useWaitingSender();
-  const status = useTopNotice(unsent);
+  const { notice, sender } = useWaitingSender();
+  const status = useTopNotice(notice);
   const heading: Heading = {
     status,
     title: detail?.title ?? menu.title,

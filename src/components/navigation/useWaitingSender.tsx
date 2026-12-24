@@ -4,7 +4,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import { useAuth } from '@/contexts/AuthContext';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { AREAS } from '@/lib/access/roles';
-import { describeUnsent, findUnsent } from '@/lib/waitingKeys';
+import { describeUnsent, findUnsent, toNotice } from '@/lib/waitingKeys';
 import type { WaitingSenderProps } from './WaitingSender';
 
 /** O envio em qualquer tela. Só baixa para quem abre um painel que guarda, ou deixou alguma coisa esperando neste aparelho. */
@@ -13,7 +13,7 @@ export function useWaitingSender() {
   const { pathname } = useLocation();
   const isOnline = useIsOnline();
   const [Sender, setSender] = useState<ComponentType<WaitingSenderProps> | null>(null);
-  const [unsent, setUnsent] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const userId = user?.id;
 
   const isOnMonitor = pathname.startsWith(AREAS.monitor.path);
@@ -21,8 +21,8 @@ export function useWaitingSender() {
 
   useEffect(() => {
     if (Sender || !userId) return;
-    const text = describeUnsent(findUnsent(userId));
-    setUnsent(text);
+    const text = toNotice(describeUnsent(findUnsent(userId)));
+    setNotice(text);
     // No painel baixa antes de precisar: depois de marcar, a internet pode não estar mais lá
     if (!text && !isOnPanel) return;
     // Não baixou: tenta de novo na próxima tela, ou quando a internet voltar
@@ -31,10 +31,10 @@ export function useWaitingSender() {
 
   return {
     /** O que falta, para o alto da tela. O painel do juiz e o do monitor já dizem isso do jeito deles. */
-    unsent: isOnPanel ? null : unsent,
+    notice: isOnPanel ? null : notice,
     sender: Sender && userId && (
       <ErrorBoundary fallback={null} resetKey={pathname}>
-        <Sender key={pathname} userId={userId} sendsRollCalls={!isOnMonitor} onChange={setUnsent} />
+        <Sender key={pathname} userId={userId} sendsRollCalls={!isOnMonitor} onChange={setNotice} />
       </ErrorBoundary>
     ),
   };
