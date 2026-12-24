@@ -16,6 +16,7 @@ import { describeSpot } from './roundEntry';
 import { StationPicker } from './StationPicker';
 import type { Seat, TargetLaunch } from './useTargetLaunch';
 import { WhoPicker } from './WhoPicker';
+import { t, tAs } from '@/i18n/t';
 
 interface TargetPaperProps {
   launch: TargetLaunch;
@@ -45,7 +46,7 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
   const leave = () => { setStationKey(null); setIsSearching(false); setLooseId(null); };
   useBackButton(stationKey || isSearching || looseId ? 1 : 0, leave);
 
-  const turnText = (number: number) => turnCount > 1 ? `Turno ${number}, do papel` : 'Do papel';
+  const turnText = (number: number) => turnCount > 1 ? t`Turno ${number}, do papel` : t('Do papel');
   const single = shooters.find(({ id }) => id === (personId ?? looseId));
   if (single) {
     const spot = findSeat(single.id);
@@ -53,7 +54,7 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
       <PersonPaper
         launch={launch} shooter={single} spot={spot}
         title={spot ? toSentence(describeTargetLane(rules, spot.lane)) : modalityName}
-        detail={spot ? turnText(spot.turn) : 'Do papel'}
+        detail={spot ? turnText(spot.turn) : t('Do papel')}
         onDone={personId ? onClose : leave}
       />
     );
@@ -81,7 +82,7 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
   const seat = seats.find(current => current.lane === lane);
   if (station && seat) {
     const letters = seats.length > 1 && (
-      <LetterRow rules={rules} seats={seats} current={lane} onPick={current => setLane(current.lane)} getText={({ shooter, isNobody }) => !shooter ? (isNobody || hasPlan ? 'vaga' : '') : shooter.situation ? 'fora' : isFinished(shooter) ? formatPoints(shooter.total) : ''} />
+      <LetterRow rules={rules} seats={seats} current={lane} onPick={current => setLane(current.lane)} getText={({ shooter, isNobody }) => !shooter ? (isNobody || hasPlan ? t('vaga') : '') : shooter.situation ? t('fora') : isFinished(shooter) ? formatPoints(shooter.total) : ''} />
     );
     const title = toSentence(describeTargetLane(rules, seat.lane));
     if (seat.shooter) {
@@ -91,23 +92,23 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
       );
     }
     return (
-      <LauncherScreen title={title} description="Quem está aqui?" screen={`quem:${turn}:${seat.lane}`} header={<LaunchHeader launch={launch} title={title} detail={turnText(turn)} />}>
+      <LauncherScreen title={title} description={t('Quem está aqui?')} screen={`quem:${turn}:${seat.lane}`} header={<LaunchHeader launch={launch} title={title} detail={turnText(turn)} />}>
         {letters}
-        <p className="text-lg font-bold">Quem está nesta folha?</p>
+        <p className="text-lg font-bold">{t('Quem está nesta folha?')}</p>
         <WhoPicker launch={launch} seat={seat} onPick={id => launch.seat(turn, seat.lane, id)} onNobody={() => { launch.seat(turn, seat.lane, ''); goOn(); }} />
       </LauncherScreen>
     );
   }
 
   return (
-    <LauncherScreen title="Passar do papel" description={`Qual ${place.one} está na folha?`} screen={`folha:${turn}:${isSearching}`} header={<LaunchHeader launch={launch} title="Passar do papel" detail="" />}>
+    <LauncherScreen title={t('Passar do papel')} description={t`Qual ${place.one} está na folha?`} screen={`folha:${turn}:${isSearching}`} header={<LaunchHeader launch={launch} title={t('Passar do papel')} detail="" />}>
       <QueueNotice onlyProblems />
       {isSearching ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <PersonPicker
             people={shooters.map(({ id, name, number, branchName }) => {
               const spot = findSeat(id);
-              return { id, number, label: number ? `Nº ${number}, ${name}` : name, hint: spot ? describeSpot(launch, spot) : branchName };
+              return { id, number, label: number ? t`Nº ${number}, ${name}` : name, hint: spot ? describeSpot(launch, spot) : branchName };
             })}
             onPick={id => {
               const spot = findSeat(id);
@@ -122,7 +123,7 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
         </div>
       ) : (
         <>
-          <p className="text-xl font-bold">Qual {place.one} está na folha?</p>
+          <p className="text-xl font-bold">{t`Qual ${place.one} está na folha?`}</p>
           <StationPicker
             launch={launch}
             turn={turn}
@@ -131,14 +132,14 @@ export function TargetPaper({ launch, modalityName, personId, onClose }: TargetP
             getStatus={current => {
               const people = getPeople(turn, current);
               const done = people.filter(isFinished).length;
-              return people.length === 0 ? { text: hasPlan ? 'vazio' : 'falta', isDone: false } : { text: `${done} de ${people.length}`, isDone: done === people.length };
+              return people.length === 0 ? { text: hasPlan ? t('vazio') : tAs('folha sem nomes')`falta`, isDone: false } : { text: t`${done} de ${people.length}`, isDone: done === people.length };
             }}
             onPick={open}
           />
         </>
       )}
       <Button variant="outline" size="lg" className="mt-auto h-14 text-base" onClick={() => setIsSearching(!isSearching)}>
-        {isSearching ? 'Voltar aos ' + place.many : <><Search className="mr-2 h-5 w-5" />Procurar pelo número</>}
+        {isSearching ? t('Voltar aos ') + place.many : <><Search className="mr-2 h-5 w-5" />{t('Procurar pelo número')}</>}
       </Button>
     </LauncherScreen>
   );

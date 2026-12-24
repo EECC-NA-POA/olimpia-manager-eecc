@@ -3,6 +3,7 @@ import * as MenubarPrimitive from "@radix-ui/react-menubar"
 import { Check, ChevronRight, Circle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { t } from '@/i18n/t';
 
 const MenubarMenu = MenubarPrimitive.Menu
 
@@ -212,7 +213,7 @@ const MenubarShortcut = ({
     />
   )
 }
-MenubarShortcut.displayname = "MenubarShortcut"
+MenubarShortcut.displayname = t('MenubarShortcut')
 
 export {
   Menubar,

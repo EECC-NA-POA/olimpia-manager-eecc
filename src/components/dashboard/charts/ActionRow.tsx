@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { showNumber } from '@/i18n/format';
 
 interface ActionRowProps {
   count: number;
@@ -23,7 +24,7 @@ export function ActionRow({ count, label, onClick, isOpen, className, children }
         aria-expanded={isOpen}
         className="flex min-h-16 w-full items-center gap-3 rounded-xl p-3 text-left md:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-4"
       >
-        <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg bg-olimpics-orange-primary px-2 font-display text-2xl font-bold text-olimpics-green-deep">{count.toLocaleString('pt-BR')}</span>
+        <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg bg-olimpics-orange-primary px-2 font-display text-2xl font-bold text-olimpics-green-deep">{showNumber(count)}</span>
         <span className="min-w-0 flex-1 font-medium">{label}</span>
         <Arrow className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
       </button>

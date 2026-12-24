@@ -15,6 +15,7 @@ import { createModality, refreshModalities } from './modalityApi';
 import {
   getModalityQuestion, LimitField, type ModalityQuestionId, modalitySchema, type ModalityValues, NEW_MODALITY, toModalityAnswers,
 } from './modalityQuestions';
+import { t } from '@/i18n/t';
 
 const QUESTION_IDS: ModalityQuestionId[] = ['nome', 'tipo_modalidade', 'categoria', 'faixa_etaria', 'tipo_pontuacao', 'vagas'];
 const LIMIT_CHOICE_STEP = QUESTION_IDS.indexOf('vagas');
@@ -36,7 +37,7 @@ export function CreateModalityForm({ eventId, onLeave, onRestart }: CreateModali
     name: `modalidade-${eventId}`,
     schema: modalitySchema,
     initialValues: NEW_MODALITY,
-    notice: 'Falta criar a modalidade',
+    notice: t('Falta criar a modalidade'),
   });
 
   const steps: FormStep<ModalityValues>[] = [
@@ -57,7 +58,7 @@ export function CreateModalityForm({ eventId, onLeave, onRestart }: CreateModali
       };
     }),
     {
-      title: 'Quantas vagas?',
+      title: t('Quantas vagas?'),
       fields: ['limite_vagas'],
       focus: 'limite_vagas',
       hideLabels: true,
@@ -66,7 +67,7 @@ export function CreateModalityForm({ eventId, onLeave, onRestart }: CreateModali
       content: <LimitField form={form} />,
     },
     {
-      title: 'Está tudo certo?',
+      title: t('Está tudo certo?'),
       fields: [],
       content: (
         <AnswerReview
@@ -89,7 +90,7 @@ export function CreateModalityForm({ eventId, onLeave, onRestart }: CreateModali
       setCreated({ id, name: answers.nome });
     } catch (creationError) {
       console.error('Modalidade não criada:', creationError);
-      setError(`A modalidade não foi criada. ${getActionErrorDescription(creationError)}`);
+      setError(t`A modalidade não foi criada. ${getActionErrorDescription(creationError)}`);
     } finally {
       setIsSaving(false);
       refreshModalities(queryClient, eventId);
@@ -98,15 +99,15 @@ export function CreateModalityForm({ eventId, onLeave, onRestart }: CreateModali
 
   return (
     <>
-      <DetailHeader title="Nova modalidade" onBack={onLeave} isBackDisabled={isSaving} />
+      <DetailHeader title={t('Nova modalidade')} onBack={onLeave} isBackDisabled={isSaving} />
       {created ? <ModalityCreated {...created} onCreateAnother={onRestart} onLeave={onLeave} /> : (
         <StepForm
           form={form}
           steps={steps}
           navigation={navigation}
-          startLabel={<span className="text-sm text-gray-700">Modalidades</span>}
-          submitLabel="Criar a modalidade"
-          submittingLabel="Criando..."
+          startLabel={<span className="text-sm text-gray-700">{t('Modalidades')}</span>}
+          submitLabel={t('Criar a modalidade')}
+          submittingLabel={t('Criando...')}
           isSubmitting={isSaving}
           error={error}
           onSubmit={onSubmit}
@@ -126,14 +127,14 @@ interface ModalityCreatedProps {
 function ModalityCreated({ id, name, onCreateAnother, onLeave }: ModalityCreatedProps) {
   return (
     <div className="space-y-6 py-4">
-      <DoneTitle title="Modalidade criada">
+      <DoneTitle title={t('Modalidade criada')}>
         <p className="break-words text-lg">{name}</p>
-        <p className="text-base">Falta a pontuação: sem ela, o juiz não consegue lançar as notas.</p>
+        <p className="text-base">{t('Falta a pontuação: sem ela, o juiz não consegue lançar as notas.')}</p>
       </DoneTitle>
       <div className="grid gap-3">
-        <Button asChild size="lg" className="text-base"><Link to={{ search: getSetupSearch(id) }} replace>Configurar a pontuação</Link></Button>
-        <Button variant="outline" size="lg" className="text-base" onClick={onCreateAnother}>Criar outra modalidade</Button>
-        <Button variant="ghost" size="lg" className="text-base" onClick={onLeave}>Voltar para a lista</Button>
+        <Button asChild size="lg" className="text-base"><Link to={{ search: getSetupSearch(id) }} replace>{t('Configurar a pontuação')}</Link></Button>
+        <Button variant="outline" size="lg" className="text-base" onClick={onCreateAnother}>{t('Criar outra modalidade')}</Button>
+        <Button variant="ghost" size="lg" className="text-base" onClick={onLeave}>{t('Voltar para a lista')}</Button>
       </div>
     </div>
   );

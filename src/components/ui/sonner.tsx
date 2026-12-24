@@ -2,6 +2,7 @@ import type * as React from "react"
 import { Toaster as Sonner } from "sonner"
 
 import { useIsMobile } from "@/hooks/use-mobile"
+import { t } from '@/i18n/t';
 
 /** Montado UMA vez, em App.tsx. Cada <Toaster /> a mais repete todos os avisos na tela. */
 export const Toaster = () => {
@@ -15,7 +16,7 @@ export const Toaster = () => {
       duration={6000}
       closeButton
       richColors
-      containerAriaLabel="Avisos"
+      containerAriaLabel={t('Avisos')}
       // No tablet a barra de navegação também fica embaixo
       className="toaster group md:max-lg:!bottom-20"
       // As cores da biblioteca são claras demais para ler

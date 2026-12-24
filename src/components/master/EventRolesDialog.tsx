@@ -10,6 +10,7 @@ import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { ROLE_HINTS } from '@/lib/access/roleHints';
 import { type EventPerson, isSameSet, saveEventRoles } from '@/lib/api/eventPeople';
 import { getWhatsAppUrl } from '@/lib/whatsapp';
+import { bit, t, tSaved } from '@/i18n/t';
 
 interface EventRolesDialogProps {
   eventId: string;
@@ -32,8 +33,8 @@ export function EventRolesDialog({ eventId, person, roles, onClose }: EventRoles
       if (error) throw error;
       return data!;
     }),
-    getSuccessText: () => `Papéis de ${person.name} salvos`,
-    errorText: 'Os papéis não foram salvos',
+    getSuccessText: () => t`Papéis de ${person.name} salvos`,
+    errorText: t('Os papéis não foram salvos'),
     refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['event-people', eventId] }),
   });
 
@@ -57,27 +58,27 @@ export function EventRolesDialog({ eventId, person, roles, onClose }: EventRoles
   return (
     <>
       <QuestionDialog
-        title={`Papéis de ${person.name}`}
-        description={`Hoje: ${roles.filter(({ id }) => person.roleIds.includes(id)).map(({ nome }) => nome).join(', ') || 'nenhum papel'}. Marque o que a pessoa faz. Pode ser mais de um.`}
+        title={t`Papéis de ${person.name}`}
+        description={t`Hoje: ${roles.filter(({ id }) => person.roleIds.includes(id)).map(({ nome }) => tSaved(nome)).join(', ') || bit`nenhum papel`}. Marque o que a pessoa faz. Pode ser mais de um.`}
         isDirty={hasChanged}
         isSaving={save.isPending}
-        submitLabel="Salvar os papéis"
+        submitLabel={t('Salvar os papéis')}
         onSubmit={handleSubmit}
         onClose={onClose}
       >
         <ToggleList
-          label="Papéis no evento"
-          options={roles.map(({ id, nome, perfis_tipo }) => ({ value: String(id), label: nome, hint: ROLE_HINTS[perfis_tipo.codigo]?.does }))}
+          label={t('Papéis no evento')}
+          options={roles.map(({ id, nome, perfis_tipo }) => ({ value: String(id), label: tSaved(nome), hint: ROLE_HINTS[perfis_tipo.codigo]?.does }))}
           selected={selected.map(String)}
           onToggle={handleToggle}
         />
         {selected.length === 0 && (
-          <p role="alert" data-form-error className="text-base font-medium text-olimpics-orange-strong">Deixe pelo menos um papel marcado.</p>
+          <p role="alert" data-form-error className="text-base font-medium text-olimpics-orange-strong">{t('Deixe pelo menos um papel marcado.')}</p>
         )}
         <div className="flex flex-wrap gap-2">
           {person.phone && (
             <Button asChild variant="outline">
-              <a href={getWhatsAppUrl(person.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle />WhatsApp</a>
+              <a href={getWhatsAppUrl(person.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle />{t('WhatsApp')}</a>
             </Button>
           )}
           <Button asChild variant="outline" className="min-w-0 max-w-full">
@@ -88,12 +89,12 @@ export function EventRolesDialog({ eventId, person, roles, onClose }: EventRoles
 
       {isConfirming && (
         <ConfirmDialog
-          title={`Tirar ${removed.length === 1 ? 'o papel' : 'os papéis'} de ${removed.map(({ nome }) => nome).join(', ')} de ${person.name}?`}
+          title={t`Tirar ${removed.length === 1 ? bit`o papel` : bit`os papéis`} de ${removed.map(({ nome }) => tSaved(nome)).join(', ')} de ${person.name}?`}
           description={removed.map(({ id, perfis_tipo }) => {
             const loses = ROLE_HINTS[perfis_tipo.codigo]?.loses;
-            return loses && <span key={id} className="block">A pessoa deixa de {loses} neste evento.</span>;
+            return loses && <span key={id} className="block">{t`A pessoa deixa de ${loses} neste evento.`}</span>;
           })}
-          confirmLabel={removed.length === 1 ? 'Tirar o papel' : 'Tirar os papéis'}
+          confirmLabel={removed.length === 1 ? t('Tirar o papel') : t('Tirar os papéis')}
           destructive
           isSaving={save.isPending}
           onConfirm={handleSave}

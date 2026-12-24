@@ -15,6 +15,7 @@ import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
 import { VacancyHint } from '../components/VacancyHint';
+import { t } from '@/i18n/t';
 
 interface BulkEnrollTabProps {
   eventId: string;
@@ -33,13 +34,13 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
   const modalityPanel = useUrlPanel('modalidade');
 
   if (readOnlyEvent?.isReadOnly) return <ReadOnlyNotice />;
-  if (props.athletes.length === 0) return <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />;
+  if (props.athletes.length === 0) return <EmptyState title={t('Nenhum atleta inscrito')} description={t('Quem se inscrever no evento aparece aqui.')} />;
 
   return (
-    <QuerySection query={modalities} errorMessage="Não foi possível carregar as modalidades">
+    <QuerySection query={modalities} errorMessage={t('Não foi possível carregar as modalidades')}>
       {data => {
         const options = data.filter(({ status }) => status !== 'Cancelada');
-        if (options.length === 0) return <EmptyState title="Nenhuma modalidade neste evento" />;
+        if (options.length === 0) return <EmptyState title={t('Nenhuma modalidade neste evento')} />;
 
         const modality = options.find(({ id }) => id.toString() === modalityPanel.value);
         return modality ? (
@@ -50,9 +51,9 @@ export function BulkEnrollTab(props: BulkEnrollTabProps) {
           </div>
         ) : (
           <div className="max-w-5xl space-y-3">
-            <h2 className="text-lg font-semibold leading-snug">Em qual modalidade?</h2>
+            <h2 className="text-lg font-semibold leading-snug">{t('Em qual modalidade?')}</h2>
             <ChoiceList
-              label="Modalidade"
+              label={t('Modalidade')}
               className="lg:grid-cols-2"
               choices={options.map(option => ({
                 value: option.id.toString(),
@@ -73,7 +74,7 @@ function ModalityPeople({ eventId, modality, athletes, enrollmentType, chosenIds
   const enrollments = useModalityEnrollments(eventId, modality.id);
 
   return (
-    <QuerySection query={enrollments} errorMessage="Não foi possível carregar quem está inscrito">
+    <QuerySection query={enrollments} errorMessage={t('Não foi possível carregar quem está inscrito')}>
       {data => {
         const active = data.filter(({ status }) => isActiveEnrollment(status));
         const activeIds = new Set(active.map(({ atleta_id }) => atleta_id));
@@ -83,9 +84,9 @@ function ModalityPeople({ eventId, modality, athletes, enrollmentType, chosenIds
 
         return (
           <Tabs defaultValue="inscrever">
-            <TabsList aria-label="Quem mostrar">
-              <TabsTrigger value="inscrever" count={available.length}>Inscrever</TabsTrigger>
-              <TabsTrigger value="inscritos" count={enrolled.length}>Já inscritos</TabsTrigger>
+            <TabsList aria-label={t('Quem mostrar')}>
+              <TabsTrigger value="inscrever" count={available.length}>{t('Inscrever')}</TabsTrigger>
+              <TabsTrigger value="inscritos" count={enrolled.length}>{t('Já inscritos')}</TabsTrigger>
             </TabsList>
             <TabsContent value="inscrever" forceMount className="data-[state=inactive]:hidden">
               <EnrollList

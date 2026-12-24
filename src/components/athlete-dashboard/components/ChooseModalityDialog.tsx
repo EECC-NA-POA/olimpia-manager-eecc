@@ -15,12 +15,13 @@ import { cn } from '@/lib/utils';
 import type { AvailableModality, useAvailableModalities } from '../hooks/useAvailableModalities';
 import { type ModalityScheduleItem, describeSchedules, getSchedulesForModality } from '../hooks/useModalitySchedules';
 import { CARD, DIALOG_TITLE, Fold } from './Section';
+import { bit, rich, t } from '@/i18n/t';
 
 /** Com poucas modalidades, a busca só ocupa espaço no celular */
 const SEARCH_THRESHOLD = 6;
 
 /** Individual é o comum: só a de equipe se escreve */
-const describeTeam = (modality: AvailableModality) => isTeamModality(modality) ? ', em equipe' : '';
+const describeTeam = (modality: AvailableModality) => isTeamModality(modality) ? t(', em equipe') : '';
 
 interface ChooseModalityDialogProps {
   userId: string;
@@ -60,14 +61,14 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
 
   const renderList = () => {
     if (query.isLoading) return <LoadingState />;
-    if (!query.data) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar as modalidades" />;
+    if (!query.data) return <ErrorState onRetry={() => query.refetch()} message={t('Não foi possível carregar as modalidades')} />;
     return (
       <>
-        {open.length === 0 && <p className="text-base">Não há outra modalidade aberta para você.</p>}
+        {open.length === 0 && <p className="text-base">{t('Não há outra modalidade aberta para você.')}</p>}
         {open.length > 0 && matching.length === 0 && (
           <div className="space-y-4 py-8 text-center">
-            <p className="break-words text-base">Nenhuma modalidade com "{search}".</p>
-            <Button variant="outline" onClick={() => setSearch('')}>Limpar busca</Button>
+            <p className="break-words text-base">{t`Nenhuma modalidade com "${search}".`}</p>
+            <Button variant="outline" onClick={() => setSearch('')}>{t('Limpar busca')}</Button>
           </div>
         )}
         {found.length > 0 && (
@@ -94,7 +95,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
           </ul>
         )}
         {full.length > 0 && (
-          <Fold title={`Sem vagas agora (${full.length})`} isOpen={!!search} className="mt-4 border-y-0">
+          <Fold title={t`Sem vagas agora (${full.length})`} isOpen={!!search} className="mt-4 border-y-0">
             <ul className="space-y-1 text-base text-muted-foreground">
               {full.map(modality => <li key={modality.id} className="break-words">{getModalityTitle(modality)}{describeTeam(modality)}</li>)}
             </ul>
@@ -102,8 +103,7 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
         )}
         {hasHiddenModalities && (
           <p className="mt-4 text-sm text-muted-foreground">
-            Só aparecem as modalidades para o seu gênero e a sua idade. Está errado?{' '}
-            <Link to="/athlete-profile" className="tap-area font-medium text-primary underline">Corrija no seu perfil</Link>.
+            {rich`Só aparecem as modalidades para o seu gênero e a sua idade. Está errado? ${<Link to="/athlete-profile" className="tap-area font-medium text-primary underline">{bit`Corrija no seu perfil`}</Link>}.`}
           </p>
         )}
       </>
@@ -121,17 +121,17 @@ export function ChooseModalityDialog({ userId, eventId, query, modalities, hasHi
         }}
       >
         <DialogHeader className="pr-8 text-left max-sm:pl-0">
-          <DialogTitle className={DIALOG_TITLE}>Escolha uma modalidade</DialogTitle>
-          <DialogDescription className="sr-only">Toque em uma modalidade para se inscrever</DialogDescription>
+          <DialogTitle className={DIALOG_TITLE}>{t('Escolha uma modalidade')}</DialogTitle>
+          <DialogDescription className="sr-only">{t('Toque em uma modalidade para se inscrever')}</DialogDescription>
         </DialogHeader>
-        {open.length > SEARCH_THRESHOLD && <SearchInput value={search} onChange={setSearch} label="Buscar modalidade" />}
+        {open.length > SEARCH_THRESHOLD && <SearchInput value={search} onChange={setSearch} label={t('Buscar modalidade')} />}
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-1">{renderList()}</div>
 
         {choosing && (
           <ConfirmDialog
-            title={`Inscrever-se em ${getModalityTitle(choosing)}?`}
-            description="Depois da inscrição, a organização ou a sua delegação confirma a sua participação."
-            confirmLabel={registerMutation.isPending ? 'Inscrevendo...' : 'Confirmar inscrição'}
+            title={t`Inscrever-se em ${getModalityTitle(choosing)}?`}
+            description={t('Depois da inscrição, a organização ou a sua delegação confirma a sua participação.')}
+            confirmLabel={registerMutation.isPending ? t('Inscrevendo...') : t('Confirmar inscrição')}
             isSaving={registerMutation.isPending}
             onConfirm={() => confirmEnrollment(choosing)}
             onClose={() => setChoosingId(null)}

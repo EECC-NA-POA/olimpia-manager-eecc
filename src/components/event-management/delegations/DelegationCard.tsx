@@ -6,10 +6,11 @@ import type { Delegation } from '@/lib/api/delegations';
 import { joinNames } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { DelegationQuestion } from './DelegationDialog';
+import { bit, rich, t } from '@/i18n/t';
 
 const describeBranches = (names: string[]) => {
-  const shown = names.length > 3 ? [...names.slice(0, 2), `mais ${names.length - 2}`] : names;
-  return `${names.length === 1 ? '1 sede' : `${names.length} sedes`}: ${joinNames(shown)}`;
+  const shown = names.length > 3 ? [...names.slice(0, 2), t`mais ${names.length - 2}`] : names;
+  return t`${names.length === 1 ? bit`1 sede` : bit`${names.length} sedes`}: ${joinNames(shown)}`;
 };
 
 const QUESTIONS: DelegationQuestion[] = ['name', 'branches', 'people'];
@@ -40,10 +41,10 @@ export function DelegationCard({ delegation, readOnly, onChange, onRemove }: Del
             <>
               {branchNames.length > 0
                 ? <span className="block text-muted-foreground">{describeBranches(branchNames)}</span>
-                : <span className="block font-medium text-amber-800">Falta escolher as sedes</span>}
+                : <span className="block font-medium text-amber-800">{t('Falta escolher as sedes')}</span>}
               {people
-                ? <span className="block text-muted-foreground">Representa: <span className="text-foreground">{people}</span></span>
-                : <span className="block font-medium text-amber-800">Falta escolher quem representa</span>}
+                ? <span className="block text-muted-foreground">{rich`Representa: ${<span className="text-foreground">{people}</span>}`}</span>
+                : <span className="block font-medium text-amber-800">{t('Falta escolher quem representa')}</span>}
             </>
           )}
         </span>
@@ -53,18 +54,18 @@ export function DelegationCard({ delegation, readOnly, onChange, onRemove }: Del
         <div className="space-y-2 px-4 pb-3">
           {delegation.description && <p className="break-words text-sm text-muted-foreground">{delegation.description}</p>}
           <AnswerReview
-            actionLabel="Mudar"
+            actionLabel={t('Mudar')}
             disabled={readOnly}
             onCorrect={step => onChange(QUESTIONS[step])}
             items={[
-              { label: 'Sedes', value: joinNames(branchNames), step: 1 },
-              { label: 'Quem representa', value: people || 'Ninguém ainda', step: 2 },
+              { label: t('Sedes'), value: joinNames(branchNames), step: 1 },
+              { label: t('Quem representa'), value: people || t('Ninguém ainda'), step: 2 },
             ]}
           />
           {!readOnly && (
             <div className="flex flex-wrap justify-between gap-x-2">
-              <Button variant="ghost" className="-ml-3 px-3" onClick={() => onChange('name')}>Mudar o nome</Button>
-              <Button variant="ghost" className="-mr-3 px-3 text-red-700 hover:bg-red-50 hover:text-red-700" onClick={onRemove}>Remover delegação</Button>
+              <Button variant="ghost" className="-ml-3 px-3" onClick={() => onChange('name')}>{t('Mudar o nome')}</Button>
+              <Button variant="ghost" className="-mr-3 px-3 text-red-700 hover:bg-red-50 hover:text-red-700" onClick={onRemove}>{t('Remover delegação')}</Button>
             </div>
           )}
         </div>

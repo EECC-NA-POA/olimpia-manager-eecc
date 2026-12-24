@@ -5,6 +5,7 @@ import { parseEventDescription } from '@/lib/eventInfo';
 import { formatEventDates, getEventCity } from '@/lib/publicEvents';
 import type { Event } from '@/lib/types/database';
 import { Section } from './Section';
+import { t } from '@/i18n/t';
 
 /** Perto de seis linhas no celular */
 const LONG_TEXT = 260;
@@ -18,9 +19,9 @@ export function EventSection({ event }: { event: Event }) {
   const search = [info.place, info.address, event.cidade, event.estado, event.pais].filter(Boolean).join(', ');
 
   return (
-    <Section title="O evento">
+    <Section title={t('O evento')}>
       <div className="space-y-4 break-words text-base">
-        <p className="font-semibold">{formatEventDates(event) || 'Data a confirmar'}</p>
+        <p className="font-semibold">{formatEventDates(event) || t('Data a confirmar')}</p>
         {hasExactPlace || city ? (
           <>
             <address className="not-italic">
@@ -31,13 +32,13 @@ export function EventSection({ event }: { event: Event }) {
             <Button asChild variant="outline" className="h-12 w-full text-base">
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(search)}`} target="_blank" rel="noopener noreferrer">
                 <MapPin />
-                {hasExactPlace ? 'Abrir no mapa' : 'Ver a cidade no mapa'}
+                {hasExactPlace ? t('Abrir no mapa') : t('Ver a cidade no mapa')}
               </a>
             </Button>
           </>
-        ) : <p>A organização ainda não informou o local.</p>}
+        ) : <p>{t('A organização ainda não informou o local.')}</p>}
         {about && <AboutText text={about} />}
-        {info.contact && <p>Contato: {info.contact}</p>}
+        {info.contact && <p>{t`Contato: ${info.contact}`}</p>}
       </div>
     </Section>
   );
@@ -50,7 +51,7 @@ const AboutText = ({ text }: { text: string }) => {
     <div>
       <p className={`whitespace-pre-line ${isOpen ? '' : 'line-clamp-6'}`}>{text}</p>
       {isLong && (
-        <Button variant="link" className="px-0 text-base underline" onClick={() => setIsOpen(!isOpen)}>{isOpen ? 'Mostrar menos' : 'Ler tudo'}</Button>
+        <Button variant="link" className="px-0 text-base underline" onClick={() => setIsOpen(!isOpen)}>{isOpen ? t('Mostrar menos') : t('Ler tudo')}</Button>
       )}
     </div>
   );

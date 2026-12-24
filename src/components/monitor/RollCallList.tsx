@@ -1,6 +1,6 @@
 import { ChevronRight, Plus } from 'lucide-react';
-import { format, isThisYear } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { isThisYear } from 'date-fns';
+import { showDate } from '@/i18n/format';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { PageActions } from '@/components/navigation/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { readDraft } from '@/lib/rollCallDraft';
 import { canStillSend, type WaitingRollCall } from '@/lib/rollCallQueue';
 import { getDraftTarget, getNewDraftTarget, getRepresentationLabel, hasManyBranches } from '@/components/attendance/representation';
 import { formatTimes, getAuthorship } from './rollCallText';
+import { rich, t } from '@/i18n/t';
 
 const STEP = 20;
 const FILTER_FROM = 8;
@@ -57,32 +58,32 @@ export function RollCallList({ userId, mine, rollCalls, queued, canEdit, view, o
         <PageActions>
           <Button size="lg" className="h-14 px-4 text-base sm:h-11 sm:px-8" onClick={() => newPanel.open(mine.length === 1 ? mine[0].id : CHOOSING)}>
             <Plus />
-            Fazer nova chamada
+            {t('Fazer nova chamada')}
           </Button>
         </PageActions>
       )}
 
       {unsaved.map(representation => (
         <div key={representation.id} className="flex max-w-3xl flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-          <p className="min-w-[12rem] flex-1">Você começou uma chamada de <strong>{getRepresentationLabel(representation)}</strong> e não salvou.</p>
-          <Button variant="outline" className="bg-background" onClick={() => newPanel.open(representation.id)}>Continuar</Button>
+          <p className="min-w-[12rem] flex-1">{rich`Você começou uma chamada de ${<strong>{getRepresentationLabel(representation)}</strong>} e não salvou.`}</p>
+          <Button variant="outline" className="bg-background" onClick={() => newPanel.open(representation.id)}>{t('Continuar')}</Button>
         </div>
       ))}
 
       {rollCalls.length === 0 ? (
         <EmptyState
-          title="Nenhuma chamada ainda"
-          description={mine.length > 0 ? 'As chamadas que você salvar aparecem aqui.' : 'As chamadas que os monitores salvarem aparecem aqui.'}
+          title={t('Nenhuma chamada ainda')}
+          description={mine.length > 0 ? t('As chamadas que você salvar aparecem aqui.') : t('As chamadas que os monitores salvarem aparecem aqui.')}
         />
       ) : (
         <>
           {hasFilter && (
             <div className="space-y-2 sm:max-w-xs">
-              <Label htmlFor="roll-call-modality">Modalidade</Label>
+              <Label htmlFor="roll-call-modality">{t('Modalidade')}</Label>
               <Select value={modalityId} onValueChange={id => onViewChange({ modalityId: id, pages: 1 })}>
                 <SelectTrigger id="roll-call-modality" className="text-base"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todas</SelectItem>
+                  <SelectItem value="all">{t('Todas')}</SelectItem>
                   {modalities.map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -109,11 +110,11 @@ export function RollCallList({ userId, mine, rollCalls, queued, canEdit, view, o
         <Dialog open inHistory onOpenChange={newPanel.close}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Chamada de qual modalidade?</DialogTitle>
-              <DialogDescription>São as modalidades em que você é monitor.</DialogDescription>
+              <DialogTitle>{t('Chamada de qual modalidade?')}</DialogTitle>
+              <DialogDescription>{t('São as modalidades em que você é monitor.')}</DialogDescription>
             </DialogHeader>
             <ChoiceList
-              label="Modalidade da chamada"
+              label={t('Modalidade da chamada')}
               choices={mine.map(representation => ({ value: representation.id, label: getRepresentationLabel(representation), hint: representation.branchName }))}
               value={null}
               onPick={newPanel.replace}
@@ -137,7 +138,7 @@ interface RollCallRowProps {
 function RollCallRow({ rollCall, origin, waiting, hasDraft, onOpen }: RollCallRowProps) {
   const { representation, start, end, description, notes } = rollCall;
   const date = new Date(start);
-  const formatDate = (pattern: string) => format(date, pattern, { locale: ptBR });
+  const formatDate = (pattern: string) => showDate(date, pattern);
 
   return (
     <button
@@ -155,9 +156,9 @@ function RollCallRow({ rollCall, origin, waiting, hasDraft, onOpen }: RollCallRo
           {[formatDate('EEE'), formatTimes(start, end), description].filter(Boolean).join(', ')}
         </span>
         {origin && <span className="block break-words">{origin}</span>}
-        {notes && <span className="block">Com observação</span>}
-        {waiting && <span className="block font-semibold text-amber-800">{!canStillSend(waiting) ? 'O sistema não aceitou' : waiting.isNew ? 'Só neste celular, falta enviar' : 'Mudança guardada, falta enviar'}</span>}
-        {hasDraft && <span className="block font-semibold text-amber-800">Você tem mudanças não salvas</span>}
+        {notes && <span className="block">{t('Com observação')}</span>}
+        {waiting && <span className="block font-semibold text-amber-800">{!canStillSend(waiting) ? t('O sistema não aceitou') : waiting.isNew ? t('Só neste celular, falta enviar') : t('Mudança guardada, falta enviar')}</span>}
+        {hasDraft && <span className="block font-semibold text-amber-800">{t('Você tem mudanças não salvas')}</span>}
       </span>
       <ChevronRight className="h-5 w-5 text-muted-foreground" />
     </button>

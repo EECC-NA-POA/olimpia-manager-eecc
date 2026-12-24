@@ -6,6 +6,8 @@ import type { AthleteManagement } from '@/types/api';
 import { Columns } from '../charts/Columns';
 import { HeroCard } from '../charts/StatCard';
 import { getDeadlineText, isCollecting } from './deadline';
+import { showNumber } from '@/i18n/format';
+import { bit, rich, t } from '@/i18n/t';
 
 interface PeopleHeroProps {
   people: AthleteManagement[];
@@ -26,13 +28,13 @@ export function PeopleHero({ people, event, label }: PeopleHeroProps) {
   const [previous, current] = weeks.slice(-2).map(({ count }) => count);
 
   return (
-    <HeroCard value={people.length.toLocaleString('pt-BR')} label={label} note={getDeadlineText(event)}>
-      {isOpen ? <LastWeek current={current ?? 0} previous={previous ?? 0} /> : weeks.length > 0 && <p className="font-semibold">Quando as inscrições chegaram</p>}
+    <HeroCard value={showNumber(people.length)} label={label} note={getDeadlineText(event)}>
+      {isOpen ? <LastWeek current={current ?? 0} previous={previous ?? 0} /> : weeks.length > 0 && <p className="font-semibold">{t('Quando as inscrições chegaram')}</p>}
       {weeks.length > 0 && (
         <Columns
-          points={weeks.map(({ since, until, count }) => ({ label: `${since} a ${until}`, value: count }))}
-          label="Pessoas que entraram por semana"
-          ends={[`desde ${weeks[0].since}, por semana`, isOpen ? 'últimos 7 dias' : 'última semana']}
+          points={weeks.map(({ since, until, count }) => ({ label: t`${since} a ${until}`, value: count }))}
+          label={t('Pessoas que entraram por semana')}
+          ends={[t`desde ${weeks[0].since}, por semana`, isOpen ? t('últimos 7 dias') : t('última semana')]}
           highlightLast={isOpen}
         />
       )}
@@ -44,18 +46,14 @@ function LastWeek({ current, previous }: { current: number; previous: number }) 
   if (current === 0) {
     return (
       <p>
-        <strong className="font-semibold">Ninguém entrou nos últimos 7 dias.</strong>
-        {previous > 0 && ` Na semana antes ${previous === 1 ? 'foi 1' : `foram ${previous}`}.`}
+        {rich`${<strong className="font-semibold">{bit`Ninguém entrou nos últimos 7 dias.`}</strong>}${previous > 0 && bit` Na semana antes ${previous === 1 ? bit`foi 1` : bit`foram ${previous}`}.`}`}
       </p>
     );
   }
   const difference = current - previous;
   return (
     <p>
-      <strong className="font-semibold">{countText(current, 'entrou', 'entraram')} nos últimos 7 dias</strong>
-      {previous === 0 ? '. Na semana antes, ninguém.'
-        : difference === 0 ? ', o mesmo que na semana antes.'
-        : `, ${Math.abs(difference)} a ${difference > 0 ? 'mais' : 'menos'} que na semana antes.`}
+      {rich`${<strong className="font-semibold">{bit`${countText(current, t('entrou'), t('entraram'))} nos últimos 7 dias`}</strong>}${previous === 0 ? bit`. Na semana antes, ninguém.` : difference === 0 ? bit`, o mesmo que na semana antes.` : bit`, ${Math.abs(difference)} a ${difference > 0 ? bit`mais` : bit`menos`} que na semana antes.`}`}
     </p>
   );
 }

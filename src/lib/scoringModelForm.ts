@@ -1,6 +1,7 @@
 import type { CampoModelo } from '@/types/dynamicScoring';
 import type { ModelFieldRow } from './api/scoringModels';
 import { createFieldKey, DEFAULT_HEAT_KEY, getHeatSettings, isHeatKey, isInternalField, parseDecimal } from './scoring';
+import { t } from '@/i18n/t';
 
 export type ResultType = 'tempo' | 'distancia' | 'pontos';
 
@@ -119,21 +120,21 @@ export const hasLimits = (form: ModelForm, field: FormField) =>
     : ['number', 'integer'].includes(field.type) || !!field.extras.parte;
 
 export function getFieldError(form: ModelForm, field: FormField): string | null {
-  if (!field.label.trim()) return 'Escreva o nome do campo.';
+  if (!field.label.trim()) return t('Escreva o nome do campo.');
   if (form.fields.some(other => other !== field && other.label.trim().toLowerCase() === field.label.trim().toLowerCase())) {
-    return 'Já existe um campo com este nome.';
+    return t('Já existe um campo com este nome.');
   }
-  if (field.uid !== form.mainUid && field.type === 'select' && parseOptions(field.options).length < 2) return 'Escreva pelo menos duas opções, uma em cada linha.';
+  if (field.uid !== form.mainUid && field.type === 'select' && parseOptions(field.options).length < 2) return t('Escreva pelo menos duas opções, uma em cada linha.');
   if (hasLimits(form, field)) {
     const [min, max] = [field.min, field.max].map(text => text.trim() ? parseDecimal(text) : undefined);
-    if (min === null || max === null) return 'Nos limites, digite só o número. Exemplo: 10.';
-    if (min !== undefined && max !== undefined && min > max) return 'O menor valor está acima do maior.';
+    if (min === null || max === null) return t('Nos limites, digite só o número. Exemplo: 10.');
+    if (min !== undefined && max !== undefined && min > max) return t('O menor valor está acima do maior.');
   }
   return null;
 }
 
 export const getLanesError = ({ usesHeats, lanes }: ModelForm) =>
-  usesHeats && lanes.trim() && !(/^\d+$/.test(lanes.trim()) && Number(lanes) <= 20) ? 'Use um número de 0 a 20.' : null;
+  usesHeats && lanes.trim() && !(/^\d+$/.test(lanes.trim()) && Number(lanes) <= 20) ? t('Use um número de 0 a 20.') : null;
 
 /** O que vai para o banco. Só chamar sem erro nos campos. */
 export function toRows(form: ModelForm, modelFields: CampoModelo[]): ModelFieldRow[] {

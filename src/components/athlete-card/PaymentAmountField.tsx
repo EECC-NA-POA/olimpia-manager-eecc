@@ -7,6 +7,7 @@ import { useClosingTap } from '@/hooks/useSingleTap';
 import { formatMoneyInput, parseMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { formatToCurrency } from '@/utils/formatters';
+import { t } from '@/i18n/t';
 
 interface PaymentAmountFieldProps {
   /** Valor gravado */
@@ -35,7 +36,7 @@ export function PaymentAmountField({ amount, isSaving, onSave, onClose }: Paymen
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <div className="space-y-2">
-        <label htmlFor={id} className="block text-sm font-medium">Valor do pagamento (R$)</label>
+        <label htmlFor={id} className="block text-sm font-medium">{t('Valor do pagamento (R$)')}</label>
         <Input
           id={id}
           autoFocus
@@ -49,14 +50,14 @@ export function PaymentAmountField({ amount, isSaving, onSave, onClose }: Paymen
           aria-describedby={`${id}-hint`}
         />
         <p id={`${id}-hint`} aria-live="polite" className={cn('min-h-5 text-sm', isInvalid && 'text-red-700')}>
-          {isInvalid ? 'Digite um valor como 149,90.' : typedAmount !== amount && `Vai ficar ${formatToCurrency(typedAmount)}.`}
+          {isInvalid ? t('Digite um valor como 149,90.') : typedAmount !== amount && t`Vai ficar ${formatToCurrency(typedAmount)}.`}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex">
-        <Button type="button" variant="outline" disabled={isSaving} onClick={onClose}>Voltar</Button>
+        <Button type="button" variant="outline" disabled={isSaving} onClick={onClose}>{t('Voltar')}</Button>
         <Button type="submit" disabled={isSaving}>
           {isSaving && <Loader2 className="animate-spin" />}
-          Salvar valor
+          {t('Salvar valor')}
         </Button>
       </div>
     </form>

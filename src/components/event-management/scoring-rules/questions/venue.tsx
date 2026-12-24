@@ -12,15 +12,16 @@ import { cn } from '@/lib/utils';
 import { guessVenue, type HeightVenue, type RoundVenue, type Venue, VENUES } from '@/lib/venues';
 import { GameGrid } from './GameGrid';
 import type { Question, SetupContext } from './question';
+import { t } from '@/i18n/t';
 
 const TEXTS: Record<TemplateKind, { title: string; label: string }> = {
-  race: { title: 'Onde é a prova?', label: 'Lugar' },
-  attempts: { title: 'O que a pessoa faz?', label: 'O que a pessoa faz' },
-  height: { title: 'O que a pessoa faz?', label: 'O que a pessoa faz' },
-  rounds: { title: 'Qual é a prova?', label: 'Prova' },
-  criteria: { title: 'O que os jurados vão ver?', label: 'Os jurados veem' },
-  games: { title: 'Que jogo é?', label: 'Jogo' },
-  chess: { title: 'Que jogo é?', label: 'Jogo' },
+  race: { title: t('Onde é a prova?'), label: t('Lugar') },
+  attempts: { title: t('O que a pessoa faz?'), label: t('O que a pessoa faz') },
+  height: { title: t('O que a pessoa faz?'), label: t('O que a pessoa faz') },
+  rounds: { title: t('Qual é a prova?'), label: t('Prova') },
+  criteria: { title: t('O que os jurados vão ver?'), label: t('Os jurados veem') },
+  games: { title: t('Que jogo é?'), label: t('Jogo') },
+  chess: { title: t('Que jogo é?'), label: t('Jogo') },
 };
 const OTHER = 'other';
 /** A coluna tem a largura da maior palavra: com a letra grande do celular, as três viram duas e nada parte no meio */
@@ -68,11 +69,11 @@ export function getVenueQuestion({ form, values: { kind, venue }, set, rules }: 
         choices={[
           ...options.map(option => ({ value: option.venue, label: option.label, art: <VenueMini venue={option.venue} isWide className={cn('h-auto w-full rounded-none', isDense ? 'aspect-[4/3]' : 'aspect-[5/2]')} /> })),
           // Mais alto é sempre uma barra
-          ...(kind === 'height' ? [] : [{ value: OTHER, label: 'Outro' } as const]),
+          ...(kind === 'height' ? [] : [{ value: OTHER, label: t('Outro') } as const]),
         ]}
         onPick={value => answer(() => pick(value === OTHER ? null : value))}
       />
     ),
-    answer: kind ? { label: (kind === 'games' && isSport(venue) && toSentence(SPORTS[venue].match?.one ?? '')) || label, value: options.find(option => option.venue === venue)?.label ?? 'Outro' } : undefined,
+    answer: kind ? { label: (kind === 'games' && isSport(venue) && toSentence(SPORTS[venue].match?.one ?? '')) || label, value: options.find(option => option.venue === venue)?.label ?? t('Outro') } : undefined,
   };
 }

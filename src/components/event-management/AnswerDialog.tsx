@@ -5,6 +5,7 @@ import { Form } from '@/components/ui/form';
 import { QuestionDialog } from '@/components/ui/question-dialog';
 import { cn } from '@/lib/utils';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
+import { t } from '@/i18n/t';
 
 interface AnswerDialogProps<T extends FieldValues> {
   title: string;
@@ -21,7 +22,7 @@ interface AnswerDialogProps<T extends FieldValues> {
 }
 
 /** Janela de uma pergunta só, respondida num formulário. Fecha quando o banco confirmou. */
-export function AnswerDialog<T extends FieldValues>({ title, hint, form, fields, hideLabels, save, saveLabel = 'Salvar', onClose, children }: AnswerDialogProps<T>) {
+export function AnswerDialog<T extends FieldValues>({ title, hint, form, fields, hideLabels, save, saveLabel = t('Salvar'), onClose, children }: AnswerDialogProps<T>) {
   const contentRef = useRef<HTMLDivElement>(null);
   const { isDirty } = form.formState;
 

@@ -6,6 +6,7 @@ import { describeParts, type GameRules, getNeeded, getPart, isSport, toGameRules
 import { type GameResult, getGameRules } from '@/lib/templates/games';
 import { cn } from '@/lib/utils';
 import type { GetQuestions } from './question';
+import { bit, t } from '@/i18n/t';
 
 const plateClass = 'flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-olimpics-green-deep text-white';
 
@@ -18,9 +19,9 @@ const Plate = ({ children, unit }: { children: string; unit: string }) => (
 );
 
 const RESULTS: Choice<GameResult>[] = [
-  { value: 'wins', label: 'As vitórias', hint: 'Ganha quem vencer mais', art: <Plate unit="vitórias">3</Plate> },
-  { value: 'points', label: 'Os pontos', hint: 'Exemplo: vitória vale 3 e empate vale 1', art: <Plate unit="pontos">7</Plate> },
-  { value: 'match', label: 'O placar', hint: 'Quando só se enfrentam uma vez', art: <Plate unit="placar">2 x 1</Plate> },
+  { value: 'wins', label: t('As vitórias'), hint: t('Ganha quem vencer mais'), art: <Plate unit={t('vitórias')}>3</Plate> },
+  { value: 'points', label: t('Os pontos'), hint: t('Exemplo: vitória vale 3 e empate vale 1'), art: <Plate unit={t('pontos')}>7</Plate> },
+  { value: 'match', label: t('O placar'), hint: t('Quando só se enfrentam uma vez'), art: <Plate unit={t('placar')}>2 x 1</Plate> },
 ];
 
 /** Uma caixa por set, ou o tempo dividido */
@@ -43,7 +44,7 @@ function toPartChoice(rules: GameRules): Choice<string> {
   return {
     value: label,
     label,
-    hint: rules.format.tempos ? rules.sport.inParts && 'Vale o placar no fim' : needed > 1 ? `Ganha quem vencer ${needed}` : `${isMasculine ? 'Um' : 'Uma'} ${one} só decide`,
+    hint: rules.format.tempos ? rules.sport.inParts && t('Vale o placar no fim') : needed > 1 ? t`Ganha quem vencer ${needed}` : t`${isMasculine ? bit`Um` : bit`Uma`} ${one} só decide`,
     art: <PartsArt {...rules} />,
   };
 }
@@ -55,38 +56,38 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue, rules: { mo
   const isTimed = !!rules?.format.tempos;
   const goals = rules?.sport.options[isTimed ? 'minutos' : 'ate'] ?? [];
   const goal = isTimed ? rules.format.minutos : rules?.format.ate;
-  const goalUnit = isTimed ? 'minutos' : rules?.sport.unit.many;
+  const goalUnit = isTimed ? t('minutos') : rules?.sport.unit.many;
   return [
     {
       id: 'gameResult',
       follows: ['venue'],
       skip: !!rules,
-      title: 'O que o juiz anota de cada um no fim?',
+      title: t('O que o juiz anota de cada um no fim?'),
       fields: [],
       isChoice: true,
       content: answer => (
         <ChoiceList<GameResult | 'games'>
-          label="O que o juiz anota"
+          label={t('O que o juiz anota')}
           // Regra de antes: dá para passar para o placar jogo a jogo
-          choices={isSport(venue) ? [{ value: 'games', label: `O placar de cada ${getGameNoun(toGameRules(venue)).one}`, hint: 'A tabela e as finais saem sozinhas', art: <VenueMini venue={venue} /> }, ...RESULTS] : RESULTS}
+          choices={isSport(venue) ? [{ value: 'games', label: t`O placar de cada ${getGameNoun(toGameRules(venue)).one}`, hint: t('A tabela e as finais saem sozinhas'), art: <VenueMini venue={venue} /> }, ...RESULTS] : RESULTS}
           value={values.gameResult}
           onPick={value => answer(() => value === 'games' ? set('gameFormat', {}) : set('gameResult', value))}
         />
       ),
-      answer: rules ? undefined : { label: 'O juiz anota', value: RESULTS.find(({ value }) => value === values.gameResult)?.label },
+      answer: rules ? undefined : { label: t('O juiz anota'), value: RESULTS.find(({ value }) => value === values.gameResult)?.label },
     },
     {
       id: 'gameParts',
       follows: ['venue', 'gameResult'],
       skip: parts.length < 2,
-      title: rules?.sport.inParts ? 'Como se divide o jogo?' : rules?.sport.options.tempos ? 'Quantos tempos?' : `Quant${part?.isMasculine ? 'os' : 'as'} ${part?.many}?`,
+      title: rules?.sport.inParts ? t('Como se divide o jogo?') : rules?.sport.options.tempos ? t('Quantos tempos?') : t`${part?.isMasculine ? bit`Quantos` : bit`Quantas`} ${part?.many}?`,
       fields: [],
       isChoice: true,
       content: answer => rules && (
         <>
           <GamePreview rules={rules} modality={modality} />
           <ChoiceList
-            label="Como se divide"
+            label={t('Como se divide')}
             choices={parts.map(toPartChoice)}
             value={describeParts(rules)}
             onPick={value => answer(() => {
@@ -96,13 +97,13 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue, rules: { mo
           />
         </>
       ),
-      answer: parts.length < 2 ? undefined : { label: rules.sport.inParts ? 'Divisão' : rules.sport.options.tempos ? 'Tempos' : toSentence(part.many), value: describeParts(rules) },
+      answer: parts.length < 2 ? undefined : { label: rules.sport.inParts ? t('Divisão') : rules.sport.options.tempos ? t('Tempos') : toSentence(part.many), value: describeParts(rules) },
     },
     {
       id: 'gameGoal',
       follows: ['venue', 'gameResult', 'gameParts'],
       skip: goals.length < 2 || rules.sport.isGoalKnown,
-      title: isTimed ? `Quantos minutos cada ${part.one}?` : `Cada ${part?.one} vai até quantos ${goalUnit}?`,
+      title: isTimed ? t`Quantos minutos cada ${part.one}?` : t`Cada ${part?.one} vai até quantos ${goalUnit}?`,
       fields: [],
       isChoice: true,
       content: answer => rules && (
@@ -111,7 +112,7 @@ export const getGameQuestions: GetQuestions = ({ values, set, venue, rules: { mo
           <NumberChoice label={toSentence(goalUnit)} numbers={goals} value={goal} onPick={value => answer(() => set('gameFormat', { ...rules.format, [isTimed ? 'minutos' : 'ate']: value }))} />
         </>
       ),
-      answer: goals.length < 2 ? undefined : { label: `Cada ${part.one}${isTimed ? '' : ' vai até'}`, value: `${goal} ${goalUnit}` },
+      answer: goals.length < 2 ? undefined : { label: t`Cada ${part.one}${isTimed ? bit`` : bit` vai até`}`, value: `${goal} ${goalUnit}` },
     },
   ];
 };

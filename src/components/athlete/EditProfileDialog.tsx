@@ -15,16 +15,17 @@ import { useAuth } from '@/contexts/AuthContext';
 import { parseDateOnly } from '@/lib/dates';
 import { maskBrazilianPhone, onlyDigits } from '@/lib/masks';
 import { supabase } from '@/lib/supabase';
+import { t, tSaved } from '@/i18n/t';
 
 export type ProfileField = keyof EditProfileFormData;
 
-const CHANGES_MODALITIES = 'Isto muda as modalidades que aparecem para você.';
+const CHANGES_MODALITIES = t('Isto muda as modalidades que aparecem para você.');
 
 const QUESTIONS: Record<ProfileField, { title: string; hint?: string }> = {
-  nome: { title: 'Qual é o seu nome completo?' },
-  data_nascimento: { title: 'Quando você nasceu?', hint: CHANGES_MODALITIES },
-  genero: { title: 'Qual é o seu gênero?', hint: CHANGES_MODALITIES },
-  telefone: { title: 'Qual é o seu telefone?', hint: 'De preferência, o que tem WhatsApp.' },
+  nome: { title: t('Qual é o seu nome completo?') },
+  data_nascimento: { title: t('Quando você nasceu?'), hint: CHANGES_MODALITIES },
+  genero: { title: t('Qual é o seu gênero?'), hint: CHANGES_MODALITIES },
+  telefone: { title: t('Qual é o seu telefone?'), hint: t('De preferência, o que tem WhatsApp.') },
 };
 
 /** O que vai para o banco: só o dado que a pessoa abriu para mudar */
@@ -35,7 +36,7 @@ const TO_COLUMN: Record<ProfileField, (data: EditProfileFormData) => Record<stri
   telefone: ({ telefone }) => ({ telefone: onlyDigits(telefone) }),
 };
 
-const GENDERS = ['Feminino', 'Masculino'].map(gender => ({ value: gender, label: gender }));
+const GENDERS = ['Feminino', 'Masculino'].map(gender => ({ value: gender, label: tSaved(gender) }));
 
 /** Telefone de fora do Brasil tem outro formato, e a máscara cortaria o número */
 const isForeignPhone = (phone: string | null) => {
@@ -69,18 +70,18 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
         .eq('id', userId)
         .select('id');
       if (error) throw error;
-      if (!saved?.length) throw new Error('Perfil não foi alterado');
+      if (!saved?.length) throw new Error(t('Perfil não foi alterado'));
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['athlete-profile', userId] });
       // O nome do menu vem daqui
       reloadProfile();
-      toast.success('Dados salvos');
+      toast.success(t('Dados salvos'));
       onClose();
     },
     onError: error => {
       console.error('Error updating profile:', error);
-      toast.error('Não foi possível salvar os seus dados', { description: 'Confira a internet e tente de novo. Se continuar, fale com a organização.' });
+      toast.error(t('Não foi possível salvar os seus dados'), { description: t('Confira a internet e tente de novo. Se continuar, fale com a organização.') });
     },
   });
 
@@ -120,7 +121,7 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
         name="telefone"
         render={({ field: input }) => (
           <FormItem>
-            <FormLabel>Telefone</FormLabel>
+            <FormLabel>{t('Telefone')}</FormLabel>
             <FormControl>
               <MaskedInput
                 {...input}
@@ -146,7 +147,7 @@ export function EditProfileDialog({ field, userId, profile, onClose }: EditProfi
         description={hint}
         isDirty={form.formState.isDirty}
         isSaving={saveMutation.isPending}
-        submitLabel={saveMutation.isPending ? 'Salvando...' : 'Salvar'}
+        submitLabel={saveMutation.isPending ? t('Salvando...') : t('Salvar')}
         onSubmit={save}
         onClose={onClose}
       >

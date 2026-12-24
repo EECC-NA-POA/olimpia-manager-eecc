@@ -21,6 +21,7 @@ import { getRulesKind } from '@/lib/scoringTemplates';
 import { OrganizerLink } from './OrganizerLink';
 import { PlanHeader } from './PlanHeader';
 import { getPlanner } from './planners';
+import { bit, t } from '@/i18n/t';
 
 interface PlanScreenProps {
   eventId: string;
@@ -58,11 +59,11 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
       <>
         {header}
         <EmptyState
-          title={isOldGame ? 'Faltam respostas novas nas regras' : 'Antes, as regras desta prova'}
+          title={isOldGame ? t('Faltam respostas novas nas regras') : t('Antes, as regras desta prova')}
           description={isOldGame
-            ? `As regras deste jogo são de antes, e nelas o juiz só anota um número no fim. ${canSetUp ? 'Responda' : 'Quem administra o evento precisa responder'} as perguntas novas, e os jogos se montam aqui.`
-            : canSetUp ? 'São poucas perguntas. Com elas, o desenho da prova aparece aqui.' : 'Quem administra o evento responde as perguntas da pontuação. Com elas, o desenho da prova aparece aqui.'}
-          action={canSetUp && <Button asChild size="lg" className="text-base"><Link to={`${AREAS.administracao.path}${getSetupSearch(modality.id)}`}>Responder as perguntas</Link></Button>}
+            ? t`As regras deste jogo são de antes, e nelas o juiz só anota um número no fim. ${canSetUp ? bit`Responda` : bit`Quem administra o evento precisa responder`} as perguntas novas, e os jogos se montam aqui.`
+            : canSetUp ? t('São poucas perguntas. Com elas, o desenho da prova aparece aqui.') : t('Quem administra o evento responde as perguntas da pontuação. Com elas, o desenho da prova aparece aqui.')}
+          action={canSetUp && <Button asChild size="lg" className="text-base"><Link to={`${AREAS.administracao.path}${getSetupSearch(modality.id)}`}>{t('Responder as perguntas')}</Link></Button>}
         />
       </>
     );
@@ -72,21 +73,21 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
     <>
       {/* Com alguém para pôr no lugar, o cabeçalho é o da tela de montar */}
       {!query.data?.entrants.length && header}
-      <QuerySection query={query} errorMessage="Não foi possível carregar quem compete nesta prova">
+      <QuerySection query={query} errorMessage={t('Não foi possível carregar quem compete nesta prova')}>
         {data => {
           if (data.entrants.length === 0) {
             const waiting = enrollments.filter(({ status }) => isPendingEnrollment(status)).length;
             return isTeamModality(modality) ? (
               <EmptyState
-                title="Nenhuma equipe montada"
-                description="As equipes desta prova aparecem aqui assim que forem montadas."
-                action={<OrganizerLink section="teams" params={{ [MODALITY_PARAM]: String(modality.id) }} size="lg" className="text-base">Montar as equipes</OrganizerLink>}
+                title={t('Nenhuma equipe montada')}
+                description={t('As equipes desta prova aparecem aqui assim que forem montadas.')}
+                action={<OrganizerLink section="teams" params={{ [MODALITY_PARAM]: String(modality.id) }} size="lg" className="text-base">{t('Montar as equipes')}</OrganizerLink>}
               />
             ) : (
               <EmptyState
-                title="Ninguém confirmado ainda"
-                description={waiting > 0 ? `Há ${countNoun(waiting, { one: 'inscrição', many: 'inscrições' })} esperando aprovação.` : 'As pessoas aparecem aqui quando a inscrição delas for confirmada.'}
-                action={waiting > 0 && <OrganizerLink section="enrollments" size="lg" className="text-base">Aprovar inscrições</OrganizerLink>}
+                title={t('Ninguém confirmado ainda')}
+                description={waiting > 0 ? t`Há ${countNoun(waiting, { one: t('inscrição'), many: t('inscrições') })} esperando aprovação.` : t('As pessoas aparecem aqui quando a inscrição delas for confirmada.')}
+                action={waiting > 0 && <OrganizerLink section="enrollments" size="lg" className="text-base">{t('Aprovar inscrições')}</OrganizerLink>}
               />
             );
           }
@@ -94,7 +95,7 @@ export function PlanScreen({ eventId, item: { modality, modelId, fields, enrollm
             <div className="space-y-4">
               {!data.canEdit && <ReadOnlyNotice />}
               {data.canEdit && isBlind && (
-                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Nenhuma nota desta prova chegou aqui. Se ela já começou, fale com o juiz antes de mudar alguém de lugar.</p>
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{t('Nenhuma nota desta prova chegou aqui. Se ela já começou, fale com o juiz antes de mudar alguém de lugar.')}</p>
               )}
               <Planner eventId={eventId} modality={modality} modelId={modelId} fields={fields} onBack={onBack} {...data} />
             </div>

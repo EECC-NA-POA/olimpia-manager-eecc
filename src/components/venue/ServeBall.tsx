@@ -1,4 +1,5 @@
 import type { SportVenue } from '@/lib/sports';
+import { t } from '@/i18n/t';
 
 const EDGE = '#1A1206';
 
@@ -32,4 +33,4 @@ const BALLS: Partial<Record<SportVenue, JSX.Element>> = {
 };
 
 /** Fica do lado de quem saca */
-export const ServeBall = ({ venue }: { venue: SportVenue }) => <svg viewBox="0 0 32 32" className="serve-ball" role="img" aria-label="Saca">{BALLS[venue]}</svg>;
+export const ServeBall = ({ venue }: { venue: SportVenue }) => <svg viewBox="0 0 32 32" className="serve-ball" role="img" aria-label={t('Saca')}>{BALLS[venue]}</svg>;

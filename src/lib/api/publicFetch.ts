@@ -1,3 +1,5 @@
+import { t } from '@/i18n/t';
+
 /**
  * Utilitário para chamadas públicas ao servidor Supabase self-hosted.
  *
@@ -27,7 +29,7 @@ export async function publicFetch<T>(
   accessToken?: string
 ): Promise<T[]> {
   if (!SUPABASE_URL) {
-    throw new Error('VITE_SUPABASE_URL não está configurada no ambiente de build.');
+    throw new Error(t('VITE_SUPABASE_URL não está configurada no ambiente de build.'));
   }
 
   const qs = params ? `?${new URLSearchParams(params)}` : '';
@@ -42,7 +44,7 @@ export async function publicFetch<T>(
     headers['apikey'] = SUPABASE_ANON_KEY;
   }
   if (accessToken) {
-    headers['Authorization'] = `Bearer ${accessToken}`;
+    headers['Authorization'] = t`Bearer ${accessToken}`;
   }
 
   // Rede que não responde nem falha deixaria a tela carregando para sempre
@@ -53,7 +55,7 @@ export async function publicFetch<T>(
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     const code = body.match(/"code":"(\w+)"/)?.[1];
-    throw Object.assign(new Error(`Erro ao buscar ${path}: HTTP ${response.status} ${body}`), { code });
+    throw Object.assign(new Error(t`Erro ao buscar ${path}: HTTP ${response.status} ${body}`), { code });
   }
 
   return response.json() as Promise<T[]>;

@@ -7,6 +7,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { getLanguage } from '@/i18n/language';
+import { t } from '@/i18n/t';
 
 export const VersionBadge = () => {
   const versionInfo = getFullVersionInfo();
@@ -26,10 +28,10 @@ export const VersionBadge = () => {
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-xs">
           <div className="text-xs space-y-1">
-            <p><strong>Versão:</strong> {versionInfo.version}</p>
-            <p><strong>Commit:</strong> {versionInfo.commitHash}</p>
-            <p><strong>Build:</strong> {new Date(versionInfo.buildTime).toLocaleString('pt-BR')}</p>
-            <p><strong>Ambiente:</strong> {versionInfo.environment}</p>
+            <p><strong>{t('Versão:')}</strong> {versionInfo.version}</p>
+            <p><strong>{t('Commit:')}</strong> {versionInfo.commitHash}</p>
+            <p><strong>{t('Build:')}</strong> {new Date(versionInfo.buildTime).toLocaleString(getLanguage())}</p>
+            <p><strong>{t('Ambiente:')}</strong> {versionInfo.environment}</p>
           </div>
         </TooltipContent>
       </Tooltip>

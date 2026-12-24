@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchBranches } from '@/lib/api';
 import { toast } from 'sonner';
+import { t } from '@/i18n/t';
 
 export const useBranchData = () => {
   const { 
@@ -18,7 +19,7 @@ export const useBranchData = () => {
     meta: {
       onError: (error: any) => {
         console.error('Error fetching branches in useBranchData hook:', error);
-        toast.error('Erro ao carregar informações das sedes');
+        toast.error(t('Erro ao carregar informações das sedes'));
       }
     }
   });

@@ -11,6 +11,7 @@ import { Notice } from './Notice';
 import { Screen } from './parts';
 import type { GameLaunch, OpenIds } from './useGameLaunch';
 import type { Desk } from './useGames';
+import { bit, t } from '@/i18n/t';
 
 const listPeople = ({ entrants }: Desk, describe: (id: string) => string) =>
   entrants.map(({ id, name, number }) => ({ id, label: name, number, hint: describe(id) }));
@@ -19,7 +20,7 @@ const listPeople = ({ entrants }: Desk, describe: (id: string) => string) =>
 function describeOrigin({ entrants }: Desk, id: string) {
   const { name, number, branchName, members } = entrants.find(entrant => entrant.id === id)!;
   const isKnown = members && branchName.split(/\s/).some(word => word.length > 3 && name.includes(word));
-  return [number && `Nº ${number}`, !isKnown && branchName].filter(Boolean).join(', ');
+  return [number && t`Nº ${number}`, !isKnown && branchName].filter(Boolean).join(', ');
 }
 
 /** Os dois, um de cada vez, e abre o jogo deles. Se não estava marcado, vira um jogo extra. */
@@ -32,13 +33,13 @@ export function PickPair({ desk, launch, last = null }: { desk: Desk; launch: Ga
 
   const describePerson = (id: string) => {
     const [next] = getPendingGames(tournament, id);
-    if (next) return `Próximo: ${label(next.number)}`;
-    return courts > 0 ? `Sem ${noun.one} pela frente` : describeOrigin(desk, id);
+    if (next) return t`Próximo: ${label(next.number)}`;
+    return courts > 0 ? t`Sem ${noun.one} pela frente` : describeOrigin(desk, id);
   };
   const describeRival = (id: string) => {
     const game = desk.getGameBetween([first!, id]);
     if (game.result) return `${getGameLabel(rules, game.number)}: ${desk.describeResult(game.result)}`;
-    return game.court > 0 ? describeGame(desk, game) : courts > 0 ? `${noun.isMasculine ? 'Não está marcado: vira um' : 'Não está marcada: vira uma'} ${noun.one} extra` : describeOrigin(desk, id);
+    return game.court > 0 ? describeGame(desk, game) : courts > 0 ? t`${noun.isMasculine ? bit`Não está marcado: vira um` : bit`Não está marcada: vira uma`} ${noun.one} extra` : describeOrigin(desk, id);
   };
   /** Primeiro quem tem jogo marcado com a pessoa */
   const listRivals = () => {
@@ -55,8 +56,8 @@ export function PickPair({ desk, launch, last = null }: { desk: Desk; launch: Ga
   return (
     <Screen
       id={`dois:${first}`}
-      title={first ? desk.getName(first) : courts > 0 ? `Procurar ${noun.isMasculine ? 'um' : 'uma'} ${noun.one}` : desk.modality.nome}
-      question={first ? 'Contra quem?' : `Quem vai ${getGameVerb(rules)}r?`}
+      title={first ? desk.getName(first) : courts > 0 ? t`Procurar ${noun.isMasculine ? bit`um` : bit`uma`} ${noun.one}` : desk.modality.nome}
+      question={first ? t('Contra quem?') : t`Quem vai ${getGameVerb(rules).toDo}?`}
       onBack={first ? () => setFirst(null) : launch.view ? launch.back : undefined}
     >
       {/* Sem montagem, esta é a primeira tela: só aqui se volta para o que ficou pela metade */}
@@ -80,10 +81,10 @@ interface PickSideProps {
 export function PickSide({ desk, launch, game, ids, side }: PickSideProps) {
   const { waitsFor = [], tied = [] } = game.sides[side];
   const likely = new Set([...tied, ...waitsFor.flatMap(number => desk.tournament.games.find(other => other.number === number)?.sides.map(({ id }) => id) ?? [])]);
-  const people = listPeople(desk, id => likely.has(id) ? 'Pode ser' : describeOrigin(desk, id)).filter(({ id }) => !ids.includes(id));
+  const people = listPeople(desk, id => likely.has(id) ? t('Pode ser') : describeOrigin(desk, id)).filter(({ id }) => !ids.includes(id));
   const pick = (id: string) => launch.change({ view: { name: 'game', number: game.number, ids: side === 0 ? [id, ids[1]] : [ids[0], id] } });
   return (
-    <Screen id={`vaga:${game.number}:${side}`} title={describeGame(desk, game)} question="Quem está aqui?" onBack={launch.back}>
+    <Screen id={`vaga:${game.number}:${side}`} title={describeGame(desk, game)} question={t('Quem está aqui?')} onBack={launch.back}>
       <p className="text-sm">{describeWait(desk, game)}</p>
       <div className={SCROLL_AREA}>
         <PersonPicker people={people.sort((a, b) => Number(likely.has(b.id)) - Number(likely.has(a.id)))} onPick={pick} />

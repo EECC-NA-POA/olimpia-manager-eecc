@@ -1,7 +1,6 @@
 import type { Score } from '../api/scores';
 import { type GameField, type GameFields, readGameKeys } from '../gameKeys';
 import { abbreviateName } from '../names';
-import { joinNames } from '../text';
 import { DISQUALIFIED, type FieldValue, MISSED } from '../scoring';
 import { type GameRules, getWalkover, type Pair, type Side, toPair } from '../sports';
 import { FIRST_EXTRA } from './plan';
@@ -134,4 +133,4 @@ export const isNamedPair = ({ sport }: GameRules, { members }: Player) => sport.
 /** "Ana L.", "Ana L. e Bia R." na dupla de raquete, ou o nome da equipe */
 export const getPlayerName = ({ sport }: GameRules, { name, members }: Player) =>
   !members ? abbreviateName(name)
-    : sport.family !== 'court' && [1, 2].includes(members.length) ? joinNames(members.map(member => abbreviateName(member.name))) : name;
+    : sport.family !== 'court' && [1, 2].includes(members.length) ? members.map(member => abbreviateName(member.name)).join(' e ') : name;

@@ -1,4 +1,5 @@
 import { normalizeText } from './text';
+import { tAs } from '@/i18n/t';
 
 export const STATES: Record<string, string> = {
   AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal',
@@ -24,4 +25,5 @@ const MASCULINE_STATES = [
 ];
 
 /** "do Rio Grande do Sul", "da Bahia", "de Santa Catarina" */
-export const ofState = (name: string) => `${FEMININE_STATES.includes(name) ? 'da' : MASCULINE_STATES.includes(name) ? 'do' : 'de'} ${name}`;
+export const ofState = (name: string) =>
+  FEMININE_STATES.includes(name) ? tAs('estado')`da ${name}` : MASCULINE_STATES.includes(name) ? tAs('estado')`do ${name}` : tAs('estado')`de ${name}`;

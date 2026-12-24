@@ -4,19 +4,20 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useSingleTap } from '@/hooks/useSingleTap';
 import { askToInstall, installGuide, isInstallBlocked, useCanInstall } from '@/lib/install';
+import { bit, rich, t } from '@/i18n/t';
 
 const DISMISSED_KEY = 'olimpia_convite_instalar';
 
 const STEPS = {
   apple: [
-    { icon: Share, text: <>Toque em <b>Compartilhar</b>, na barra do navegador. Se não achar, toque antes nos três pontinhos.</> },
-    { icon: SquarePlus, text: <>Desça a lista e toque em <b>Adicionar à Tela de Início</b>.</> },
-    { icon: Smartphone, text: <>Toque em <b>Adicionar</b>. O Olímpia aparece junto dos seus aplicativos.</> },
+    { icon: Share, text: <>{rich`Toque em ${<b>{bit`Compartilhar`}</b>}, na barra do navegador. Se não achar, toque antes nos três pontinhos.`}</> },
+    { icon: SquarePlus, text: <>{rich`Desça a lista e toque em ${<b>{bit`Adicionar à Tela de Início`}</b>}.`}</> },
+    { icon: Smartphone, text: <>{rich`Toque em ${<b>{bit`Adicionar`}</b>}. O Olímpia aparece junto dos seus aplicativos.`}</> },
   ],
   android: [
-    { icon: EllipsisVertical, text: <>Toque no menu do navegador, os três pontinhos.</> },
-    { icon: SquarePlus, text: <>Toque em <b>Instalar</b> ou em <b>Adicionar à tela inicial</b>.</> },
-    { icon: Smartphone, text: <>Confirme. O Olímpia aparece junto dos seus aplicativos.</> },
+    { icon: EllipsisVertical, text: <>{t('Toque no menu do navegador, os três pontinhos.')}</> },
+    { icon: SquarePlus, text: <>{rich`Toque em ${<b>{bit`Instalar`}</b>} ou em ${<b>{bit`Adicionar à tela inicial`}</b>}.`}</> },
+    { icon: Smartphone, text: <>{t('Confirme. O Olímpia aparece junto dos seus aplicativos.')}</> },
   ],
 };
 
@@ -32,11 +33,11 @@ export function InstallApp({ children }: { children: (install: () => void) => Re
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="leading-tight">Instalar no celular</DialogTitle>
+            <DialogTitle className="leading-tight">{t('Instalar no celular')}</DialogTitle>
             <DialogDescription className="text-base">
               {isInstallBlocked
-                ? `Por aqui o celular não deixa instalar. Abra ${window.location.host} no ${installGuide === 'apple' ? 'Safari' : 'Chrome'} e volte a este botão.`
-                : 'São três toques, e não ocupa quase nada.'}
+                ? t`Por aqui o celular não deixa instalar. Abra ${window.location.host} no ${installGuide === 'apple' ? bit`Safari` : bit`Chrome`} e volte a este botão.`
+                : t('São três toques, e não ocupa quase nada.')}
             </DialogDescription>
           </DialogHeader>
           {!isInstallBlocked && (
@@ -50,7 +51,7 @@ export function InstallApp({ children }: { children: (install: () => void) => Re
               ))}
             </ol>
           )}
-          <Button size="lg" onClick={() => setIsOpen(false)}>Entendi</Button>
+          <Button size="lg" onClick={() => setIsOpen(false)}>{t('Entendi')}</Button>
         </DialogContent>
       </Dialog>
     </>
@@ -74,13 +75,13 @@ export function InstallInvite() {
           <div className="flex gap-3">
             <Smartphone aria-hidden className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
             <div>
-              <h2 className="font-display text-xl font-semibold leading-tight text-olimpics-green-deep">Olímpia na tela do celular</h2>
-              <p className="mt-1 text-base leading-snug">Abre com um toque, como os seus outros aplicativos.</p>
+              <h2 className="font-display text-xl font-semibold leading-tight text-olimpics-green-deep">{t('Olímpia na tela do celular')}</h2>
+              <p className="mt-1 text-base leading-snug">{t('Abre com um toque, como os seus outros aplicativos.')}</p>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button onClick={install}>Instalar</Button>
-            <Button variant="outline" onClick={dismiss}>Agora não</Button>
+            <Button onClick={install}>{t('Instalar')}</Button>
+            <Button variant="outline" onClick={dismiss}>{t('Agora não')}</Button>
           </div>
         </section>
       )}

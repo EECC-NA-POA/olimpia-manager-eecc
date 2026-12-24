@@ -15,6 +15,7 @@ import { countEntrants } from '@/lib/planText';
 import { getRulesKind } from '@/lib/scoringTemplates';
 import { keepNumbersTogether, matchesSearch } from '@/lib/text';
 import { getRankingPath, type RankingLinkState } from './rankingPath';
+import { bit, t } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 
@@ -30,9 +31,9 @@ interface Row {
 
 const isOpen = ({ scored, total, tournament }: Row) => scored > 0 && (scored < total || !!tournament);
 const GROUPS: { title: string; has: (row: Row) => boolean }[] = [
-  { title: 'Com resultado de todos', has: row => row.scored > 0 && !isOpen(row) },
-  { title: 'Em andamento', has: isOpen },
-  { title: 'Esperando resultado', has: ({ scored }) => scored === 0 },
+  { title: t('Com resultado de todos'), has: row => row.scored > 0 && !isOpen(row) },
+  { title: t('Em andamento'), has: isOpen },
+  { title: t('Esperando resultado'), has: ({ scored }) => scored === 0 },
 ];
 
 /** Todas as modalidades, começando pelas que já podem ter premiação */
@@ -48,17 +49,17 @@ export function RankingList({ eventId, items }: { eventId: string; items: PlanIt
     refetch: () => { if (teams.isError) teams.refetch(); if (scored.isError) scored.refetch(); },
   };
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar os resultados">
+    <QuerySection query={query} errorMessage={t('Não foi possível carregar os resultados')}>
       {data => {
         const all = items
           .map(item => toRow(item, data.teams, data.modalities.get(item.modalityId)?.targets ?? new Set()))
           .filter(({ item, scored }) => scored > 0 || !isCancelledModality(item.modality));
         const rows = all.filter(({ name }) => matchesSearch(name, search));
-        if (all.length === 0) return <EmptyState title="Este evento ainda não tem modalidades" />;
+        if (all.length === 0) return <EmptyState title={t('Este evento ainda não tem modalidades')} />;
         return (
           <div className="space-y-6">
-            {all.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
-            {rows.length === 0 && <p className="py-6 text-center">Nenhuma modalidade com este nome.</p>}
+            {all.length > SEARCH_FROM && <SearchInput label={t('Buscar modalidade')} value={search} onChange={setSearch} />}
+            {rows.length === 0 && <p className="py-6 text-center">{t('Nenhuma modalidade com este nome.')}</p>}
             {GROUPS.map(({ title, has }) => ({ title, own: rows.filter(has) })).filter(({ own }) => own.length > 0).map(({ title, own }) => (
               <ModalityGroup key={title} title={title} count={own.length}>
                 {own.map(row => <RankingRow key={row.item.modalityId} {...row} />)}
@@ -87,9 +88,9 @@ function toRow(item: PlanItem, teams: Team[], targets: Set<string>): Row {
 function describeRow(row: Row) {
   const { item, scored, total, tournament } = row;
   const isTeam = isTeamModality(item.modality);
-  if (total === 0) return isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda';
+  if (total === 0) return isTeam ? t('Nenhuma equipe montada') : t('Ninguém confirmado ainda');
   if (!isOpen(row) || tournament === 'chess') return countEntrants(total, isTeam);
-  return `${scored} de ${total} ${tournament ? 'já competiram' : 'com resultado'}`;
+  return t`${scored} de ${total} ${tournament ? bit`já competiram` : bit`com resultado`}`;
 }
 
 function RankingRow(row: Row) {

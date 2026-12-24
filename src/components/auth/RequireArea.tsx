@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/dashboard/components/ErrorState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { NoEventSelected } from '@/components/dashboard/components/NoEventSelected';
 import { canAccessArea, RestrictedArea } from '@/lib/access/roles';
+import { t } from '@/i18n/t';
 
 interface RequireAreaProps {
   area: RestrictedArea;
@@ -28,7 +29,7 @@ export function RequireArea({ area, children }: RequireAreaProps) {
 
   if (isProfileLoading) {
     return profileError
-      ? <ErrorState onRetry={reloadProfile} message="Não foi possível carregar o seu acesso" />
+      ? <ErrorState onRetry={reloadProfile} message={t('Não foi possível carregar o seu acesso')} />
       : <LoadingState />;
   }
 
@@ -39,13 +40,12 @@ export function RequireArea({ area, children }: RequireAreaProps) {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 px-4 text-center">
       <ShieldAlert className="h-12 w-12 text-amber-500" />
-      <h2 className="font-display text-[1.75rem] font-semibold leading-tight">Você não tem acesso a esta área</h2>
+      <h2 className="font-display text-[1.75rem] font-semibold leading-tight">{t('Você não tem acesso a esta área')}</h2>
       <p className="max-w-md">
-        Esta página é só para quem trabalha na organização do evento. Se você
-        deveria ter acesso, fale com a organização.
+        {t('Esta página é só para quem trabalha na organização do evento. Se você deveria ter acesso, fale com a organização.')}
       </p>
       <Button size="lg" className="min-h-12 text-base" onClick={() => navigate('/dashboard', { replace: true })}>
-        Ir para o início
+        {t('Ir para o início')}
       </Button>
     </div>
   );

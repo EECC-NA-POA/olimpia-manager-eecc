@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { tSaved } from '@/i18n/t';
 
 export interface EventModality {
   id: number;
@@ -33,6 +34,6 @@ export function useEventModalities(eventId: string) {
 
 /** O nome se repete entre o masculino e o feminino: a categoria vai junto */
 export const getModalityLabel = ({ nome, categoria }: Pick<EventModality, 'nome' | 'categoria'>) =>
-  categoria ? `${nome} (${categoria.toLowerCase()})` : nome;
+  categoria ? `${nome} (${tSaved(categoria).toLowerCase()})` : nome;
 
 export const isTeamModality = ({ tipo_modalidade }: Pick<EventModality, 'tipo_modalidade'>) => /^coletiv/i.test(tipo_modalidade ?? '');

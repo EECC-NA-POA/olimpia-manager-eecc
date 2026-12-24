@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils';
 import { listNamed, Podium } from './Podium';
 import { PeopleSection, RankedList } from './RankingRows';
 import { SituationNote } from './SituationNote';
+import { showHour } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 const REFRESH_MS = 30_000;
 /** O celular pode achar que tem internet e não ter: a leitura que não chega até aqui falhou */
@@ -42,7 +44,7 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
       await Promise.race([
         Promise.all([entrants, scores].map(({ refetch }) => refetch({ throwOnError: true, cancelRefetch: false }))),
         // A primeira leitura pode demorar: enquanto ela não chega, não há nada velho na tela
-        ...(data ? [new Promise((_, reject) => setTimeout(() => reject(new Error('A leitura demorou demais')), READ_LIMIT_MS))] : []),
+        ...(data ? [new Promise((_, reject) => setTimeout(() => reject(new Error(t('A leitura demorou demais'))), READ_LIMIT_MS))] : []),
       ]);
       return Date.now();
     },
@@ -58,15 +60,15 @@ export function RankingScreen({ eventId, item, onBack }: RankingScreenProps) {
   const isWide = useMediaQuery('(min-width: 1024px)');
   const isLate = !!data && (!isOnline || lostAt > (reading.data ?? 0) || reading.isError || reading.isPaused);
   /** De que hora é o que está na tela. Sem leitura desta tela, vale a que veio de outra. */
-  const time = format(reading.data ?? scores.dataUpdatedAt, 'HH:mm');
-  const late = isLate ? isOnline ? `Sem atualizar desde ${time}` : `Sem internet. Dados das ${time}` : undefined;
+  const time = showHour(reading.data ?? scores.dataUpdatedAt);
+  const late = isLate ? isOnline ? t`Sem atualizar desde ${time}` : t`Sem internet. Dados das ${time}` : undefined;
   // Sem internet, o alto da tela já diz de que hora são os dados
   const notice = <ReadNotice time={reading.data ? time : undefined} late={isOnline ? late : undefined} />;
   return (
     <div className="mx-auto max-w-xl space-y-3 lg:max-w-none lg:space-y-4">
       <DetailHeader title={getModalityLabel(item.modality)} onBack={onBack} />
-      {isWide ? <PageActions>{notice}</PageActions> : <div><p className="font-medium text-gray-700">Classificação</p>{notice}</div>}
-      <QuerySection query={{ data, isError: !data && (reading.isError || reading.isPaused), refetch: reading.refetch }} errorMessage="Não foi possível carregar a classificação">
+      {isWide ? <PageActions>{notice}</PageActions> : <div><p className="font-medium text-gray-700">{t('Classificação')}</p>{notice}</div>}
+      <QuerySection query={{ data, isError: !data && (reading.isError || reading.isPaused), refetch: reading.refetch }} errorMessage={t('Não foi possível carregar a classificação')}>
         {shown => <RankingContent item={item} late={late} {...shown} />}
       </QuerySection>
     </div>
@@ -79,7 +81,7 @@ function ReadNotice({ time, late }: { time?: string; late?: string }) {
   return (
     <p className={cn('flex shrink-0 gap-1.5 text-sm', late ? 'font-medium text-olimpics-orange-strong' : 'text-gray-700')}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      {late ? `${late}.` : `Só a organização vê.${time ? ` Atualizada às ${time}.` : ''}`}
+      {late ? `${late}.` : t`Só a organização vê.${time ? bit` Atualizada às ${time}.` : bit``}`}
     </p>
   );
 }
@@ -102,7 +104,7 @@ const holdTogether = (text: string) => text.replace(/ (?=- |\S$)/g, '\u00a0');
 function RankingContent({ item: { modality, fields }, late, entrants, scores }: Pick<RankingScreenProps, 'item'> & { late?: string; entrants: Entrant[]; scores: Score[] }) {
   const { ranked, groups, doubts, missing, out, situations: found, hasResults } = getRanking({ modality, fields, entrants, scores });
   const situations = late ? listLateSituations(found, late) : found;
-  if (!hasResults) return <EmptyState title="Nenhum resultado chegou aqui ainda" description="A classificação aparece conforme os juízes lançam. Se eles já lançaram e nada aparece, fale com quem administra o evento." />;
+  if (!hasResults) return <EmptyState title={t('Nenhum resultado chegou aqui ainda')} description={t('A classificação aparece conforme os juízes lançam. Se eles já lançaram e nada aparece, fale com quem administra o evento.')} />;
 
   const people = new Map(entrants.map(entrant => [entrant.id, { ...entrant, name: holdTogether(entrant.name), branchName: holdTogether(entrant.branchName) }]));
   const named = listNamed(ranked);
@@ -117,15 +119,15 @@ function RankingContent({ item: { modality, fields }, late, entrants, scores }: 
       <StillColumn>
         <SituationNote situations={situations} />
         {hasPodium && <Podium ranked={ranked} people={people} situation={situations[0].kind} />}
-        <RankedList label="Pódio" ranked={ranked.filter(person => named.includes(person))} people={people} total={ranked.length} isHidden />
+        <RankedList label={t('Pódio')} ranked={ranked.filter(person => named.includes(person))} people={people} total={ranked.length} isHidden />
       </StillColumn>
       {beside > 0 && (
         <div className="space-y-6">
-          <PeopleSection title="Conferir com os juízes" list={doubts} people={people} />
-          <RankedList label="Colocação" ranked={others} people={people} total={ranked.length} />
+          <PeopleSection title={t('Conferir com os juízes')} list={doubts} people={people} />
+          <RankedList label={t('Colocação')} ranked={others} people={people} total={ranked.length} />
           {groups.map(group => <PeopleSection key={group.title} title={group.title} list={group.people} people={people} />)}
-          <PeopleSection title="Sem colocação" list={out} people={people} />
-          <PeopleSection title="Falta resultado" list={missing} people={people} />
+          <PeopleSection title={t('Sem colocação')} list={out} people={people} />
+          <PeopleSection title={t('Falta resultado')} list={missing} people={people} />
         </div>
       )}
     </div>

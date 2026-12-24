@@ -7,6 +7,7 @@ import { isFromStaff } from '@/lib/notices';
 import { supabase } from '@/lib/supabase';
 import type { CreateNotificationData, NotificationAuthorType } from '@/types/notifications';
 import { useSaveMutation } from './useSaveMutation';
+import { t } from '@/i18n/t';
 
 export interface SentNotice {
   id: string;
@@ -92,7 +93,7 @@ export const useNoticeReaders = (noticeId: string) =>
       const peopleById = new Map(people.map(person => [person.id, person]));
       return rows.map(({ id, usuario_id, lido_em }) => ({
         id,
-        name: peopleById.get(usuario_id)?.nome_completo || 'Nome não disponível',
+        name: peopleById.get(usuario_id)?.nome_completo || t('Nome não disponível'),
         branchName: peopleById.get(usuario_id)?.filiais?.nome ?? '',
         readAt: lido_em,
       }));
@@ -109,8 +110,8 @@ export const useSendNotice = (userId: string, authorType: NotificationAuthorType
   useSaveMutation({
     save: (data: CreateNotificationData) => submitNotification(data, userId, authorType),
     // O monitor vê uma tela própria dizendo que foi
-    getSuccessText: () => authorType === 'filosofo_monitor' ? '' : 'Aviso enviado',
-    errorText: 'O aviso não foi enviado',
+    getSuccessText: () => authorType === 'filosofo_monitor' ? '' : t('Aviso enviado'),
+    errorText: t('O aviso não foi enviado'),
     refresh,
   });
 
@@ -119,9 +120,9 @@ export const useSetNoticeVisibility = () =>
     save: async ({ id, isVisible }: { id: string; isVisible: boolean }) => {
       const { data, error } = await supabase.from('notificacoes').update({ visivel: isVisible }).eq('id', id).select('id');
       if (error) throw error;
-      if (data.length === 0) throw new ActionError('Só quem escreveu o aviso pode mudar isso.');
+      if (data.length === 0) throw new ActionError(t('Só quem escreveu o aviso pode mudar isso.'));
     },
-    getSuccessText: ({ isVisible }) => isVisible ? 'Os atletas voltaram a ver o aviso' : 'Os atletas não veem mais o aviso',
-    errorText: 'O aviso não mudou',
+    getSuccessText: ({ isVisible }) => isVisible ? t('Os atletas voltaram a ver o aviso') : t('Os atletas não veem mais o aviso'),
+    errorText: t('O aviso não mudou'),
     refresh,
   });

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { System } from '@/lib/boardGames';
 import type { ChessVenue } from '@/lib/venues';
 import { ChessPiece } from './ChessPiece';
+import { t } from '@/i18n/t';
 
 /** Seis pessoas em roda, em um quadro de 100 x 100 */
 const SEATS = Array.from({ length: 6 }, (_, index) => {
@@ -40,7 +41,7 @@ const Frame = ({ title, text, children }: { title: string; text: string; childre
 /** Como a disputa vai ser: só a roda ou, conforme quantos vierem, a roda ou a escada */
 export const ChessSystemArt = ({ venue, system }: { venue: ChessVenue; system: System }) => (
   <div className="mx-auto flex min-h-52 max-w-sm justify-center gap-3">
-    <Frame title={system === 'todos' ? 'Todos contra todos' : 'Até 6 pessoas'} text={system === 'todos' ? 'Cada um joga com cada um' : 'Todos jogam com todos'}><Wheel venue={venue} /></Frame>
-    {system === 'suico' && <Frame title="7 pessoas ou mais" text="Joga quem tem pontos parecidos"><Ladder venue={venue} /></Frame>}
+    <Frame title={system === 'todos' ? t('Todos contra todos') : t('Até 6 pessoas')} text={system === 'todos' ? t('Cada um joga com cada um') : t('Todos jogam com todos')}><Wheel venue={venue} /></Frame>
+    {system === 'suico' && <Frame title={t('7 pessoas ou mais')} text={t('Joga quem tem pontos parecidos')}><Ladder venue={venue} /></Frame>}
   </div>
 );

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import '@/styles/boards/game.css';
 import { LauncherScreen } from '../LauncherShell';
+import { rich, t } from '@/i18n/t';
 
 interface ScreenProps {
   /** Muda a cada tela: o toque que sobrou da anterior não vale na nova */
@@ -40,7 +41,7 @@ export const Screen = ({ id, title, question, onBack, children }: ScreenProps) =
     screen={id}
     header={
       <div className="-my-1 flex h-[calc(44px+1.25rem)] items-center gap-1">
-        {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-12 w-11 shrink-0" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Button>}
+        {onBack && <Button type="button" variant="ghost" size="icon" className="-ml-3 h-12 w-11 shrink-0" onClick={onBack} aria-label={t('Voltar')}><ArrowLeft className="h-5 w-5" /></Button>}
         <div className="min-w-0 flex-1 self-start">
           <p className="truncate text-sm font-medium leading-5 max-[359px]:text-[13px]">{title}</p>
           <div aria-live="polite"><p key={question} ref={fitQuestion} className="game-question">{keepScore(question)}</p></div>
@@ -93,6 +94,6 @@ export const Strip = ({ children, isWarning, action, onAction }: StripProps) => 
 export const UndoButton = ({ label, onClick }: { label: string | null; onClick: () => void }) => (
   <Button type="button" variant="outline" className="h-auto min-h-[56px] min-w-0 gap-3 border-2 px-3 py-0 text-base font-semibold [&_svg]:size-6" disabled={!label} onClick={onClick}>
     <Undo2 />
-    {label ? <span className="min-w-0 text-left leading-5">Desfazer<span className="game-small line-clamp-2 whitespace-normal font-medium leading-4">{label}</span></span> : 'Nada para desfazer'}
+    {label ? <span className="min-w-0 text-left leading-5">{rich`Desfazer${<span className="game-small line-clamp-2 whitespace-normal font-medium leading-4">{label}</span>}`}</span> : t('Nada para desfazer')}
   </Button>
 );

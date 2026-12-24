@@ -6,6 +6,7 @@ import type { AthleteManagement } from '@/types/api';
 import { EmptyState } from '../components/EmptyState';
 import { QuerySection } from '../components/QuerySection';
 import { getDeadlineText, isCollecting } from './deadline';
+import { t } from '@/i18n/t';
 
 interface EventNumbersProps {
   eventId: string;
@@ -27,13 +28,13 @@ export function EventNumbers({ eventId, athletes, others, emptyTitle, children }
   };
 
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar os números do evento">
+    <QuerySection query={query} errorMessage={t('Não foi possível carregar os números do evento')}>
       {({ people, event }) => people.length > 0 ? children(people, event) : (
         <EmptyState
           title={emptyTitle}
           description={[
             getDeadlineText(event)?.replace(/\.?$/, '.'),
-            isCollecting(event) && 'Os números aparecem aqui assim que a primeira pessoa se inscrever.',
+            isCollecting(event) && t('Os números aparecem aqui assim que a primeira pessoa se inscrever.'),
           ].filter(Boolean).join(' ')}
         />
       )}

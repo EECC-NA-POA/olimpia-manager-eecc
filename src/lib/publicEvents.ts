@@ -5,6 +5,8 @@ import { getEnrollmentStatus } from './eventEnrollment';
 import { parseEventDescription } from './eventInfo';
 import { normalizeText } from './text';
 import type { Event } from './types/database';
+import { getRangeStart } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 export interface PublicBranch {
   id: string;
@@ -37,7 +39,7 @@ export function formatEventDates({ data_inicio_evento, data_fim_evento }: Pick<E
   }
   const sameYear = formatDateOnly(start, 'yyyy') === formatDateOnly(end, 'yyyy');
   const sameMonth = sameYear && formatDateOnly(start, 'MM') === formatDateOnly(end, 'MM');
-  return `${formatDateOnly(start, sameMonth ? 'd' : sameYear ? LONG_DATE : fullDate)} a ${formatDateOnly(end, fullDate)}`;
+  return t`${formatDateOnly(start, sameMonth ? getRangeStart() : sameYear ? LONG_DATE : fullDate)} a ${formatDateOnly(end, fullDate)}`;
 }
 
 export type SituationKind = 'open' | 'happening' | 'upcoming' | 'closed' | 'suspended' | 'testing' | 'finished';
@@ -59,17 +61,17 @@ const COUNTED_DAYS = 14;
 
 const describeDeadline = ({ data_fim_inscricao }: Event, now: Date): Pick<PublicSituation, 'text' | 'deadline' | 'countdown'> => {
   const lastDay = parseDateOnly(data_fim_inscricao);
-  if (!lastDay) return { text: 'Inscrições abertas', deadline: 'Inscrições abertas', countdown: '' };
+  if (!lastDay) return { text: t('Inscrições abertas'), deadline: t('Inscrições abertas'), countdown: '' };
   const daysLeft = differenceInCalendarDays(lastDay, now);
   const day = formatDateOnly(data_fim_inscricao, 'dd/MM');
   const fullDay = formatDateOnly(data_fim_inscricao, `EEEE, ${LONG_DATE}`);
-  if (daysLeft === 0) return { text: 'Inscrições só até hoje', deadline: 'Último dia: hoje', countdown: 'Último dia' };
-  if (daysLeft === 1) return { text: `Inscrições até amanhã, ${fullDay}`, deadline: `Só até amanhã, ${day}`, countdown: 'Falta 1 dia' };
-  if (daysLeft > COUNTED_DAYS) return { text: `Inscrições abertas até ${formatDateOnly(data_fim_inscricao, LONG_DATE)}`, deadline: `Inscrições até ${day}`, countdown: '' };
+  if (daysLeft === 0) return { text: t('Inscrições só até hoje'), deadline: t('Último dia: hoje'), countdown: t('Último dia') };
+  if (daysLeft === 1) return { text: t`Inscrições até amanhã, ${fullDay}`, deadline: t`Só até amanhã, ${day}`, countdown: t('Falta 1 dia') };
+  if (daysLeft > COUNTED_DAYS) return { text: t`Inscrições abertas até ${formatDateOnly(data_fim_inscricao, LONG_DATE)}`, deadline: t`Inscrições até ${day}`, countdown: '' };
   return {
-    text: `Inscrições até ${fullDay}`,
-    deadline: `Até ${day}, faltam ${daysLeft} dias`,
-    countdown: daysLeft <= LAST_DAYS ? `Faltam ${daysLeft} dias` : '',
+    text: t`Inscrições até ${fullDay}`,
+    deadline: t`Até ${day}, faltam ${daysLeft} dias`,
+    countdown: daysLeft <= LAST_DAYS ? t`Faltam ${daysLeft} dias` : '',
   };
 };
 
@@ -82,26 +84,26 @@ export function getPublicSituation(event: Event, now = new Date()): PublicSituat
   const end = endOfDateOnly(event.data_fim_evento || event.data_inicio_evento);
 
   // Antes do resto: para as inscrições, "Em teste" conta como aberto
-  if (event.status_evento === 'em_teste') return blocked('testing', 'Página em preparação');
-  if (status === 'suspended') return blocked('suspended', 'Evento suspenso pela organização');
-  if (status === 'event_closed' || (end ? now > end : status === 'closed')) return blocked('finished', 'Este evento já terminou');
+  if (event.status_evento === 'em_teste') return blocked('testing', t('Página em preparação'));
+  if (status === 'suspended') return blocked('suspended', t('Evento suspenso pela organização'));
+  if (status === 'event_closed' || (end ? now > end : status === 'closed')) return blocked('finished', t('Este evento já terminou'));
   if (status === 'upcoming') {
     const { data_inicio_inscricao: opens, data_fim_inscricao: closes } = event;
-    if (!closes) return blocked('upcoming', `Inscrições abrem em ${formatDateOnly(opens, LONG_DATE)}`, `Inscrições a partir de ${formatDateOnly(opens, 'dd/MM')}`);
+    if (!closes) return blocked('upcoming', t`Inscrições abrem em ${formatDateOnly(opens, LONG_DATE)}`, t`Inscrições a partir de ${formatDateOnly(opens, 'dd/MM')}`);
     const isSameMonth = formatDateOnly(opens, 'MM/yyyy') === formatDateOnly(closes, 'MM/yyyy');
     return blocked(
       'upcoming',
-      `Inscrições de ${formatDateOnly(opens, isSameMonth ? 'd' : LONG_DATE)} a ${formatDateOnly(closes, LONG_DATE)}`,
-      `Inscrições de ${formatDateOnly(opens, 'dd/MM')} a ${formatDateOnly(closes, 'dd/MM')}`,
+      t`Inscrições de ${formatDateOnly(opens, isSameMonth ? 'd' : LONG_DATE)} a ${formatDateOnly(closes, LONG_DATE)}`,
+      t`Inscrições de ${formatDateOnly(opens, 'dd/MM')} a ${formatDateOnly(closes, 'dd/MM')}`,
     );
   }
 
   const deadline = describeDeadline(event, now);
   if (start && now >= start) {
-    if (status !== 'open') return blocked('happening', 'Acontecendo agora', 'Inscrições encerradas');
-    return { ...deadline, kind: 'happening', text: `Acontecendo agora. ${deadline.text}`, canEnroll: true };
+    if (status !== 'open') return blocked('happening', t('Acontecendo agora'), t('Inscrições encerradas'));
+    return { ...deadline, kind: 'happening', text: t`Acontecendo agora. ${deadline.text}`, canEnroll: true };
   }
-  if (status === 'closed') return blocked('closed', `Inscrições encerradas em ${formatDateOnly(event.data_fim_inscricao, LONG_DATE)}`, 'Inscrições encerradas');
+  if (status === 'closed') return blocked('closed', t`Inscrições encerradas em ${formatDateOnly(event.data_fim_inscricao, LONG_DATE)}`, t('Inscrições encerradas'));
   return { ...deadline, kind: 'open', canEnroll: true };
 }
 
@@ -117,10 +119,10 @@ export interface EventBlock {
 }
 
 const BLOCKS: { kind: BlockKind; title: string }[] = [
-  { kind: 'happening', title: 'Acontecendo agora' },
-  { kind: 'open', title: 'Inscrições abertas' },
-  { kind: 'upcoming', title: 'Abrem em breve' },
-  { kind: 'closed', title: 'Próximos eventos' },
+  { kind: 'happening', title: t('Acontecendo agora') },
+  { kind: 'open', title: t('Inscrições abertas') },
+  { kind: 'upcoming', title: t('Abrem em breve') },
+  { kind: 'closed', title: t('Próximos eventos') },
 ];
 
 const compareBy = (date: 'data_fim_inscricao' | 'data_inicio_evento') => (a: Event, b: Event) =>
@@ -154,7 +156,7 @@ export function getEventBlocks(events: Event[], { isOwn = () => false, getOwner 
     .filter(block => block.events.length > 0);
 }
 
-const NATIONAL_LABEL: Partial<Record<Event['tipo'], string>> = { nacional: 'Nacional', internacional: 'Internacional' };
+const NATIONAL_LABEL: Partial<Record<Event['tipo'], string>> = { nacional: t('Nacional'), internacional: t('Internacional') };
 
 /** O formulário do evento grava o nome exato da sede que organiza */
 export const isHostedBy = (event: Event, { nome }: ChosenBranch) =>
@@ -175,26 +177,31 @@ export const getEventBranches = (eventId: string, branches: PublicBranch[], link
 const NAMED_BRANCHES = 3;
 
 /** "Sede Pelotas", "Sedes Caxias do Sul e Pelotas", "Todas as sedes do Rio Grande do Sul". Vazio quando não dá para saber. */
-export function describeBranches(chosen: PublicBranch[], all: PublicBranch[]): string {
+export const describeBranches = (chosen: PublicBranch[], all: PublicBranch[]) => nameBranches(chosen, all).alone;
+
+/** As mesmas sedes sozinhas e depois de "Para" e de "Só para": "a sede Pelotas", "as sedes do Paraná" */
+function nameBranches(chosen: PublicBranch[], all: PublicBranch[]): { alone: string; forThem: string; onlyThem: string } {
   const names = chosen.map(({ nome }) => nome);
-  if (names.length <= 1) return names.length ? `Sede ${names[0]}` : '';
-  if (names.length === all.length) return 'Todas as sedes';
+  if (names.length === 0) return { alone: '', forThem: '', onlyThem: '' };
+  if (names.length === 1) return { alone: t`Sede ${names[0]}`, forThem: t`Para a sede ${names[0]}`, onlyThem: t`Só para a sede ${names[0]}` };
+  if (names.length === all.length) return { alone: t('Todas as sedes'), forThem: t('Para todas as sedes'), onlyThem: t('Só para as sedes') };
   const state = getStateName(chosen[0].estado);
   const inState = all.filter(({ estado }) => getStateName(estado) === state);
-  if (state && inState.length === names.length && chosen.every(branch => inState.includes(branch))) return `Todas as sedes ${ofState(state)}`;
+  if (state && inState.length === names.length && chosen.every(branch => inState.includes(branch))) {
+    const place = ofState(state);
+    return { alone: t`Todas as sedes ${place}`, forThem: t`Para todas as sedes ${place}`, onlyThem: t`Só para as sedes ${place}` };
+  }
   const written = names.slice(0, names.length > NAMED_BRANCHES ? NAMED_BRANCHES - 1 : -1);
-  return `Sedes ${written.join(', ')} e ${names.length > NAMED_BRANCHES ? `mais ${names.length - written.length} sedes` : names.at(-1)}`;
+  const list = t`${written.join(', ')} e ${names.length > NAMED_BRANCHES ? bit`mais ${names.length - written.length} sedes` : names.at(-1)}`;
+  return { alone: t`Sedes ${list}`, forThem: t`Para as sedes ${list}`, onlyThem: t`Só para as sedes ${list}` };
 }
-
-/** No meio da frase: "a sede Pelotas", "todas as sedes" */
-const ARTICLES: Record<string, string> = { Sede: 'a sede', Sedes: 'as sedes', Todas: 'todas' };
 
 /** "Para a sede Caxias do Sul", "Só para as sedes do Paraná". Sem saber as sedes que participam, diz quem organiza. */
 export function describeAudience(event: Event, branches: PublicBranch[], links: EventBranchLinks, isElsewhere = false): string {
-  const chosen = describeBranches(getEventBranches(event.id, branches, links), branches).replace(/^\w+/, word => ARTICLES[word]);
+  const { forThem, onlyThem } = nameBranches(getEventBranches(event.id, branches, links), branches);
   const { hostBranch } = parseEventDescription(event.descricao).info;
-  if (!chosen) return hostBranch && `Organizado pela sede ${hostBranch}`;
-  return isElsewhere ? `Só para ${chosen.replace(/^todas /, '')}` : `Para ${chosen}`;
+  if (!forThem) return hostBranch && t`Organizado pela sede ${hostBranch}`;
+  return isElsewhere ? onlyThem : forThem;
 }
 
 /** De quem é o evento, na lista. Sem saber as sedes que participam, diz quem organiza ou onde é. */
@@ -203,7 +210,7 @@ export function describeEventOwner(event: Event, branches: PublicBranch[], links
   const reach = NATIONAL_LABEL[event.tipo];
   return (!isElsewhere && describeBranches(getEventBranches(event.id, branches, links), branches))
     || describeAudience(event, branches, links, isElsewhere)
-    || (reach && city ? `${reach}, em ${city}` : reach || city);
+    || (reach && city ? t`${reach}, em ${city}` : reach || city);
 }
 
 const SHORT_ID_LENGTH = 8;
@@ -238,7 +245,7 @@ export function getShareMessage(event: Event, url: string, audience = ''): strin
   const place = getEventPlace(event);
   const { kind, text, canEnroll } = getPublicSituation(event);
   const deadline = formatDateOnly(event.data_fim_inscricao, `EEEE, ${LONG_DATE}`);
-  const situation = canEnroll ? deadline && `Inscrições até ${deadline}` : !['testing', 'happening'].includes(kind) && text;
-  const details = [dates && `Quando: ${dates}`, place && `Onde: ${place}`, audience, situation].filter(Boolean);
-  return [`*${event.nome}*`, ...details, '', `${canEnroll ? 'Veja tudo e se inscreva' : 'Veja o evento'}: ${url}`].join('\n');
+  const situation = canEnroll ? deadline && t`Inscrições até ${deadline}` : !['testing', 'happening'].includes(kind) && text;
+  const details = [dates && t`Quando: ${dates}`, place && t`Onde: ${place}`, audience, situation].filter(Boolean);
+  return [`*${event.nome}*`, ...details, '', t`${canEnroll ? bit`Veja tudo e se inscreva` : bit`Veja o evento`}: ${url}`].join('\n');
 }

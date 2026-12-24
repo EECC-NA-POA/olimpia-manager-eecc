@@ -5,6 +5,7 @@ import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
 import { PlaceCard, type PlaceCardProps } from './PlaceCard';
 import { PLACE_CARDS } from './placeCards';
 import { getNextActivity } from './placeText';
+import { t } from '@/i18n/t';
 
 interface MyPlacesProps {
   userId: string;
@@ -26,7 +27,7 @@ export function MyPlaces({ userId, eventId, dependents, schedules }: MyPlacesPro
   return (
     <section aria-labelledby="my-places-title" className="space-y-3">
       <h2 id="my-places-title" className="font-display text-[28px] font-bold leading-8 text-olimpics-green-deep">
-        {places.some(({ childName }) => !childName) ? 'Onde você compete' : 'Onde cada criança compete'}
+        {places.some(({ childName }) => !childName) ? t('Onde você compete') : t('Onde cada criança compete')}
       </h2>
       <ul className="grid items-start gap-4 md:grid-cols-2">
         {cards.map(({ item, activity }) => {

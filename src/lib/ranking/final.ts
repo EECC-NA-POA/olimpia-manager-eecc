@@ -2,9 +2,10 @@ import { getHeatNumbers, getRunnerId, getRunners, isDone, isFinal, readHeatPlan 
 import { getHeatSettings, getPlacementRule } from '../scoring';
 import { groupScores, type Ranked, type Ranker, type Unranked } from './ranker';
 import { listProgress } from './situations';
+import { t } from '@/i18n/t';
 
-const LACKS_FINAL = 'Falta a final';
-const tellFinal = (people: Unranked[]) => people.map(({ text, ...person }) => ({ ...person, text: text ? `${text} na final` : LACKS_FINAL }));
+const LACKS_FINAL = t('Falta a final');
+const tellFinal = (people: Unranked[]) => people.map(({ text, ...person }) => ({ ...person, text: text ? t`${text} na final` : LACKS_FINAL }));
 
 /**
  * A bateria final, igual para todo jeito de ganhar: quem foi a ela vem primeiro, na ordem dela, e depois os
@@ -36,7 +37,7 @@ export const withFinal = (rank: Ranker): Ranker => input => {
   const together = rank({ ...input, scores: scores.filter(score => isFinal(score) === finalists.has(getRunnerId(score))) }).ranked;
   const bestOther = Math.min(...together.filter(({ id }) => !finalists.has(id)).map(({ place }) => place));
   const describe = (person: Ranked): Ranked =>
-    person.detail || together.find(({ id }) => id === person.id)!.place < bestOther ? person : { ...person, detail: 'Fez a final' };
+    person.detail || together.find(({ id }) => id === person.id)!.place < bestOther ? person : { ...person, detail: t('Fez a final') };
   // Os finalistas que faltam, ou em dúvida, guardam os lugares deles
   const kept = final.ranked.length + final.missing.length + final.doubts.length;
   return {
@@ -45,6 +46,6 @@ export const withFinal = (rank: Ranker): Ranker => input => {
     missing: [...tellFinal(final.missing), ...heats.missing],
     out: [...tellFinal(final.out), ...heats.out],
     // Todos os finalistas faltaram ou foram desclassificados
-    ...(kept === 0 && { notice: { title: 'Final sem resultado', text: 'A organização decide quem sobe.' } }),
+    ...(kept === 0 && { notice: { title: t('Final sem resultado'), text: t('A organização decide quem sobe.') } }),
   };
 };

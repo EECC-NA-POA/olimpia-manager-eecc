@@ -13,6 +13,7 @@ import { PendingEnrollmentsList } from '../enrollments/PendingEnrollmentsList';
 import { ModalityEnrollments } from '../ModalityEnrollments';
 import type { AthleteManagement } from '@/types/api';
 import type { EnrolledUser } from '../types/enrollmentTypes';
+import { t } from '@/i18n/t';
 
 interface EnrollmentsTabProps {
   athletes: UseQueryResult<AthleteManagement[]>;
@@ -47,32 +48,32 @@ export function EnrollmentsTab({ athletes, confirmed, eventId, filialIds }: Enro
         value={chosen === 'confirmadas' || chosen === 'canceladas' ? chosen : 'pendentes'}
         onValueChange={inscricoes => setParams({ ...Object.fromEntries(params), inscricoes }, { replace: true })}
       >
-        <TabsList aria-label="Situação das inscrições" className="max-[389px]:text-sm max-[339px]:text-[0.8125rem] max-[339px]:[&>*]:px-0">
-          <TabsTrigger value="pendentes" count={peopleToReview}>Para aprovar</TabsTrigger>
-          <TabsTrigger value="confirmadas" count={confirmed.data?.length}>Confirmadas</TabsTrigger>
-          <TabsTrigger value="canceladas" count={cancelled.data?.length}>Canceladas</TabsTrigger>
+        <TabsList aria-label={t('Situação das inscrições')} className="max-[389px]:text-sm max-[339px]:text-[0.8125rem] max-[339px]:[&>*]:px-0">
+          <TabsTrigger value="pendentes" count={peopleToReview}>{t('Para aprovar')}</TabsTrigger>
+          <TabsTrigger value="confirmadas" count={confirmed.data?.length}>{t('Confirmadas')}</TabsTrigger>
+          <TabsTrigger value="canceladas" count={cancelled.data?.length}>{t('Canceladas')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pendentes">
-          <QuerySection query={toReview} errorMessage="Não foi possível carregar as inscrições para aprovar">
+          <QuerySection query={toReview} errorMessage={t('Não foi possível carregar as inscrições para aprovar')}>
             {data => data.enrollments.length === 0
-              ? <EmptyState title="Nada para aprovar" description="Quando alguém se inscrever, aparece aqui para você aprovar." />
+              ? <EmptyState title={t('Nada para aprovar')} description={t('Quando alguém se inscrever, aparece aqui para você aprovar.')} />
               : <PendingEnrollmentsList {...data} readOnly={!!readOnlyEvent?.isReadOnly} />}
           </QuerySection>
         </TabsContent>
 
         <TabsContent value="confirmadas">
-          <QuerySection query={confirmed} errorMessage="Não foi possível carregar as inscrições confirmadas">
+          <QuerySection query={confirmed} errorMessage={t('Não foi possível carregar as inscrições confirmadas')}>
             {enrollments => enrollments.length === 0
-              ? <EmptyState title="Nenhuma inscrição confirmada" />
+              ? <EmptyState title={t('Nenhuma inscrição confirmada')} />
               : <ModalityEnrollments enrollments={enrollments} />}
           </QuerySection>
         </TabsContent>
 
         <TabsContent value="canceladas">
-          <QuerySection query={cancelled} errorMessage="Não foi possível carregar as canceladas e reprovadas">
+          <QuerySection query={cancelled} errorMessage={t('Não foi possível carregar as canceladas e reprovadas')}>
             {enrollments => enrollments.length === 0
-              ? <EmptyState title="Nenhuma inscrição cancelada ou reprovada" />
+              ? <EmptyState title={t('Nenhuma inscrição cancelada ou reprovada')} />
               : <CancelledEnrollmentsList enrollments={enrollments} />}
           </QuerySection>
         </TabsContent>

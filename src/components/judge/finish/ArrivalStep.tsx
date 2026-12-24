@@ -18,6 +18,7 @@ import { PersonPicker } from '../PersonPicker';
 import { useCountdown } from './FinishClock';
 import { describeStart, labelRacer, nameRacer } from './finishText';
 import type { Finish } from './useFinish';
+import { bit, t } from '@/i18n/t';
 
 export type ArrivalQuestion =
   | { kind: 'bib' | 'together' | 'extra' | 'find' | 'wave'; id: number }
@@ -100,7 +101,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
   const drop = (id: number) => {
     const before = draft;
     change(current => dropArrival(current, id));
-    remember({ label: 'o toque', apply: current => ({ ...current, arrivals: [...before.arrivals, ...current.arrivals.filter(arrival => arrival.id > before.count)] }) });
+    remember({ label: t('o toque'), apply: current => ({ ...current, arrivals: [...before.arrivals, ...current.arrivals.filter(arrival => arrival.id > before.count)] }) });
     reset();
   };
   const guard = (at: Instant) => {
@@ -120,25 +121,25 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
     switch (line.kind) {
       case 'whose':
         return usesNames
-          ? { tone: 'ask', title: 'De quem é? Toque no nome', time: showRaw(line.arrival) }
-          : { tone: 'ask', title: 'É de quem?', time: showRaw(line.arrival), hint: 'Sem número: achar pelo nome', onConfirm: () => onQuestion({ kind: 'find', id: line.arrival.id }) };
+          ? { tone: 'ask', title: t('De quem é? Toque no nome'), time: showRaw(line.arrival) }
+          : { tone: 'ask', title: t('É de quem?'), time: showRaw(line.arrival), hint: t('Sem número: achar pelo nome'), onConfirm: () => onQuestion({ kind: 'find', id: line.arrival.id }) };
       case 'ready':
         return line.arrival
-          ? { tone: 'ok', title: `OK, ${nameRacer(line.racer)}`, time: format(line.arrival.at - getStartAt(draft, line.racer)!), hint: describeRacer(line.racer), onConfirm: at => give(line.racer, line.arrival, at) }
-          : { tone: 'ok', title: nameRacer(line.racer), time: 'chegou', hint: 'Toque quando cruzar a linha', onConfirm: at => give(line.racer, undefined, at) };
-      case 'several': return { tone: 'warn', title: `Mais de uma pessoa com o ${digits}`, hint: 'Escolher qual é', onConfirm: () => onQuestion({ kind: 'several', keys: line.racers.map(({ key }) => key) }) };
-      case 'arrived': return { tone: 'warn', title: `O ${line.racer.number} já chegou`, time: line.arrival ? showArrival(line.arrival) : line.racer.saved, hint: 'Corrigir', onConfirm: () => onQuestion({ kind: 'again', key: line.racer.key }) };
+          ? { tone: 'ok', title: t`OK, ${nameRacer(line.racer)}`, time: format(line.arrival.at - getStartAt(draft, line.racer)!), hint: describeRacer(line.racer), onConfirm: at => give(line.racer, line.arrival, at) }
+          : { tone: 'ok', title: nameRacer(line.racer), time: t('chegou'), hint: t('Toque quando cruzar a linha'), onConfirm: at => give(line.racer, undefined, at) };
+      case 'several': return { tone: 'warn', title: t`Mais de uma pessoa com o ${digits}`, hint: t('Escolher qual é'), onConfirm: () => onQuestion({ kind: 'several', keys: line.racers.map(({ key }) => key) }) };
+      case 'arrived': return { tone: 'warn', title: t`O ${line.racer.number} já chegou`, time: line.arrival ? showArrival(line.arrival) : line.racer.saved, hint: t('Corrigir'), onConfirm: () => onQuestion({ kind: 'again', key: line.racer.key }) };
       case 'early': return {
         tone: 'warn', title: nameRacer(line.racer), onConfirm: at => give(line.racer, target, at),
-        hint: line.wave === null ? 'É de uma prova que não largou. Largou junto?'
-          : `${line.racer.wave === null ? `Está sem ${text.turn.one}` : `É da ${describeTurn(text, line.racer.wave)}`}. Saiu com a ${line.wave}?`,
+        hint: line.wave === null ? t('É de uma prova que não largou. Largou junto?')
+          : t`${line.racer.wave === null ? bit`Está sem ${text.turn.one}` : bit`É da ${describeTurn(text, line.racer.wave)}`}. Saiu com a ${line.wave}?`,
       };
-      case 'unknown': return !finish.isReady ? { tone: 'idle', title: 'Carregando os nomes...', hint: 'O CHEGOU continua valendo' } : { tone: 'warn', title: `Ninguém com o ${digits}`, hint: 'Guardar assim e ver depois', onConfirm: guard };
+      case 'unknown': return !finish.isReady ? { tone: 'idle', title: t('Carregando os nomes...'), hint: t('O CHEGOU continua valendo') } : { tone: 'warn', title: t`Ninguém com o ${digits}`, hint: t('Guardar assim e ver depois'), onConfirm: guard };
       case 'typing': return { tone: 'idle', title: `${digits}...` };
-      default: return !finish.isStored ? { tone: 'warn', title: 'Não feche esta página', hint: 'Este celular não deixa guardar a chegada' }
-        : isDone ? { tone: 'idle', title: 'Todos chegaram', hint: 'Toque em Terminar' }
-        : draft.arrivals.length === 0 ? { tone: 'idle', title: 'O relógio não para', hint: 'Pode apagar a tela até alguém chegar' }
-        : { tone: 'idle', title: usesNames ? 'Toque no nome quando passar' : 'Toque em CHEGOU quando passar' };
+      default: return !finish.isStored ? { tone: 'warn', title: t('Não feche esta página'), hint: t('Este celular não deixa guardar a chegada') }
+        : isDone ? { tone: 'idle', title: t('Todos chegaram'), hint: t('Toque em Terminar') }
+        : draft.arrivals.length === 0 ? { tone: 'idle', title: t('O relógio não para'), hint: t('Pode apagar a tela até alguém chegar') }
+        : { tone: 'idle', title: usesNames ? t('Toque no nome quando passar') : t('Toque em CHEGOU quando passar') };
     }
   };
   const shown = getLine();
@@ -155,7 +156,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
     const isTarget = arrival === target;
     return {
       id: arrival.id, number, time, tone: isTarget ? 'target' : racer || arrival.number ? 'done' : 'waiting',
-      label: racer ? `${nameRacer(racer)}, ${time}` : arrival.number ? `Número ${arrival.number}, ${time}` : `Sem número, ${time}`,
+      label: racer ? `${nameRacer(racer)}, ${time}` : arrival.number ? t`Número ${arrival.number}, ${time}` : t`Sem número, ${time}`,
       onPick: () => isTarget || racer || arrival.number ? onQuestion({ kind: 'bib', id: arrival.id }) : setTargetId(arrival.id),
     };
   };
@@ -170,8 +171,8 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
         <FinishFunnel venue={venue} bibs={bibs} rest={waiting.length > inFunnel.length ? { count: waiting.length - inFunnel.length, onPick: () => onQuestion({ kind: 'waiting' }) } : undefined}>
           {canUndo && (
             <button type="button" className="finish-undo" onClick={() => lastUndo && !lastUndo.isStart ? undo() : onQuestion({ kind: 'undo' })}>
-              <span><Undo2 aria-hidden className="h-4 w-4 shrink-0" />Desfazer</span>
-              <b>{lastUndo?.label ?? 'a largada'}</b>
+              <span><Undo2 aria-hidden className="h-4 w-4 shrink-0" />{t('Desfazer')}</span>
+              <b>{lastUndo?.label ?? t('a largada')}</b>
             </button>
           )}
         </FinishFunnel>
@@ -210,7 +211,7 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
 
       {/* Depois da última, a faixa fica: sem ela o CHEGOU cresceria embaixo do dedo */}
       {!turn && listTurns(draft, racers).length > 1 && (
-        <p className="flex h-12 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-medium">Todas as largadas já saíram</p>
+        <p className="flex h-12 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-medium">{t('Todas as largadas já saíram')}</p>
       )}
       {turn && (
         <InstantButton
@@ -218,12 +219,12 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
           onTouch={at => {
             if (rest > 0) return;
             change(current => depart(current, turn, finish.readNow(at)));
-            remember({ label: turn.wave === null ? 'a largada' : `a ${describeTurn(text, turn.wave)}`, apply: undoStart, isStart: true });
+            remember({ label: turn.wave === null ? t('a largada') : t`a ${describeTurn(text, turn.wave)}`, apply: undoStart, isStart: true });
           }}
           className={cn('h-12 shrink-0 bg-primary px-3 text-xl normal-case tracking-normal text-primary-foreground active:brightness-90', rest > 0 && 'opacity-50')}
         >
           <span className="line-clamp-2 leading-[1.05] [text-wrap:balance]">
-            LARGOU {describeStart(turn, { isTeam, text, raceName: races.length > 1 && draft.apart.includes(turn.racers[0].raceId) ? raceNames.get(turn.racers[0].raceId)!.name : undefined })}
+            {t`LARGOU ${describeStart(turn, { isTeam, text, raceName: races.length > 1 && draft.apart.includes(turn.racers[0].raceId) ? raceNames.get(turn.racers[0].raceId)!.name : undefined })}`}
           </span>
         </InstantButton>
       )}
@@ -239,8 +240,8 @@ export function ArrivalStep({ finish, question, onQuestion }: ArrivalStepProps) 
         }}
         className={cn('min-h-16 flex-1 bg-olimpics-orange-primary text-6xl text-[#201400] active:brightness-90', lock > 0 && 'opacity-50')}
       >
-        Chegou
-        {lock > 0 && <span className="mt-1 block text-base normal-case tracking-normal">libera em {showTime(Math.ceil(lock / 1000) * 1000)}</span>}
+        {t('Chegou')}
+        {lock > 0 && <span className="mt-1 block text-base normal-case tracking-normal">{t`libera em ${showTime(Math.ceil(lock / 1000) * 1000)}`}</span>}
       </InstantButton>
     </>
   );
@@ -254,7 +255,7 @@ interface NameGridProps {
 
 function NameGrid({ finish: { draft, racers, isInstant }, showArrival, onPick }: NameGridProps) {
   return (
-    <div role="group" aria-label="Quem chegou" className="finish-names">
+    <div role="group" aria-label={t('Quem chegou')} className="finish-names">
       {racers.map(racer => {
         const arrival = findArrival(draft, racer.key);
         const time = arrival ? showArrival(arrival) : racer.saved;
@@ -295,7 +296,7 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
   const owner = getRacer(arrival?.owner);
   const describe = (current: Arrival) => {
     const racer = getRacer(current.owner);
-    return `${showArrival(current)}, ${racer ? nameRacer(racer) : current.number ? `número ${current.number}` : 'sem número'}`;
+    return t`${showArrival(current)}, ${racer ? nameRacer(racer) : current.number ? bit`número ${current.number}` : bit`sem número`}`;
   };
   const pickExtra = (id: number) => {
     const { batch } = draft.arrivals.find(current => current.id === id)!;
@@ -307,25 +308,25 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
     if (question.kind === 'undo') {
       const isFirst = draft.starts.length === 1;
       return {
-        title: isFirst ? 'Desfazer a largada?' : 'Desfazer esta largada?',
+        title: isFirst ? t('Desfazer a largada?') : t('Desfazer esta largada?'),
         body: (
           <div className="space-y-3">
-            <p>{isFirst ? 'O relógio volta para o zero, e você larga de novo.' : 'Ela volta a esperar. As chegadas continuam.'}</p>
-            <Button variant="destructive" size="lg" className="w-full text-base" onClick={onUndo}>Desfazer a largada</Button>
+            <p>{isFirst ? t('O relógio volta para o zero, e você larga de novo.') : t('Ela volta a esperar. As chegadas continuam.')}</p>
+            <Button variant="destructive" size="lg" className="w-full text-base" onClick={onUndo}>{t('Desfazer a largada')}</Button>
           </div>
         ),
       };
     }
     if (question.kind === 'waiting') {
       return {
-        title: 'Qual tempo ganha o próximo número?',
-        body: <ChoiceList label="Tempos sem número" value={target ? String(target.id) : null} choices={getWaiting(draft).map(current => ({ value: String(current.id), label: showRaw(current) }))} onPick={id => { onTarget(Number(id)); onQuestion(null); }} />,
+        title: t('Qual tempo ganha o próximo número?'),
+        body: <ChoiceList label={t('Tempos sem número')} value={target ? String(target.id) : null} choices={getWaiting(draft).map(current => ({ value: String(current.id), label: showRaw(current) }))} onPick={id => { onTarget(Number(id)); onQuestion(null); }} />,
       };
     }
     if (question.kind === 'several') {
       return {
-        title: 'Quem chegou?',
-        body: <ChoiceList label="Pessoas" value={null} choices={question.keys.flatMap(key => { const racer = getRacer(key); return racer ? [{ value: key, label: nameRacer(racer), hint: describeRacer(racer) }] : []; })} onPick={key => onGive(getRacer(key)!, target, readInstant())} />,
+        title: t('Quem chegou?'),
+        body: <ChoiceList label={t('Pessoas')} value={null} choices={question.keys.flatMap(key => { const racer = getRacer(key); return racer ? [{ value: key, label: nameRacer(racer), hint: describeRacer(racer) }] : []; })} onPick={key => onGive(getRacer(key)!, target, readInstant())} />,
       };
     }
     if (question.kind === 'again') {
@@ -333,14 +334,14 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
       const current = findArrival(draft, racer.key);
       const time = current ? showArrival(current) : racer.saved;
       const choices: Choice<'keep' | 'swap' | 'free'>[] = [
-        { value: 'keep', label: `Fica o de antes: ${time}`, hint: target ? 'O tempo novo é de outra pessoa' : undefined },
-        ...(target ? [{ value: 'swap' as const, label: `Vale o novo: ${showRaw(target)}`, hint: current && 'O de antes volta a esperar um número' }] : []),
-        ...(current ? [{ value: 'free' as const, label: 'O de antes não é dele', hint: 'Volta a esperar um número' }] : []),
+        { value: 'keep', label: t`Fica o de antes: ${time}`, hint: target ? t('O tempo novo é de outra pessoa') : undefined },
+        ...(target ? [{ value: 'swap' as const, label: t`Vale o novo: ${showRaw(target)}`, hint: current && t('O de antes volta a esperar um número') }] : []),
+        ...(current ? [{ value: 'free' as const, label: t('O de antes não é dele'), hint: t('Volta a esperar um número') }] : []),
       ];
       return {
-        title: `${nameRacer(racer)} já chegou`,
+        title: t`${nameRacer(racer)} já chegou`,
         body: (
-          <ChoiceList label="O que vale" choices={choices} value={null} onPick={choice => {
+          <ChoiceList label={t('O que vale')} choices={choices} value={null} onPick={choice => {
             const before = draft;
             if (choice !== 'keep') {
               change(now => {
@@ -354,10 +355,10 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
         ),
       };
     }
-    if (!arrival) return { title: 'Este toque já saiu', body: null };
+    if (!arrival) return { title: t('Este toque já saiu'), body: null };
     if (question.kind === 'find') {
       return {
-        title: `${showRaw(arrival)} é de quem?`,
+        title: t`${showRaw(arrival)} é de quem?`,
         body: (
           <PersonPicker
             people={racers.filter(racer => !hasArrived(draft, racer)).map(racer => ({ id: racer.key, label: nameRacer(racer), hint: describeRacer(racer), number: racer.number }))}
@@ -368,46 +369,46 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
     }
     if (question.kind === 'together') {
       return {
-        title: 'Mais quantas no mesmo instante?',
-        body: <NumberChoice label="Quantas pessoas" numbers={[1, 2, 3, 4, 5, 6, 7, 8, 9]} value={0} onPick={extra => {
+        title: t('Mais quantas no mesmo instante?'),
+        body: <NumberChoice label={t('Quantas pessoas')} numbers={[1, 2, 3, 4, 5, 6, 7, 8, 9]} value={0} onPick={extra => {
           const from = draft.count;
           change(current => arriveTogether(current, arrival.id, extra));
-          remember({ label: `mais ${extra}`, apply: current => ({ ...current, arrivals: current.arrivals.filter(({ id }) => id <= from || id > from + extra) }) });
+          remember({ label: t`mais ${extra}`, apply: current => ({ ...current, arrivals: current.arrivals.filter(({ id }) => id <= from || id > from + extra) }) });
           onReset();
         }} />,
       };
     }
     if (question.kind === 'extra') {
       return {
-        title: 'Qual foi o toque a mais?',
-        body: <ChoiceList label="Toques" value={null} choices={suggestExtra(draft, arrival.id).map(({ arrival: current, gap }) => ({
-          value: String(current.id), label: describe(current), hint: gap === null ? 'O primeiro' : `${(gap / 1000).toFixed(1).replace('.', ',')} s depois do anterior`,
+        title: t('Qual foi o toque a mais?'),
+        body: <ChoiceList label={t('Toques')} value={null} choices={suggestExtra(draft, arrival.id).map(({ arrival: current, gap }) => ({
+          value: String(current.id), label: describe(current), hint: gap === null ? t('O primeiro') : t`${(gap / 1000).toFixed(1).replace('.', ',')} s depois do anterior`,
         }))} onPick={id => onDrop(Number(id))} />,
       };
     }
     if (question.kind === 'wave' && owner) {
       const started = draft.starts.flatMap(({ groups, at }) => groups.filter(group => group.startsWith(`${owner.raceId}:`)).map(group => ({ wave: Number(group.split(':')[1]), at })));
       return {
-        title: `Com qual ${text.turn.one} ${owner.name} largou?`,
-        body: <ChoiceList label="Largadas" value={String(owner.wave)} choices={started.filter(({ at }) => at < arrival.at).map(({ wave, at }) => ({
-          value: String(wave), label: toSentence(describeTurn(text, wave)), hint: `O tempo fica ${showTime(roundTime(arrival.at - at, decimals), decimals)}`,
+        title: t`Com qual ${text.turn.one} ${owner.name} largou?`,
+        body: <ChoiceList label={t('Largadas')} value={String(owner.wave)} choices={started.filter(({ at }) => at < arrival.at).map(({ wave, at }) => ({
+          value: String(wave), label: toSentence(describeTurn(text, wave)), hint: t`O tempo fica ${showTime(roundTime(arrival.at - at, decimals), decimals)}`,
         }))} onPick={wave => {
           const { waves } = draft;
           change(current => giveOwner({ ...current, waves: { ...current.waves, [owner.key]: Number(wave) } }, arrival.id, owner.key, Date.now()));
-          remember({ label: `a ${text.turn.one}`, apply: current => giveOwner({ ...current, waves }, arrival.id, owner.key, Date.now()) });
+          remember({ label: t`a ${text.turn.one}`, apply: current => giveOwner({ ...current, waves }, arrival.id, owner.key, Date.now()) });
           onReset();
         }} />,
       };
     }
     const choices: Choice<'find' | 'free' | 'together' | 'wave' | 'extra'>[] = [
-      ...(owner || arrival.number ? [{ value: 'free' as const, label: 'Trocar o número', hint: 'O tempo fica e espera outro número' }] : [{ value: 'find' as const, label: 'Achar pelo nome' }]),
-      { value: 'together', label: 'Chegou mais gente no mesmo tempo' },
-      ...(owner && owner.wave !== null && draft.starts.length > 1 ? [{ value: 'wave' as const, label: `Largou em outra ${text.turn.one}` }] : []),
-      { value: 'extra', label: 'Foi toque a mais' },
+      ...(owner || arrival.number ? [{ value: 'free' as const, label: t('Trocar o número'), hint: t('O tempo fica e espera outro número') }] : [{ value: 'find' as const, label: t('Achar pelo nome') }]),
+      { value: 'together', label: t('Chegou mais gente no mesmo tempo') },
+      ...(owner && owner.wave !== null && draft.starts.length > 1 ? [{ value: 'wave' as const, label: t`Largou em outra ${text.turn.one}` }] : []),
+      { value: 'extra', label: t('Foi toque a mais') },
     ];
     return {
       title: describe(arrival),
-      body: <ChoiceList label="Opções" choices={choices} value={null} onPick={choice => {
+      body: <ChoiceList label={t('Opções')} choices={choices} value={null} onPick={choice => {
         if (choice === 'extra') return pickExtra(arrival.id);
         if (choice !== 'free') return onQuestion({ kind: choice, id: arrival.id });
         const given = arrival;
@@ -422,7 +423,7 @@ function Question({ finish, question, target, getRacer, describeRacer, showArriv
   return (
     <div className="space-y-3 pb-1">
       <div className="flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" className="h-12 w-12 shrink-0" aria-label="Voltar" onClick={() => onQuestion(null)}><ArrowLeft className="h-6 w-6" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="h-12 w-12 shrink-0" aria-label={t('Voltar')} onClick={() => onQuestion(null)}><ArrowLeft className="h-6 w-6" /></Button>
         <p role="status" className="min-w-0 break-words font-display text-2xl font-bold leading-tight">{title}</p>
       </div>
       <div className="px-0.5">{body}</div>

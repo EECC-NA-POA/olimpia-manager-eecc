@@ -8,6 +8,7 @@ import { invalidateEnrollments } from '@/lib/api/enrollmentQueries';
 import { updateModalityStatus } from '@/lib/api/modalities';
 import { countText } from '@/lib/text';
 import { ReviewDialog } from './ReviewDialog';
+import { t } from '@/i18n/t';
 
 export type ReviewStatus = 'confirmado' | 'rejeitado';
 
@@ -20,8 +21,8 @@ export interface Review {
 }
 
 const getResultText = (status: ReviewStatus, count: number) => status === 'confirmado'
-  ? countText(count, 'inscrição aprovada', 'inscrições aprovadas')
-  : countText(count, 'inscrição reprovada', 'inscrições reprovadas');
+  ? countText(count, t('inscrição aprovada'), t('inscrições aprovadas'))
+  : countText(count, t('inscrição reprovada'), t('inscrições reprovadas'));
 
 /** Aprova ou reprova uma ou várias inscrições. Cada uma é gravada sozinha: umas podem dar certo e outras não. */
 export function useReviewEnrollments(onSaved?: () => void) {
@@ -43,9 +44,9 @@ export function useReviewEnrollments(onSaved?: () => void) {
     } else {
       console.error('Falha ao mudar inscrições', failures.map(({ reason: error }) => error));
       const description = getActionErrorDescription(failures[0].reason);
-      const failedText = failures.length === 1 ? '1 não foi' : `${failures.length} não foram`;
+      const failedText = failures.length === 1 ? t('1 não foi') : t`${failures.length} não foram`;
       if (savedCount > 0) toast.warning(`${getResultText(status, savedCount)}, ${failedText}`, { description });
-      else toast.error(ids.length === 1 ? 'A inscrição não foi alterada' : 'Nenhuma inscrição foi alterada', { description });
+      else toast.error(ids.length === 1 ? t('A inscrição não foi alterada') : t('Nenhuma inscrição foi alterada'), { description });
     }
 
     await refreshWithin(() => invalidateEnrollments(queryClient));

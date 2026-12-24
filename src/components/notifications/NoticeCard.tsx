@@ -6,12 +6,13 @@ import { formatMoment } from '@/lib/dates';
 import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
 import { cn } from '@/lib/utils';
 import type { NotificationAuthorType } from '@/types/notifications';
+import { t } from '@/i18n/t';
 
 const AUTHORS: Record<NotificationAuthorType, string> = {
-  organizador: 'organização',
-  representante_delegacao: 'delegação',
-  filosofo_monitor: 'monitor',
-  atleta: 'atleta',
+  organizador: t('organização'),
+  representante_delegacao: t('delegação'),
+  filosofo_monitor: t('monitor'),
+  atleta: t('atleta'),
 };
 
 interface NoticeCardProps {
@@ -29,7 +30,7 @@ export function NoticeCard({ notice, recipients, isMine, readOnly, isSaving, onS
   const messageRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isCut, setIsCut] = useState(false);
-  const visibilityAction = notice.isVisible ? 'Esconder dos atletas' : 'Mostrar aos atletas';
+  const visibilityAction = notice.isVisible ? t('Esconder dos atletas') : t('Mostrar aos atletas');
 
   // Virar o celular muda a quantidade de linhas
   useEffect(() => {
@@ -41,7 +42,7 @@ export function NoticeCard({ notice, recipients, isMine, readOnly, isSaving, onS
 
   return (
     <li className="space-y-2 rounded-xl border bg-card p-4">
-      {!notice.isVisible && <Badge variant="secondary">Escondido dos atletas</Badge>}
+      {!notice.isVisible && <Badge variant="secondary">{t('Escondido dos atletas')}</Badge>}
       <div className="space-y-1">
         <h2 className="break-words font-semibold leading-snug">{notice.title}</h2>
         <p className="break-words text-sm font-medium">{recipients}</p>
@@ -58,11 +59,11 @@ export function NoticeCard({ notice, recipients, isMine, readOnly, isSaving, onS
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(notice.message) }}
       />
       {isCut && !isOpen && (
-        <Button variant="link" className="h-auto px-0 text-base" aria-label={`Ler tudo: ${notice.title}`} onClick={() => setIsOpen(true)}>Ler tudo</Button>
+        <Button variant="link" className="h-auto px-0 text-base" aria-label={t`Ler tudo: ${notice.title}`} onClick={() => setIsOpen(true)}>{t('Ler tudo')}</Button>
       )}
       {isMine && (
         <div className="flex flex-wrap gap-1 pt-1">
-          <Button variant="outline" className="px-3" aria-label={`Quem leu: ${notice.title}`} onClick={onShowReaders}>Quem leu</Button>
+          <Button variant="outline" className="px-3" aria-label={t`Quem leu: ${notice.title}`} onClick={onShowReaders}>{t('Quem leu')}</Button>
           {!readOnly && (
             <Button variant="ghost" className="px-2" aria-label={`${visibilityAction}: ${notice.title}`} disabled={isSaving} onClick={notice.isVisible ? onHide : onShowAgain}>
               {visibilityAction}

@@ -10,6 +10,7 @@ import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { RaceVenue } from '@/lib/venues';
 import { PlaceFrame, type PlaceCardProps } from './PlaceCard';
 import { describeMyPlace } from './placeText';
+import { bit, rich, t, tAs, tSaved } from '@/i18n/t';
 
 /** Piscina e pista: as raias, com a da pessoa aberta. Sem raias, a largada e o número dela. No revezamento, o trecho. */
 export function RacePlaceCard(props: PlaceCardProps) {
@@ -21,9 +22,9 @@ export function RacePlaceCard(props: PlaceCardProps) {
   const legCount = getTeamSize(fields);
   const together = fields.find(({ chave_campo: key }) => key === 'baterias')?.metadados?.larga_com ?? [];
   return (
-    <PlaceFrame {...props} phrase={start === 'single' ? 'Todos largam juntos' : describeMyPlace(props.item)}>
+    <PlaceFrame {...props} phrase={start === 'single' ? t('Todos largam juntos') : describeMyPlace(props.item)}>
       <div className="space-y-3">
-        {start !== 'lanes' && number && <p className="text-lg">{childName ? 'O número dela é' : 'Seu número é'} <strong>{number}</strong>.</p>}
+        {start !== 'lanes' && number && <p className="text-lg">{rich`${childName ? bit`O número dela é` : bit`Seu número é`} ${<strong>{number}</strong>}.`}</p>}
         {start !== 'lanes' && <StartMini venue={venue} number={number} isWoman={isWoman} />}
         {start !== 'lanes' && together.length > 0 && <Together modality={modality} ids={together} />}
         {/* Sem saber o lugar, a pista: a mesma que quem montou viu */}
@@ -32,11 +33,11 @@ export function RacePlaceCard(props: PlaceCardProps) {
         )}
         {leg > 0 && (
           <div className="space-y-2">
-            <p className="text-lg">{childName ? 'Faz' : 'Você faz'} o <strong>trecho {leg} de {legCount}</strong>.</p>
+            <p className="text-lg">{rich`${childName ? bit`Faz` : bit`Você faz`} o ${<strong>{bit`trecho ${leg} de ${legCount}`}</strong>}.`}</p>
             <LegMini count={legCount} you={leg} isWoman={isWoman} />
           </div>
         )}
-        {leg === 0 && order?.every(Boolean) && <p className="text-lg">{childName ? 'Está' : 'Você está'} na <strong>reserva</strong>.</p>}
+        {leg === 0 && order?.every(Boolean) && <p className="text-lg">{rich`${childName ? bit`Está` : bit`Você está`} na ${<strong>{bit`reserva`}</strong>}.`}</p>}
       </div>
     </PlaceFrame>
   );
@@ -47,6 +48,6 @@ function Together({ modality, ids }: { modality: PlaceCardProps['item']['modalit
   const { currentEventId } = useAuth();
   const { data = [] } = useEventModalities(currentEventId!);
   const names = data.filter(({ id }) => ids.includes(id)).map(other =>
-    other.nome === modality.nome && other.faixa_etaria === modality.faixa_etaria && other.categoria ? `o ${other.categoria.toLowerCase()}` : getModalityLabel(other));
-  return names.length > 0 && <p>Larga junto com {joinNames(names)}.</p>;
+    other.nome === modality.nome && other.faixa_etaria === modality.faixa_etaria && other.categoria ? tAs('prova')`o ${tSaved(other.categoria).toLowerCase()}` : getModalityLabel(other));
+  return names.length > 0 && <p>{t`Larga junto com ${joinNames(names)}.`}</p>;
 }

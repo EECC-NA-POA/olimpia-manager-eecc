@@ -5,6 +5,7 @@ import type { GameRules } from '../sports';
 import { byWeight, flipOutcome, type PlayedGame } from './notes';
 import { findGroup, FIRST_EXTRA, type Game, getGroupLetter, listGames, listPhases, parseSlot } from './plan';
 import { rankGroup, type TableRow } from './table';
+import { t } from '@/i18n/t';
 
 /** Quem está de um lado do jogo */
 export interface GameSide {
@@ -197,15 +198,15 @@ export interface Medal {
 export function getPodium({ games, tables }: Tournament): Medal[] {
   const inPhase = (name: string) => games.filter(({ phase }) => phase === name);
   const toMedal = (position: Medal['position'], { id, isProvisional = false }: Omit<GameSide, 'slot'>): Medal[] => id ? [{ position, id, isProvisional }] : [];
-  const [final] = inPhase('Final');
+  const [final] = inPhase(t('Final'));
   if (final) {
     const champion = getPasser(final, true);
     if (champion.waitsFor || champion.tied) return [];
-    const thirds = inPhase('3º lugar');
+    const thirds = inPhase(t('3º lugar'));
     return [
       ...toMedal(1, champion),
       ...toMedal(2, getPasser(final, false)),
-      ...(thirds.length > 0 ? thirds.map(game => getPasser(game, true)) : inPhase('Semifinal').map(game => getPasser(game, false))).flatMap(side => toMedal(3, side)),
+      ...(thirds.length > 0 ? thirds.map(game => getPasser(game, true)) : inPhase(t('Semifinal')).map(game => getPasser(game, false))).flatMap(side => toMedal(3, side)),
     ];
   }
   if (tables.length !== 1 || games.length === 0 || games.some(isPending)) return [];

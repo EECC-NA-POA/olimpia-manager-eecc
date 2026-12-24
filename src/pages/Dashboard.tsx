@@ -6,6 +6,7 @@ import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { getHomePath } from '@/lib/access/roles';
 import { useNeedsBranch } from '@/hooks/useNeedsBranch';
+import { t } from '@/i18n/t';
 
 /** Porta de entrada: leva cada pessoa à tela do papel dela no evento (a MainNavigation já esperou os papéis). */
 const Dashboard = () => {
@@ -22,7 +23,7 @@ const Dashboard = () => {
   }
 
   if (needsBranch === undefined) {
-    return <ErrorState message="Não foi possível abrir o evento" onRetry={() => refetch()} />;
+    return <ErrorState message={t('Não foi possível abrir o evento')} onRetry={() => refetch()} />;
   }
 
   if (needsBranch) {

@@ -14,9 +14,10 @@ import { FinishClock } from './FinishClock';
 import { PaperStep } from './PaperStep';
 import { type StartQuestion, StartStep } from './StartStep';
 import { useFinish } from './useFinish';
+import { bit, t } from '@/i18n/t';
 
 const START_TITLES: Record<NonNullable<StartQuestion>, string> = {
-  absent: 'Quem não veio?', hour: 'A que horas largou?', other: 'Qual outra prova larga junto?',
+  absent: t('Quem não veio?'), hour: t('A que horas largou?'), other: t('Qual outra prova larga junto?'),
 };
 const TRUSS_BUTTON = 'h-12 text-white hover:bg-white/15 hover:text-white focus-visible:ring-white';
 
@@ -38,29 +39,29 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
   useBackButton(!draft.isFinished && (startQuestion || question || isClosing) ? 1 : 0, () => { setStartQuestion(null); setQuestion(null); setIsClosing(false); });
 
   const isOneName = finish.races.length > 1 && finish.races.every(race => race.modality.nome === modality.nome);
-  const title = `${isOneName ? modality.nome : getModalityLabel(modality)}${finish.isFinal ? ', final' : ''}`;
+  const title = t`${isOneName ? modality.nome : getModalityLabel(modality)}${finish.isFinal ? bit`, final` : bit``}`;
 
   if (draft.isFinished) {
     return (
-      <LauncherShell title={title} description="Chegada terminada" screen="fim" onClose={onClose}>
+      <LauncherShell title={title} description={t('Chegada terminada')} screen="fim" onClose={onClose}>
         <FinishSummary finish={finish} onConfirm={onConfirm} onReopen={() => setIsClosing(false)} />
       </LauncherShell>
     );
   }
 
-  const back = <Button variant="ghost" size="icon" className={`${TRUSS_BUTTON} w-12`} aria-label="Voltar para a chegada" onClick={() => setIsClosing(false)}><ArrowLeft className="h-6 w-6" /></Button>;
+  const back = <Button variant="ghost" size="icon" className={`${TRUSS_BUTTON} w-12`} aria-label={t('Voltar para a chegada')} onClick={() => setIsClosing(false)}><ArrowLeft className="h-6 w-6" /></Button>;
   const expected = racers.filter(racer => hasArrived(draft, racer) || (!racer.isOut && !draft.absent.includes(racer.key)));
   const arrivedCount = draft.arrivals.filter(({ owner, isIgnored }) => !owner && !isIgnored).length + racers.filter(racer => hasArrived(draft, racer)).length;
-  const count = finish.isReady ? `${arrivedCount} de ${expected.length} chegaram` : 'Carregando os nomes...';
+  const count = finish.isReady ? t`${arrivedCount} de ${expected.length} chegaram` : t('Carregando os nomes...');
 
   if (isPaper) {
     return (
       <LauncherShell
         title={title}
-        description={isClosing ? 'Fim da folha' : 'Passar do papel'}
+        description={isClosing ? t('Fim da folha') : t('Passar do papel')}
         screen={isClosing ? 'terminar' : 'papel'}
         size={!isClosing && draft.starts.length > 0 ? 'xl' : 'md'}
-        header={isClosing ? <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-12 w-12" aria-label="Voltar para a folha" onClick={() => setIsClosing(false)}><ArrowLeft className="h-6 w-6" /></Button><p className="font-semibold">Fim da folha</p></div> : undefined}
+        header={isClosing ? <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-12 w-12" aria-label={t('Voltar para a folha')} onClick={() => setIsClosing(false)}><ArrowLeft className="h-6 w-6" /></Button><p className="font-semibold">{t('Fim da folha')}</p></div> : undefined}
         onClose={onClose}
       >
         {isClosing ? <ClosingStep finish={finish} /> : <PaperStep finish={finish} onClosing={() => setIsClosing(true)} />}
@@ -68,16 +69,16 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
     );
   }
   if (!draft.start) {
-    const tip = venue === 'track' ? 'Toque só na última volta de cada pessoa.'
-      : finish.usesNames ? 'Toque no nome quando cruzar a linha.' : 'Digite o número enquanto a pessoa está no funil.';
+    const tip = venue === 'track' ? t('Toque só na última volta de cada pessoa.')
+      : finish.usesNames ? t('Toque no nome quando cruzar a linha.') : t('Digite o número enquanto a pessoa está no funil.');
     return (
       <LauncherShell
         title={title}
-        description={startQuestion ? title : otherCount > 0 ? `Outro juiz já marcou ${otherCount} ${otherCount === 1 ? 'chegada' : 'chegadas'}. Só um celular marca a chegada.` : tip}
+        description={startQuestion ? title : otherCount > 0 ? t`Outro juiz já marcou ${otherCount} ${otherCount === 1 ? bit`chegada` : bit`chegadas`}. Só um celular marca a chegada.` : tip}
         screen={startQuestion ?? 'largada'}
         header={startQuestion ? (
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-12 w-12 shrink-0" aria-label="Voltar para a largada" onClick={() => setStartQuestion(null)}><ArrowLeft className="h-6 w-6" /></Button>
+            <Button variant="ghost" size="icon" className="h-12 w-12 shrink-0" aria-label={t('Voltar para a largada')} onClick={() => setStartQuestion(null)}><ArrowLeft className="h-6 w-6" /></Button>
             <p className="font-display text-2xl font-bold leading-tight">{START_TITLES[startQuestion]}</p>
           </div>
         ) : undefined}
@@ -94,10 +95,10 @@ export function FinishLauncher({ mode, onConfirm, onClose, ...props }: FinishLau
       screen={isClosing ? 'terminar' : question ? `pergunta:${question.kind}` : 'chegada'}
       header={(
         <FinishTruss
-          start={isClosing ? back : <Button variant="ghost" size="icon" className={`${TRUSS_BUTTON} w-12`} aria-label="Fechar. O relógio continua" onClick={onClose}><X className="h-6 w-6" /></Button>}
+          start={isClosing ? back : <Button variant="ghost" size="icon" className={`${TRUSS_BUTTON} w-12`} aria-label={t('Fechar. O relógio continua')} onClick={onClose}><X className="h-6 w-6" /></Button>}
           clock={<FinishClock read={finish.readTurnClock} />}
           count={count}
-          end={!isClosing && <Button variant="ghost" className={`${TRUSS_BUTTON} px-2 text-base font-bold underline`} onClick={() => { setQuestion(null); setIsClosing(true); }}>Terminar</Button>}
+          end={!isClosing && <Button variant="ghost" className={`${TRUSS_BUTTON} px-2 text-base font-bold underline`} onClick={() => { setQuestion(null); setIsClosing(true); }}>{t('Terminar')}</Button>}
         />
       )}
     >

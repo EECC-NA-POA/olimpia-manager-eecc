@@ -5,6 +5,7 @@ import '@/styles/board.css';
 import '@/styles/boards/range.css';
 import { getShotPaint } from './shotPaint';
 import { TargetFace } from './TargetFace';
+import { t } from '@/i18n/t';
 
 type SheetRules = Pick<TargetRules, 'venue' | 'rounds' | 'shots' | 'values'>;
 
@@ -25,7 +26,7 @@ export function SeriesSheet(rules: SheetRules) {
       className="range-sheet"
       style={{ '--rounds': rounds, '--shots': shots } as CSSProperties}
       role="img"
-      aria-label={`${rounds} ${rounds === 1 ? round.one : round.many}, com ${shots} ${shots === 1 ? shot.one : shot.many} em cada uma`}
+      aria-label={t`${rounds} ${rounds === 1 ? round.one : round.many}, com ${shots} ${shots === 1 ? shot.one : shot.many} em cada uma`}
     >
       <div className={`range-sheet-art board-range on-${venue ?? 'target'}`}><TargetFace venue={venue} shots={sample} values={values} /></div>
       {venue === 'bowling' ? <BowlingBoard rounds={rounds} shots={shots} /> : (
@@ -48,7 +49,7 @@ const BowlingBoard = ({ rounds, shots }: Pick<SheetRules, 'rounds' | 'shots'>) =
     <div className={`range-score ${isCounted ? 'is-counted' : ''}`} style={{ '--columns': isCounted ? Math.min(rounds, 5) : Math.ceil(rounds / 5) } as CSSProperties} aria-hidden>
       {listLanes(rounds).map(number => (
         <div key={number}>
-          <span>{number}ª</span>
+          <span>{t`${number}ª`}</span>
           {isCounted && <i>{number === 1 && '7 2'}</i>}
           <b>{number === 1 && (isCounted ? 9 : rounds <= 10 && 148)}</b>
         </div>

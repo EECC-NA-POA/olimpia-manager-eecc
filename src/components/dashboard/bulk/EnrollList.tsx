@@ -15,6 +15,7 @@ import type { AthleteManagement } from '@/types/api';
 import { ActionBar } from '../components/ActionBar';
 import { NameList } from '../components/NameList';
 import { PersonChecklist } from '../components/PersonChecklist';
+import { bit, t } from '@/i18n/t';
 
 interface EnrollListProps {
   eventId: string;
@@ -44,7 +45,7 @@ export function EnrollList({
     return athletes.map(athlete => {
       const status = previousStatus.get(athlete.id);
       const mismatch = getModalityMismatch(modality, { genero: athlete.genero, data_nascimento: birthDates[athlete.id] });
-      const history = status && (isCancelledEnrollment(status) ? 'Tinha cancelado a inscrição' : 'A inscrição tinha sido reprovada');
+      const history = status && (isCancelledEnrollment(status) ? t('Tinha cancelado a inscrição') : t('A inscrição tinha sido reprovada'));
       const payment = !isPaymentSettled(athlete.status_pagamento) && getPaymentStatusDisplay(athlete.status_pagamento).tag;
       return {
         id: athlete.id,
@@ -73,10 +74,10 @@ export function EnrollList({
   };
 
   if (athletes.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">Todos já estão inscritos nesta modalidade.</p>;
+    return <p className="py-8 text-center text-muted-foreground">{t('Todos já estão inscritos nesta modalidade.')}</p>;
   }
 
-  const selectedText = countText(selected.length, 'pessoa', 'pessoas');
+  const selectedText = countText(selected.length, t('pessoa'), t('pessoas'));
 
   return (
     <div className="space-y-4">
@@ -90,18 +91,18 @@ export function EnrollList({
             onClick={() => tapOnce(() => withWarning.length > 0 || exceedsLimit ? setIsAsking(true) : save())}
           >
             {enroll.isPending ? <Loader2 className="animate-spin" /> : <UserPlus />}
-            Inscrever {selectedText}
+            {t`Inscrever ${selectedText}`}
           </Button>
         </ActionBar>
       )}
 
       {isAsking && (
         <ConfirmDialog
-          title="Confira antes de inscrever"
+          title={t('Confira antes de inscrever')}
           description={exceedsLimit
-            ? `Você marcou ${selectedText}, e ${freeSpots === 0 ? 'não há mais vagas' : freeSpots === 1 ? 'só resta 1 vaga' : `só restam ${freeSpots} vagas`} em ${getModalityLabel(modality)}.`
-            : `Você marcou ${selectedText} em ${getModalityLabel(modality)}.`}
-          confirmLabel="Inscrever mesmo assim"
+            ? t`Você marcou ${selectedText}, e ${freeSpots === 0 ? bit`não há mais vagas` : freeSpots === 1 ? bit`só resta 1 vaga` : bit`só restam ${freeSpots} vagas`} em ${getModalityLabel(modality)}.`
+            : t`Você marcou ${selectedText} em ${getModalityLabel(modality)}.`}
+          confirmLabel={t('Inscrever mesmo assim')}
           isSaving={enroll.isPending}
           onConfirm={save}
           onClose={() => setIsAsking(false)}

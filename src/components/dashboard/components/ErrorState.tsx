@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 import { isRefusal } from "@/lib/api/actionErrors";
 import { cn } from "@/lib/utils";
+import { t } from '@/i18n/t';
 
 interface ErrorStateProps {
   onRetry: () => void;
@@ -12,7 +13,7 @@ interface ErrorStateProps {
   compact?: boolean;
 }
 
-export function ErrorState({ onRetry, message = "Não foi possível carregar", compact }: ErrorStateProps) {
+export function ErrorState({ onRetry, message = t('Não foi possível carregar'), compact }: ErrorStateProps) {
   // Se o banco recusou a consulta, conferir a internet não resolve. O código na foto da tela diz a causa.
   const refusal = useQueryClient().getQueryCache().getAll()
     .filter(query => query.isActive()).map(query => query.state.error).find(isRefusal) as { code?: string } | undefined;
@@ -23,12 +24,12 @@ export function ErrorState({ onRetry, message = "Não foi possível carregar", c
       <p className="text-red-600 text-lg font-medium">{message}</p>
       <p className="text-muted-foreground text-center max-w-md">
         {refusal
-          ? 'A sua internet está funcionando, mas o sistema não conseguiu ler estes dados. Tente de novo. Se continuar, mande uma foto desta tela para a organização.'
-          : 'Verifique se o celular ou computador está com internet e tente de novo.'}
+          ? t('A sua internet está funcionando, mas o sistema não conseguiu ler estes dados. Tente de novo. Se continuar, mande uma foto desta tela para a organização.')
+          : t('Verifique se o celular ou computador está com internet e tente de novo.')}
       </p>
-      {refusal?.code && <p className="text-sm text-muted-foreground">Código do erro: {refusal.code}</p>}
+      {refusal?.code && <p className="text-sm text-muted-foreground">{t`Código do erro: ${refusal.code}`}</p>}
       <Button variant="outline" onClick={onRetry} className="mt-4">
-        Tentar novamente
+        {t('Tentar novamente')}
       </Button>
     </div>
   );

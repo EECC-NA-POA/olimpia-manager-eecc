@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import { FormAlert } from './FormAlert';
 import type { useFormSteps } from './hooks/useFormSteps';
+import { t } from '@/i18n/t';
 
 export interface FormStep<T extends FieldValues> {
   title: string;
@@ -123,12 +124,12 @@ function StepFormInner<T extends FieldValues>(
             {step > 0 ? (
               <Button type="button" variant="ghost" className="-ml-3 px-3 text-gray-700" onClick={goBack} disabled={isSubmitting}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Voltar
+                {t('Voltar')}
               </Button>
             ) : startLabel}
             {shownSteps.length > 1 && (
               <span className="text-sm text-gray-700" aria-live="polite">
-                {position > 0 ? `Passo ${position} de ${shownSteps.length}` : 'Correção'}
+                {position > 0 ? t`Passo ${position} de ${shownSteps.length}` : t('Correção')}
               </span>
             )}
           </div>
@@ -156,7 +157,7 @@ function StepFormInner<T extends FieldValues>(
         {!current.isChoice && (
           <Button type="submit" className="w-full text-base" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {!isLastStep ? 'Continuar' : isSubmitting ? submittingLabel : submitLabel}
+            {!isLastStep ? t('Continuar') : isSubmitting ? submittingLabel : submitLabel}
           </Button>
         )}
       </form>

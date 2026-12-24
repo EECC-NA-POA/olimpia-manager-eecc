@@ -6,6 +6,7 @@ import { useIsOnline } from '@/hooks/useIsOnline';
 import { describeReadTime } from '@/lib/dates';
 import { getReadTime } from '@/lib/readTime';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 /** O menu e a moldura mantêm estas vivas em qualquer tela: a hora delas não é a do que a pessoa está vendo */
 const FRAME_QUERIES = new Set<unknown>(['event', 'read-only-event', 'notifications', 'dependents']);
@@ -36,7 +37,7 @@ export function useTopNotice(waiting: string | null): string | undefined {
   const isOnline = useIsOnline();
   const readAt = useOldestRead(!isOnline && !waiting);
   if (waiting) return waiting;
-  if (!isOnline) return readAt ? `Sem internet. Dados de ${describeReadTime(readAt)}.` : 'Sem internet.';
+  if (!isOnline) return readAt ? t`Sem internet. Dados de ${describeReadTime(readAt)}.` : t('Sem internet.');
   return undefined;
 }
 

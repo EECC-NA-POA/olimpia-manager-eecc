@@ -2,6 +2,7 @@ import type { Score, ScoreChanges } from './api/scores';
 import { getTouchTime, readGameKeys, toChecked, toGameKeys } from './gameKeys';
 import type { FillOptions, Place, Runner } from './heats';
 import type { FieldValue } from './scoring';
+import { bit, t } from '@/i18n/t';
 
 /**
  * Xadrez e dama: quem enfrenta quem em cada rodada, o que vai para a nota e quem ficou na frente.
@@ -43,7 +44,7 @@ export const readChessSettings = (saved: Record<string, string | number> | undef
  */
 
 export type Color = 'white' | 'black';
-export const COLOR_NAMES: Record<Color, string> = { white: 'brancas', black: 'pretas' };
+export const COLOR_NAMES: Record<Color, string> = { white: t('brancas'), black: t('pretas') };
 
 export const getBoard = (seat: number) => Math.ceil(seat / 2);
 export const getColor = (seat: number): Color => seat % 2 === 1 ? 'white' : 'black';
@@ -55,14 +56,20 @@ export const getTurn = (board: number, boards: number) => ({ turn: Math.ceil(boa
 /** "Mesa 3, brancas" ou, quando não cabe todo mundo de uma vez, "Turno 2, mesa 3, brancas" */
 export function describeSeat(seat: number, boards: number, hasTurns: boolean): string {
   const { turn, table } = getTurn(getBoard(seat), boards);
-  return `${hasTurns ? `Turno ${turn}, mesa` : 'Mesa'} ${table}, ${COLOR_NAMES[getColor(seat)]}`;
+  return t`${hasTurns ? bit`Turno ${turn}, mesa` : bit`Mesa`} ${table}, ${COLOR_NAMES[getColor(seat)]}`;
 }
+
+/** O mesmo lugar como vai para a nota: sempre em português */
+const toSeatText = (seat: number, boards: number, hasTurns: boolean) => {
+  const { turn, table } = getTurn(getBoard(seat), boards);
+  return `${hasTurns ? `turno ${turn}, ` : ''}mesa ${table}, ${getColor(seat) === 'white' ? 'brancas' : 'pretas'}`;
+};
 
 /** O nome da aba: "Mesas 1 a 6" ou, com mais de um turno, "Turno 2, mesas 1 e 2" */
 export function describeTables(turn: number, tables: number[], hasTurns: boolean): string {
   const [first, last] = [tables[0], tables.at(-1)];
-  const text = tables.length === 1 ? `mesa ${first}` : `mesas ${first} ${tables.length === 2 ? 'e' : 'a'} ${last}`;
-  return hasTurns ? `Turno ${turn}, ${text}` : `M${text.slice(1)}`;
+  const text = tables.length === 1 ? t`mesa ${first}` : t`mesas ${first} ${tables.length === 2 ? bit`e` : bit`a`} ${last}`;
+  return hasTurns ? t`Turno ${turn}, ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 type Seated = Pick<Runner, 'id' | 'heat' | 'lane'>;
@@ -552,7 +559,7 @@ export interface AthleteChanges {
 
 const formatPoints = (points: number) => String(points).replace('.', ',');
 /** "3,5 pontos". Abaixo de dois é singular. */
-export const describePoints = (points: number) => points === 0 ? 'Nenhum ponto' : `${formatPoints(points)} ${points < 2 ? 'ponto' : 'pontos'}`;
+export const describePoints = (points: number) => points === 0 ? t('Nenhum ponto') : t`${formatPoints(points)} ${points < 2 ? bit`ponto` : bit`pontos`}`;
 
 interface GameValues {
   /** Sem dizer, fica o que está gravado. Nulo apaga. */
@@ -608,7 +615,7 @@ export function toPublishedChanges(round: number, { games, free }: Round, { boar
       const seat = board * 2 - 1 + side;
       return { athleteId, changes: {
         ...toGameChanges(round, {
-          seat: { value: seat, text: `Rodada ${round} de ${rounds}, ${describeSeat(seat, boards, hasTurns).toLowerCase()}` },
+          seat: { value: seat, text: `Rodada ${round} de ${rounds}, ${toSeatText(seat, boards, hasTurns)}` },
           opponent: getPerson(side === 0 ? black : white),
           side: null,
           time,

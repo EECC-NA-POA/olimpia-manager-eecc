@@ -13,6 +13,7 @@ import { FINAL_HEAT } from './scoring';
 import { getRulesKind, type TemplateKind } from './scoringTemplates';
 import { supabase } from './supabase';
 import { LostTurnError, takeTurn } from './tabTurn';
+import { inPortuguese } from '@/i18n/t';
 
 const RETRY_MS = 15000;
 /** Leitura que não termina não pode segurar a fila. A gravação já tem limite em cada pedido (`supabase.ts`). */
@@ -117,9 +118,9 @@ function createSender(queryClient: QueryClient, judgeId: string, eventId: string
   const writeNotices = (edit: (notices: QueueNotices) => QueueNotices) => { store.writeNotices(edit(store.readNotices())); refresh(); };
 
   const refuse = (entry: QueuedScore, refusal: Pick<QueueRefusal, 'type' | 'doubt'>, getText: (name: string | undefined, model: ScoringModel | null | undefined) => string) => {
-    const { name, modality, model } = describeOwner(queryClient, eventId, entry);
+    const { name, modality, model } = inPortuguese(() => describeOwner(queryClient, eventId, entry));
     blocked.add(entry.id);
-    writeNotices(notices => ({ ...notices, refusals: { ...notices.refusals, [entry.id]: { ...refusal, text: getText(name, model), name, modality } } }));
+    writeNotices(notices => ({ ...notices, refusals: { ...notices.refusals, [entry.id]: { ...refusal, text: inPortuguese(() => getText(name, model)), name, modality } } }));
   };
   const isEventClosed = () => !!queryClient.getQueryData<{ isReadOnly: boolean }>(['read-only-event', judgeId, eventId])?.isReadOnly;
 
@@ -242,7 +243,7 @@ function createSender(queryClient: QueryClient, judgeId: string, eventId: string
       if (isRefusal(error)) {
         // Se a conta mudou no meio, a recusa não é da marca
         await assertAccount().catch(reason => { if (reason instanceof OtherAccountError) throw reason; });
-        const refused = getActionErrorDescription(error);
+        const refused = inPortuguese(() => getActionErrorDescription(error));
         entries.forEach(entry => refuse(entry, { type: 'refused' }, () => isEventClosed() ? CLOSED_TEXT : refused));
         return;
       }

@@ -29,6 +29,7 @@ import { PlanHeader } from './PlanHeader';
 import { PlanStart } from './PlanStart';
 import { PlanTab, PlanTabs } from './PlanTabs';
 import { SizeDialog } from './SizeDialog';
+import { bit, t, tSaved } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 /** Quantas letras cabem na placa em 320 px */
@@ -91,7 +92,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const byId = useMemo(() => new Map(entrants.map(entrant => [entrant.id, entrant])), [entrants]);
   const getColor = useMemo(() => getTeamColors(entrants.map(({ branchName }) => branchName)), [entrants]);
   const getName = (id: string) => {
-    const name = byId.get(id)?.name ?? 'Nome não carregado';
+    const name = byId.get(id)?.name ?? t('Nome não carregado');
     return isTeam ? shortenTeam(name, entrants, MAX_TEAM_NAME) : name;
   };
   /** Como chamar em uma frase: o primeiro nome, ou mais um pouco quando ele se repete */
@@ -125,7 +126,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     if (!pageSize) return [{ key: String(heat), label: toSentence(describeTurn(text, heat)), heat, seats }];
     return Array.from({ length: Math.ceil(seats.length / pageSize) }, (_, index) => {
       const page = seats.slice(index * pageSize, (index + 1) * pageSize);
-      const label = board.getPageLabel?.(heat, page.map(({ lane }) => lane!), turns.length) ?? `${page[0].lane} a ${(index + 1) * pageSize}`;
+      const label = board.getPageLabel?.(heat, page.map(({ lane }) => lane!), turns.length) ?? t`${page[0].lane} a ${(index + 1) * pageSize}`;
       return { key: index === 0 ? String(heat) : `${heat}-${index}`, label, heat, seats: page };
     });
   });
@@ -173,17 +174,17 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const describe = (place: { heat: number | null; lane: number | null }) => describePlace(text, place, turns.length);
   /** "a raia 4" ou, sem lugar marcado, "a onda 3" */
   const describeSeat = ({ heat, lane }: Seat) => lane === null
-    ? `${text.turn.isMasculine ? 'o' : 'a'} ${describeTurn(text, heat!)}`
-    : `${text.isLaneMasculine ? 'o' : 'a'} ${text.getLane(lane)}`;
+    ? heat === FINAL_HEAT ? t('a final') : t`${text.turn.isMasculine ? bit`o` : bit`a`} ${describeTurn(text, heat!)}`
+    : t`${text.isLaneMasculine ? bit`o` : bit`a`} ${text.getLane(lane)}`;
 
   const swap = (a: Seat, b: Seat) => {
     const [person, place] = a.id !== undefined ? [a, b] : [b, a];
     const name = getCall(person.id!);
     const message = place.id === undefined
-      ? place.heat === null ? `${name} está ${words.without}.` : `${name}: ${describe(place)}.`
-      : isOnBench(person) ? `${name} entrou no lugar de ${getCall(place.id)}, que está ${words.without}.`
-      : isOnBench(place) ? `${getCall(place.id)} entrou no lugar de ${name}, que está ${words.without}.`
-      : `${name} e ${getCall(place.id)} trocaram de lugar.`;
+      ? place.heat === null ? t`${name} está ${words.without}.` : `${name}: ${describe(place)}.`
+      : isOnBench(person) ? t`${name} entrou no lugar de ${getCall(place.id)}, que está ${words.without}.`
+      : isOnBench(place) ? t`${getCall(place.id)} entrou no lugar de ${name}, que está ${words.without}.`
+      : t`${name} e ${getCall(place.id)} trocaram de lugar.`;
     save(swapSeats(toPlaces(runners), a, b), message);
   };
 
@@ -218,8 +219,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     const placed = (board.fill ?? fillHeats)({
       runners: from, people: getUnplaced(entrants, from), size: newSize, lanes: board.getFillOrder?.(newSize) ?? board.getLanes(newSize),
     });
-    save([...toPlaces(from), ...placed], from.length === 0 ? `Pronto. Toque em uma ${isTeam ? 'equipe' : 'pessoa'} para mudar.`
-      : placed.length > 2 ? `${countEntrants(placed.length, isTeam)} com lugar.`
+    save([...toPlaces(from), ...placed], from.length === 0 ? t`Pronto. Toque em uma ${isTeam ? bit`equipe` : bit`pessoa`} para mudar.`
+      : placed.length > 2 ? t`${countEntrants(placed.length, isTeam)} com lugar.`
       : placed.map(place => `${getCall(place.id)}: ${describe(place)}.`).join(' '), newSize);
     setChosenPanel(null);
   };
@@ -232,15 +233,15 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
 
   /** O que muda com este tamanho, dito antes de mudar */
   const describeResize = (newSize: number) => {
-    if (redraws) return `${text.turn.isMasculine ? 'Os' : 'As'} ${text.turn.many} vão ser ${text.turn.isMasculine ? 'sorteados' : 'sorteadas'} de novo.${plan?.isDraft === false ? ' Os atletas já veem onde estão hoje.' : ''}`;
-    if (isPerTurn) return 'Vale só para quem entrar daqui para a frente.';
+    if (redraws) return t`${text.turn.isMasculine ? bit`Os` : bit`As`} ${text.turn.many} vão ser ${text.turn.isMasculine ? bit`sorteados` : bit`sorteadas`} de novo.${plan?.isDraft === false ? bit` Os atletas já veem onde estão hoje.` : bit``}`;
+    if (isPerTurn) return t('Vale só para quem entrar daqui para a frente.');
     const leaving = runners.filter(isOutside(newSize)).map(({ id }) => getCall(id));
-    return leaving.length > 0 && `${leaving.length <= 3 ? joinNames(leaving) : countEntrants(leaving.length, isTeam)} ${leaving.length === 1 ? 'fica' : 'ficam'} ${words.without}.`;
+    return leaving.length > 0 && t`${leaving.length <= 3 ? joinNames(leaving) : countEntrants(leaving.length, isTeam)} ${leaving.length === 1 ? bit`fica` : bit`ficam`} ${words.without}.`;
   };
   const countSize = (value: number) => `${(board.size.question!.format ?? String)(value)} ${board.size.question!.unit}`;
   const resize = (newSize: number) => {
     if (redraws) fill([], newSize);
-    else save(toPlaces(runners.filter(runner => !isOutside(newSize)(runner))), `Agora são ${countSize(newSize)}.`, newSize);
+    else save(toPlaces(runners.filter(runner => !isOutside(newSize)(runner))), t`Agora são ${countSize(newSize)}.`, newSize);
     setQuestion(null);
   };
 
@@ -254,7 +255,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       ...(id === undefined ? waiting.length === 0 && { detail: board.getFreeDetail?.(seat, runners, getCall) } : {
         number: person?.number,
         name: isTeam ? getName(id) : shortenName(getName(id)),
-        detail: (situation && board.describeSituation?.(situation)) ?? situation ?? (person && board.getDetail?.(person, plan)) ?? (isTeam ? undefined : [person?.number && `Nº ${person.number}`, person?.branchName].filter(Boolean).join(', ')),
+        detail: (situation && board.describeSituation?.(situation)) ?? (situation && tSaved(situation)) ?? (person && board.getDetail?.(person, plan)) ?? (isTeam ? undefined : [person?.number && t`Nº ${person.number}`, person?.branchName].filter(Boolean).join(', ')),
         color: getColor(person?.branchName ?? ''),
         isWoman: person?.isWoman,
         result: values ? getResultText(fields, values) ?? undefined : undefined,
@@ -264,12 +265,12 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     if (isLocked(seat)) return { ...piece, onPick: id !== undefined && !hand && board.onOpen ? () => board.onOpen!(id) : undefined };
     const live: SeatPiece = { ...piece, onPick: () => pick(seat), drag: seat };
     if (!hand) return live;
-    if (isSameSeat(hand, seat)) return { ...live, tone: 'selected', action: id === undefined ? 'Esperando a pessoa' : 'Na sua mão' };
+    if (isSameSeat(hand, seat)) return { ...live, tone: 'selected', action: id === undefined ? t('Esperando a pessoa') : t('Na sua mão') };
     if (isPointless(hand, seat)) return live;
-    if (hand.id === undefined) return { ...live, action: `Vai para ${describeSeat(hand)}` };
+    if (hand.id === undefined) return { ...live, action: t`Vai para ${describeSeat(hand)}` };
     if (!lanes && id !== undefined) return live;
     const name = getCall(hand.id);
-    const action = id === undefined ? words.putHere ?? 'Colocar aqui' : isOnBench(hand) ? `Dá o lugar para ${name}` : `Troca com ${name}`;
+    const action = id === undefined ? words.putHere ?? t('Colocar aqui') : isOnBench(hand) ? t`Dá o lugar para ${name}` : t`Troca com ${name}`;
     return { ...live, tone: 'target', action };
   };
 
@@ -283,14 +284,14 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     else if (Math.hypot(delta.x, delta.y) > TOUCH.tolerance) setPicked(null);
   };
 
-  const describeAll = (id: string) => toSentence(runners.filter(runner => runner.id === id && runner.heat !== null).map(describe).join(' e ') || words.without);
+  const describeAll = (id: string) => toSentence(joinNames(runners.filter(runner => runner.id === id && runner.heat !== null).map(describe)) || words.without);
   const header = (
     <>
       <PlanHeader modality={modality} title={board.title} onBack={onBack}>
         {!isWide && turns.length > 0 && entrants.length >= SEARCH_FROM && (
           <Button variant="outline" onClick={() => setSearch(search === null ? '' : null)}>
             {search === null ? <Search className="mr-2 h-4 w-4" /> : <X className="mr-2 h-4 w-4" />}
-            {search === null ? 'Achar' : 'Fechar'}
+            {search === null ? t('Achar') : t('Fechar')}
           </Button>
         )}
       </PlanHeader>
@@ -309,7 +310,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         {header}
         {canEdit ? (
           <PlanStart board={board} count={entrants.length} isTeam={isTeam} size={size} onResize={setFirstSize} onDraw={() => fill([])} onManual={() => setNewTurn(1)} />
-        ) : <p className="rounded-lg bg-muted p-4">Esta prova não foi montada.</p>}
+        ) : <p className="rounded-lg bg-muted p-4">{t('Esta prova não foi montada.')}</p>}
       </div>
     );
   }
@@ -325,10 +326,10 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const matches = search?.trim() ? entrants.filter(({ name, number }) => matchesSearch(name, search) || Number(number) === Number(search)) : [];
   const finder = (search !== null || isWide) && entrants.length >= SEARCH_FROM && (
     <div className="space-y-2">
-      <SearchInput label={isTeam ? 'Achar uma equipe' : 'Achar pelo nome ou número'} value={search ?? ''} onChange={setSearch} />
-      {search?.trim() && matches.length === 0 && <p className="py-3 text-center">Ninguém com este nome ou número nesta prova.</p>}
+      <SearchInput label={isTeam ? t('Achar uma equipe') : t('Achar pelo nome ou número')} value={search ?? ''} onChange={setSearch} />
+      {search?.trim() && matches.length === 0 && <p className="py-3 text-center">{t('Ninguém com este nome ou número nesta prova.')}</p>}
       <ChoiceList
-        label="Encontrados"
+        label={t('Encontrados')}
         value={null}
         choices={matches.slice(0, 8).map(({ id, name }) => ({
           value: id, label: name, hint: describeAll(id),
@@ -348,7 +349,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       pose={board.pose}
       dropLabel={words.takeOut}
       onDrop={hand?.id !== undefined && !isOnBench(hand) ? () => swap(hand, { heat: null, lane: null }) : undefined}
-      more={benchSeats.length < waiting.length ? { label: `Ver mais ${waiting.length - benchSeats.length}`, onClick: () => setShowsAll(true) } : undefined}
+      more={benchSeats.length < waiting.length ? { label: t`Ver mais ${waiting.length - benchSeats.length}`, onClick: () => setShowsAll(true) } : undefined}
     />
   );
 
@@ -357,8 +358,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
     if (isFinal(panel) && current.length === 0) {
       return (
         <div className="space-y-3 rounded-2xl border bg-card p-4">
-          <p>Depois das {text.turn.many}, escolha quem vai para a final. Os melhores já vêm marcados.</p>
-          {canEdit && <Button size="lg" className="w-full text-base" onClick={() => setQuestion('final')}>Escolher quem faz a final</Button>}
+          <p>{t`Depois das ${text.turn.many}, escolha quem vai para a final. Os melhores já vêm marcados.`}</p>
+          {canEdit && <Button size="lg" className="w-full text-base" onClick={() => setQuestion('final')}>{t('Escolher quem faz a final')}</Button>}
         </div>
       );
     }
@@ -368,11 +369,11 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         {!queue && !board.getFreeDetail && size > 1 && !isFinal(panel) && numbers.length > 1 && current.length === 1 && isPending(panel) && (
           <p className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             <AlertTriangle className="h-5 w-5 shrink-0" />
-            Só {countEntrants(1, isTeam)} {text.turn.isMasculine ? 'neste' : 'nesta'} {text.turn.one}. Dá para trazer mais alguém para cá.
+            {t`Só ${countEntrants(1, isTeam)} ${text.turn.isMasculine ? bit`neste` : bit`nesta`} ${text.turn.one}. Dá para trazer mais alguém para cá.`}
           </p>
         )}
         {canEdit && isFinal(panel) && !current.some(isDone) && (
-          <Button variant="outline" className="mt-3 w-full" onClick={() => setQuestion('final')}>Mudar quem faz a final</Button>
+          <Button variant="outline" className="mt-3 w-full" onClick={() => setQuestion('final')}>{t('Mudar quem faz a final')}</Button>
         )}
       </>
     );
@@ -381,8 +382,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   const ask = canEdit && (
     <PlanAsk
       question={!hand ? null
-        : hand.id === undefined ? ['Quem vai para', `${describeSeat(hand)}?`]
-        : ['Para onde vai', `${isTeam ? getName(hand.id) : shortenName(getName(hand.id), 18)}?`]}
+        : hand.id === undefined ? [t('Quem vai para'), `${describeSeat(hand)}?`]
+        : [t('Para onde vai'), `${isTeam ? getName(hand.id) : shortenName(getName(hand.id), 18)}?`]}
       text={editor.lastText ?? (waiting.length > 0 || runners.some(runner => !isLocked(runner)) ? words.help : undefined)}
       status={editor.status}
       onRetry={editor.retry}
@@ -405,25 +406,25 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
   /** Se todos cabem na mesma fila, a tela nem fala em outra */
   const isOneQueue = queue === 'closed' && turns.length === 1 && entrants.length <= size;
   const canOpenTurn = canEdit && !board.isSingleTurn && !isOneQueue && (newTurn === null || numbers.includes(newTurn));
-  const newTurnLabel = `${text.turn.isMasculine ? 'Novo' : 'Nova'} ${text.turn.one}`;
+  const newTurnLabel = t`${text.turn.isMasculine ? bit`Novo` : bit`Nova`} ${text.turn.one}`;
   const actions = (
     <div className="grid gap-2">
       {canEdit && unplaced.length > 0 && numbers.length > 0 && !hand && (
         <Button size="lg" variant="outline" className="border-primary text-base text-primary" onClick={() => fill(runners)}>
           <Shuffle className="mr-2 h-4 w-4 shrink-0" />
-          Colocar quem falta
+          {t('Colocar quem falta')}
         </Button>
       )}
       {/* Antes de escolher qual montagem fica, a folha podia sair com a que não vale */}
       {numbers.length > 0 && !editor.conflict && (
         <Button variant="outline" onClick={() => setPrintedAt(new Date())}>
           <Printer className="mr-2 h-4 w-4" />
-          Imprimir as folhas
+          {t('Imprimir as folhas')}
         </Button>
       )}
-      {canEdit && board.size.question && <Button variant="ghost" onClick={() => setQuestion('size')}>{countSize(size)}: mudar</Button>}
+      {canEdit && board.size.question && <Button variant="ghost" onClick={() => setQuestion('size')}>{t`${countSize(size)}: mudar`}</Button>}
       {canEdit && numbers.length > 0 && !hasResults && (
-        <Button variant="ghost" onClick={() => plan?.isDraft === false ? setQuestion('redraw') : fill([])}>Sortear tudo de novo</Button>
+        <Button variant="ghost" onClick={() => plan?.isDraft === false ? setQuestion('redraw') : fill([])}>{t('Sortear tudo de novo')}</Button>
       )}
     </div>
   );
@@ -458,7 +459,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
                 {panels.length > 1 && (
                   <h2 className="mb-1.5 flex items-center gap-2 font-display text-2xl font-bold">
                     {panel.label}
-                    {isFull(panel) && <Check className="h-5 w-5 text-primary" aria-label="com resultado" />}
+                    {isFull(panel) && <Check className="h-5 w-5 text-primary" aria-label={t('com resultado')} />}
                   </h2>
                 )}
                 {drawPanel(panel)}
@@ -505,7 +506,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
           <ActionBar>
             <Button size="lg" className="w-full text-base" onClick={() => swap(hand, { heat: numbers[0], lane: last + 1 })}>
               <ArrowDownToLine className="mr-2 h-4 w-4" />
-              Vai para o fim
+              {t('Vai para o fim')}
             </Button>
           </ActionBar>
         </div>
@@ -513,8 +514,8 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
         <div className="mx-auto mt-4 max-w-xl lg:max-w-none">
           <ActionBar>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p className="text-sm">{words.draft ?? 'Por enquanto, só a organização e os juízes veem.'}</p>
-              <Button size="lg" className="flex-1 text-base sm:flex-none" onClick={editor.show}>Mostrar aos atletas</Button>
+              <p className="text-sm">{words.draft ?? t('Por enquanto, só a organização e os juízes veem.')}</p>
+              <Button size="lg" className="flex-1 text-base sm:flex-none" onClick={editor.show}>{t('Mostrar aos atletas')}</Button>
             </div>
           </ActionBar>
         </div>
@@ -547,9 +548,9 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
       )}
       {question === 'redraw' && (
         <ConfirmDialog
-          title="Sortear tudo de novo?"
-          description="Os atletas já estão vendo onde vão. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer. Se a prova já começou, não sorteie."
-          confirmLabel="Sortear de novo"
+          title={t('Sortear tudo de novo?')}
+          description={t('Os atletas já estão vendo onde vão. Quase todo mundo muda de lugar, e as folhas impressas deixam de valer. Se a prova já começou, não sorteie.')}
+          confirmLabel={t('Sortear de novo')}
           destructive
           onConfirm={() => { setQuestion(null); fill([]); }}
           onClose={() => setQuestion(null)}
@@ -563,7 +564,7 @@ export function BoardPlanner({ board, eventId, modality, modelId, fields, entran
           runners={runners}
           size={size}
           onPick={places => {
-            save([...toPlaces(runners.filter(runner => !isFinal(runner))), ...places], `Final com ${countEntrants(places.length, isTeam)}.`);
+            save([...toPlaces(runners.filter(runner => !isFinal(runner))), ...places], t`Final com ${countEntrants(places.length, isTeam)}.`);
             setChosenPanel(String(FINAL_HEAT));
             setQuestion(null);
           }}

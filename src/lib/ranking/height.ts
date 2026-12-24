@@ -2,6 +2,7 @@ import { countMisses, formatBar, getBestBar, getHeightMarks, hasHeightConflict, 
 import { getMainField } from '../scoringTemplates';
 import { NO_MARK } from './parts';
 import { describeDoubt, findNext, type Findings, groupScores, type Note, type Ranker, readNotes, type Values } from './ranker';
+import { t } from '@/i18n/t';
 
 const hasMarks = (values: Values) => getHeightMarks(values).length > 0;
 
@@ -39,7 +40,7 @@ export const rankHeight: Ranker = input => {
     if (doubts.length > 0) findings.doubts.push({ id, text: doubts.join('\n') });
     else if (best) entries.push({ id, values, isConfirmed: isChecked });
     else if (isOut(values) || isChecked) findings.out.push({ id, text: NO_MARK, isConfirmed: isChecked });
-    else findings.missing.push({ id, text: 'Ainda não passou nenhuma altura' });
+    else findings.missing.push({ id, text: t('Ainda não passou nenhuma altura') });
   });
 
   const places = rankHeights(entries);
@@ -53,7 +54,7 @@ export const rankHeight: Ranker = input => {
       const next = findNext(sorted, place);
       return {
         id, place, isConfirmed, result: formatBar(best), isOpen: !isConfirmed && !isOut(values),
-        ...(next?.best === best && { detail: missesAt < next.missesAt ? `Errou menos em ${formatBar(best)}` : 'Errou menos na prova toda' }),
+        ...(next?.best === best && { detail: missesAt < next.missesAt ? t`Errou menos em ${formatBar(best)}` : t('Errou menos na prova toda') }),
       };
     }),
   };

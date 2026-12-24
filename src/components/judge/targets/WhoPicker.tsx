@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { PersonPicker } from '../PersonPicker';
 import { describeSpot } from './roundEntry';
 import type { Seat, TargetLaunch } from './useTargetLaunch';
+import { t } from '@/i18n/t';
 
 interface WhoPickerProps {
   launch: TargetLaunch;
@@ -23,13 +24,13 @@ export function WhoPicker({ launch, seat, onPick, onNobody }: WhoPickerProps) {
       <PersonPicker
         people={people.map(({ shooter: { id, name, number, branchName }, place }) => ({
           id,
-          label: number ? `Nº ${number}, ${name}` : name,
-          hint: place ? describeSpot(launch, place) : branchName || 'Sem lugar ainda',
+          label: number ? t`Nº ${number}, ${name}` : name,
+          hint: place ? describeSpot(launch, place) : branchName || t('Sem lugar ainda'),
           number,
         }))}
         onPick={onPick}
       />
-      <Button type="button" variant="outline" className="h-14 w-full text-base" onClick={onNobody}>Ninguém aqui</Button>
+      <Button type="button" variant="outline" className="h-14 w-full text-base" onClick={onNobody}>{t('Ninguém aqui')}</Button>
     </div>
   );
 }

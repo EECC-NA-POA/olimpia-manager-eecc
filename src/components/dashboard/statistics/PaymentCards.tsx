@@ -10,6 +10,8 @@ import { formatToCurrency } from '@/utils/formatters';
 import type { AthleteFilterValues } from '../AthleteFilters';
 import { RankedBars } from '../charts/RankedBars';
 import { CardQuery, StatCard } from '../charts/StatCard';
+import { showNumber } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 const MARKERS: Record<AthleteManagement['status_pagamento'], string> = {
   confirmado: 'bg-primary',
@@ -30,9 +32,9 @@ interface PaymentCardsProps {
 
 export function PaymentCards({ people, analytics, isDelegation, isOver, onOpenAthletes }: PaymentCardsProps) {
   const isMobile = useIsMobile();
-  const missing = `${isOver ? 'Faltou' : 'Falta'} ${isDelegation ? 'pagar' : 'receber'}`;
+  const missing = t`${isOver ? bit`Faltou` : bit`Falta`} ${isDelegation ? bit`pagar` : bit`receber`}`;
   return (
-    <CardQuery query={analytics} errorMessage="Não foi possível carregar os valores">
+    <CardQuery query={analytics} errorMessage={t('Não foi possível carregar os valores')}>
       {money => {
         const branches = getBranchStats([], people, money);
         const debtors = branches.filter(({ amountDue }) => amountDue > 0).sort((a, b) => b.amountDue - a.amountDue);
@@ -40,7 +42,7 @@ export function PaymentCards({ people, analytics, isDelegation, isOver, onOpenAt
           <>
             <PaymentsCard people={people} money={money} missing={missing} onOpenAthletes={onOpenAthletes} />
             {branches.length > 1 && debtors.length > 0 && (
-              <StatCard title={`${missing} ${isDelegation ? 'em' : 'de'} ${countText(debtors.length, 'sede', 'sedes')}`}>
+              <StatCard title={t`${missing} ${isDelegation ? bit`em` : bit`de`} ${countText(debtors.length, t('sede'), t('sedes'))}`}>
                 <RankedBars
                   barClassName="bg-olimpics-orange-primary"
                   initialCount={isMobile ? 3 : 5}
@@ -49,7 +51,7 @@ export function PaymentCards({ people, analytics, isDelegation, isOver, onOpenAt
                     name: nome,
                     value: amountDue,
                     label: formatToCurrency(amountDue),
-                    detail: countText(unconfirmed, 'pessoa', 'pessoas'),
+                    detail: countText(unconfirmed, t('pessoa'), t('pessoas')),
                     onSelect: () => onOpenAthletes({ branch: id, payment: 'pendente' }),
                   }))}
                 />
@@ -75,8 +77,8 @@ function PaymentsCard({ people, money, missing, onOpenAthletes }: PaymentsCardPr
     .filter(({ count }) => count > 0);
   const unconfirmed = groups.find(({ status }) => status === 'pendente')?.count ?? 0;
   const title = amounts.pendente > 0 ? `${missing} ${formatToCurrency(amounts.pendente)}`
-    : unconfirmed > 0 ? `${countText(unconfirmed, 'pessoa', 'pessoas')} com pagamento ainda não confirmado`
-    : 'Todos os pagamentos estão em dia';
+    : unconfirmed > 0 ? t`${countText(unconfirmed, t('pessoa'), t('pessoas'))} com pagamento ainda não confirmado`
+    : t('Todos os pagamentos estão em dia');
 
   return (
     <StatCard title={title}>
@@ -95,10 +97,10 @@ function PaymentsCard({ people, money, missing, onOpenAthletes }: PaymentsCardPr
               <span className="min-w-0 flex-1">
                 <span className="block">{getPaymentStatusDisplay(status).label}</span>
                 {status === 'isento'
-                  ? <span className="block text-sm text-muted-foreground">Nada a pagar</span>
+                  ? <span className="block text-sm text-muted-foreground">{t('Nada a pagar')}</span>
                   : status !== 'cancelado' && amounts[status] > 0 && <span className="block text-sm text-muted-foreground">{formatToCurrency(amounts[status])}</span>}
               </span>
-              <span className="shrink-0 text-lg font-semibold tabular-nums">{count.toLocaleString('pt-BR')}<span className="sr-only"> {count === 1 ? 'pessoa' : 'pessoas'}</span></span>
+              <span className="shrink-0 text-lg font-semibold tabular-nums">{showNumber(count)}<span className="sr-only"> {count === 1 ? t('pessoa') : t('pessoas')}</span></span>
               <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
             </button>
           </li>

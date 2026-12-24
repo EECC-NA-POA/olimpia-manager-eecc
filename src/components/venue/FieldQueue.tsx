@@ -5,6 +5,7 @@ import { MATERIALS as M } from './materials';
 import { isJump, type MarkPlace } from './MarksVenue';
 import { Figure, paint, Spot } from './Piece';
 import { ThrowField, THROWS, WIDTH } from './ThrowField';
+import { t } from '@/i18n/t';
 
 const SCENE = 74;
 
@@ -88,7 +89,7 @@ export const FieldQueue = ({ place, lanes, label, children }: FieldQueueProps) =
                 figure={<Figure pose={person.result ? 'win' : index === 0 ? getFirstPose(place) : 'stand'} isWoman={person.isWoman} />}
                 hole={<Figure pose="stand" isHole />}
               >
-                <span className="board-number"><span className="sr-only">Vez </span>{number}</span>
+                <span className="board-number"><span className="sr-only">{t('Vez')} </span>{number}</span>
               </Spot>
             </li>
           ))}
@@ -100,7 +101,7 @@ export const FieldQueue = ({ place, lanes, label, children }: FieldQueueProps) =
 
 /** A fila sem nomes, com quantas pessoas vão de cada vez */
 export const QueuePreview = ({ place, size }: { place: MarkPlace; size: number }) => (
-  <div className={`board board-${getQueueSurface(place)}`} role="img" aria-label={`Fila de ${size}`}>
+  <div className={`board board-${getQueueSurface(place)}`} role="img" aria-label={t`Fila de ${size}`}>
     <div className="fieldqueue" aria-hidden>
       <Scene place={place} />
       <div className="fieldqueue-people">
@@ -122,12 +123,12 @@ interface QueueMiniProps {
 
 /** Para o atleta: a fila dele, com a vez dele aberta */
 export const QueueMini = ({ place, count, you, isWoman }: QueueMiniProps) => (
-  <div className={`board board-${getQueueSurface(place)} is-mini`} role="img" aria-label={`Vez ${you} de ${count}`}>
+  <div className={`board board-${getQueueSurface(place)} is-mini`} role="img" aria-label={t`Vez ${you} de ${count}`}>
     <div className="fieldqueue" aria-hidden>
       <Scene place={place} />
       <div className="fieldqueue-row" style={paint(3)}>
         {Array.from({ length: count }, (_, index) => index + 1 === you
-          ? <span key={index} className="is-you"><Figure pose="stand" isWoman={isWoman} /><span className="board-plate">Vez {you}</span></span>
+          ? <span key={index} className="is-you"><Figure pose="stand" isWoman={isWoman} /><span className="board-plate">{t`Vez ${you}`}</span></span>
           : <span key={index}><Figure pose="stand" isWoman={index % 2 === 0} isHole /></span>)}
       </div>
     </div>

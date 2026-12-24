@@ -21,6 +21,7 @@ import { useBranchesByIds } from "@/hooks/useBranchOptions";
 import { useDelegacaoFiliais } from "@/hooks/useDelegacoes";
 import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
+import { t } from '@/i18n/t';
 
 export default function DelegationDashboard() {
   return (
@@ -41,7 +42,7 @@ function DelegationScope() {
   }
 
   if (isError) {
-    return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar a sua delegação" />;
+    return <ErrorState onRetry={() => refetch()} message={t('Não foi possível carregar a sua delegação')} />;
   }
 
   if (!filialIds) {
@@ -50,8 +51,8 @@ function DelegationScope() {
 
   return (
     <EmptyState
-      title="Nenhuma sede vinculada a você"
-      description="Peça à organização do evento para vincular a sua sede ou delegação ao seu usuário."
+      title={t('Nenhuma sede vinculada a você')}
+      description={t('Peça à organização do evento para vincular a sua sede ou delegação ao seu usuário.')}
     />
   );
 }
@@ -90,9 +91,9 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
     case "athletes":
       return (
-        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+        <QuerySection query={athletes} errorMessage={t('Não foi possível carregar os atletas')}>
           {data => data.length === 0
-            ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
+            ? <EmptyState title={t('Nenhum atleta inscrito')} description={t('Quem se inscrever no evento aparece aqui.')} />
             : (
               <AthletesTab
                 athletes={data}
@@ -110,7 +111,7 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
     case "bulk-enroll":
       return (
-        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+        <QuerySection query={athletes} errorMessage={t('Não foi possível carregar os atletas')}>
           {data => (
             <BulkEnrollTab
               eventId={currentEventId}
@@ -125,14 +126,14 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
     case "whatsapp-groups":
       return (
-        <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
+        <QuerySection query={branches} errorMessage={t('Não foi possível carregar as suas sedes')}>
           {data => <WhatsAppGroupsTab eventId={currentEventId} branches={data} />}
         </QuerySection>
       );
 
     case "representatives":
       return (
-        <QuerySection query={branches} errorMessage="Não foi possível carregar as suas sedes">
+        <QuerySection query={branches} errorMessage={t('Não foi possível carregar as suas sedes')}>
           {data => <RepresentativesTab eventId={currentEventId} branches={data} canEdit={hasRole(user, 'admin', 'delegacao')} />}
         </QuerySection>
       );
@@ -145,6 +146,6 @@ function DelegationDashboardContent({ filialIds }: { filialIds: string[] }) {
 
     // Está no menu (tasks.ts) e ninguém fez a tela: melhor o aviso de erro do que uma tela em branco
     default:
-      throw new Error(`Seção sem tela: ${section}`);
+      throw new Error(t`Seção sem tela: ${section}`);
   }
 }

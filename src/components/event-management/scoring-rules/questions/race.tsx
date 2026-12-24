@@ -12,22 +12,23 @@ import { getRaceStart, hasLanes, type RaceStart, RELAY_SIZE } from '@/lib/templa
 import type { RaceVenue, Venue } from '@/lib/venues';
 import type { ModalityRules } from '../useModalityRules';
 import type { GetQuestions } from './question';
+import { t } from '@/i18n/t';
 
 const getStarts = (venue: Venue | null, isTeam: boolean): Choice<RaceStart>[] => {
   const waves = <VenueMini venue="waves" />;
   const crowd = <VenueMini venue="crowd" />;
   if (!hasLanes(venue)) {
     return [
-      { value: 'single', label: 'Todos juntos', hint: 'Uma largada só', art: crowd },
-      { value: 'heats', label: 'Em ondas', hint: 'Uma turma de cada vez', art: waves },
+      { value: 'single', label: t('Todos juntos'), hint: t('Uma largada só'), art: crowd },
+      { value: 'heats', label: t('Em ondas'), hint: t('Uma turma de cada vez'), art: waves },
     ];
   }
   const isPool = venue === 'pool';
   const lanes = isTeam ? isPool ? 'relayPool' : 'relay' : isPool ? 'pool' : 'track';
   return [
-    { value: 'lanes', label: 'Em raias', hint: isTeam ? 'Cada equipe na sua' : 'Cada um na sua', art: <VenueMini venue={lanes} /> },
-    { value: 'heats', label: 'Em turmas, sem raias', hint: 'Uma turma de cada vez', art: waves },
-    { value: 'single', label: 'Todos juntos', hint: 'Prova longa, uma largada só', art: crowd },
+    { value: 'lanes', label: t('Em raias'), hint: isTeam ? t('Cada equipe na sua') : t('Cada um na sua'), art: <VenueMini venue={lanes} /> },
+    { value: 'heats', label: t('Em turmas, sem raias'), hint: t('Uma turma de cada vez'), art: waves },
+    { value: 'single', label: t('Todos juntos'), hint: t('Prova longa, uma largada só'), art: crowd },
   ];
 };
 
@@ -47,8 +48,8 @@ const FinalArt = ({ hasFinal }: { hasFinal: boolean }) => (
 );
 
 const FINALS: Choice<'yes' | 'no'>[] = [
-  { value: 'yes', label: 'Sim', hint: 'Os melhores de novo', art: <FinalArt hasFinal /> },
-  { value: 'no', label: 'Não', hint: 'Vale o melhor tempo', art: <FinalArt hasFinal={false} /> },
+  { value: 'yes', label: t('Sim'), hint: t('Os melhores de novo'), art: <FinalArt hasFinal /> },
+  { value: 'no', label: t('Não'), hint: t('Vale o melhor tempo'), art: <FinalArt hasFinal={false} /> },
 ];
 
 export const getRaceQuestions: GetQuestions = ({ values, set, venue, rules, others }) => {
@@ -67,68 +68,68 @@ export const getRaceQuestions: GetQuestions = ({ values, set, venue, rules, othe
     {
       id: 'start',
       follows: ['venue'],
-      title: 'Como é a largada?',
+      title: t('Como é a largada?'),
       fields: [],
       isChoice: true,
-      content: answer => <ChoiceList label="Largada" choices={starts} value={start} onPick={value => answer(() => set('start', value))} />,
-      answer: { label: 'Largada', value: starts.find(({ value }) => value === start)?.label },
+      content: answer => <ChoiceList label={t('Largada')} choices={starts} value={start} onPick={value => answer(() => set('start', value))} />,
+      answer: { label: t('Largada'), value: starts.find(({ value }) => value === start)?.label },
     },
     {
       id: 'together',
       follows: ['venue', 'start'],
       skip: !asksTogether,
-      title: 'Quem larga junto?',
-      hint: 'Um relógio só para todas. Cada uma continua com os seus resultados.',
+      title: t('Quem larga junto?'),
+      hint: t('Um relógio só para todas. Cada uma continua com os seus resultados.'),
       fields: [],
       content: (
         <>
           <StartPreview venue={venue as RaceVenue | null} races={nameRaces([rules, ...together].map(({ modality }) => modality))} />
           <ToggleList
-            label="Larga junto com"
+            label={t('Larga junto com')}
             options={candidates.map(({ modalityId, name }) => ({ value: String(modalityId), label: name }))}
             selected={together.map(({ modalityId }) => String(modalityId))}
             onToggle={(value, isOn) => set('together', isOn ? [...values.together, Number(value)] : values.together.filter(id => id !== Number(value)))}
           />
         </>
       ),
-      answer: asksTogether ? { label: 'Larga junto com', value: joinNames(together.map(({ name }) => name)) || 'Ninguém' } : undefined,
+      answer: asksTogether ? { label: t('Larga junto com'), value: joinNames(together.map(({ name }) => name)) || t('Ninguém') } : undefined,
     },
     {
       id: 'lanes',
       follows: ['venue', 'start'],
       skip: start !== 'lanes',
-      title: 'Quantas raias dá para usar?',
+      title: t('Quantas raias dá para usar?'),
       fields: [],
       content: (
         <>
           <div className="flex h-[260px] flex-col justify-center">
             {isTeam ? <RelayPreview place={place} lanes={values.lanes} /> : <LanePreview place={place} lanes={values.lanes} />}
           </div>
-          <Stepper label="Raias" unit="raias" min={2} max={10} value={values.lanes} onChange={lanes => set('lanes', lanes)} />
+          <Stepper label={t('Raias')} unit={t('raias')} min={2} max={10} value={values.lanes} onChange={lanes => set('lanes', lanes)} />
         </>
       ),
-      answer: start === 'lanes' ? { label: 'Raias', value: values.lanes } : undefined,
+      answer: start === 'lanes' ? { label: t('Raias'), value: values.lanes } : undefined,
     },
     {
       id: 'final',
       follows: ['venue', 'start'],
       skip: !asksFinal,
-      title: 'Vai ter bateria final?',
+      title: t('Vai ter bateria final?'),
       fields: [],
       isChoice: true,
       content: answer => (
-        <ChoiceList label="Bateria final" choices={FINALS} value={values.hasFinal ? 'yes' : 'no'} onPick={value => answer(() => set('hasFinal', value === 'yes'))} />
+        <ChoiceList label={t('Bateria final')} choices={FINALS} value={values.hasFinal ? 'yes' : 'no'} onPick={value => answer(() => set('hasFinal', value === 'yes'))} />
       ),
-      answer: asksFinal ? { label: 'Bateria final', value: values.hasFinal ? 'Sim' : 'Não' } : undefined,
+      answer: asksFinal ? { label: t('Bateria final'), value: values.hasFinal ? t('Sim') : t('Não') } : undefined,
     },
     {
       id: 'perTeam',
       // O 4 x 100 já diz: só se muda pela revisão
       skip: true,
-      title: 'Quantos competem em cada equipe?',
+      title: t('Quantos competem em cada equipe?'),
       fields: [],
-      content: <Stepper label="Pessoas em cada equipe" unit="pessoas" min={2} max={10} value={perTeam} onChange={value => set('perTeam', value)} />,
-      answer: isTeam ? { label: 'Competem em cada equipe', value: perTeam } : undefined,
+      content: <Stepper label={t('Pessoas em cada equipe')} unit={t('pessoas')} min={2} max={10} value={perTeam} onChange={value => set('perTeam', value)} />,
+      answer: isTeam ? { label: t('Competem em cada equipe'), value: perTeam } : undefined,
     },
   ];
 };

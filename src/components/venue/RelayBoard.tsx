@@ -3,6 +3,7 @@ import '@/styles/boards/relay.css';
 import type { LanePlace } from './LaneBoard';
 import { MATERIALS as M } from './materials';
 import { Figure, type PieceData, Spot } from './Piece';
+import { t } from '@/i18n/t';
 
 const LAP = 'M14 5H30A10 10 0 0 1 30 25H14A10 10 0 0 1 14 5Z';
 const QUARTERS = ['M30 25A10 10 0 0 0 30 5', 'M30 5H14', 'M14 5A10 10 0 0 0 14 25', 'M14 25H30'];
@@ -55,10 +56,10 @@ export function RelayBoard({ place, legs, label, children }: RelayBoardProps) {
         {legs.map((leg, index) => (
           <li key={index} className="board-lane">
             <Spot {...leg} figure={<Figure pose={pose} isWoman={leg.isWoman} />} hole={<Figure pose={pose} isHole />}>
-              <span className="board-number">{index + 1}º</span>
+              <span className="board-number">{t`${index + 1}º`}</span>
               <span className="relay-part">
                 <LegMini place={place} leg={index} legCount={legs.length} />
-                {index === 0 ? 'Larga' : index === legs.length - 1 && 'Chega'}
+                {index === 0 ? t('Larga') : index === legs.length - 1 && t('Chega')}
               </span>
             </Spot>
           </li>

@@ -16,6 +16,7 @@ import { EventProfilesSection } from '@/components/event-management/event-profil
 import { EventDocumentationsSection } from '@/components/event-management/EventDocumentationsSection';
 import { useSection } from '@/components/navigation/useSection';
 import type { Event } from '@/lib/types/database';
+import { t } from '@/i18n/t';
 
 export default function Administration() {
   return (
@@ -32,7 +33,7 @@ function AdministrationContent() {
   const { data: event, isLoading, refetch } = useEventData(currentEventId);
 
   if (isLoading) return <LoadingState />;
-  if (!event) return <ErrorState message="Não foi possível carregar o evento" onRetry={() => refetch()} />;
+  if (!event) return <ErrorState message={t('Não foi possível carregar o evento')} onRetry={() => refetch()} />;
 
   // Perguntas em tela cheia
   if (setupModalityId) return <ScoringSetup key={setupModalityId} eventId={event.id} modalityId={setupModalityId} />;
@@ -43,7 +44,7 @@ function AdministrationContent() {
     <div className="space-y-4">
       {['encerrado', 'encerrado_oculto'].includes(event.status_evento) && (
         <p className="rounded-lg bg-amber-100 p-3 text-base text-amber-950">
-          Este evento está encerrado. O que você mudar aqui ainda aparece para os atletas.
+          {t('Este evento está encerrado. O que você mudar aqui ainda aparece para os atletas.')}
         </p>
       )}
       <ActiveSection event={event} />
@@ -63,6 +64,6 @@ function ActiveSection({ event }: { event: Event }) {
     case SCORING_SECTION: return <ScoringRulesSection eventId={event.id} />;
     case 'documentations': return <EventDocumentationsSection />;
     // Está no menu (tasks.ts) e ninguém fez a tela: melhor o aviso de erro do que uma tela em branco
-    default: throw new Error(`Seção sem tela: ${section}`);
+    default: throw new Error(t`Seção sem tela: ${section}`);
   }
 }

@@ -17,6 +17,7 @@ import { ShotPad } from './ShotPad';
 import { SumPad } from './SumPad';
 import { Sums, TargetStage } from './TargetStage';
 import type { TargetLaunch } from './useTargetLaunch';
+import { bit, t, tSaved } from '@/i18n/t';
 
 type Option = 'skip' | 'missed' | 'disqualify' | 'return';
 
@@ -59,10 +60,10 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
     <div className="range-rounds" role="group" aria-label={words.round.many}>
       {shooter.series.map((series, index) => {
         const entry = readEntry(launch, shooter, index + 1);
-        const text = series?.isSkipped ? 'não' : entry.isDone || entry.shots.length > 0 ? formatPoints(entry.sum) : '';
+        const text = series?.isSkipped ? t('não') : entry.isDone || entry.shots.length > 0 ? formatPoints(entry.sum) : '';
         return (
-          <button key={index} type="button" aria-pressed={round === index + 1} aria-label={`${index + 1}ª ${words.round.one}${text === '' ? '' : `, ${text}`}`} onClick={() => setRound(index + 1)}>
-            <span>{index + 1}ª</span><b>{text}</b>
+          <button key={index} type="button" aria-pressed={round === index + 1} aria-label={t`${index + 1}ª ${words.round.one}${text === '' ? bit`` : bit`, ${text}`}`} onClick={() => setRound(index + 1)}>
+            <span>{t`${index + 1}ª`}</span><b>{text}</b>
           </button>
         );
       })}
@@ -73,7 +74,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 break-words text-xl font-bold leading-6">{shooter.name}</p>
         <p className="truncate text-sm text-gray-700">
-          {shooter.situation ? `${shooter.situation}. Se lançar, volta a valer.` : [shooter.number && `Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
+          {shooter.situation ? t`${tSaved(shooter.situation)}. Se lançar, volta a valer.` : [shooter.number && t`Nº ${shooter.number}`, shooter.branchName].filter(Boolean).join(', ')}
         </p>
       </div>
       {sums && <Sums sum={usesSums ? null : sums.sum} total={sums.total} className={`lg:!hidden ${usesSums ? '' : 'is-small'}`} />}
@@ -82,7 +83,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
 
   if (round === null) {
     return (
-      <LauncherScreen title={title} description="É o que está no papel?" screen={`igual:${shooter.id}`} header={<LaunchHeader launch={launch} title={title} detail={detail || 'Do papel'} />}>
+      <LauncherScreen title={title} description={t('É o que está no papel?')} screen={`igual:${shooter.id}`} header={<LaunchHeader launch={launch} title={title} detail={detail || t('Do papel')} />}>
         {letters}
         <QueueNotice onlyProblems />
         {name()}
@@ -90,10 +91,10 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
           <SeriesTable rules={rules} calculation={calculation} values={shooter.values} onPick={next => { setIsWrong(false); setRound(next); }} />
           {/* Dez rodadas não cabem em celular baixo nem em notebook: a folha rola, e a resposta fica sempre à mão */}
           <div className="sticky -bottom-4 -mb-4 mt-auto space-y-3 bg-background pb-4 pt-2 sm:-bottom-6 sm:-mb-6 sm:pb-6">
-            <p className="text-center text-lg font-bold" role="status">{isWrong ? `Toque na ${words.round.one} errada.` : 'É o que está no papel?'}</p>
+            <p className="text-center text-lg font-bold" role="status">{isWrong ? t`Toque na ${words.round.one} errada.` : t('É o que está no papel?')}</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant="outline" className="h-14 border-2 text-lg" aria-pressed={isWrong} onClick={() => setIsWrong(true)}>Não é</Button>
-              <Button size="lg" className="h-14 text-lg" autoFocus onClick={onDone}>É igual</Button>
+              <Button size="lg" variant="outline" className="h-14 border-2 text-lg" aria-pressed={isWrong} onClick={() => setIsWrong(true)}>{t('Não é')}</Button>
+              <Button size="lg" className="h-14 text-lg" autoFocus onClick={onDone}>{t('É igual')}</Button>
             </div>
           </div>
         </div>
@@ -124,10 +125,10 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
   };
   const hasSeries = shooter.series.some(Boolean);
   const options: Choice<Option>[] = [
-    { value: 'skip', label: `Não ${words.did} esta ${words.round.one}`, hint: `Só a ${round}ª fica sem pontos` },
-    ...(shooter.situation ? [{ value: 'return' as const, label: 'Voltar a valer', hint: `Está como: ${shooter.situation}` }] : [
-      ...(hasSeries ? [] : [{ value: 'missed' as const, label: MISSED, hint: 'Fica sem resultado, e não com zero' }]),
-      { value: 'disqualify' as const, label: DISQUALIFIED, hint: 'Fica sem resultado' },
+    { value: 'skip', label: t`Não ${words.did} esta ${words.round.one}`, hint: t`Só a ${round}ª fica sem pontos` },
+    ...(shooter.situation ? [{ value: 'return' as const, label: t('Voltar a valer'), hint: t`Está como: ${tSaved(shooter.situation)}` }] : [
+      ...(hasSeries ? [] : [{ value: 'missed' as const, label: tSaved(MISSED), hint: t('Fica sem resultado, e não com zero') }]),
+      { value: 'disqualify' as const, label: tSaved(DISQUALIFIED), hint: t('Fica sem resultado') },
     ]),
   ];
   const pickOption = (option: Option) => {
@@ -139,7 +140,7 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
 
   return (
     // De uma série para outra é a mesma tela: quem passa o papel digita sem parar
-    <LauncherScreen title={title} description={`${shooter.name}, ${round}ª ${words.round.one}`} screen={`papel:${shooter.id}`} header={<LaunchHeader launch={launch} title={title} detail={detail || 'Do papel'} />}>
+    <LauncherScreen title={title} description={t`${shooter.name}, ${round}ª ${words.round.one}`} screen={`papel:${shooter.id}`} header={<LaunchHeader launch={launch} title={title} detail={detail || t('Do papel')} />}>
       {letters}
       {name(entry)}
       <div className="range-paper">
@@ -152,9 +153,9 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
             ? <SumPad max={rules.max} saved={entry.saved?.sum ?? null} digits={readSum(launch, shooter, round)} onChange={digits => keepSum(launch, shooter, round, digits)} isPaused={isAsking} onSave={typeSum} />
             : <ShotPad key={round} rules={rules} round={round} shots={entry.shots} isDone={entry.isDone} hint={hint} isPaused={isAsking} onShot={type} onUndo={undo} />}
           <div className={canToggle ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
-            <Button type="button" variant="outline" className="h-12 px-0.5" disabled={steps.length === 0} onClick={undo}>Desfazer</Button>
-            {canToggle && <Button type="button" variant="outline" className="h-12 whitespace-normal px-0.5 leading-tight" onClick={() => setOnlySums(!onlySums)}>{usesSums ? `Cada ${words.shot.one}` : 'Só as somas'}</Button>}
-            <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setIsAsking(true)}>Mais</Button>
+            <Button type="button" variant="outline" className="h-12 px-0.5" disabled={steps.length === 0} onClick={undo}>{t('Desfazer')}</Button>
+            {canToggle && <Button type="button" variant="outline" className="h-12 whitespace-normal px-0.5 leading-tight" onClick={() => setOnlySums(!onlySums)}>{usesSums ? t`Cada ${words.shot.one}` : t('Só as somas')}</Button>}
+            <Button type="button" variant="outline" className="h-12 px-1" onClick={() => setIsAsking(true)}>{t('Mais')}</Button>
           </div>
         </div>
       </div>
@@ -163,9 +164,9 @@ export function PersonPaper({ launch, shooter, spot, title, detail, letters, onD
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="break-words">{shooter.name}</DialogTitle>
-              <DialogDescription>{round}ª {words.round.one}</DialogDescription>
+              <DialogDescription>{t`${round}ª ${words.round.one}`}</DialogDescription>
             </DialogHeader>
-            <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />
+            <ChoiceList label={t('Opções')} choices={options} value={null} onPick={pickOption} />
           </DialogContent>
         </Dialog>
       )}

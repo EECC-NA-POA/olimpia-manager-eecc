@@ -1,6 +1,7 @@
 import { onlyDigits } from "@/lib/masks";
 import { matchesSearch } from "@/lib/text";
 import type { EnrolledUser } from "../types/enrollmentTypes";
+import { t } from '@/i18n/t';
 
 export interface ModalityGroup {
   modality: string;
@@ -8,7 +9,7 @@ export interface ModalityGroup {
   branches: { name: string; people: EnrolledUser[] }[];
 }
 
-export const countEnrolled = (count: number) => count === 1 ? "1 inscrito" : `${count} inscritos`;
+export const countEnrolled = (count: number) => count === 1 ? t('1 inscrito') : t`${count} inscritos`;
 
 const compare = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensitivity: "base" });
 

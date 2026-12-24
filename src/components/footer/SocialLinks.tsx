@@ -1,31 +1,32 @@
 
 import { Github, Instagram, Linkedin, Mail, MessageCircle } from "lucide-react";
+import { t } from '@/i18n/t';
 
 export const socialLinks = [
   {
     icon: <Linkedin className="w-4 h-4" />,
     href: "https://www.linkedin.com/in/olimarteixeiraborges/",
-    label: "LinkedIn",
+    label: t('LinkedIn'),
   },
   {
     icon: <Github className="w-4 h-4" />,
     href: "https://github.com/olimarborges",
-    label: "GitHub",
+    label: t('GitHub'),
   },
   {
     icon: <Instagram className="w-4 h-4" />,
     href: "https://www.instagram.com/olimarbjunior/",
-    label: "Instagram",
+    label: t('Instagram'),
   },
   {
     icon: <Mail className="w-4 h-4" />,
     href: "mailto:olimarbjunior@gmail.com",
-    label: "E-mail",
+    label: t('E-mail'),
   },
   {
     icon: <MessageCircle className="w-4 h-4" />,
     href: "https://wa.me/5551984294328",
-    label: "WhatsApp",
+    label: t('WhatsApp'),
   },
 ];
 

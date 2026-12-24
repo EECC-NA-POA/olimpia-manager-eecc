@@ -3,13 +3,14 @@ import { toast } from 'sonner';
 import { ActionError } from '@/lib/api/actionErrors';
 import { fetchScoringModels, saveScoringModel, type SaveScoringModelParams } from '@/lib/api/scoringModels';
 import { useSaveMutation } from './useSaveMutation';
+import { bit, t } from '@/i18n/t';
 
 export const useScoringModels = (eventId: string) =>
   useQuery({ queryKey: ['scoring-models', eventId], queryFn: () => fetchScoringModels(eventId), enabled: !!eventId });
 
 const warnKept = (labels: string[]) => {
   if (labels.length === 0) return;
-  toast.info(`Campo com nota lançada não é apagado: ${[...new Set(labels)].join(', ')}`, { description: 'Ele continua na ficha do juiz, agora opcional.' });
+  toast.info(t`Campo com nota lançada não é apagado: ${[...new Set(labels)].join(', ')}`, { description: t('Ele continua na ficha do juiz, agora opcional.') });
 };
 
 const refresh = (queryClient: QueryClient) => Promise.all(
@@ -23,7 +24,7 @@ export const useSaveScoringModel = () =>
     },
     // A tela diz "A ficha do juiz está pronta"
     getSuccessText: () => '',
-    errorText: 'Nem tudo foi salvo',
+    errorText: t('Nem tudo foi salvo'),
     refresh,
   });
 
@@ -42,12 +43,12 @@ export const useCopyScoringModel = () =>
         } catch (error) {
           if (index === 0) throw error;
           console.error('Cópia interrompida', error);
-          throw new ActionError(`Copiou para ${targets.slice(0, index).map(target => target.name).join(', ')} e parou em ${name}. Tente de novo.`);
+          throw new ActionError(t`Copiou para ${targets.slice(0, index).map(target => target.name).join(', ')} e parou em ${name}. Tente de novo.`);
         }
       }
       warnKept(kept);
     },
-    getSuccessText: ({ targets }) => `Regras copiadas para ${targets.length === 1 ? targets[0].name : `${targets.length} modalidades`}`,
-    errorText: 'As regras não foram copiadas para todas',
+    getSuccessText: ({ targets }) => t`Regras copiadas para ${targets.length === 1 ? targets[0].name : bit`${targets.length} modalidades`}`,
+    errorText: t('As regras não foram copiadas para todas'),
     refresh,
   });

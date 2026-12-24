@@ -8,6 +8,7 @@ import { ExpandableRow } from '../components/ListRow';
 import { NameList } from '../components/NameList';
 import { TeamPeople } from './TeamPeople';
 import { getTeamDetail } from './teamText';
+import { t } from '@/i18n/t';
 
 interface TeamRowProps {
   team: Team;
@@ -39,7 +40,7 @@ export function TeamRow({ team, startsOpen, readOnly, nobodyFreeText, canDelete,
             variant="ghost"
             size="icon"
             className="shrink-0 text-muted-foreground"
-            aria-label={`Tirar ${member.name} da equipe ${team.name}`}
+            aria-label={t`Tirar ${member.name} da equipe ${team.name}`}
             onClick={() => setLeaving(member)}
           >
             <X />
@@ -49,19 +50,19 @@ export function TeamRow({ team, startsOpen, readOnly, nobodyFreeText, canDelete,
       {!readOnly && (
         <div className="flex flex-col gap-1 border-t bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
           {nobodyFreeText ? <p className="py-2 text-sm text-muted-foreground">{nobodyFreeText}</p> : (
-            <Button variant="outline" aria-label={`Colocar atletas na equipe ${team.name}`} onClick={onAdd}>
+            <Button variant="outline" aria-label={t`Colocar atletas na equipe ${team.name}`} onClick={onAdd}>
               <UserPlus />
-              Colocar atletas
+              {t('Colocar atletas')}
             </Button>
           )}
           {canDelete && (
             <Button
               variant="ghost"
               className="text-red-700 hover:bg-red-50 hover:text-red-700"
-              aria-label={`Excluir equipe ${team.name}`}
+              aria-label={t`Excluir equipe ${team.name}`}
               onClick={() => setIsDeleting(true)}
             >
-              Excluir equipe
+              {t('Excluir equipe')}
             </Button>
           )}
         </div>
@@ -69,9 +70,9 @@ export function TeamRow({ team, startsOpen, readOnly, nobodyFreeText, canDelete,
 
       {leaving && (
         <ConfirmDialog
-          title="Tirar da equipe?"
-          description={`${leaving.name} sai da equipe ${team.name}. A inscrição na modalidade continua.`}
-          confirmLabel="Tirar da equipe"
+          title={t('Tirar da equipe?')}
+          description={t`${leaving.name} sai da equipe ${team.name}. A inscrição na modalidade continua.`}
+          confirmLabel={t('Tirar da equipe')}
           destructive
           isSaving={removeMember.isPending}
           onConfirm={() => removeMember.mutate(leaving, { onSettled: () => setLeaving(null) })}
@@ -80,9 +81,9 @@ export function TeamRow({ team, startsOpen, readOnly, nobodyFreeText, canDelete,
       )}
       {isDeleting && (
         <ConfirmDialog
-          title={`Excluir a equipe ${team.name}?`}
-          description={isEmpty ? 'Não dá para desfazer.' : 'Estes atletas ficam sem equipe, mas continuam inscritos na modalidade. Não dá para desfazer.'}
-          confirmLabel="Excluir equipe"
+          title={t`Excluir a equipe ${team.name}?`}
+          description={isEmpty ? t('Não dá para desfazer.') : t('Estes atletas ficam sem equipe, mas continuam inscritos na modalidade. Não dá para desfazer.')}
+          confirmLabel={t('Excluir equipe')}
           destructive
           isSaving={remove.isPending}
           onConfirm={() => remove.mutate(team, { onSettled: () => setIsDeleting(false) })}

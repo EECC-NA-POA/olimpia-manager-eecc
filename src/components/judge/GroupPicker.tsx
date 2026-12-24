@@ -1,6 +1,7 @@
 import { Check, ChevronRight } from 'lucide-react';
 import { countEntrants } from '@/lib/planText';
 import { cn } from '@/lib/utils';
+import { bit, t } from '@/i18n/t';
 
 export interface GroupOption {
   value: string;
@@ -13,7 +14,7 @@ export interface GroupOption {
 }
 
 const describe = ({ count, left, isStarted }: GroupOption) =>
-  left === 0 ? 'Terminou' : isStarted ? `Já começou, ${left === 1 ? 'falta' : 'faltam'} ${left}` : countEntrants(count, false);
+  left === 0 ? t('Terminou') : isStarted ? t`Já começou, ${left === 1 ? bit`falta` : bit`faltam`} ${left}` : countEntrants(count, false);
 
 interface GroupButtonProps {
   label: string;
@@ -57,7 +58,7 @@ export const GroupPicker = ({ title, groups, onPick, onPickFinal }: GroupPickerP
   return (
     <div className="space-y-3">
       <p className="text-xl font-bold">{title}</p>
-      {onPickFinal && <GroupButton label="Final" hint="Todos os grupos terminaram" isNext onClick={onPickFinal} />}
+      {onPickFinal && <GroupButton label={t('Final')} hint={t('Todos os grupos terminaram')} isNext onClick={onPickFinal} />}
       {groups.map(group => (
         <GroupButton key={group.value} label={group.label} hint={describe(group)} isDone={group.left === 0} isNext={group === next} onClick={() => onPick(group.value)} />
       ))}

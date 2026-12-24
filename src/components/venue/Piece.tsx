@@ -4,6 +4,7 @@ import type { Seat } from '@/lib/heats';
 import '@/styles/board.css';
 import { DragRow } from './DragRow';
 import { FLOOR_POSES, QUIMONO } from './poses';
+import { t } from '@/i18n/t';
 
 export interface PieceData {
   /** Sem nome, o lugar está livre */
@@ -111,7 +112,7 @@ export function Piece({ name, detail, result, tone, action, badge, color, figure
       {name ? figure : hole}
       <span className="board-plate">
         <span className="board-text">
-          <span className="board-name">{name ?? 'Livre'}</span>
+          <span className="board-name">{name ?? t('Livre')}</span>
           {second && <span className={`board-second ${action ? 'is-action' : ''}`}>{second}</span>}
         </span>
         {result && <strong className="board-result">{result}</strong>}

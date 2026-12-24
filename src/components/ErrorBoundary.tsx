@@ -2,6 +2,7 @@ import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageLoadError } from '@/lib/lazyPage';
+import { bit, t } from '@/i18n/t';
 
 interface Props {
   children: ReactNode;
@@ -49,16 +50,16 @@ class ErrorBoundary extends Component<Props, State> {
     return (
       <div role="alert" className="flex flex-col items-center justify-center min-h-[70vh] gap-4 px-4 text-center">
         <AlertTriangle className="h-12 w-12 text-amber-500" />
-        <h2 className="font-display text-[1.75rem] font-semibold leading-tight">{isMissing ? 'Não foi possível abrir esta tela' : 'Esta tela parou de funcionar'}</h2>
+        <h2 className="font-display text-[1.75rem] font-semibold leading-tight">{isMissing ? t('Não foi possível abrir esta tela') : t('Esta tela parou de funcionar')}</h2>
         <p className="max-w-md">
-          O que você já tinha salvo está guardado. {onRetry ? 'Tente de novo ou escolha outra tela no menu.' : 'Toque no botão para carregar de novo.'}
+          {t`O que você já tinha salvo está guardado. ${onRetry ? bit`Tente de novo ou escolha outra tela no menu.` : bit`Toque no botão para carregar de novo.`}`}
         </p>
         <div className="flex w-full max-w-xs flex-col gap-3">
           <Button size="lg" className="min-h-12 text-base" onClick={onRetry ? this.retry : () => window.location.reload()}>
-            {onRetry ? 'Tentar de novo' : 'Carregar de novo'}
+            {onRetry ? t('Tentar de novo') : t('Carregar de novo')}
           </Button>
           {/* Link comum, e não do roteador: recarrega o sistema inteiro */}
-          <Button asChild size="lg" variant="outline" className="min-h-12 text-base"><a href="/">Ir para o início</a></Button>
+          <Button asChild size="lg" variant="outline" className="min-h-12 text-base"><a href="/">{t('Ir para o início')}</a></Button>
         </div>
         {import.meta.env.DEV && (
           <pre className="max-w-full overflow-auto text-left text-xs">{this.state.error.stack}</pre>

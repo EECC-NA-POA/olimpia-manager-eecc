@@ -9,6 +9,7 @@ import { getHeightQuestions } from './height';
 import type { GetQuestions } from './question';
 import { getRaceQuestions } from './race';
 import { getRoundQuestions } from './rounds';
+import { t } from '@/i18n/t';
 
 /** As perguntas de cada jeito de ganhar, depois de "Quem ganha?" e do lugar da prova */
 export const QUESTIONS: Record<TemplateKind, GetQuestions> = {
@@ -26,8 +27,8 @@ const createNumberCheck = (max: number, message: string) =>
 
 /** Só o que se digita ou marca: as outras respostas são botões */
 export const setupSchema = z.object({
-  maxDistance: createNumberCheck(100, 'Digite a medida em metros, até 100. Exemplo: 9.'),
-  shotValue: createNumberCheck(1000, 'Digite só o número. Exemplo: 10.'),
-  criteria: z.array(z.any()).min(1, 'Marque pelo menos um.'),
-  newCriterion: z.string().refine(text => !text.trim(), 'Toque em Adicionar para incluir, ou apague o que escreveu.'),
+  maxDistance: createNumberCheck(100, t('Digite a medida em metros, até 100. Exemplo: 9.')),
+  shotValue: createNumberCheck(1000, t('Digite só o número. Exemplo: 10.')),
+  criteria: z.array(z.any()).min(1, t('Marque pelo menos um.')),
+  newCriterion: z.string().refine(text => !text.trim(), t('Toque em Adicionar para incluir, ou apague o que escreveu.')),
 }).passthrough();

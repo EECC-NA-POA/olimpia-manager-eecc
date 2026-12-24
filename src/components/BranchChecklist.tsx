@@ -7,6 +7,7 @@ import { getStateName } from '@/lib/brazilStates';
 import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { Branch } from '@/types/api';
+import { t } from '@/i18n/t';
 
 interface BranchChecklistProps {
   branches: Branch[];
@@ -43,18 +44,18 @@ export function BranchChecklist({ branches, selectedIds, onChange, initialState,
   const found = byName.filter(({ nome, cidade, estado }) => matchesSearch(`${nome} ${cidade ?? ''} ${getStateName(estado)}`, search));
   const groups = Object.entries(
     byName.reduce<Record<string, Branch[]>>((states, branch) => {
-      const state = getStateName(branch.estado) || 'Sem estado';
+      const state = getStateName(branch.estado) || t('Sem estado');
       return { ...states, [state]: [...(states[state] ?? []), branch] };
     }, {})
   ).sort(([first], [second]) => first.localeCompare(second, 'pt-BR'));
 
   return (
     <div className="space-y-3">
-      <SearchInput value={search} onChange={setSearch} label="Buscar sede, cidade ou estado" />
+      <SearchInput value={search} onChange={setSearch} label={t('Buscar sede, cidade ou estado')} />
       {search.trim() ? (
         <div className="divide-y rounded-lg border bg-card">
           {found.map(({ id, nome }) => row(`sede-${id}`, nome, [id]))}
-          {found.length === 0 && <p className="p-3 text-base">Nenhuma sede com esse nome.</p>}
+          {found.length === 0 && <p className="p-3 text-base">{t('Nenhuma sede com esse nome.')}</p>}
         </div>
       ) : (
         <div className={cn('grid items-start gap-2', isWide && 'md:grid-cols-2 md:gap-3')}>
@@ -70,12 +71,12 @@ export function BranchChecklist({ branches, selectedIds, onChange, initialState,
                   className="flex min-h-[var(--tap-field)] w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <span className="min-w-0 flex-1 text-base font-semibold">{state}</span>
-                  <span className={cn('text-sm', chosen ? 'font-medium text-primary' : 'text-gray-700')}>{chosen} de {inState.length}</span>
+                  <span className={cn('text-sm', chosen ? 'font-medium text-primary' : 'text-gray-700')}>{t`${chosen} de ${inState.length}`}</span>
                   <ChevronDown className={cn('h-5 w-5 shrink-0 transition-transform', isOpen && 'rotate-180')} aria-hidden />
                 </button>
                 {isOpen && (
                   <div className="divide-y border-t bg-muted/30">
-                    {inState.length > 1 && row(`estado-${state}`, 'Marcar todas', inState.map(({ id }) => id), true)}
+                    {inState.length > 1 && row(`estado-${state}`, t('Marcar todas'), inState.map(({ id }) => id), true)}
                     {inState.map(({ id, nome }) => row(`sede-${id}`, nome, [id]))}
                   </div>
                 )}

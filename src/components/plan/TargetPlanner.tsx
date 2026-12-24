@@ -10,22 +10,22 @@ import type { PlanBoard, PlannerProps } from './board';
 import { BoardPlanner } from './BoardPlanner';
 import { TargetSheets } from './TargetSheets';
 import { TurnTimes } from './TurnTimes';
+import { bit, t } from '@/i18n/t';
 
 function createBoard(rules: TargetRules, isTeam: boolean): PlanBoard {
   const text = getTargetText(rules);
   const { place } = getTargetWords(rules.venue, rules.shots);
-  const article = place.isMasculine ? 'o' : 'a';
   const lanes = listTargetLanes(rules);
   const range: RangeRules = rules;
   return {
     text,
     words: {
-      help: `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois n${article} ${place.one}.`,
-      waiting: `Esperando, sem ${place.one}`,
-      complete: `${isTeam ? 'Toda equipe' : 'Todo mundo'} tem ${place.one}`,
-      without: `sem ${place.one}`,
-      takeOut: `Tirar d${article} ${place.one}`,
-      draw: `Sortear ${article}s ${place.many}`,
+      help: t`Toque em uma ${isTeam ? bit`equipe` : bit`pessoa`} e depois ${place.isMasculine ? bit`no` : bit`na`} ${place.one}.`,
+      waiting: t`Esperando, sem ${place.one}`,
+      complete: t`${isTeam ? bit`Toda equipe` : bit`Todo mundo`} tem ${place.one}`,
+      without: t`sem ${place.one}`,
+      takeOut: t`Tirar ${place.isMasculine ? bit`do` : bit`da`} ${place.one}`,
+      draw: t`Sortear ${place.isMasculine ? bit`os` : bit`as`} ${place.many}`,
     },
     surface: getRangeSurface(rules.venue),
     pose: 'stand',
@@ -34,7 +34,7 @@ function createBoard(rules: TargetRules, isTeam: boolean): PlanBoard {
     getFillOrder: () => listFillLanes(rules),
     getStartText: count => {
       const turns = Math.max(1, Math.ceil(count / lanes.length));
-      return `${countNoun(rules.targets, place)}, ${rules.perTarget} em cada ${place.isMasculine ? 'um' : 'uma'}: ${turns === 1 ? 'é' : 'são'} ${countNoun(turns, text.turn)}.`;
+      return t`${countNoun(rules.targets, place)}, ${rules.perTarget} em cada ${place.isMasculine ? bit`um` : bit`uma`}: ${turns === 1 ? bit`é` : bit`são`} ${countNoun(turns, text.turn)}.`;
     },
     Board: ({ seats, label, children }) => <TargetRange rules={range} label={label} seats={seats.flatMap(({ lane, ...piece }) => lane === null ? [] : [{ ...piece, lane }])}>{children}</TargetRange>,
     Preview: () => <RangePreview rules={range} />,

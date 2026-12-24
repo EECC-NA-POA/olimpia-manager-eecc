@@ -15,6 +15,7 @@ import type { AthleteManagement } from '@/lib/api';
 import type { EnrollmentType } from '@/lib/api/modalityEnrollments';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
 import { getModalityMismatch } from '@/lib/modalityEligibility';
+import { t } from '@/i18n/t';
 
 interface EnrollAthleteDialogProps {
   athlete: AthleteManagement;
@@ -62,16 +63,16 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
     <Dialog open inHistory onOpenChange={open => { if (!open && !enroll.isPending) onClose(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="leading-snug">Inscrever em qual modalidade?</DialogTitle>
-          <DialogDescription className="break-words">A inscrição de {athlete.nome_atleta} já entra confirmada.</DialogDescription>
+          <DialogTitle className="leading-snug">{t('Inscrever em qual modalidade?')}</DialogTitle>
+          <DialogDescription className="break-words">{t`A inscrição de ${athlete.nome_atleta} já entra confirmada.`}</DialogDescription>
         </DialogHeader>
 
-        <QuerySection query={query} errorMessage="Não foi possível carregar as modalidades">
+        <QuerySection query={query} errorMessage={t('Não foi possível carregar as modalidades')}>
           {data => data.length === 0 ? (
-            <p className="py-6 text-center text-muted-foreground">Não há outra modalidade para inscrever.</p>
+            <p className="py-6 text-center text-muted-foreground">{t('Não há outra modalidade para inscrever.')}</p>
           ) : (
             <ChoiceList
-              label="Modalidade"
+              label={t('Modalidade')}
               isSelection
               choices={data.map(({ mismatch, ...modality }) => ({
                 value: modality.id.toString(),
@@ -88,11 +89,11 @@ export function EnrollAthleteDialog({ athlete, eventId, enrolledBy, enrollmentTy
         </QuerySection>
 
         <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t bg-background px-6 pb-6 pt-3">
-          <Button variant="outline" disabled={enroll.isPending} onClick={onClose}>Voltar</Button>
+          <Button variant="outline" disabled={enroll.isPending} onClick={onClose}>{t('Voltar')}</Button>
           {available?.length !== 0 && (
             <Button className="h-auto whitespace-normal" disabled={!chosen || enroll.isPending} onClick={() => tapOnce(handleEnroll)}>
               {enroll.isPending && <Loader2 className="animate-spin" />}
-              {chosen ? `Inscrever em ${getModalityLabel(chosen)}` : 'Escolha a modalidade'}
+              {chosen ? t`Inscrever em ${getModalityLabel(chosen)}` : t('Escolha a modalidade')}
             </Button>
           )}
         </DialogFooter>

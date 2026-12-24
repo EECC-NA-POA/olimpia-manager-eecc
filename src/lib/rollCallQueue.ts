@@ -12,6 +12,7 @@ import {
 } from './api/attendance';
 import { AUTH_STORAGE_KEY } from './supabase';
 import { ROLL_CALLS_KEY } from './waitingKeys';
+import { inPortuguese, t } from '@/i18n/t';
 
 type Marks = Record<string, AttendanceStatus>;
 
@@ -236,10 +237,10 @@ const isSignedIn = (userId: string) => {
 
 /** Um pedido com prazo, e só com a conta dona da chamada: para quem saiu, o banco responde vazio, como se nada existisse */
 const ask = async <T,>(userId: string, request: () => Promise<T>): Promise<T> => {
-  const checkAccount = () => { if (!isSignedIn(userId)) throw new Error('A conta mudou durante o envio'); };
+  const checkAccount = () => { if (!isSignedIn(userId)) throw new Error(t('A conta mudou durante o envio')); };
   checkAccount();
   let timer: ReturnType<typeof setTimeout>;
-  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Tempo esgotado')), TIMEOUT_MS); });
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(t('Tempo esgotado'))), TIMEOUT_MS); });
   const answer = await Promise.race([request(), timeout]).finally(() => clearTimeout(timer));
   checkAccount();
   return answer;
@@ -312,7 +313,7 @@ async function sendAll(userId: string): Promise<number> {
         failed.add(call.rollCall.id);
         problem = navigator.onLine ? 'noAnswer' : 'offline';
       } else if (stored?.revision === call.revision) {
-        write(userId, { ...stored, refusal: getActionErrorDescription(error) });
+        write(userId, { ...stored, refusal: inPortuguese(() => getActionErrorDescription(error)) });
       }
     }
   }

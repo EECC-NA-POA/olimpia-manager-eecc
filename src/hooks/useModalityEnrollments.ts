@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/modalityEnrollments';
 import { countText } from '@/lib/text';
 import { refreshWithin } from './useSaveMutation';
+import { t } from '@/i18n/t';
 
 export function useModalityEnrollments(eventId: string, modalityId: number) {
   return useQuery({
@@ -27,22 +28,22 @@ export function useConfirmedAthletes(eventId: string, modalityId: number, filial
   });
 }
 
-const showResult = ({ saved, failures }: BatchResult, action: string, note?: string) => {
-  const savedText = `${countText(saved, 'pessoa', 'pessoas')} ${saved === 1 ? action : `${action}s`}`;
+const showResult = ({ saved, failures }: BatchResult, isEnrolling: boolean, note?: string) => {
+  const savedText = isEnrolling ? countText(saved, t('pessoa inscrita'), t('pessoas inscritas')) : countText(saved, t('pessoa retirada'), t('pessoas retiradas'));
   if (failures.length === 0) {
-    toast.success(saved === 0 ? 'Nada mudou' : savedText, { description: note });
+    toast.success(saved === 0 ? t('Nada mudou') : savedText, { description: note });
     return;
   }
   console.error('Falha ao mudar inscrições', failures);
-  const failedText = failures.length === 1 ? '1 não foi' : `${failures.length} não foram`;
+  const failedText = failures.length === 1 ? t('1 não foi') : t`${failures.length} não foram`;
   const description = getActionErrorDescription(failures[0]);
   if (saved > 0) toast.warning(`${savedText}, ${failedText}`, { description });
-  else toast.error(`Ninguém foi ${action.replace(/a$/, 'o')}`, { description });
+  else toast.error(isEnrolling ? t('Ninguém foi inscrito') : t('Ninguém foi retirado'), { description });
 };
 
 const showFailure = (error: unknown) => {
   console.error('Falha ao mudar inscrições', error);
-  toast.error('Nada foi alterado', { description: getActionErrorDescription(error) });
+  toast.error(t('Nada foi alterado'), { description: getActionErrorDescription(error) });
 };
 
 /** Inscreve uma ou várias pessoas numa modalidade */
@@ -51,7 +52,7 @@ export function useEnrollAthletes() {
   return useMutation({
     mutationFn: enrollAthletes,
     onSuccess: ({ alreadyEnrolled, ...result }) =>
-      showResult(result, 'inscrita', alreadyEnrolled > 0 ? `${countText(alreadyEnrolled, 'pessoa já estava', 'pessoas já estavam')} na modalidade.` : undefined),
+      showResult(result, true, alreadyEnrolled > 0 ? t`${countText(alreadyEnrolled, t('pessoa já estava'), t('pessoas já estavam'))} na modalidade.` : undefined),
     onError: showFailure,
     onSettled: () => refreshWithin(() => invalidateEnrollments(queryClient)),
   });
@@ -61,7 +62,7 @@ export function useRemoveEnrollments() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: removeEnrollments,
-    onSuccess: result => showResult(result, 'retirada'),
+    onSuccess: result => showResult(result, false),
     onError: showFailure,
     onSettled: () => refreshWithin(() => invalidateEnrollments(queryClient)),
   });

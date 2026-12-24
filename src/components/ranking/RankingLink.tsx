@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { Score } from '@/lib/api/scores';
 import { readGameKeys } from '@/lib/gameKeys';
 import { getRankingPath, type RankingLinkState } from './rankingPath';
+import { t } from '@/i18n/t';
 
 /** Mostrar a rodada 1 do xadrez já grava a mesa de cada um, e o ponto de quem folga */
 const isResult = ({ values }: Score) => {
@@ -24,7 +25,7 @@ export function RankingLink({ modalityId }: { modalityId: number }) {
       className="-ml-1 inline-flex min-h-[var(--tap-min)] items-center gap-2 rounded-md px-1 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Award className="h-5 w-5 shrink-0" aria-hidden />
-      Ver a classificação
+      {t('Ver a classificação')}
       <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
     </Link>
   );

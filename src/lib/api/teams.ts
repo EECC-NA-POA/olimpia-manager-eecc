@@ -2,6 +2,7 @@ import { isWoman } from '@/lib/gender';
 import { supabase } from '@/lib/supabase';
 import { ActionError } from './actionErrors';
 import { fetchAllPages, fetchByIds, fetchWithGender, withoutRefused } from './fetchAllPages';
+import { bit, t } from '@/i18n/t';
 
 export interface TeamMember {
   /** Linha que liga a pessoa à equipe */
@@ -67,7 +68,7 @@ export async function fetchTeams(eventId: string): Promise<Team[]> {
         .map(({ id, atleta_id, usuarios: person }: any): TeamMember => ({
           id,
           athleteId: atleta_id,
-          name: person?.nome_completo || 'Nome não disponível',
+          name: person?.nome_completo || t('Nome não disponível'),
           branchId: person?.filial_id ?? null,
           branchName: person?.filiais?.nome ?? '',
           number: numbers.get(atleta_id) || undefined,
@@ -102,7 +103,7 @@ export async function addTeamMembers(team: TeamKey, eventId: string, athleteIds:
   );
   if (memberships.length > 0) {
     const [{ usuarios: person, equipes: currentTeam }] = memberships;
-    throw new ActionError(`${person?.nome_completo || 'Uma das pessoas'} já está na equipe ${currentTeam.nome}. A lista foi atualizada: confira e tente de novo.`);
+    throw new ActionError(t`${person?.nome_completo || bit`Uma das pessoas`} já está na equipe ${currentTeam.nome}. A lista foi atualizada: confira e tente de novo.`);
   }
 
   const { error } = await supabase
@@ -115,7 +116,7 @@ export async function addTeamMembers(team: TeamKey, eventId: string, athleteIds:
 export async function removeTeamMember(memberId: number) {
   const { data, error } = await supabase.from('atletas_equipes').delete().eq('id', memberId).select('id');
   if (error) throw error;
-  if (data.length === 0) throw new ActionError('Esta pessoa já tinha saído da equipe ou você não pode mudar esta equipe.');
+  if (data.length === 0) throw new ActionError(t('Esta pessoa já tinha saído da equipe ou você não pode mudar esta equipe.'));
 }
 
 export async function deleteTeam(teamId: number) {
@@ -136,8 +137,8 @@ export async function deleteTeam(teamId: number) {
       .insert(members.map(({ atleta_id }) => ({ equipe_id: teamId, atleta_id })));
     if (restoreError) {
       console.error('Falha ao devolver os atletas à equipe', restoreError);
-      throw new ActionError('A equipe continua, mas os atletas saíram dela. Coloque de novo quem faltar.');
+      throw new ActionError(t('A equipe continua, mas os atletas saíram dela. Coloque de novo quem faltar.'));
     }
   }
-  throw error ?? new ActionError('Esta equipe já tinha sido excluída ou você não pode mudá-la.');
+  throw error ?? new ActionError(t('Esta equipe já tinha sido excluída ou você não pode mudá-la.'));
 }

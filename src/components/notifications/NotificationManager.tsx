@@ -14,6 +14,7 @@ import { joinNames } from '@/lib/text';
 import { NoticeCard } from './NoticeCard';
 import { NoticeDialog } from './NoticeDialog';
 import { NotificationReadersDialog } from './NotificationReadersDialog';
+import { rich, t } from '@/i18n/t';
 
 const PAGE_SIZE = 20;
 
@@ -45,15 +46,15 @@ export function NotificationManager({ eventId, userId, filialIds }: Notification
   const [showingReadersOf, setShowingReadersOf] = useState<SentNotice | null>(null);
 
   const getRecipients = ({ isForAll, branchIds, modalityIds }: SentNotice) => {
-    if (isForAll) return 'Para todas as sedes';
+    if (isForAll) return t('Para todas as sedes');
     if (modalityIds.length > 0) {
-      return `Para ${describe(modalityIds.map(id => {
+      return t`Para ${describe(modalityIds.map(id => {
         const modality = modalities?.find(option => option.id === id);
         return modality && getModalityLabel(modality);
-      }), 'modalidades', 'modalidade')}`;
+      }), t('modalidades'), t('modalidade'))}`;
     }
-    if (branchIds.length > 0) return `Para ${describe(branchIds.map(id => branches?.find(branch => branch.id === id)?.nome), 'sedes', 'sede')}`;
-    return 'Ninguém recebeu: o aviso ficou sem destinatário';
+    if (branchIds.length > 0) return t`Para ${describe(branchIds.map(id => branches?.find(branch => branch.id === id)?.nome), t('sedes'), t('sede'))}`;
+    return t('Ninguém recebeu: o aviso ficou sem destinatário');
   };
 
   const goToPage = (target: number) => {
@@ -64,7 +65,7 @@ export function NotificationManager({ eventId, userId, filialIds }: Notification
   return (
     <div className="max-w-3xl space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
-      <QuerySection query={notices} errorMessage="Não foi possível carregar os avisos">
+      <QuerySection query={notices} errorMessage={t('Não foi possível carregar os avisos')}>
         {data => {
           const visible = filialIds
             ? data.filter(({ authorId, authorType }) => authorId === userId && authorType === 'representante_delegacao')
@@ -73,9 +74,9 @@ export function NotificationManager({ eventId, userId, filialIds }: Notification
           const currentPage = Math.min(page, totalPages);
           return (
             <>
-              {!isReadOnly && <PageActions><NewButton label="Novo aviso" onClick={() => setIsWriting(true)} /></PageActions>}
+              {!isReadOnly && <PageActions><NewButton label={t('Novo aviso')} onClick={() => setIsWriting(true)} /></PageActions>}
               {visible.length === 0 ? (
-                <EmptyState title="Nenhum aviso ainda" description="Os avisos que você mandar ficam aqui." />
+                <EmptyState title={t('Nenhum aviso ainda')} description={t('Os avisos que você mandar ficam aqui.')} />
               ) : (
                 <ul ref={listRef} className="scroll-mt-20 space-y-3">
                   {visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(notice => (
@@ -103,9 +104,9 @@ export function NotificationManager({ eventId, userId, filialIds }: Notification
       {showingReadersOf && <NotificationReadersDialog notice={showingReadersOf} onClose={() => setShowingReadersOf(null)} />}
       {hiding && (
         <ConfirmDialog
-          title="Esconder este aviso?"
-          description={<><strong className="break-words">{hiding.title}</strong> some da tela dos atletas. Você pode mostrar de novo depois.</>}
-          confirmLabel="Esconder aviso"
+          title={t('Esconder este aviso?')}
+          description={<>{rich`${<strong className="break-words">{hiding.title}</strong>} some da tela dos atletas. Você pode mostrar de novo depois.`}</>}
+          confirmLabel={t('Esconder aviso')}
           isSaving={setVisibility.isPending}
           onConfirm={() => setVisibility.mutate({ id: hiding.id, isVisible: false }, { onSettled: () => setHiding(null) })}
           onClose={() => setHiding(null)}

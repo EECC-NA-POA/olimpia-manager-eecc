@@ -6,6 +6,7 @@ import '@/styles/boards/field.css';
 import { Grass } from './Grass';
 import { MATERIALS as M } from './materials';
 import { Figure, paint } from './Piece';
+import { t } from '@/i18n/t';
 
 const WIDTH = 328;
 const HEIGHT = 136;
@@ -29,7 +30,7 @@ interface BarVenueProps {
 }
 
 /** A barra entre os postes, com o colchão atrás. Quando ela sobe, a pessoa e a placa sobem junto. */
-export function BarVenue({ place, bar, label = `Barra em ${formatBar(bar)}`, isWoman, color = 0, className, onPickBar }: BarVenueProps) {
+export function BarVenue({ place, bar, label = t`Barra em ${formatBar(bar)}`, isWoman, color = 0, className, onPickBar }: BarVenueProps) {
   const id = useId().replace(/:/g, '');
   const isPole = place === 'pole';
   const y = GROUND - ROOM * bar / Math.max(TOPS[place ?? 'bar'], bar);
@@ -64,7 +65,7 @@ export function BarVenue({ place, bar, label = `Barra em ${formatBar(bar)}`, isW
       </svg>
       <span className="field-athlete field-moving" style={plate.style}><Figure pose="flop" isWoman={isWoman} /></span>
       {onPickBar
-        ? <button type="button" {...plate} aria-label={`${label}. Mudar a altura`} onClick={onPickBar}>{formatBar(bar)}</button>
+        ? <button type="button" {...plate} aria-label={t`${label}. Mudar a altura`} onClick={onPickBar}>{formatBar(bar)}</button>
         : bar > 0 && <span {...plate}>{formatBar(bar)}</span>}
     </div>
   );

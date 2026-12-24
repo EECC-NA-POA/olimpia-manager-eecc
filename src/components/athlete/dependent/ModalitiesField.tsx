@@ -9,8 +9,9 @@ import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { getModalityTitle, hasVacancy } from '@/lib/modalityEligibility';
 import type { useChildrenModalities } from './useChildrenModalities';
+import { t } from '@/i18n/t';
 
-export const ALL_FULL = 'As modalidades infantis estão sem vagas. Fale com a organização.';
+export const ALL_FULL = t('As modalidades infantis estão sem vagas. Fale com a organização.');
 
 interface ModalitiesFieldProps {
   form: UseFormReturn<DependentRegisterFormData>;
@@ -26,8 +27,8 @@ export const ModalitiesField = ({ form, eventId, modalities }: ModalitiesFieldPr
   if (!forChild) {
     if (!hasLoadFailed(modalities)) return <LoadingState />;
     return (
-      <FormAlert message="Não foi possível carregar as modalidades. Verifique sua internet.">
-        <Button type="button" variant="outline" className="w-full" onClick={() => refetch()}>Tentar novamente</Button>
+      <FormAlert message={t('Não foi possível carregar as modalidades. Verifique sua internet.')}>
+        <Button type="button" variant="outline" className="w-full" onClick={() => refetch()}>{t('Tentar novamente')}</Button>
       </FormAlert>
     );
   }
@@ -37,7 +38,7 @@ export const ModalitiesField = ({ form, eventId, modalities }: ModalitiesFieldPr
   if (open.length === 0) {
     return (
       <p className="rounded-lg bg-muted p-3 text-base">
-        {full.length > 0 ? ALL_FULL : 'Este evento não tem modalidade infantil para esta criança. Fale com a organização.'}
+        {full.length > 0 ? ALL_FULL : t('Este evento não tem modalidade infantil para esta criança. Fale com a organização.')}
       </p>
     );
   }
@@ -49,7 +50,7 @@ export const ModalitiesField = ({ form, eventId, modalities }: ModalitiesFieldPr
       render={({ field }) => (
         <FormItem>
           <ToggleList
-            label="Modalidades infantis"
+            label={t('Modalidades infantis')}
             options={open.map(modality => ({
               value: modality.id.toString(),
               label: getModalityTitle(modality),
@@ -61,7 +62,7 @@ export const ModalitiesField = ({ form, eventId, modalities }: ModalitiesFieldPr
               form.clearErrors('modalidades');
             }}
           />
-          {full.length > 0 && <p className="text-base text-muted-foreground">Sem vagas: {full.map(getModalityTitle).join(', ')}.</p>}
+          {full.length > 0 && <p className="text-base text-muted-foreground">{t`Sem vagas: ${full.map(getModalityTitle).join(', ')}.`}</p>}
           <FormMessage />
         </FormItem>
       )}

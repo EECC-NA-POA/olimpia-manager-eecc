@@ -12,6 +12,7 @@ import { goBackScreens } from '@/hooks/useBackButton';
 import { usePlans } from '@/hooks/usePlans';
 import { useTeams } from '@/hooks/useTeams';
 import { AREAS } from '@/lib/access/roles';
+import { t } from '@/i18n/t';
 
 /** Montar as provas: a lista e, com uma modalidade no endereço, o desenho dela */
 export default function PlanPage() {
@@ -38,10 +39,10 @@ function PlanContent() {
     return (
       <>
         {!item && <DetailHeader onBack={goBack} />}
-        <QuerySection query={plans} errorMessage="Não foi possível carregar esta prova">
+        <QuerySection query={plans} errorMessage={t('Não foi possível carregar esta prova')}>
           {() => item
             ? <PlanScreen key={modalityId} eventId={currentEventId!} item={item} onBack={goBack} />
-            : <EmptyState title="Prova não encontrada" description="Ela pode ter sido apagada, ou é de outro evento." action={<Button size="lg" onClick={goBack}>Ver todas as provas</Button>} />}
+            : <EmptyState title={t('Prova não encontrada')} description={t('Ela pode ter sido apagada, ou é de outro evento.')} action={<Button size="lg" onClick={goBack}>{t('Ver todas as provas')}</Button>} />}
         </QuerySection>
       </>
     );
@@ -53,5 +54,5 @@ function PlanContent() {
     fetchStatus: plans.data ? teams.fetchStatus : plans.fetchStatus,
     refetch: () => { if (plans.isError) plans.refetch(); if (teams.isError) teams.refetch(); },
   };
-  return <QuerySection query={query} errorMessage="Não foi possível carregar as provas">{data => <PlanList {...data} />}</QuerySection>;
+  return <QuerySection query={query} errorMessage={t('Não foi possível carregar as provas')}>{data => <PlanList {...data} />}</QuerySection>;
 }

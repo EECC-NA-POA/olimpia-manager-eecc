@@ -15,6 +15,7 @@ import type { PublicBranch } from '@/lib/publicEvents';
 import { supabase } from '@/lib/supabase';
 import { matchesSearch } from '@/lib/text';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 interface WelcomePolicyBranchModalProps {
   onSignOut: () => void;
@@ -23,7 +24,7 @@ interface WelcomePolicyBranchModalProps {
 
 /** Sede de fora do Brasil leva o país no título do grupo */
 const getRegion = ({ estado, pais }: PublicBranch) =>
-  [getStateName(estado), pais !== 'Brasil' && pais].filter(Boolean).join(', ') || 'Outras';
+  [getStateName(estado), pais !== 'Brasil' && pais].filter(Boolean).join(', ') || t('Outras');
 
 /** No primeiro acesso, a pessoa diz de que sede é. Só a organização muda depois. */
 export const WelcomePolicyBranchModal = ({ onSignOut, onComplete }: WelcomePolicyBranchModalProps) => {
@@ -39,10 +40,10 @@ export const WelcomePolicyBranchModal = ({ onSignOut, onComplete }: WelcomePolic
     setIsSaving(false);
     if (error || !saved.length) {
       console.error('Erro ao salvar a sede:', error);
-      toast.error('Não foi possível salvar a sede. Confira a internet e tente de novo.');
+      toast.error(t('Não foi possível salvar a sede. Confira a internet e tente de novo.'));
       return;
     }
-    toast.success('Sede salva.');
+    toast.success(t('Sede salva.'));
     onComplete();
   };
 
@@ -50,12 +51,12 @@ export const WelcomePolicyBranchModal = ({ onSignOut, onComplete }: WelcomePolic
   const regions = [...new Set(found.map(getRegion))].sort((a, b) => a.localeCompare(b));
 
   const renderBranches = () => {
-    if (!branches) return isError ? <ErrorState compact message="Não foi possível carregar as sedes" onRetry={() => refetch()} /> : <LoadingState />;
+    if (!branches) return isError ? <ErrorState compact message={t('Não foi possível carregar as sedes')} onRetry={() => refetch()} /> : <LoadingState />;
     if (found.length === 0) {
       return (
         <div className="space-y-4 py-8 text-center text-base">
-          <p>Nenhuma sede com esse nome. Tente pela cidade.</p>
-          <Button variant="outline" onClick={() => setSearch('')}>Limpar busca</Button>
+          <p>{t('Nenhuma sede com esse nome. Tente pela cidade.')}</p>
+          <Button variant="outline" onClick={() => setSearch('')}>{t('Limpar busca')}</Button>
         </div>
       );
     }
@@ -92,19 +93,19 @@ export const WelcomePolicyBranchModal = ({ onSignOut, onComplete }: WelcomePolic
         onOpenAutoFocus={event => (event.currentTarget as HTMLElement).focus()}
       >
         <AlertDialogHeader className="text-left">
-          <AlertDialogTitle className={DIALOG_TITLE}>Qual é a sua sede?</AlertDialogTitle>
+          <AlertDialogTitle className={DIALOG_TITLE}>{t('Qual é a sua sede?')}</AlertDialogTitle>
           <AlertDialogDescription className="text-base text-foreground">
-            É a sede da Nova Acrópole que você frequenta. Os eventos dela aparecem para você.
+            {t('É a sede da Nova Acrópole que você frequenta. Os eventos dela aparecem para você.')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <SearchInput value={search} onChange={setSearch} label="Buscar por sede ou cidade" />
+        <SearchInput value={search} onChange={setSearch} label={t('Buscar por sede ou cidade')} />
         <div className="min-h-0 flex-1 overflow-y-auto">{renderBranches()}</div>
         <div className="space-y-2">
           <Button className="h-auto min-h-12 w-full whitespace-normal text-base" disabled={!chosen || isSaving} onClick={() => chosen && save(chosen)}>
-            {isSaving ? 'Salvando...' : chosen ? `Confirmar: ${chosen.nome}` : 'Escolha a sua sede'}
+            {isSaving ? t('Salvando...') : chosen ? t`Confirmar: ${chosen.nome}` : t('Escolha a sua sede')}
           </Button>
-          <p className="text-center text-sm text-muted-foreground">Depois, só a organização muda a sede.</p>
-          <Button variant="ghost" className="h-12 w-full text-base" disabled={isSaving} onClick={onSignOut}>Sair da conta</Button>
+          <p className="text-center text-sm text-muted-foreground">{t('Depois, só a organização muda a sede.')}</p>
+          <Button variant="ghost" className="h-12 w-full text-base" disabled={isSaving} onClick={onSignOut}>{t('Sair da conta')}</Button>
         </div>
       </AlertDialogContent>
     </AlertDialog>

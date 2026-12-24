@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { ActionError } from '@/lib/api/actionErrors';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/i18n/t';
 
 /** Colunas que a organização responde */
 export interface ModalityAnswers {
@@ -45,7 +46,7 @@ async function readModality(id: number): Promise<ModalityAnswers | null> {
   return data;
 }
 
-const REFUSED_TEXT = 'O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.';
+const REFUSED_TEXT = t('O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.');
 
 async function readIdsByName(eventId: string, name: string): Promise<number[]> {
   const { data, error } = await supabase.from('modalidades').select('id').eq('evento_id', eventId).eq('nome', name);
@@ -67,7 +68,7 @@ export async function createModality(eventId: string, answers: ModalityAnswers):
 /** Parte do que está gravado agora: outra pessoa pode ter mudado as outras respostas */
 export async function changeModality(id: number, answer: Partial<ModalityAnswers>) {
   const current = await readModality(id);
-  if (!current) throw new ActionError('Esta modalidade não existe mais.');
+  if (!current) throw new ActionError(t('Esta modalidade não existe mais.'));
   const next = { ...current, ...answer };
   const failure = await runOrFallback('atualizar_modalidade', { modalidade_id: id, ...toParams(next) },
     () => supabase.from('modalidades').update(next).eq('id', id));

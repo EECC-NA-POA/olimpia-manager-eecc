@@ -2,6 +2,7 @@ import '@/styles/board.css';
 import '@/styles/boards/start.css';
 import { DragRow } from './DragRow';
 import { Figure, paint, type PieceData } from './Piece';
+import { t } from '@/i18n/t';
 
 export interface BibPiece extends PieceData {
   number?: string;
@@ -27,7 +28,7 @@ export function Bib({ number, race = 0, name, detail, result, tone, action, colo
     >
       {name && tone !== 'muted' && <Figure pose="stand" isWoman={isWoman} />}
       <span className={`bib-paper is-race-${Math.min(race, 3)} ${name && !number ? 'is-unnumbered' : ''}`} aria-hidden={!!name}>
-        {name ? number ?? getInitials(name) : action ?? 'Livre'}
+        {name ? number ?? getInitials(name) : action ?? t('Livre')}
       </span>
       {name && <span className="sr-only">{[number, name, result].filter(Boolean).join(', ')}{typeof detail === 'string' && `, ${detail}`}</span>}
     </Row>

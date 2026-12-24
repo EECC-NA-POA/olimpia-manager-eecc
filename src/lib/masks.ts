@@ -1,3 +1,5 @@
+import { bit, t, tSaved } from '@/i18n/t';
+
 /** Máscaras de digitação e validação de documento. Recebem o texto do campo e devolvem o texto formatado. */
 
 export const onlyDigits = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '');
@@ -61,5 +63,5 @@ export const formatPhone = (phone: string | null) => {
 
 export const formatDocument = (type: string | null, number: string | null) => {
   if (!number) return '';
-  return `${type ?? 'Documento'} ${type === 'CPF' ? maskCpf(number) : number}`;
+  return t`${type ? tSaved(type) : bit`Documento`} ${type === 'CPF' ? maskCpf(number) : number}`;
 };

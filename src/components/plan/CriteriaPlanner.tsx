@@ -14,6 +14,7 @@ import type { BoardProps, PlanBoard, PlannerProps } from './board';
 import { BoardPlanner } from './BoardPlanner';
 import { CriteriaSheets } from './CriteriaSheets';
 import { JudgesDialog } from './JudgesDialog';
+import { bit, t } from '@/i18n/t';
 
 const PAGE = 8;
 const EMPTY = listLanes(3).map(number => ({ number }));
@@ -43,29 +44,29 @@ export function CriteriaPlanner(props: PlannerProps) {
   );
 
   // Só nascem de novo quando o desenho muda: senão, a cada gravação o foco do teclado se perderia
-  const note = isWork ? `Escreva este número no trabalho${hidesNames ? ', sem o nome' : ''}` : undefined;
+  const note = isWork ? t`Escreva este número no trabalho${hidesNames ? bit`, sem o nome` : bit``}` : undefined;
   const Board = useMemo(() => createBoard(venue, isTeam, note), [venue, isTeam, note]);
   const Preview = useMemo(() => createPreview(venue, isTeam), [venue, isTeam]);
 
   const board: PlanBoard = {
-    title: isWork ? 'Número dos trabalhos' : 'Ordem de apresentação',
+    title: isWork ? t('Número dos trabalhos') : t('Ordem de apresentação'),
     text: getOrderText(venue),
     words: {
-      help: `Toque em uma ${isTeam ? 'equipe' : 'pessoa'} e depois no número.`,
-      waiting: 'Ainda sem número',
-      complete: isTeam ? 'Todas têm número' : 'Todos têm número',
-      without: 'sem número',
-      takeOut: 'Tirar o número',
-      draw: isWork ? 'Sortear os números' : 'Sortear a ordem',
-      draft: hidesNames ? 'Por enquanto, só a organização vê. O jurado vê o número, sem o nome.' : undefined,
+      help: t`Toque em uma ${isTeam ? bit`equipe` : bit`pessoa`} e depois no número.`,
+      waiting: t('Ainda sem número'),
+      complete: isTeam ? t('Todas têm número') : t('Todos têm número'),
+      without: t('sem número'),
+      takeOut: t('Tirar o número'),
+      draw: isWork ? t('Sortear os números') : t('Sortear a ordem'),
+      draft: hidesNames ? t('Por enquanto, só a organização vê. O jurado vê o número, sem o nome.') : undefined,
     },
     surface: venue === 'mic' || !venue ? 'stage' : venue,
     pose: 'stand',
     size: { initial: entrants.length },
     getLanes: listLanes,
     getStartText: () => isWork
-      ? `Cada trabalho ganha um número${hidesNames ? ', e o jurado não vê o nome' : ''}.`
-      : `Uma ${isTeam ? 'equipe' : 'pessoa'} de cada vez, na ordem do sorteio.`,
+      ? t`Cada trabalho ganha um número${hidesNames ? bit`, e o jurado não vê o nome` : bit``}.`
+      : t`Uma ${isTeam ? bit`equipe` : bit`pessoa`} de cada vez, na ordem do sorteio.`,
     Board,
     Preview,
     Sheets: CriteriaSheets,

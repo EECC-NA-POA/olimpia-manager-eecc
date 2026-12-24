@@ -16,6 +16,7 @@ import { ExpandableRow } from '../components/ListRow';
 import { SearchInput } from '../components/SearchInput';
 import { TeamPeople } from './TeamPeople';
 import { getTeamCount, getTeamDetail } from './teamText';
+import { bit, t } from '@/i18n/t';
 
 const ALL = 'all';
 
@@ -62,7 +63,7 @@ function TeamList({ eventId, modalities, teams, canScore }: AllTeamsProps) {
     .filter(group => group.teams.length > 0);
 
   if (teams.length === 0) {
-    return <EmptyState title="Nenhuma equipe ainda" description={`Monte a primeira em ${canScore ? 'Montar equipes' : 'Minhas equipes'}.`} />;
+    return <EmptyState title={t('Nenhuma equipe ainda')} description={t`Monte a primeira em ${canScore ? bit`Montar equipes` : bit`Minhas equipes`}.`} />;
   }
 
   const clearFilters = () => {
@@ -75,15 +76,15 @@ function TeamList({ eventId, modalities, teams, canScore }: AllTeamsProps) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <SearchInput label="Buscar equipe ou atleta" value={search} onChange={setSearch} />
+        <SearchInput label={t('Buscar equipe ou atleta')} value={search} onChange={setSearch} />
         <div className="grid auto-cols-fr grid-flow-col gap-3 lg:auto-cols-[16rem]">
-          <Filter label="Modalidade" closedText="Modalidades" allText="Todas as modalidades" options={modalityOptions} value={modalityId} onChange={setModalityId} />
-          <Filter label="Sede" closedText="Sedes" allText="Todas as sedes" options={branches} value={branchId} onChange={setBranchId} />
+          <Filter label={t('Modalidade')} closedText={t('Modalidades')} allText={t('Todas as modalidades')} options={modalityOptions} value={modalityId} onChange={setModalityId} />
+          <Filter label={t('Sede')} closedText={t('Sedes')} allText={t('Todas as sedes')} options={branches} value={branchId} onChange={setBranchId} />
         </div>
       </div>
 
       {groups.length === 0 && (
-        <EmptyState title="Nenhuma equipe encontrada" action={<Button variant="outline" onClick={clearFilters}>Limpar filtros</Button>} />
+        <EmptyState title={t('Nenhuma equipe encontrada')} action={<Button variant="outline" onClick={clearFilters}>{t('Limpar filtros')}</Button>} />
       )}
       {groups.map(({ modality, teams: shownTeams }) => {
         const rows = (
@@ -166,7 +167,7 @@ function ScoredTeams({ children, ...props }: ScoredTeamsProps) {
 
   return (
     <>
-      <p className="text-sm font-medium text-amber-800">Falta a regra de pontuação desta modalidade. Ela fica em Administração, Regras de Pontuação.</p>
+      <p className="text-sm font-medium text-amber-800">{t('Falta a regra de pontuação desta modalidade. Ela fica em Administração, Regras de Pontuação.')}</p>
       {children}
     </>
   );

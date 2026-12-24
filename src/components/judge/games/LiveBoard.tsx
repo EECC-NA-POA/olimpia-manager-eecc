@@ -5,13 +5,14 @@ import { paint } from '@/components/venue/Piece';
 import { Flip } from '@/components/venue/ScoreFlips';
 import { ServeBall } from '@/components/venue/ServeBall';
 import type { LiveGame } from '@/lib/liveGame';
-import { type GameRules, getGoal, type Noun, type Side } from '@/lib/sports';
+import { BURNED, type GameRules, getGoal, type Noun, type Side } from '@/lib/sports';
 import '@/styles/boards/game.css';
+import { t } from '@/i18n/t';
 
 /** O que um toque soma agora: no tênis é o game, e o ponto no set que decide */
 export const getTouchUnit = (rules: GameRules, index: number): Noun => rules.format.tempos ? rules.sport.unit : getGoal(rules, index).unit;
 
-const getButton = ({ one }: Noun, isPart: boolean) => isPart ? `Ganhou a ${one}` : one === 'queimado' ? 'Queimou +1' : `+1 ${one}`;
+const getButton = ({ one }: Noun, isPart: boolean) => isPart ? t`Ganhou a ${one}` : one === BURNED.one ? t('Queimou +1') : `+1 ${one}`;
 
 interface LiveBoardProps {
   rules: GameRules;
@@ -33,7 +34,7 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
   // Sem as placas embaixo, a mesa pequena chega mais perto
   const isWhole = !table.includes('is-close');
   return (
-    <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''} ${table}`} role="group" aria-label="Placar" style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
+    <div className={`live ${steps && steps.length > 3 ? 'has-rows' : ''} ${table}`} role="group" aria-label={t('Placar')} style={{ '--rim': COURTS[venue].rim } as CSSProperties}>
       <span className="live-floor"><CourtGround venue={venue} isWhole={isWhole} /></span>
       {order.map((side, index) => {
         const { name, color, people, isWoman } = pieces[side]!;
@@ -52,11 +53,11 @@ export function LiveBoard({ rules, pieces, live, onPoint }: LiveBoardProps) {
           <div key={side} className={className} style={paint(color)}>
             {body}
             <span className={`grid gap-1 min-[360px]:gap-2 ${steps.length > 3 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-              {steps.map(value => <button key={value} type="button" className="live-plus" onClick={() => onPoint(side, value)} aria-label={`${value} ${value === 1 ? unit.one : unit.many} para ${name}`}>+{value}</button>)}
+              {steps.map(value => <button key={value} type="button" className="live-plus" onClick={() => onPoint(side, value)} aria-label={t`${value} ${value === 1 ? unit.one : unit.many} para ${name}`}>+{value}</button>)}
             </span>
           </div>
         ) : (
-          <button key={side} type="button" className={className} style={paint(color)} onClick={() => onPoint(side)} aria-label={`${getButton(unit, isPull)}, ${name}, tem ${score[side]}`}>
+          <button key={side} type="button" className={className} style={paint(color)} onClick={() => onPoint(side)} aria-label={t`${getButton(unit, isPull)}, ${name}, tem ${score[side]}`}>
             {body}
             <span className={`live-plus ${isPull ? 'is-pull' : ''}`}>{getButton(unit, isPull)}</span>
           </button>

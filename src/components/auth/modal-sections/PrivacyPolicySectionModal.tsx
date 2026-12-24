@@ -6,6 +6,7 @@ import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fetchActivePrivacyPolicy } from '@/lib/api/privacyPolicy';
+import { t } from '@/i18n/t';
 
 export const PrivacyPolicySectionModal = ({ onClose }: { onClose: () => void }) => {
   const { data: policy, isLoading, isLoadingError, refetch } = useQuery({
@@ -26,18 +27,18 @@ export const PrivacyPolicySectionModal = ({ onClose }: { onClose: () => void }) 
         }}
       >
         <DialogHeader className="text-left max-sm:pl-0">
-          <DialogTitle className="text-xl">Política de privacidade</DialogTitle>
+          <DialogTitle className="text-xl">{t('Política de privacidade')}</DialogTitle>
         </DialogHeader>
         {isLoading ? (
           <LoadingState />
         ) : isLoadingError ? (
-          <ErrorState onRetry={() => refetch()} message="Não foi possível carregar a política" />
+          <ErrorState onRetry={() => refetch()} message={t('Não foi possível carregar a política')} />
         ) : policy ? (
           <div className="rich-text"><ReactMarkdown>{policy}</ReactMarkdown></div>
         ) : (
-          <EmptyState title="A política ainda não foi publicada" description="Fale com a organização." />
+          <EmptyState title={t('A política ainda não foi publicada')} description={t('Fale com a organização.')} />
         )}
-        <Button size="lg" className="min-h-12 w-full text-base" onClick={onClose}>Fechar</Button>
+        <Button size="lg" className="min-h-12 w-full text-base" onClick={onClose}>{t('Fechar')}</Button>
       </DialogContent>
     </Dialog>
   );

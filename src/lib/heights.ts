@@ -2,6 +2,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import type { Score, ScoreChanges } from './api/scores';
 import { formatMeters } from './attempts';
 import { type FieldValue, getHeightKey, parseHeightKey, SITUATION_KEY } from './scoring';
+import { bit, t } from '@/i18n/t';
 
 type Values = Score['values'];
 
@@ -158,10 +159,10 @@ export const listColumns = (people: Values[]) => [...new Set(listBars(people))].
 
 /** A linha da folha: "1,00 O, 1,05 XO, 1,10 parou" */
 export const describeRow = (values: Values) => values[SITUATION_KEY]?.text
-  ?? getHeightMarks(values).map(({ bar, text }) => `${formatShortBar(bar)} ${text === STOPPED ? 'parou' : text}`).join(', ');
+  ?? getHeightMarks(values).map(({ bar, text }) => t`${formatShortBar(bar)} ${text === STOPPED ? bit`parou` : text}`).join(', ');
 
 /** Como o atleta lê: "passou na 2ª". Nulo para o que não é um salto. */
 export function describeJump(text: string): string | null {
-  if (isCleared(text)) return `passou na ${text.length}ª`;
-  return text.includes(MISSED) ? 'não passou' : null;
+  if (isCleared(text)) return t`passou na ${text.length}ª`;
+  return text.includes(MISSED) ? t('não passou') : null;
 }

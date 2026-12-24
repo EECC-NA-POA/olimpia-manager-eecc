@@ -3,6 +3,7 @@ import type { RaceVenue } from '@/lib/venues';
 import { Figure, paint } from './Piece';
 import '@/styles/boards/start.css';
 import '@/styles/boards/finish.css';
+import { t } from '@/i18n/t';
 
 interface FinishTrussProps {
   /** Voltar ou fechar */
@@ -47,13 +48,13 @@ interface FinishFunnelProps {
 /** O funil depois da linha: quem chegou espera ali até o juiz dizer o número */
 export const FinishFunnel = ({ venue, bibs, rest, children }: FinishFunnelProps) => (
   <div className={`finish-funnel start-scene is-${venue}`}>
-    <ol className="finish-bibs" aria-label="Últimas chegadas">
+    <ol className="finish-bibs" aria-label={t('Últimas chegadas')}>
       {bibs.map(({ id, number, time, tone, label, onPick }) => (
         <li key={id}>
           <button type="button" className={`finish-bib is-${tone}`} aria-label={label} onClick={onPick}><b>{number}</b>{time}</button>
         </li>
       ))}
-      {rest && <li><button type="button" className="finish-rest" aria-label={`Mais ${rest.count} tempos sem número`} onClick={rest.onPick}>+{rest.count}</button></li>}
+      {rest && <li><button type="button" className="finish-rest" aria-label={t`Mais ${rest.count} tempos sem número`} onClick={rest.onPick}>+{rest.count}</button></li>}
     </ol>
     {children}
   </div>
@@ -63,7 +64,7 @@ export const FinishFunnel = ({ venue, bibs, rest, children }: FinishFunnelProps)
 export const FinishArt = ({ venue, isWoman, children }: { venue: RaceVenue | null; isWoman?: boolean; children: ReactNode }) => (
   <div className="board board-track">
     <div className={`start-scene is-${venue}`}>
-      <p className="start-truss" aria-hidden>Chegada</p>
+      <p className="start-truss" aria-hidden>{t('Chegada')}</p>
       <div className="start-ground finish-art">
         {children}
         <span style={paint(3)} aria-hidden><Figure pose="win" isWoman={isWoman} /></span>

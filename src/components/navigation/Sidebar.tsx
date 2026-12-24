@@ -8,9 +8,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getDisplayName, getInitials } from '@/lib/userDisplay';
 import { cn } from '@/lib/utils';
 import { FOCUS_RING } from './parts';
+import { LanguagePicker } from './LanguagePicker';
 import { useLogout } from './useLogout';
 import { NARROW_ITEM, NarrowGroups, OpenGroups } from './SidebarGroups';
 import type { TaskMenu } from './useTaskMenu';
+import { t } from '@/i18n/t';
 
 const COLLAPSED_KEY = 'olimpia_menu_recolhido';
 
@@ -28,7 +30,7 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
     setIsNarrow(!isNarrow);
   };
   const ToggleIcon = isNarrow ? PanelLeftOpen : PanelLeftClose;
-  const toggleLabel = isNarrow ? 'Abrir o menu' : 'Recolher o menu';
+  const toggleLabel = isNarrow ? t('Abrir o menu') : t('Recolher o menu');
   // Enquanto o perfil não chega, no lugar do nome viria o e-mail
   const name = user && !menu.isLoading ? getDisplayName(user) : undefined;
 
@@ -37,7 +39,7 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
       <div className={cn('bg-olimpics-green-deep pb-2 pt-2.5 text-white', isNarrow ? 'px-1.5' : 'px-3')}>
         <div className={cn('flex items-center gap-2', isNarrow ? 'flex-col' : 'pl-1')}>
           <img src={eeccLogo} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
-          {!isNarrow && <p className="min-w-0 flex-1 text-sm font-semibold">Olímpia Manager</p>}
+          {!isNarrow && <p className="min-w-0 flex-1 text-sm font-semibold">{t('Olímpia Manager')}</p>}
           <button
             type="button"
             title={toggleLabel}
@@ -57,16 +59,17 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
           className={cn(ON_GREEN, isNarrow ? NARROW_ITEM : 'mt-1 flex min-h-[max(2rem,var(--tap))] items-center gap-2 px-1 text-sm font-medium')}
         >
           <ArrowLeftRight className="h-4 w-4 shrink-0" />
-          Trocar de evento
+          {t('Trocar de evento')}
         </Link>
       </div>
 
-      <nav aria-label="Menu principal" className={cn('relative min-h-0 flex-1 overflow-y-auto overscroll-contain', isNarrow ? 'p-1.5' : 'px-3 py-2')}>
+      <nav aria-label={t('Menu principal')} className={cn('relative min-h-0 flex-1 overflow-y-auto overscroll-contain', isNarrow ? 'p-1.5' : 'px-3 py-2')}>
         {menu.isLoading ? (
           <div aria-hidden className="space-y-3 p-2">
             {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} className="h-7 bg-olimpics-green-deep/10" />)}
           </div>
         ) : isNarrow ? <NarrowGroups menu={menu} /> : <OpenGroups menu={menu} />}
+        {!isNarrow && <LanguagePicker className="pl-3 text-sm" />}
       </nav>
 
       <div className={cn('flex items-center gap-1 border-t border-olimpics-green-deep/15 py-2', isNarrow ? 'flex-col px-1.5' : 'px-2')}>
@@ -82,7 +85,7 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
             {!isNarrow && (name
               ? <span className="line-clamp-2 break-words text-sm font-semibold leading-tight">{name}</span>
               : <Skeleton className="mb-1.5 h-3.5 w-28 bg-olimpics-green-deep/10" />)}
-            Meu perfil
+            {t('Meu perfil')}
           </span>
         </NavLink>
         <button
@@ -91,7 +94,7 @@ export function Sidebar({ menu }: { menu: TaskMenu }) {
           className={cn(ON_CREAM, isNarrow ? NARROW_ITEM : 'flex min-h-[max(2.25rem,var(--tap))] shrink-0 items-center gap-1.5 px-2 text-sm font-medium')}
         >
           <LogOut className="h-[1.125rem] w-[1.125rem] shrink-0" />
-          Sair
+          {t('Sair')}
         </button>
         {question}
       </div>

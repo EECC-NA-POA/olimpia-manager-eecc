@@ -15,6 +15,7 @@ import { clearSavedNotices } from './clearSavedNotices';
 import { readScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
 import { useQueueAction } from './useQueueAction';
+import { bit, t } from '@/i18n/t';
 
 export interface ConfirmableEntry {
   id: string;
@@ -52,7 +53,7 @@ interface ConfirmScoresProps {
 
 const isPending = ({ scores }: ConfirmableEntry) => scores.some(({ values }) => !isConfirmed(values));
 const describeProgress = ({ scored, total, place, isConfirmed: isChecked }: Progress) =>
-  [`${scored} de ${total} com nota`, place && ` ${place}`, isChecked && scored > 0 && ', conferidos'].filter(Boolean).join('');
+  [t`${scored} de ${total} com nota`, place && ` ${place}`, isChecked && scored > 0 && t(', conferidos')].filter(Boolean).join('');
 
 /** O juiz compara com o papel e confirma. Até lá, o atleta vê o resultado como provisório. */
 export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmScoresProps) {
@@ -72,7 +73,7 @@ export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmS
   const isAllDone = pending.length === 0 && (progress ? isAllScored && progress.isConfirmed : scored.length > 0);
   if (!progress && scored.length === 0) return null;
 
-  const count = pending.length === 1 ? 'Conferir 1 resultado' : `Conferir ${pending.length === progress?.total ? 'os ' : ''}${pending.length} resultados`;
+  const count = pending.length === 1 ? t('Conferir 1 resultado') : t`Conferir ${pending.length === progress?.total ? bit`os ` : bit``}${pending.length} resultados`;
   return (
     <div>
       {/* Com a altura do botão mesmo sem ele: a primeira nota não pode empurrar a lista */}
@@ -80,7 +81,7 @@ export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmS
         {isAllDone ? (
           <p className="flex items-center gap-2 font-medium text-green-800">
             <CheckCheck aria-hidden className="h-5 w-5 shrink-0" />
-            {progress ? 'Tudo lançado e conferido' : 'Tudo o que você lançou aqui está conferido'}
+            {progress ? t('Tudo lançado e conferido') : t('Tudo o que você lançou aqui está conferido')}
           </p>
         ) : progress && !(isAllScored && pending.length > 0) && <p>{describeProgress(progress)}</p>}
         {pending.length > 0 && (
@@ -90,7 +91,7 @@ export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmS
             onClick={() => { clearSavedNotices(); panel.open(id); }}
           >
             <CheckCheck aria-hidden className="mr-2 h-5 w-5" />
-            {progress && !isAllScored ? `Conferir ${pending.length}` : count}
+            {progress && !isAllScored ? t`Conferir ${pending.length}` : count}
           </Button>
         )}
       </div>
@@ -127,9 +128,9 @@ function ConfirmScreen({ modalityId, context, fields, modelFields, entries, rend
     setSent(entries);
     void run({
       store: () => queue.confirm(selected.flatMap(({ scores }) => scores), { modalityId }),
-      sentText: 'Resultados conferidos',
-      storedText: 'Conferência guardada neste celular',
-      refusedText: 'A conferência não foi salva',
+      sentText: t('Resultados conferidos'),
+      storedText: t('Conferência guardada neste celular'),
+      refusedText: t('A conferência não foi salva'),
       onDone: () => { onMark([]); onClose(); },
     });
   };
@@ -142,17 +143,17 @@ function ConfirmScreen({ modalityId, context, fields, modelFields, entries, rend
         onOpenAutoFocus={event => { event.preventDefault(); titleRef.current?.focus(); }}
       >
         <div className="space-y-1 border-b px-4 py-3 pr-14 sm:px-6">
-          <DialogTitle ref={titleRef} tabIndex={-1} className="font-display text-2xl leading-tight text-olimpics-green-deep outline-none">Conferir resultados</DialogTitle>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="font-display text-2xl leading-tight text-olimpics-green-deep outline-none">{t('Conferir resultados')}</DialogTitle>
           <DialogDescription className="break-words text-base text-foreground">{context}</DialogDescription>
         </div>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
           {rows.length === 0 ? (
-            <p className="py-8 text-center">Não falta conferir nada aqui.</p>
+            <p className="py-8 text-center">{t('Não falta conferir nada aqui.')}</p>
           ) : (
             <>
-              <p>Compare com o papel e marque os que estão certos.</p>
-              <RowBox label="Resultados para conferir">
+              <p>{t('Compare com o papel e marque os que estão certos.')}</p>
+              <RowBox label={t('Resultados para conferir')}>
                 {rows.map(({ id, mark, name, number, scores }) => {
                   const isOn = marked.includes(mark);
                   // Atleta que entrou depois na equipe pode ter outro valor: os dois aparecem
@@ -189,23 +190,23 @@ function ConfirmScreen({ modalityId, context, fields, modelFields, entries, rend
               </RowBox>
               {rows.length > 1 && (
                 <Button variant="outline" className="h-auto min-h-12 w-full whitespace-normal text-base" onClick={() => onMark(isAllMarked ? [] : rows.map(({ mark }) => mark))}>
-                  {isAllMarked ? 'Desmarcar todos' : `Todos estão certos: marcar os ${rows.length}`}
+                  {isAllMarked ? t('Desmarcar todos') : t`Todos estão certos: marcar os ${rows.length}`}
                 </Button>
               )}
-              <p className="text-sm text-muted-foreground">Achou um errado? Deixe sem marcar, volte e toque nele para corrigir.</p>
+              <p className="text-sm text-muted-foreground">{t('Achou um errado? Deixe sem marcar, volte e toque nele para corrigir.')}</p>
             </>
           )}
         </div>
 
         <div className="border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
           {rows.length === 0 ? (
-            <Button variant="outline" className="h-12 w-full text-base" onClick={onClose}>Voltar</Button>
+            <Button variant="outline" className="h-12 w-full text-base" onClick={onClose}>{t('Voltar')}</Button>
           ) : (
             <>
-              <p className="mb-2 text-center text-sm">{selected.length} de {rows.length} {rows.length === 1 ? 'marcado' : 'marcados'}. Depois de confirmar, o atleta vê como oficial.</p>
+              <p className="mb-2 text-center text-sm">{t`${selected.length} de ${rows.length} ${rows.length === 1 ? bit`marcado` : bit`marcados`}. Depois de confirmar, o atleta vê como oficial.`}</p>
               <Button className="h-auto min-h-12 w-full whitespace-normal text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={selected.length === 0 || isSending} onClick={send}>
                 {isSending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {selected.length === 0 ? 'Marque os que estão certos' : `Confirmar ${selected.length}`}
+                {selected.length === 0 ? t('Marque os que estão certos') : t`Confirmar ${selected.length}`}
               </Button>
             </>
           )}
@@ -220,5 +221,5 @@ function WaitingNotice({ count }: { count: number }) {
   const [isShown] = useState(count > 0);
   if (!isShown) return null;
   // A altura das duas frases é a mesma no celular: a que troca não mexe na lista
-  return <p className="mt-1 text-sm max-sm:min-h-10">{count === 0 ? 'As marcas já foram enviadas.' : `Falta enviar ${count === 1 ? '1 marca' : `${count} marcas`}. Os resultados ficam oficiais quando ${count === 1 ? 'ela chegar' : 'elas chegarem'}.`}</p>;
+  return <p className="mt-1 text-sm max-sm:min-h-10">{count === 0 ? t('As marcas já foram enviadas.') : t`Falta enviar ${count === 1 ? bit`1 marca` : bit`${count} marcas`}. Os resultados ficam oficiais quando ${count === 1 ? bit`ela chegar` : bit`elas chegarem`}.`}</p>;
 }

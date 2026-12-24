@@ -1,11 +1,12 @@
 import eeccLogo from '@/assets/brand/eecc.webp';
+import { t } from '@/i18n/t';
 
 interface LoadingImageProps {
   text?: string;
   size?: 'sm' | 'md' | 'lg';
 }
 
-export function LoadingImage({ text = "Carregando...", size = 'md' }: LoadingImageProps) {
+export function LoadingImage({ text = t('Carregando...'), size = 'md' }: LoadingImageProps) {
   const imgSize  = { sm: 'w-10 h-10', md: 'w-16 h-16', lg: 'w-24 h-24' }[size];
   const ringSize = { sm: 'w-16 h-16', md: 'w-24 h-24', lg: 'w-32 h-32' }[size];
 

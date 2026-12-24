@@ -9,6 +9,7 @@ import { type ActivityForm, hasDayTimes, toActivityInput } from './activityForm'
 import { AudienceFields, NameField, NextDayQuestion, PlaceFields, WhenFields } from './ActivityFields';
 import { getAudienceText, getPlaceText, getUntilText, getWhenLines } from './activityText';
 import { DeleteActivityButton } from './DeleteActivityButton';
+import { t } from '@/i18n/t';
 
 export interface ActivityViewProps {
   form: UseFormReturn<ActivityForm>;
@@ -56,16 +57,16 @@ export function ActivitySteps({
   const asksAgain = { skip: isEditing && isWeekly === wasWeekly, follows: REPEATS_STEP };
 
   const steps: FormStep<ActivityForm>[] = [
-    { title: 'Qual é a atividade?', fields: ['name'], focus: 'name', hideLabels: true, skip: isEditing, content: <NameField form={form} /> },
+    { title: t('Qual é a atividade?'), fields: ['name'], focus: 'name', hideLabels: true, skip: isEditing, content: <NameField form={form} /> },
     {
-      title: 'É um dia só ou toda semana?',
+      title: t('É um dia só ou toda semana?'),
       fields: [],
       isChoice: true,
       skip: isEditing,
       content: answer => (
         <ChoiceList
-          label="Quando acontece"
-          choices={[{ value: 'once', label: 'Um dia só' }, { value: 'weekly', label: 'Toda semana', hint: 'Treino de terça e quinta, por exemplo' }]}
+          label={t('Quando acontece')}
+          choices={[{ value: 'once', label: t('Um dia só') }, { value: 'weekly', label: t('Toda semana'), hint: t('Treino de terça e quinta, por exemplo') }]}
           // Nada marcado antes de a pessoa responder
           value={furthestStep > REPEATS_STEP ? (isWeekly ? 'weekly' : 'once') : null}
           onPick={value => answer(() => form.setValue('isWeekly', value === 'weekly'))}
@@ -74,7 +75,7 @@ export function ActivitySteps({
     },
     {
       ...asksAgain,
-      title: isWeekly ? 'Quais dias e que horas?' : 'Que dia e que horas?',
+      title: isWeekly ? t('Quais dias e que horas?') : t('Que dia e que horas?'),
       fields: ['date', 'start', 'end', ...(slots.length === 0 ? ['slots' as const] : slotFields('start', 'end')), 'confirmedNights'],
       content: answer => (
         <>
@@ -85,8 +86,8 @@ export function ActivitySteps({
     },
     {
       ...asksAgain,
-      title: 'Onde vai ser?',
-      hint: !isWeekly && 'Se ainda não souber, deixe em branco.',
+      title: t('Onde vai ser?'),
+      hint: !isWeekly && t('Se ainda não souber, deixe em branco.'),
       fields: ['place', ...slotFields('place')],
       focus: isPerDay ? undefined : 'place',
       hideLabels: !isPerDay,
@@ -95,7 +96,7 @@ export function ActivitySteps({
   ];
   if (hasAudience) {
     steps.push({
-      title: 'Para quem é?',
+      title: t('Para quem é?'),
       fields: ['modalityIds'],
       skip: isEditing,
       content: <AudienceFields form={form} options={options} canBeForEveryone={canBeForEveryone} />,
@@ -105,19 +106,19 @@ export function ActivitySteps({
     const input = toActivityInput(values);
     const labels = new Map(options.map(({ id, label }) => [id, label]));
     steps.push({
-      title: 'O que você quer mudar?',
+      title: t('O que você quer mudar?'),
       fields: [],
       content: (
         <AnswerReview
-          actionLabel="Mudar"
+          actionLabel={t('Mudar')}
           disabled={isSaving}
           onCorrect={correct}
           items={[
-            { label: 'Atividade', value: input.name, step: 0 },
-            { label: 'Repete', value: isWeekly ? 'Toda semana' : 'Não, é um dia só', step: REPEATS_STEP },
-            { label: isWeekly ? 'Dias e horário' : 'Dia e horário', value: [...getWhenLines(input), getUntilText(input)].filter(Boolean).join('\n'), step: 2 },
-            { label: 'Local', value: getPlaceText(input) || (isPerDay && 'Um para cada dia'), step: 3 },
-            ...(hasAudience ? [{ label: 'Para quem', value: getAudienceText(input, labels), step: 4 }] : []),
+            { label: t('Atividade'), value: input.name, step: 0 },
+            { label: t('Repete'), value: isWeekly ? t('Toda semana') : t('Não, é um dia só'), step: REPEATS_STEP },
+            { label: isWeekly ? t('Dias e horário') : t('Dia e horário'), value: [...getWhenLines(input), getUntilText(input)].filter(Boolean).join('\n'), step: 2 },
+            { label: t('Local'), value: getPlaceText(input) || (isPerDay && t('Um para cada dia')), step: 3 },
+            ...(hasAudience ? [{ label: t('Para quem'), value: getAudienceText(input, labels), step: 4 }] : []),
           ]}
         />
       ),
@@ -132,8 +133,8 @@ export function ActivitySteps({
         steps={steps}
         navigation={navigation}
         startLabel={null}
-        submitLabel="Salvar atividade"
-        submittingLabel="Salvando..."
+        submitLabel={t('Salvar atividade')}
+        submittingLabel={t('Salvando...')}
         isSubmitting={isSaving}
         error={null}
         onSubmit={onSubmit}

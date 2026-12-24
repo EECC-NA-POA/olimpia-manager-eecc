@@ -5,6 +5,7 @@ import { MISSED, SITUATION_KEY } from '@/lib/scoring';
 import { formatPoints, getTargetWords, getTotal, readSeries, type TargetRules } from '@/lib/targets';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { ShotStrip } from './ShotStrip';
+import { t, tSaved } from '@/i18n/t';
 
 /** Com mais séries do que isto, aparecem as últimas e o botão de ver todas */
 const SHORT = 6;
@@ -30,16 +31,16 @@ export function SeriesTable({ rules, calculation: { parts, result }, values, onP
   const situation = values[SITUATION_KEY]?.text;
   return (
     <div className="range-table">
-      {isShort && <Button variant="ghost" className="w-full text-primary underline" onClick={() => setShowsAll(true)}>Ver as {lines.length} {round.many}</Button>}
+      {isShort && <Button variant="ghost" className="w-full text-primary underline" onClick={() => setShowsAll(true)}>{t`Ver as ${lines.length} ${round.many}`}</Button>}
       {(isShort ? lines.slice(-LAST) : lines).map(({ current, number }) => (
         <Line key={number} isOpen={number === open} onPick={onPick && (() => onPick(number))}>
-          <span>{number}ª<span className="sr-only"> {round.one}</span></span>
+          <span>{t`${number}ª`}<span className="sr-only"> {round.one}</span></span>
           {current ? <ShotStrip venue={rules.venue} series={current} /> : <span className="range-strip" />}
           {current && !current.isSkipped && <b>{formatPoints(current.sum)}</b>}
         </Line>
       ))}
       <p className="is-total">
-        {situation && !(situation === MISSED && lines.length > 0) ? <span>{situation}</span> : <><span>Total</span><strong>{formatPoints(getTotal(series, values[result.chave_campo]))}</strong></>}
+        {situation && !(situation === MISSED && lines.length > 0) ? <span>{tSaved(situation)}</span> : <><span>{t('Total')}</span><strong>{formatPoints(getTotal(series, values[result.chave_campo]))}</strong></>}
       </p>
     </div>
   );

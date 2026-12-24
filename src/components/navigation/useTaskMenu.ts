@@ -7,6 +7,7 @@ import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
 import { canAccessArea, getHomePath, hasRole, showsInMenu } from '@/lib/access/roles';
 import { BAR_TASKS, BRANCH_PARAM, findPlace, findTask, getPlaceUrl, type Need, type Place, type Task, TASK_GROUPS } from './tasks';
+import { t } from '@/i18n/t';
 
 /** Tarefa que a pessoa pode abrir. `views`: os lugares em que ela abre, um por nome. */
 export interface MenuTask extends Omit<Task, 'places'> {
@@ -25,8 +26,8 @@ const ATHLETE_HOME = '/athlete-dashboard';
 
 /** Telas com menu que não são uma tarefa do evento */
 const OTHER_TITLES: Record<string, string> = {
-  '/athlete-profile': 'Meu perfil',
-  '/cadastrar-dependente': 'Inscrever criança',
+  '/athlete-profile': t('Meu perfil'),
+  '/cadastrar-dependente': t('Inscrever criança'),
 };
 
 /** O menu da pessoa, conforme os papéis dela e os módulos do evento, e onde ela está agora */
@@ -71,7 +72,7 @@ export function useTaskMenu() {
     const target = places.find(({ area }) => area === 'delegacao' && place?.area === 'delegacao') ?? places[0];
     return [{
       ...task,
-      label: task.id === 'inicio' && homePath !== ATHLETE_HOME ? 'Minha inscrição' : task.label,
+      label: task.id === 'inicio' && homePath !== ATHLETE_HOME ? t('Minha inscrição') : task.label,
       to: getUrl(target),
       views: places.map(view => ({ label: view.label, to: getUrl(view), isCurrent: view === place })),
       badge: task.id === 'notificacoes' ? unreadCount : 0,

@@ -15,6 +15,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ExpandableRow, ListRow } from '../components/ListRow';
 import { QuerySection } from '../components/QuerySection';
 import { ChooseRepresentativeDialog } from './ChooseRepresentativeDialog';
+import { bit, t } from '@/i18n/t';
 
 interface BranchRepresentativesProps {
   eventId: string;
@@ -39,14 +40,14 @@ export function BranchRepresentatives({ eventId, branch, canEdit, canTell }: Bra
   };
 
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar os representantes">
+    <QuerySection query={query} errorMessage={t('Não foi possível carregar os representantes')}>
       {data => {
         const getRepresentatives = (modalityId: number) => data.representatives
           .filter(item => item.modalityId === modalityId)
-          .map(item => ({ ...item, name: item.name || 'Nome não disponível' }));
+          .map(item => ({ ...item, name: item.name || t('Nome não disponível') }));
         const covered = data.modalities.filter(({ id }) => getRepresentatives(id).length > 0);
         const missing = data.modalities.filter(({ id, status }) => status === 'Ativa' && getRepresentatives(id).length === 0);
-        if (covered.length + missing.length === 0) return <EmptyState title="Nenhuma modalidade ativa neste evento" />;
+        if (covered.length + missing.length === 0) return <EmptyState title={t('Nenhuma modalidade ativa neste evento')} />;
 
         return (
           <div className={cn('grid gap-5', covered.length > 0 && missing.length > 0 && 'xl:grid-cols-2 xl:items-start xl:gap-6')}>
@@ -54,13 +55,13 @@ export function BranchRepresentatives({ eventId, branch, canEdit, canTell }: Bra
               <section className="min-w-0 space-y-2">
                 {!canTell && (
                   <p className="mb-4 rounded-lg bg-muted p-3">
-                    Só aparece aqui quem o seu acesso consegue ver. Para saber se falta alguém, pergunte à administração.
+                    {t('Só aparece aqui quem o seu acesso consegue ver. Para saber se falta alguém, pergunte à administração.')}
                   </p>
                 )}
-                <h3 className={cn('font-semibold', canTell && 'text-amber-800')}>{canTell ? 'Faltam' : 'Modalidades'} ({missing.length})</h3>
+                <h3 className={cn('font-semibold', canTell && 'text-amber-800')}>{t`${canTell ? bit`Faltam` : bit`Modalidades`} (${missing.length})`}</h3>
                 <RowBox>
                   {missing.map(modality => canEdit
-                    ? <ListRow key={modality.id} title={getModalityLabel(modality)} action="Escolher" onClick={() => setChoosingFor(modality)} />
+                    ? <ListRow key={modality.id} title={getModalityLabel(modality)} action={t('Escolher')} onClick={() => setChoosingFor(modality)} />
                     : <li key={modality.id} className="flex min-h-12 items-center break-words px-4 py-2 font-semibold leading-snug">{getModalityLabel(modality)}</li>
                   )}
                 </RowBox>
@@ -68,7 +69,7 @@ export function BranchRepresentatives({ eventId, branch, canEdit, canTell }: Bra
             )}
             {covered.length > 0 && (
               <section className="min-w-0 space-y-2">
-                <h3 className="font-semibold">Com representante ({covered.length})</h3>
+                <h3 className="font-semibold">{t`Com representante (${covered.length})`}</h3>
                 <RowBox>
                   {covered.map(modality => {
                     const people = getRepresentatives(modality.id);
@@ -86,7 +87,7 @@ export function BranchRepresentatives({ eventId, branch, canEdit, canTell }: Bra
                             <div className="p-1">
                               <Button variant="ghost" className="w-full text-base text-primary" onClick={() => setChoosingFor(modality)}>
                                 <UserPlus />
-                                Escolher mais um
+                                {t('Escolher mais um')}
                               </Button>
                             </div>
                           )}
@@ -121,13 +122,13 @@ const RepresentativeContact = ({ representative: { name, phone }, onRemove }: { 
     <div className="flex flex-wrap items-center gap-2">
       {phone ? (
         <Button variant="outline" className="flex-1 px-3" asChild>
-          <a href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer" aria-label={`Chamar ${name} no WhatsApp, ${formatPhone(phone)}`}>
-            Chamar no WhatsApp
+          <a href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer" aria-label={t`Chamar ${name} no WhatsApp, ${formatPhone(phone)}`}>
+            {t('Chamar no WhatsApp')}
           </a>
         </Button>
-      ) : <p className="flex-1 text-sm text-muted-foreground">Sem telefone no cadastro.</p>}
+      ) : <p className="flex-1 text-sm text-muted-foreground">{t('Sem telefone no cadastro.')}</p>}
       {onRemove && (
-        <Button variant="ghost" className="px-3 text-red-700 hover:bg-red-50 hover:text-red-700" aria-label={`Retirar ${name}`} onClick={onRemove}>Retirar</Button>
+        <Button variant="ghost" className="px-3 text-red-700 hover:bg-red-50 hover:text-red-700" aria-label={t`Retirar ${name}`} onClick={onRemove}>{t('Retirar')}</Button>
       )}
     </div>
   </div>
@@ -145,9 +146,9 @@ function RemoveRepresentativeDialog({ representative, modality, onClose }: Remov
 
   return (
     <ConfirmDialog
-      title="Retirar representante?"
-      description={`${representative.name} deixa de representar ${getModalityLabel(modality)}. A inscrição na modalidade continua.`}
-      confirmLabel="Retirar representante"
+      title={t('Retirar representante?')}
+      description={t`${representative.name} deixa de representar ${getModalityLabel(modality)}. A inscrição na modalidade continua.`}
+      confirmLabel={t('Retirar representante')}
       destructive
       isSaving={remove.isPending}
       confirmDisabled={isLoading}
@@ -157,8 +158,8 @@ function RemoveRepresentativeDialog({ representative, modality, onClose }: Remov
       {(hasSessions || isError) && (
         <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           {hasSessions
-            ? 'Atenção: já há chamadas de presença feitas por esta representação. Ao retirar, elas podem ser apagadas.'
-            : 'Não foi possível conferir se há chamadas de presença feitas por esta representação. Ao retirar, elas podem ser apagadas.'}
+            ? t('Atenção: já há chamadas de presença feitas por esta representação. Ao retirar, elas podem ser apagadas.')
+            : t('Não foi possível conferir se há chamadas de presença feitas por esta representação. Ao retirar, elas podem ser apagadas.')}
         </p>
       )}
     </ConfirmDialog>

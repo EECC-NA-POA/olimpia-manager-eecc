@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { format } from 'date-fns';
 import { StatCard } from '@/components/dashboard/charts/StatCard';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,8 @@ import { type AthleteAttendance, getMissedStreak } from '@/lib/attendanceReport'
 import { countText, searchPeople } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import { getRepresentationLabel } from './representation';
+import { showDate } from '@/i18n/format';
+import { t, tAs } from '@/i18n/t';
 
 const FIRST_COUNT = 5;
 const STRIP_SIZE = 5;
@@ -24,13 +25,13 @@ export interface AttendancePerson extends AthleteAttendance {
 }
 
 const STATUS: Record<AttendanceStatus, { label: string; className: string }> = {
-  presente: { label: 'Presente', className: 'text-green-800' },
-  atrasado: { label: 'Atrasado', className: 'text-amber-800' },
-  ausente: { label: 'Ausente', className: 'text-red-700' },
+  presente: { label: t('Presente'), className: 'text-green-800' },
+  atrasado: { label: t('Atrasado'), className: 'text-amber-800' },
+  ausente: { label: t('Ausente'), className: 'text-red-700' },
 };
 
 const getMissedText = ({ ausente, total }: AttendancePerson) =>
-  `${ausente === 0 ? 'Nenhuma falta' : countText(ausente, 'falta', 'faltas')} em ${countText(total, 'chamada', 'chamadas')}`;
+  tAs('faltas em chamadas')`${ausente === 0 ? t('Nenhuma falta') : countText(ausente, t('falta'), t('faltas'))} em ${countText(total, t('chamada'), t('chamadas'))}`;
 
 interface MissedStreaksCardProps {
   athletes: AttendancePerson[];
@@ -46,20 +47,20 @@ export function MissedStreaksCard({ athletes, showModality, className }: MissedS
     .sort((a, b) => b.missed - a.missed);
 
   if (missing.length === 0) {
-    return <StatCard title="Ninguém com faltas seguidas" className={className}><p className="mt-2">Ninguém está faltando há duas chamadas ou mais.</p></StatCard>;
+    return <StatCard title={t('Ninguém com faltas seguidas')} className={className}><p className="mt-2">{t('Ninguém está faltando há duas chamadas ou mais.')}</p></StatCard>;
   }
   return (
-    <StatCard title={countText(missing.length, 'pessoa com faltas seguidas', 'pessoas com faltas seguidas')} className={className}>
+    <StatCard title={countText(missing.length, t('pessoa com faltas seguidas'), t('pessoas com faltas seguidas'))} className={className}>
       <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground" aria-hidden>
-        <span className="flex items-center gap-1.5"><Mark came />veio</span>
-        <span className="flex items-center gap-1.5"><Mark />faltou</span>
-        <span className="ml-auto">últimas {STRIP_SIZE} chamadas</span>
+        <span className="flex items-center gap-1.5"><Mark came />{t('veio')}</span>
+        <span className="flex items-center gap-1.5"><Mark />{t('faltou')}</span>
+        <span className="ml-auto">{t`últimas ${STRIP_SIZE} chamadas`}</span>
       </p>
       <PersonList
         rows={missing.map(({ athlete, calls, missed }) => ({
           athlete,
           details: [
-            [athlete.number && `Nº ${athlete.number}`, `${missed} faltas seguidas`].filter(Boolean).join(', '),
+            [athlete.number && t`Nº ${athlete.number}`, t`${missed} faltas seguidas`].filter(Boolean).join(', '),
             showModality && getRepresentationLabel(calls[0].rollCall.representation),
           ],
           aside: <Strip statuses={calls.slice(0, STRIP_SIZE).map(({ status }) => status).reverse()} />,
@@ -79,7 +80,7 @@ function Strip({ statuses }: { statuses: AttendanceStatus[] }) {
   return (
     <span
       role="img"
-      aria-label={`Últimas ${statuses.length} chamadas, da mais antiga para a mais nova: ${cameList.map(came => came ? 'veio' : 'faltou').join(', ')}`}
+      aria-label={t`Últimas ${statuses.length} chamadas, da mais antiga para a mais nova: ${cameList.map(came => came ? 'veio' : 'faltou').join(', ')}`}
       className="flex shrink-0 gap-[3px]"
     >
       {cameList.map((came, index) => <Mark key={index} came={came} />)}
@@ -95,17 +96,17 @@ export function PeopleCard({ athletes, className }: { athletes: AttendancePerson
   const found = searchPeople(athletes, search);
 
   return (
-    <StatCard title="Ver uma pessoa" className={className}>
-      {athletes.length > SEARCH_FROM && <div className="mt-3"><SearchInput label="Nome ou número" value={search} onChange={setSearch} /></div>}
+    <StatCard title={t('Ver uma pessoa')} className={className}>
+      {athletes.length > SEARCH_FROM && <div className="mt-3"><SearchInput label={t('Nome ou número')} value={search} onChange={setSearch} /></div>}
       {!search.trim() && !showsAll ? (
-        <Button variant="outline" className="mt-3 w-full" aria-expanded={false} onClick={() => setShowsAll(true)}>Ver as {athletes.length} pessoas</Button>
+        <Button variant="outline" className="mt-3 w-full" aria-expanded={false} onClick={() => setShowsAll(true)}>{t`Ver as ${athletes.length} pessoas`}</Button>
       ) : found.length === 0 ? (
-        <p className="py-6 text-center text-muted-foreground">Ninguém encontrado com este nome ou número.</p>
+        <p className="py-6 text-center text-muted-foreground">{t('Ninguém encontrado com este nome ou número.')}</p>
       ) : (
         <PersonList
           key={search}
           firstCount={isWide ? 10 : STEP}
-          rows={found.map(athlete => ({ athlete, details: [[athlete.number && `Nº ${athlete.number}`, getMissedText(athlete)].filter(Boolean).join(', ')] }))}
+          rows={found.map(athlete => ({ athlete, details: [[athlete.number && t`Nº ${athlete.number}`, getMissedText(athlete)].filter(Boolean).join(', ')] }))}
         />
       )}
     </StatCard>
@@ -149,7 +150,7 @@ function PersonList({ rows, firstCount = FIRST_COUNT }: PersonListProps) {
                   <ul className="mt-2 space-y-2">
                     {athlete.history.map(({ rollCall, status }) => (
                       <li key={rollCall.id} className="flex justify-between gap-3 text-sm">
-                        <span className="min-w-0 break-words">{format(new Date(rollCall.start), 'dd/MM/yyyy')}, {getRepresentationLabel(rollCall.representation)}</span>
+                        <span className="min-w-0 break-words">{showDate(new Date(rollCall.start), 'dd/MM/yyyy')}, {getRepresentationLabel(rollCall.representation)}</span>
                         <span className={cn('shrink-0 font-semibold', STATUS[status].className)}>{STATUS[status].label}</span>
                       </li>
                     ))}

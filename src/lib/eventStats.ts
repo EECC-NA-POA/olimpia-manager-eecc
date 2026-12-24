@@ -1,6 +1,7 @@
-import { format } from 'date-fns';
 import type { BranchOption } from '@/hooks/useBranchOptions';
 import type { AthleteManagement, BranchMoney } from '@/types/api';
+import { showDate } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -16,7 +17,7 @@ export const getWeeksAgo = (date: string, end: Date) =>
 
 export const getWeek = (end: Date, weeksAgo: number): Week => {
   const until = end.getTime() - weeksAgo * WEEK;
-  return { since: format(until - WEEK + 1, 'dd/MM'), until: format(until, 'dd/MM') };
+  return { since: showDate(until - WEEK + 1, 'dd/MM'), until: showDate(until, 'dd/MM') };
 };
 
 /**
@@ -45,7 +46,7 @@ export function getBranchStats(branches: BranchOption[], athletes: AthleteManage
   athletes.forEach(({ filial_id: id, filial_nome, status_pagamento }) => {
     if (!id) return;
     // Quem mudou de sede pode estar em uma que não foi convidada: entra na conta do mesmo jeito
-    const branch = stats.get(id) ?? { id, nome: filial_nome || 'Sede sem nome', people: 0, unconfirmed: 0, amountDue: 0 };
+    const branch = stats.get(id) ?? { id, nome: filial_nome || t('Sede sem nome'), people: 0, unconfirmed: 0, amountDue: 0 };
     branch.people++;
     if (status_pagamento === 'pendente') branch.unconfirmed++;
     stats.set(id, branch);

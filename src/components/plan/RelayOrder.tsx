@@ -14,6 +14,7 @@ import { shortenName } from '@/lib/names';
 import { countEntrants } from '@/lib/planText';
 import { getLegNames, getLegs, getReserves, isOrderMissing, setLeg } from '@/lib/relay';
 import type { BelowProps } from './board';
+import { bit, t } from '@/i18n/t';
 
 interface RelayOrderProps extends BelowProps {
   place: LanePlace;
@@ -38,9 +39,9 @@ export function RelayOrder({ plan, entrants, handId, canEdit, onChange, place, l
       {hand || missing.length > 0 ? (
         <Button size="lg" variant="outline" className="h-auto min-h-[var(--tap-field)] w-full whitespace-normal border-primary py-2 text-base text-primary" onClick={() => setQueue(hand ? [hand.id] : missing.map(({ id }) => id))}>
           <ListOrdered className="mr-2 h-5 w-5 shrink-0" />
-          {hand ? `Quem faz cada trecho: ${hand.name}` : `Falta a ordem de ${countEntrants(missing.length, true)}`}
+          {hand ? t`Quem faz cada trecho: ${hand.name}` : t`Falta a ordem de ${countEntrants(missing.length, true)}`}
         </Button>
-      ) : <p className="text-center text-sm">{short > 0 ? `Falta gente em ${countEntrants(short, true)}` : 'Toda equipe tem a ordem'}. Para mudar, toque na equipe.</p>}
+      ) : <p className="text-center text-sm">{t`${short > 0 ? bit`Falta gente em ${countEntrants(short, true)}` : bit`Toda equipe tem a ordem`}. Para mudar, toque na equipe.`}</p>}
       {team && (
         <RelayDialog
           key={team.id}
@@ -81,7 +82,7 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
 
   const change = (leg: number, member: TeamMember | null) => {
     const ids = setLeg(legs.map(current => current?.athleteId ?? null), leg, member?.athleteId ?? null);
-    const message = member ? `${shortenName(member.name)}: ${leg + 1}º trecho.` : `${leg + 1}º trecho livre.`;
+    const message = member ? t`${shortenName(member.name)}: ${leg + 1}º trecho.` : t`${leg + 1}º trecho livre.`;
     onChange({ ...plan, order: { ...plan.order, [team.id]: ids } }, message);
     setPicked(null);
   };
@@ -99,17 +100,17 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
 
   const toPiece = (member: TeamMember): PieceData => ({
     name: names[members.indexOf(member)] ?? shortenName(member.name),
-    detail: member.number && `Nº ${member.number}`,
+    detail: member.number && t`Nº ${member.number}`,
     color,
     isWoman: member.isWoman,
   });
   const hasTarget = typeof picked === 'string' || (typeof picked === 'number' && !!legs[picked]);
-  const help = picked !== null ? hasTarget ? 'Agora toque no trecho.' : `Quem faz o ${target + 1}º trecho?`
-    : free === -1 ? 'Para trocar, toque em uma pessoa e depois no trecho.'
-    : reserves.length === 0 ? `Falta ${legs.filter(leg => !leg).length === 1 ? 'uma pessoa' : 'gente'} nesta equipe.`
-    : free === 0 ? 'Toque em quem larga.'
-    : free === legCount - 1 ? 'Toque em quem chega.'
-    : `Toque em quem faz o ${free + 1}º trecho.`;
+  const help = picked !== null ? hasTarget ? t('Agora toque no trecho.') : t`Quem faz o ${target + 1}º trecho?`
+    : free === -1 ? t('Para trocar, toque em uma pessoa e depois no trecho.')
+    : reserves.length === 0 ? t`Falta ${legs.filter(leg => !leg).length === 1 ? bit`uma pessoa` : bit`gente`} nesta equipe.`
+    : free === 0 ? t('Toque em quem larga.')
+    : free === legCount - 1 ? t('Toque em quem chega.')
+    : t`Toque em quem faz o ${free + 1}º trecho.`;
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
@@ -122,29 +123,29 @@ function RelayDialog({ team, color, plan, place, legCount, nextName, onChange, o
         <DndContext>
           <RelayBoard
             place={place}
-            label="Quem faz cada trecho"
+            label={t('Quem faz cada trecho')}
             legs={legs.map((member, leg): PieceData => ({
               ...(member && toPiece(member)),
               onPick: () => pickLeg(leg),
               tone: picked === leg ? 'selected' : hasTarget || (picked === null && leg === free && reserves.length > 0) ? 'target' : undefined,
-              action: picked === leg ? member ? 'Na sua mão' : 'Esperando a pessoa'
-                : hasTarget ? member ? 'Trocar' : 'Pôr aqui'
+              action: picked === leg ? member ? t('Na sua mão') : t('Esperando a pessoa')
+                : hasTarget ? member ? t('Trocar') : t('Pôr aqui')
                 : undefined,
             }))}
           >
             <Bench
-              title={reserves.length === 0 ? 'Ninguém na reserva' : free === -1 ? 'Reserva' : 'Quem entra?'}
+              title={reserves.length === 0 ? t('Ninguém na reserva') : free === -1 ? t('Reserva') : t('Quem entra?')}
               pose="stand"
               people={reserves.map(member => ({
                 ...toPiece(member), id: member.athleteId, onPick: () => pickReserve(member), tone: picked === member.athleteId ? 'selected' : undefined,
               }))}
-              dropLabel="Tirar do trecho"
+              dropLabel={t('Tirar do trecho')}
               onDrop={typeof picked === 'number' && legs[picked] ? () => change(picked, null) : undefined}
             />
           </RelayBoard>
         </DndContext>
         <Button size="lg" className="h-auto min-h-[var(--tap-field)] w-full whitespace-normal py-2 text-base" variant={free === -1 || reserves.length === 0 ? 'default' : 'outline'} onClick={nextName ? onNext : onClose}>
-          {nextName ? `Próxima: ${nextName}` : 'Pronto'}
+          {nextName ? t`Próxima: ${nextName}` : t('Pronto')}
         </Button>
       </DialogContent>
     </Dialog>

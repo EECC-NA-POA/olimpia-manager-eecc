@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 import '@/styles/rich-text-editor.css';
+import { t } from '@/i18n/t';
 
 interface RichTextEditorProps {
   /** Nome do campo para o leitor de tela */
@@ -13,7 +14,7 @@ interface RichTextEditorProps {
 
 const MODULES = { toolbar: [['bold', { list: 'ordered' }, { list: 'bullet' }, 'link']] };
 const FORMATS = ['bold', 'list', 'link'];
-const BUTTON_NAMES = { bold: 'Negrito', ordered: 'Lista com números', bullet: 'Lista com marcadores', link: 'Link' };
+const BUTTON_NAMES = { bold: t('Negrito'), ordered: t('Lista com números'), bullet: t('Lista com marcadores'), link: t('Link') };
 
 export function RichTextEditor({ label, value, onChange, placeholder }: RichTextEditorProps) {
   // wrapperRef é o elemento que vai conter TUDO que o Quill criar
@@ -37,16 +38,16 @@ export function RichTextEditor({ label, value, onChange, placeholder }: RichText
 
     Object.entries({ role: 'textbox', 'aria-multiline': 'true', 'aria-label': label })
       .forEach(([name, text]) => quill.root.setAttribute(name, text));
-    wrapper.querySelector('.ql-toolbar')?.setAttribute('aria-label', 'Formatar o texto');
+    wrapper.querySelector('.ql-toolbar')?.setAttribute('aria-label', t('Formatar o texto'));
     wrapper.querySelectorAll<HTMLButtonElement>('.ql-toolbar button').forEach(button => {
       const kind = button.value || button.className.replace('ql-', '');
       button.setAttribute('aria-label', BUTTON_NAMES[kind as keyof typeof BUTTON_NAMES]);
     });
 
     const linkField = wrapper.querySelector('.ql-tooltip input');
-    linkField?.setAttribute('aria-label', 'Link');
+    linkField?.setAttribute('aria-label', t('Link'));
     // É daqui que o Quill tira o exemplo que mostra no campo
-    linkField?.setAttribute('data-link', 'Cole o link aqui');
+    linkField?.setAttribute('data-link', t('Cole o link aqui'));
 
     if (value) {
       const delta = quill.clipboard.convert({ html: value });

@@ -1,5 +1,6 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { t } from '@/i18n/t';
 
 type Theme = "light" | "dark" | "system";
 
@@ -57,7 +58,7 @@ export const useTheme = () => {
   const context = useContext(ThemeProviderContext);
 
   if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider");
+    throw new Error(t('useTheme must be used within a ThemeProvider'));
   }
 
   return context;

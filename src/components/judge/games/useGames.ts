@@ -18,6 +18,7 @@ import type { GameRules } from '@/lib/sports';
 import type { LauncherProps } from '../launchers';
 import { type GameDraft, isStarted, listDrafts, STOPPED, writeDraft } from './gameDraft';
 import type { Ids, OpenIds } from './useGameLaunch';
+import { t } from '@/i18n/t';
 
 /** Os jogos como estão agora, já com o que espera na fila deste aparelho, e o que as telas do juiz usam deles */
 export function useGames({ judgeId, modality, context: { modelId, modelFields, scores }, entrants }: LauncherProps, rules: GameRules) {
@@ -42,7 +43,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     : shortenName(entrant.name).replace(/^(\S{9,}) \S\. (?=\S{9})/, '$1 ');
   const getName = (id: string | null, write = toShort) => {
     const entrant = id && people.get(id);
-    return entrant ? write(entrant) : id ? 'Fora da lista' : 'Ninguém ainda';
+    return entrant ? write(entrant) : id ? t('Fora da lista') : t('Ninguém ainda');
   };
   /** Os dois do jogo, do jeito mais curto em que não ficam iguais: "Ana L.", "Ana Lima" ou, se têm o mesmo nome, "312 Ana Lima" e a sede da equipe */
   const nameBoth = (ids: OpenIds, ...ways: ((entrant: Entrant) => string)[]) => {
@@ -104,7 +105,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     getNames,
     getPairs,
     /** "Norte ganhou, 2 x 1" ou, em dupla, "Ana L. e Bia R. ganharam, 2 x 1" */
-    describeResult: (result: PlayedGame) => describeResult(rules, result, getNames(result.ids), result.winner !== null && getPairs(result.ids)[result.winner]),
+    describeResult: (result: PlayedGame, isShort?: boolean) => describeResult(rules, result, getNames(result.ids), result.winner !== null && getPairs(result.ids)[result.winner], isShort),
 
     /** Quem está de cada lado do desenho, na ordem do jogo. Nulo é a vaga que ainda não abriu. */
     getPieces(ids: OpenIds): (CourtSide | null)[] {

@@ -4,6 +4,7 @@ import { clearSavedNotices } from './clearSavedNotices';
 import { isMisplacedTap } from './noticeShift';
 import { describeScore, type ReadScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
+import { bit, t } from '@/i18n/t';
 
 /** Uma pessoa ou equipe na lista do juiz */
 export interface ListedEntry {
@@ -42,7 +43,7 @@ interface ScoreRowProps {
 
 export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
   const { name, number, details, score, isMine, isConfirmed, isWaiting, isSent, isUnsaved, news, onOpen } = entry;
-  const note = entry.note ?? (isSent ? 'Enviada' : null);
+  const note = entry.note ?? (isSent ? t('Enviada') : null);
   const result = score && (score.situation ?? score.main);
   // Regra sem um resultado claro: tudo o que foi lançado, embaixo do nome
   const lines = [...details, ...(score && !result ? [score.rest] : [])].filter(Boolean);
@@ -53,7 +54,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
         number={number}
         result={score && (
           <span className="flex items-center gap-1.5 text-right">
-            {isConfirmed && <><CheckCheck aria-hidden className="h-4 w-4 shrink-0 text-green-800" /><span className="sr-only">Conferido: </span></>}
+            {isConfirmed && <><CheckCheck aria-hidden className="h-4 w-4 shrink-0 text-green-800" /><span className="sr-only">{t('Conferido:')} </span></>}
             {result && <ResultText {...score} />}
           </span>
         )}
@@ -69,7 +70,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
           // Deste juiz e ainda na lista de quem falta: acabou de subir
           <span className={cn('flex items-start gap-1 text-sm font-medium leading-snug', (isMine && !score && !isUnsaved) || (isSent && !entry.note) ? 'text-green-800' : 'text-amber-800')}>
             {isWaiting && <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
-            <span className="min-w-0 break-words">{isWaiting ? 'Falta enviar' : note}</span>
+            <span className="min-w-0 break-words">{isWaiting ? t('Falta enviar') : note}</span>
           </span>
         )}
       </RowContent>
@@ -84,8 +85,8 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
       <button
         type="button"
         aria-label={[
-          `${!canEdit ? 'Ver a nota' : isMine ? 'Editar a nota' : 'Dar nota'} de ${name}`, number && `nº ${number}`, score && describeScore(score),
-          isConfirmed && 'conferido', news, isWaiting ? 'falta enviar' : note,
+          t`${!canEdit ? bit`Ver a nota` : isMine ? bit`Editar a nota` : bit`Dar nota`} de ${name}`, number && t`nº ${number}`, score && describeScore(score),
+          isConfirmed && t('conferido'), news, isWaiting ? t('falta enviar') : note,
         ].filter(Boolean).join(', ')}
         className={cn(row, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
         onClick={event => { if (isMisplacedTap(event)) return; clearSavedNotices(); onOpen(); }}

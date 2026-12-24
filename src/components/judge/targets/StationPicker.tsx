@@ -5,6 +5,7 @@ import { abbreviateName, getFirstName } from '@/lib/names';
 import { toSentence } from '@/lib/planText';
 import { getRangeSurface, getTargetWords, readLane, type Station } from '@/lib/targets';
 import type { TargetLaunch } from './useTargetLaunch';
+import { t } from '@/i18n/t';
 
 interface StationPickerProps {
   launch: TargetLaunch;
@@ -34,11 +35,11 @@ export function StationPicker({ launch: { rules, isTeam, stations, turnCount, ge
   return (
     <div>
       {turnCount > 1 && (
-        <div className={`board-tabs is-${getRangeSurface(rules.venue)}`} role="group" aria-label="Turnos">
+        <div className={`board-tabs is-${getRangeSurface(rules.venue)}`} role="group" aria-label={t('Turnos')}>
           {listLanes(turnCount).map(number => (
             <button key={number} type="button" aria-pressed={number === turn} onClick={() => onTurn(number)}>
-              Turno {number}
-              {isTurnDone(number) && <Check className="ml-1 inline h-4 w-4" strokeWidth={3} aria-label="terminado" />}
+              {t`Turno ${number}`}
+              {isTurnDone(number) && <Check className="ml-1 inline h-4 w-4" strokeWidth={3} aria-label={t('terminado')} />}
             </button>
           ))}
         </div>

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { Checkbox } from '@/components/ui/checkbox';
 import { matchesSearch } from '@/lib/text';
+import { t } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 
@@ -30,16 +31,16 @@ export function ModalityChecklist({ legend, options, selectedIds, onChange }: Mo
       {options.length > SEARCH_FROM && (
         // Enter na busca não pode enviar o formulário
         <div className="space-y-2" onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}>
-          <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />
-          <p aria-live="polite" className="text-sm">{selectedIds.length === 1 ? '1 marcada' : `${selectedIds.length} marcadas`}</p>
+          <SearchInput label={t('Buscar modalidade')} value={search} onChange={setSearch} />
+          <p aria-live="polite" className="text-sm">{selectedIds.length === 1 ? t('1 marcada') : t`${selectedIds.length} marcadas`}</p>
         </div>
       )}
       <div className="divide-y rounded-xl border bg-card">
-        {found.length === 0 && <p className="px-4 py-3">Nenhuma modalidade com este nome.</p>}
+        {found.length === 0 && <p className="px-4 py-3">{t('Nenhuma modalidade com este nome.')}</p>}
         {options.length > 1 && !search.trim() && (
           <label htmlFor={`${id}-all`} className="flex min-h-[var(--tap-field)] cursor-pointer items-center gap-3 bg-muted/40 px-4 py-2 font-medium">
             <Checkbox id={`${id}-all`} checked={isAllSelected} onCheckedChange={() => onChange(isAllSelected ? [] : optionIds)} />
-            Marcar todas ({options.length})
+            {t`Marcar todas (${options.length})`}
           </label>
         )}
         {found.map(option => (

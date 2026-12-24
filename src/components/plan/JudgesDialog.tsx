@@ -16,6 +16,7 @@ import type { CriteriaVenue } from '@/lib/venues';
 import { isWorkVenue } from '@/lib/venues/criteria';
 import { describeSituation, describeVotes, OWN_SHEET, type PanelScore } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { bit, rich, t } from '@/i18n/t';
 
 interface JudgesDialogProps {
   modality: EventModality;
@@ -38,9 +39,9 @@ export function JudgesDialog({ modality, fields, entrant, panel: score, color, o
 
   const seats = Array.from({ length: Math.max(panel ?? 0, votes.length) }, (_, index) => {
     const vote = votes[index];
-    if (!vote) return { name: 'Falta' };
+    if (!vote) return { name: t('Falta') };
     const judge = names.data?.get(vote.judgeId ?? '')?.name;
-    return { mark: vote.total.text, name: vote.sheet === OWN_SHEET ? judge && getFirstName(judge) : `Folha ${vote.sheet}` };
+    return { mark: vote.total.text, name: vote.sheet === OWN_SHEET ? judge && getFirstName(judge) : t`Folha ${vote.sheet}` };
   });
 
   return (
@@ -53,17 +54,17 @@ export function JudgesDialog({ modality, fields, entrant, panel: score, color, o
         <div className="overflow-hidden rounded-2xl">
           <StageScene place={place} cast={entrant.members ? PAIR.map(person => ({ ...person, color })) : [{ color, isWoman: entrant.isWoman }]} />
           <StageSign place={place} number={number} name={entrant.name} next={(situation && describeSituation(situation, isWorkVenue(place))) ?? describeVotes(score) ?? undefined} />
-          {seats.length > 0 && <JudgesTable label="Nota de cada jurado" seats={seats} className="mt-1" />}
+          {seats.length > 0 && <JudgesTable label={t('Nota de cada jurado')} seats={seats} className="mt-1" />}
         </div>
-        {average && <p className="flex items-baseline justify-center gap-3 text-lg">Média <strong className="font-display text-5xl font-bold tabular-nums">{average.text}</strong></p>}
+        {average && <p className="flex items-baseline justify-center gap-3 text-lg">{rich`Média ${<strong className="font-display text-5xl font-bold tabular-nums">{average.text}</strong>}`}</p>}
         {!situation && missing > 0 && (
-          <p>{missing === 1 ? 'Falta a nota de 1 jurado.' : `Falta a nota de ${missing} jurados.`} Se algum não veio, diminua “Quantos jurados” nas regras: nenhuma nota se perde.</p>
+          <p>{t`${missing === 1 ? bit`Falta a nota de 1 jurado.` : bit`Falta a nota de ${missing} jurados.`} Se algum não veio, diminua “Quantos jurados” nas regras: nenhuma nota se perde.`}</p>
         )}
         {!situation && missing < 0 && panel !== null && (
-          <p>Há mais notas do que jurados. Uma folha pode ter sido passada duas vezes: peça para quem passou apagar a repetida, ou aumente “Quantos jurados” nas regras.</p>
+          <p>{t('Há mais notas do que jurados. Uma folha pode ter sido passada duas vezes: peça para quem passou apagar a repetida, ou aumente “Quantos jurados” nas regras.')}</p>
         )}
         {!situation && missing !== 0 && panel !== null && canAccessArea(user, 'administracao') && (
-          <Button asChild variant="outline" size="lg" className="text-base"><Link to={`${AREAS.administracao.path}${getSetupSearch(modality.id)}`}>Abrir as regras</Link></Button>
+          <Button asChild variant="outline" size="lg" className="text-base"><Link to={`${AREAS.administracao.path}${getSetupSearch(modality.id)}`}>{t('Abrir as regras')}</Link></Button>
         )}
       </DialogContent>
     </Dialog>

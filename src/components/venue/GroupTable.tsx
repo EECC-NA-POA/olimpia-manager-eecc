@@ -5,6 +5,7 @@ import '@/styles/boards/games.css';
 import { CourtGround, isLongName } from './CourtBoard';
 import { COURTS, SUITS } from './courts';
 import { type PieceData, Spot } from './Piece';
+import { t } from '@/i18n/t';
 
 export interface GameSeat extends PieceData {
   id: string;
@@ -65,7 +66,7 @@ interface GroupTableProps {
 export const GroupTable = ({ venue, label, hint, people, onOpen }: GroupTableProps) => (
   <section className="games-table" aria-label={label}>
     <button type="button" className="games-title" onClick={onOpen}>
-      <span>{label}</span><small>{hint}<ChevronRight aria-hidden /><span className="sr-only">, ver a tabela do grupo</span></small>
+      <span>{label}</span><small>{hint}<ChevronRight aria-hidden /><span className="sr-only">{t(', ver a tabela do grupo')}</span></small>
     </button>
     <TableBand venue={venue} sides={people.slice(0, 2)} />
     {people.length > 2 && (

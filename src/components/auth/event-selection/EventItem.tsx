@@ -5,6 +5,7 @@ import { getEnrollmentStatus } from '@/lib/eventEnrollment';
 import { type SituationKind, formatEventDates, getEventCity, getPublicSituation } from '@/lib/publicEvents';
 import { cn } from '@/lib/utils';
 import type { UserEvent } from './useEventQuery';
+import { t, tSaved } from '@/i18n/t';
 
 interface EventItemProps {
   event: UserEvent;
@@ -21,12 +22,12 @@ const SITUATION_COLOR: Partial<Record<SituationKind, string>> = {
 
 /** Para quem já participa, só interessa a situação que muda alguma coisa */
 const describeSituation = (event: UserEvent, kind: SituationKind, text: string) => {
-  if (kind === 'testing') return 'Evento em teste';
+  if (kind === 'testing') return t('Evento em teste');
   // A data grande não traz o ano, e dos que terminaram ele faz falta
   if (kind === 'finished') return formatEventDates(event);
   if (event.isParticipant) return kind === 'suspended' ? text : null;
-  if (!event.hasBranchPermission) return 'A sua sede não participa deste evento.';
-  if (getEnrollmentStatus(event) === 'open' && event.enrollmentOptions.length === 0) return 'A organização ainda não liberou as inscrições.';
+  if (!event.hasBranchPermission) return t('A sua sede não participa deste evento.');
+  if (getEnrollmentStatus(event) === 'open' && event.enrollmentOptions.length === 0) return t('A organização ainda não liberou as inscrições.');
   return text;
 };
 
@@ -41,8 +42,8 @@ export function EventItem({ event, isCurrent, onOpen, onRegister }: EventItemPro
   const isLongEvent = !!event.data_inicio_evento && !!event.data_fim_evento && event.data_inicio_evento !== event.data_fim_evento;
 
   const canRegister = !event.isRegistered && event.hasBranchPermission && event.enrollmentOptions.length > 0 && getEnrollmentStatus(event) === 'open';
-  const openLabel = getEnrollmentStatus(event) === 'event_closed' ? 'Ver' : isCurrent ? 'Continuar neste evento' : 'Entrar';
-  const registerLabel = event.canAccess ? 'Quero me inscrever também' : 'Inscrever-se';
+  const openLabel = getEnrollmentStatus(event) === 'event_closed' ? t('Ver') : isCurrent ? t('Continuar neste evento') : t('Entrar');
+  const registerLabel = event.canAccess ? t('Quero me inscrever também') : t('Inscrever-se');
 
   return (
     <li className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 border-b border-border py-5 first:pt-0 last:border-b-0 last:pb-0">
@@ -51,10 +52,10 @@ export function EventItem({ event, isCurrent, onOpen, onRegister }: EventItemPro
           <>
             <span className="block text-5xl font-bold">{formatDateOnly(start, 'dd')}</span>
             <span className="mt-1 block text-xl font-semibold">{formatDateOnly(start, 'MMM')}</span>
-            {isLongEvent && <span className="mt-1 block text-base font-semibold normal-case">até {formatDateOnly(event.data_fim_evento, 'dd/MM')}</span>}
+            {isLongEvent && <span className="mt-1 block text-base font-semibold normal-case">{t`até ${formatDateOnly(event.data_fim_evento, 'dd/MM')}`}</span>}
           </>
         ) : (
-          <span className="block text-xl font-semibold">Data a definir</span>
+          <span className="block text-xl font-semibold">{t('Data a definir')}</span>
         )}
       </div>
 
@@ -73,7 +74,7 @@ export function EventItem({ event, isCurrent, onOpen, onRegister }: EventItemPro
           <div className="space-y-1 text-base">
             <h3 className="break-words text-xl font-bold leading-snug">{event.nome}</h3>
             {city && <p className="text-foreground/80">{city}</p>}
-            {event.roles.length > 0 && <p>Você é: {event.roles.map(({ nome }) => nome).join(', ')}</p>}
+            {event.roles.length > 0 && <p>{t('Você é:')} {event.roles.map(({ nome }) => tSaved(nome)).join(', ')}</p>}
             {situation && <p className={cn('font-semibold', (situation === text && SITUATION_COLOR[kind]) || 'text-foreground/80')}>{situation}</p>}
           </div>
           <div className="flex flex-col gap-1 md:flex-row md:items-center">

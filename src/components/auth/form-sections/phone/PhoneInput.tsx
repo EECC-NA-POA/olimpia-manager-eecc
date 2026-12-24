@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { MaskedInput } from "@/components/ui/masked-input";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { maskBrazilianPhone, onlyDigits, toBrazilianPhoneDigits } from '@/lib/masks';
+import { t } from '@/i18n/t';
 
 interface PhoneInputProps {
   form: UseFormReturn<any>;
@@ -35,7 +36,7 @@ export const PhoneInput = ({ form }: PhoneInputProps) => {
           name="ddi"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Código do país</FormLabel>
+              <FormLabel>{t('Código do país')}</FormLabel>
               <FormControl>
                 <Input
                   {...field}
@@ -58,7 +59,7 @@ export const PhoneInput = ({ form }: PhoneInputProps) => {
         name="telefone"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{isBrazilian ? 'Telefone com DDD' : 'Telefone'}</FormLabel>
+            <FormLabel>{isBrazilian ? t('Telefone com DDD') : t('Telefone')}</FormLabel>
             <FormControl>
               <MaskedInput
                 {...field}
@@ -75,7 +76,7 @@ export const PhoneInput = ({ form }: PhoneInputProps) => {
       />
 
       <Button type="button" variant="link" className="min-h-12 justify-start whitespace-normal px-0 text-left text-base underline" onClick={toggleCountry}>
-        {asksCountry ? 'Meu número é do Brasil' : 'Meu número é de outro país'}
+        {asksCountry ? t('Meu número é do Brasil') : t('Meu número é de outro país')}
       </Button>
     </div>
   );

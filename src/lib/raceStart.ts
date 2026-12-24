@@ -6,6 +6,7 @@ import { countEntrants, countNoun, type PlanText, toSentence } from './planText'
 import { getHeatSettings, getScoringFields } from './scoring';
 import { getRulesKind, type ModalityHints, suggestAnswers, type TemplateAnswers } from './scoringTemplates';
 import { getRaceStart, type RaceStart } from './templates/race';
+import { bit, t, tSaved } from '@/i18n/t';
 
 export interface RaceRules {
   modalityId: number;
@@ -94,8 +95,8 @@ export function nameRaces(races: RaceName[]) {
   return races.map(race => ({
     name: toSentence([
       differs('nome') && race.nome,
-      (differs('categoria') || !differs('nome')) && race.categoria?.toLowerCase(),
-      differs('faixa_etaria') && race.faixa_etaria?.toLowerCase(),
+      (differs('categoria') || !differs('nome')) && race.categoria && tSaved(race.categoria).toLowerCase(),
+      differs('faixa_etaria') && race.faixa_etaria && tSaved(race.faixa_etaria).toLowerCase(),
     ].filter(Boolean).join(', ') || race.nome),
     isWoman: isWomenOnly(race.categoria),
   }));
@@ -104,9 +105,9 @@ export function nameRaces(races: RaceName[]) {
 /** "São 2 ondas: 21 e 21." A diferença entre elas é de no máximo uma pessoa. */
 export function describeWaves(count: number, size: number, { turn }: PlanText, isTeam: boolean) {
   const waves = Math.ceil(count / size);
-  if (waves === 1) return `É uma ${turn.one} só: largam todos juntos.`;
-  if (size === 1) return `Contra o relógio: ${isTeam ? 'uma equipe' : 'uma pessoa'} de cada vez.`;
+  if (waves === 1) return t`É uma ${turn.one} só: largam todos juntos.`;
+  if (size === 1) return t`Contra o relógio: ${isTeam ? bit`uma equipe` : bit`uma pessoa`} de cada vez.`;
   const sizes = Array.from({ length: waves }, (_, index) => Math.floor(count / waves) + (index < count % waves ? 1 : 0));
-  const people = sizes[0] === sizes.at(-1) ? countEntrants(sizes[0], isTeam) : `${sizes.at(-1)} ou ${countEntrants(sizes[0], isTeam)}`;
-  return `São ${countNoun(waves, turn)}${waves < 5 ? `: ${joinNames(sizes.map(String))}` : `, de ${people}`}.`;
+  const people = sizes[0] === sizes.at(-1) ? countEntrants(sizes[0], isTeam) : t`${sizes.at(-1)} ou ${countEntrants(sizes[0], isTeam)}`;
+  return t`São ${countNoun(waves, turn)}${waves < 5 ? bit`: ${joinNames(sizes.map(String))}` : bit`, de ${people}`}.`;
 }

@@ -25,6 +25,7 @@ import { Standings } from './Standings';
 import { TableResult } from './TableResult';
 import type { useLaunch } from './useLaunch';
 import type { useTournament } from './useTournament';
+import { t } from '@/i18n/t';
 
 /** Sem nenhuma, o que a disputa pede agora: jogar, montar a próxima rodada ou encerrar */
 export type View =
@@ -83,7 +84,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     const name = findSavedName(view, tournament, id);
     if (name) people.set(id, { id, name, branchId: null, branchName: '', isWoman: false });
   });
-  const getName = (id: string) => people.get(id)?.name ?? 'Nome não carregado';
+  const getName = (id: string) => people.get(id)?.name ?? t('Nome não carregado');
   const desk: Desk = { venue, boards: settings.boards, tournament, people, getName, isInCharge };
 
   const send = (list: AthleteChanges[]) => queue.add(list.map(({ athleteId, changes }) => ({ modalityId: modality.id, modelId, fields: [], athleteId, teamId: null, changes, seen: {} })));
@@ -120,7 +121,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   );
   const lastSaved = last && (
     <LastSaved
-      name={`Mesa ${getTurn(last.board, settings.boards).table}`}
+      name={t`Mesa ${getTurn(last.board, settings.boards).table}`}
       text={last.text}
       keepName
       onUndo={() => { record(last.round, last.board, last.undo); setLast(null); }}
@@ -128,7 +129,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   );
 
   if (!current || (isReopened && rounds.length === 1)) {
-    return show(draft.isArranged ? 'arrumadas' : 'presenca', 'Quem veio para a rodada 1', (
+    return show(draft.isArranged ? 'arrumadas' : 'presenca', t('Quem veio para a rodada 1'), (
       <Attendance
         desk={desk}
         seated={isReopened ? [] : getRunners(readHeatPlan(modelFields), [], entrants.map(({ id }) => id))}
@@ -150,7 +151,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     const { games } = rounds[round - 1];
     const following = byPaper && from === 'round' ? findPlaying(games, board) : undefined;
     const goOn = () => { if (following) launch.change({ ...chosen, board: following.board }); else launch.back(); };
-    return show(`mesa ${round} ${board}`, 'Quem ganhou nesta mesa', (
+    return show(`mesa ${round} ${board}`, t('Quem ganhou nesta mesa'), (
       <TableResult
         key={`${round}-${board}`}
         desk={desk}
@@ -176,7 +177,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   const findNextRound = () => draft.pairs ?? getNextRound(base, settings, { ...draft, removed: [...draft.removed, ...left] });
   if (chosen?.name === 'check' && !isConfirmed) {
     const isLast = !findNextRound();
-    return show(`conferir ${chosen.page}`, 'Conferir a rodada', (
+    return show(`conferir ${chosen.page}`, t('Conferir a rodada'), (
       <CheckRound
         desk={desk}
         round={current}
@@ -203,11 +204,11 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   const isLookingBack = chosen?.name === 'round' && (chosen.round < rounds.length || (isConfirmed && (isInCharge || hasClosed)));
   if (isLookingBack || (!isConfirmed && !isReopened) || (!isInCharge && !hasClosed)) {
     const number = isLookingBack ? chosen.round : rounds.length;
-    const hint = !isLookingBack ? isRoundDone(current) ? 'Tocou errado? Toque na mesa e corrija.' : 'Acabou uma partida? Toque na mesa.'
-      : number < rounds.length ? `Corrigir aqui muda os pontos. A rodada ${rounds.length} não muda.`
-      : hasClosed ? 'Se corrigir, é preciso encerrar de novo.'
-      : 'Corrigir aqui refaz os pares da próxima rodada.';
-    return show(`salao ${number}`, `Rodada ${number}`, (
+    const hint = !isLookingBack ? isRoundDone(current) ? t('Tocou errado? Toque na mesa e corrija.') : t('Acabou uma partida? Toque na mesa.')
+      : number < rounds.length ? t`Corrigir aqui muda os pontos. A rodada ${rounds.length} não muda.`
+      : hasClosed ? t('Se corrigir, é preciso encerrar de novo.')
+      : t('Corrigir aqui refaz os pares da próxima rodada.');
+    return show(`salao ${number}`, t`Rodada ${number}`, (
       <Playing
         key={number}
         desk={desk}
@@ -237,7 +238,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
     // Uma correção de outro juiz pode ter tirado da rodada alguém que já tinha sido trocado
     const inside = listPeople(nextRound);
     const round = draft.swaps.filter(ids => ids.every(id => inside.includes(id))).reduce((pairs, [a, b]) => swapPeople(pairs, a, b), nextRound);
-    return show(`montar ${nextNumber}`, `Os pares da rodada ${nextNumber}`, (
+    return show(`montar ${nextNumber}`, t`Os pares da rodada ${nextNumber}`, (
       <NextRound
         desk={{ ...desk, tournament: base }}
         number={nextNumber}
@@ -252,7 +253,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
       />
     ));
   }
-  return show(hasClosed ? 'acabou' : 'encerrar', 'Quem ficou na frente', (
+  return show(hasClosed ? 'acabou' : 'encerrar', t('Quem ficou na frente'), (
     <Standings
       desk={desk}
       isRoundRobin={format.isRoundRobin}

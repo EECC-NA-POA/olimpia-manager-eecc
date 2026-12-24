@@ -7,6 +7,7 @@ import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { EventLine, EventRow, ROW_GRID } from './EventRow';
 import { focusNextItem } from './focusNextItem';
+import { t } from '@/i18n/t';
 
 const TITLE_CLASS = 'mb-2.5 font-display text-[2rem]/none font-bold text-olimpics-green-deep lg:mb-5 lg:text-[2.5rem]/none';
 const PAIRS_CLASS = 'lg:grid lg:grid-cols-2 lg:gap-x-12';
@@ -29,9 +30,9 @@ export const ListSkeleton = () => {
 
   return (
     <div role="status" className="min-h-screen">
-      <span className="sr-only">Carregando os eventos</span>
+      <span className="sr-only">{t('Carregando os eventos')}</span>
       <div className="mb-2.5 h-8 lg:mb-5 lg:h-10">
-        {isSlow ? <p className="font-semibold">Internet lenta: ainda carregando.</p> : <Skeleton className="h-full w-52" />}
+        {isSlow ? <p className="font-semibold">{t('Internet lenta: ainda carregando.')}</p> : <Skeleton className="h-full w-52" />}
       </div>
       <div className={PAIRS_CLASS}>
         {[1, 2].map(row => (
@@ -67,7 +68,7 @@ interface EventListProps {
 export function EventList({ registered, blocks, describeOwner, canEnroll, empty }: EventListProps) {
   // Quantos foram abertos fica no endereço: a lista volta do mesmo jeito quando a pessoa volta de um evento
   const [params, setParams] = useSearchParams();
-  const own = { kind: 'registered' as const, title: registered.length > 1 ? 'Suas inscrições' : 'Sua inscrição está feita', events: registered };
+  const own = { kind: 'registered' as const, title: registered.length > 1 ? t('Suas inscrições') : t('Sua inscrição está feita'), events: registered };
   const current = [own, ...blocks.filter(({ kind }) => kind !== 'closed')].filter(({ events }) => events.length > 0);
   const closed = blocks.filter(({ kind }) => kind === 'closed');
 
@@ -99,7 +100,7 @@ export function EventList({ registered, blocks, describeOwner, canEnroll, empty 
               setParams(params, { replace: true });
             }}
           >
-            {next === 1 ? 'Ver mais 1 evento' : `Ver mais ${next} eventos`}
+            {next === 1 ? t('Ver mais 1 evento') : t`Ver mais ${next} eventos`}
           </Button>
         )}
       </section>

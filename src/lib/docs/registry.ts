@@ -7,6 +7,7 @@
 import papeisPermissoes from '../../../docs/PAPEIS_E_PERMISSOES.md?raw';
 import modeloPagamento from '../../../docs/MODELO_DE_PAGAMENTO.md?raw';
 import guiaDeTestes from '../../../docs/GUIA_DE_TESTES.md?raw';
+import { t } from '@/i18n/t';
 
 type DocCategory = 'Referência' | 'Atualização' | 'Melhoria' | 'Correção';
 
@@ -22,24 +23,24 @@ export interface DocEntry {
 export const DOCS: DocEntry[] = [
   {
     slug: 'guia-de-testes',
-    title: 'Guia de Teste de Fluxo',
-    description: 'Roteiro da reunião de validação: papéis, setup, rodadas de teste e como registrar bugs.',
+    title: t('Guia de Teste de Fluxo'),
+    description: t('Roteiro da reunião de validação: papéis, setup, rodadas de teste e como registrar bugs.'),
     category: 'Referência',
     updatedAt: '2026-12-23',
     content: guiaDeTestes,
   },
   {
     slug: 'modelo-de-pagamento',
-    title: 'Modelo de Pagamento',
-    description: 'Taxa por perfil, ciclo de vida do valor, isenção e como o Total Pago é calculado.',
+    title: t('Modelo de Pagamento'),
+    description: t('Taxa por perfil, ciclo de vida do valor, isenção e como o Total Pago é calculado.'),
     category: 'Referência',
     updatedAt: '2026-07-02',
     content: modeloPagamento,
   },
   {
     slug: 'papeis-e-permissoes',
-    title: 'Papéis e Permissões',
-    description: 'Papéis de usuário (ADM/ORG/RDD/…) e a permissão de isenção.',
+    title: t('Papéis e Permissões'),
+    description: t('Papéis de usuário (ADM/ORG/RDD/…) e a permissão de isenção.'),
     category: 'Referência',
     updatedAt: '2026-12-23',
     content: papeisPermissoes,

@@ -9,6 +9,7 @@ import { abbreviateName, getFirstName } from '@/lib/names';
 import type { Draft } from './draft';
 import { Outside } from './Outside';
 import { type Desk, Extra, Footer, Main, RoundCount, Top } from './parts';
+import { bit, t } from '@/i18n/t';
 
 interface AttendanceProps {
   desk: Desk;
@@ -68,7 +69,7 @@ export function Attendance({ desk, seated, draft, onChange, getRounds, onStart, 
   return (
     <>
       <Top
-        title={draft.isArranged ? 'Quem mudou de mesa' : 'Toque em quem faltou'}
+        title={draft.isArranged ? t('Quem mudou de mesa') : t('Toque em quem faltou')}
         onBack={draft.isArranged ? undefined : onBack}
         side={draft.isArranged && <RoundCount number={1} rounds={rounds} />}
       />
@@ -81,28 +82,28 @@ export function Attendance({ desk, seated, draft, onChange, getRounds, onStart, 
         page={page}
         onPage={setPage}
         getPiece={id => {
-          if (draft.isArranged) return arranged.moved.includes(id) ? { tone: 'you', detail: 'Mudou de mesa' } : {};
+          if (draft.isArranged) return arranged.moved.includes(id) ? { tone: 'you', detail: t('Mudou de mesa') } : {};
           const isAbsent = absent.includes(id);
           return {
             onPick: () => { ignoreSecondTap(); onChange({ removed: isAbsent ? absent.filter(other => other !== id) : [...absent, id] }); },
-            ...(isAbsent && { name: abbreviateName(getName(id)), tone: 'muted', action: 'Faltou' }),
+            ...(isAbsent && { name: abbreviateName(getName(id)), tone: 'muted', action: t('Faltou') }),
           };
         }}
-        getEmptyDetail={id => arranged.moved.length === 0 && arranged.free.some(point => point.id === id) ? `${getFirstName(getName(id))} folga` : undefined}
+        getEmptyDetail={id => arranged.moved.length === 0 && arranged.free.some(point => point.id === id) ? t`${getFirstName(getName(id))} folga` : undefined}
       />
-      {present.size < 2 && <p role="alert">{present.size === 1 ? `Só ${getName([...present.keys()][0])} veio. Não há disputa.` : 'Ninguém veio. Não há disputa.'}</p>}
+      {present.size < 2 && <p role="alert">{present.size === 1 ? t`Só ${getName([...present.keys()][0])} veio. Não há disputa.` : t('Ninguém veio. Não há disputa.')}</p>}
       <Footer>
-        {draft.isArranged && <Extra onClick={() => onChange({ isArranged: false })}>Voltar</Extra>}
-        {!draft.isArranged && waiting.length > 0 && <Extra onClick={() => setDialog('waiting')}>Sem mesa ({waiting.length})</Extra>}
-        {present.size < 2 ? <Main onClick={() => onGiveUp(missing)}>Guardar quem faltou</Main>
-          : mustArrange ? <Main onClick={() => { onChange({ isArranged: true }); setPage(0); }}>Arrumar as mesas</Main>
-          : <Main onClick={forgotten.length > 0 ? () => setDialog('start') : start}>Começar a rodada 1</Main>}
+        {draft.isArranged && <Extra onClick={() => onChange({ isArranged: false })}>{t('Voltar')}</Extra>}
+        {!draft.isArranged && waiting.length > 0 && <Extra onClick={() => setDialog('waiting')}>{t`Sem mesa (${waiting.length})`}</Extra>}
+        {present.size < 2 ? <Main onClick={() => onGiveUp(missing)}>{t('Guardar quem faltou')}</Main>
+          : mustArrange ? <Main onClick={() => { onChange({ isArranged: true }); setPage(0); }}>{t('Arrumar as mesas')}</Main>
+          : <Main onClick={forgotten.length > 0 ? () => setDialog('start') : start}>{t('Começar a rodada 1')}</Main>}
       </Footer>
       {dialog === 'waiting' && (
         <Outside
-          text="Toque na pessoa e ela ganha uma mesa."
+          text={t('Toque na pessoa e ela ganha uma mesa.')}
           people={waiting.map(({ id, name, number, branchName }) => ({
-            id, label: name, number, hint: absent.includes(id) ? 'Você marcou que faltou' : [number && `Nº ${number}`, branchName].filter(Boolean).join(', '),
+            id, label: name, number, hint: absent.includes(id) ? t('Você marcou que faltou') : [number && t`Nº ${number}`, branchName].filter(Boolean).join(', '),
           }))}
           onClose={() => setDialog(null)}
           onPick={id => {
@@ -115,9 +116,9 @@ export function Attendance({ desk, seated, draft, onChange, getRounds, onStart, 
       )}
       {dialog === 'start' && (
         <ConfirmDialog
-          title={forgotten.length === 1 ? `Começar sem ${getFirstName(forgotten[0].name)}?` : `Começar sem ${forgotten.length} pessoas?`}
-          description={`${forgotten.length === 1 ? 'Está sem mesa e fica como quem não veio. Se chegar, entra' : 'Elas estão sem mesa e ficam como quem não veio. Se chegarem, entram'} na rodada 2.`}
-          confirmLabel="Começar assim"
+          title={forgotten.length === 1 ? t`Começar sem ${getFirstName(forgotten[0].name)}?` : t`Começar sem ${forgotten.length} pessoas?`}
+          description={t`${forgotten.length === 1 ? bit`Está sem mesa e fica como quem não veio. Se chegar, entra` : bit`Elas estão sem mesa e ficam como quem não veio. Se chegarem, entram`} na rodada 2.`}
+          confirmLabel={t('Começar assim')}
           onConfirm={() => { setDialog(null); start(); }}
           onClose={() => setDialog(null)}
         />

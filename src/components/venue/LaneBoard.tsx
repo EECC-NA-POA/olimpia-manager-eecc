@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Figure, paint, type PieceData, Spot } from './Piece';
+import { bit, t } from '@/i18n/t';
 
 export type LanePlace = 'pool' | 'track';
 export interface Lane extends PieceData {
@@ -25,7 +26,7 @@ export function LaneBoard({ place, lanes, label, isRacing = lanes.some(({ result
     const pose = place === 'pool' ? 'swim' : person.result ? 'win' : isRacing ? 'run' : number === null ? 'stand' : 'set';
     return (
       <Spot {...person} figure={<Figure pose={pose} isWoman={person.isWoman} />} hole={<Figure pose={pose} isHole />}>
-        {number !== null && <span className="board-number"><span className="sr-only">Raia </span>{number}</span>}
+        {number !== null && <span className="board-number"><span className="sr-only">{t('Raia')} </span>{number}</span>}
       </Spot>
     );
   };
@@ -39,8 +40,8 @@ export function LaneBoard({ place, lanes, label, isRacing = lanes.some(({ result
       )}
       {outside.length > 0 && (
         <div className="board-outside">
-          <p className="board-outside-title">Sem raia</p>
-          <ol aria-label="Sem raia">{outside.map((lane, index) => <li key={index}>{draw(lane)}</li>)}</ol>
+          <p className="board-outside-title">{t('Sem raia')}</p>
+          <ol aria-label={t('Sem raia')}>{outside.map((lane, index) => <li key={index}>{draw(lane)}</li>)}</ol>
         </div>
       )}
     </div>
@@ -50,7 +51,7 @@ export function LaneBoard({ place, lanes, label, isRacing = lanes.some(({ result
 /** O lugar sem nomes, para escolher quantas raias tem */
 export function LanePreview({ place, lanes }: { place: LanePlace; lanes: number }) {
   return (
-    <div className={`board board-${place} is-preview`} role="img" aria-label={`${place === 'pool' ? 'Piscina' : 'Pista'} com ${lanes} raias`}>
+    <div className={`board board-${place} is-preview`} role="img" aria-label={t`${place === 'pool' ? bit`Piscina` : bit`Pista`} com ${lanes} raias`}>
       <ol className="board-lanes" aria-hidden>
         {Array.from({ length: lanes }, (_, index) => (
           <li key={index} className="board-lane" style={paint(index)}>
@@ -68,11 +69,11 @@ export function LanePreview({ place, lanes }: { place: LanePlace; lanes: number 
 /** O desenho pequeno do atleta: as raias fininhas e a dele aberta */
 export function LaneMini({ place, lanes, you, isWoman }: { place: LanePlace; lanes: number; you: number; isWoman?: boolean }) {
   return (
-    <div className={`board board-${place} is-mini`} role="img" aria-label={`Raia ${you} de ${lanes}`}>
+    <div className={`board board-${place} is-mini`} role="img" aria-label={t`Raia ${you} de ${lanes}`}>
       <ol className="board-lanes" aria-hidden>
         {Array.from({ length: lanes }, (_, index) => (
           <li key={index} className={`board-lane ${index + 1 === you ? 'is-you' : ''}`} style={paint(3)}>
-            {index + 1 === you && <><Figure pose={place === 'pool' ? 'swim' : 'set'} isWoman={isWoman} /><span className="board-plate">Raia {you}</span></>}
+            {index + 1 === you && <><Figure pose={place === 'pool' ? 'swim' : 'set'} isWoman={isWoman} /><span className="board-plate">{t`Raia ${you}`}</span></>}
           </li>
         ))}
       </ol>

@@ -1,4 +1,5 @@
 import type { QueryKey } from '@tanstack/react-query';
+import { t } from '@/i18n/t';
 
 /**
  * O que a pessoa leu do evento, guardado no aparelho para abrir sem internet (IndexedDB).
@@ -49,7 +50,7 @@ async function run<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => 
     });
   };
   try {
-    return await Promise.race([work(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado')), LIMIT_MS))]);
+    return await Promise.race([work(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error(t('Tempo esgotado'))), LIMIT_MS))]);
   } catch (error) {
     console.error('A cópia no aparelho falhou:', error);
     database = null;

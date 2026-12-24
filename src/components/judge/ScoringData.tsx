@@ -5,6 +5,7 @@ import { useScores, useScoringModel } from '@/hooks/useScoring';
 import type { Score } from '@/lib/api/scores';
 import { getScoringFields } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { t } from '@/i18n/t';
 
 export interface ScoringContext {
   modelId: number;
@@ -33,14 +34,14 @@ export function ScoringData({ eventId, modalityId, children }: ScoringDataProps)
   };
 
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar as notas">
+    <QuerySection query={query} errorMessage={t('Não foi possível carregar as notas')}>
       {data => {
         const fields = getScoringFields(data.model?.fields ?? []);
         if (!data.model || fields.length === 0) {
           return (
             <EmptyState
-              title="Esta modalidade ainda não pode receber nota"
-              description="Quem administra o evento precisa responder as perguntas dela, em Regras de pontuação."
+              title={t('Esta modalidade ainda não pode receber nota')}
+              description={t('Quem administra o evento precisa responder as perguntas dela, em Regras de pontuação.')}
             />
           );
         }

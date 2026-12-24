@@ -6,6 +6,7 @@ import type { MyPlace } from '@/lib/api/myPlaces';
 import { cn } from '@/lib/utils';
 import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
 import { describeMyPlace, describeSeenAt, describeWhen } from './placeText';
+import { bit, t } from '@/i18n/t';
 
 export interface PlaceCardProps {
   item: MyPlace;
@@ -35,7 +36,7 @@ export function PlaceFrame({ item, activity, seenAt, phrase, children, note }: P
         <div className="min-w-0 break-words leading-snug">
           {childName && <p className="text-lg font-bold leading-snug">{childName}</p>}
           <h3 className={childName ? undefined : 'text-lg font-semibold leading-snug'}>{getModalityLabel(modality)}</h3>
-          {team && <p className="text-sm text-muted-foreground">{/^equipe\b/i.test(team.name) ? team.name : `Equipe ${team.name}`}</p>}
+          {team && <p className="text-sm text-muted-foreground">{/^equipe\b/i.test(team.name) ? team.name : t`Equipe ${team.name}`}</p>}
         </div>
       </div>
       <p className="font-display text-[32px] font-bold leading-9 text-olimpics-green-deep">{phrase}</p>
@@ -43,7 +44,7 @@ export function PlaceFrame({ item, activity, seenAt, phrase, children, note }: P
       <div className="space-y-1">
         {when && <p className="flex gap-2"><CalendarDays aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{when}</p>}
         {activity?.local && <p className="flex gap-2"><MapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{activity.local}</p>}
-        <p className={cn('pt-1 text-sm', seenAt ? 'font-semibold' : 'text-muted-foreground')}>{seenAt ? describeSeenAt(seenAt) : note ?? `Pode mudar até ${kind === 'race' ? 'a largada' : 'a hora da prova'}. Escute a chamada.`}</p>
+        <p className={cn('pt-1 text-sm', seenAt ? 'font-semibold' : 'text-muted-foreground')}>{seenAt ? describeSeenAt(seenAt) : note ?? t`Pode mudar até ${kind === 'race' ? bit`a largada` : bit`a hora da prova`}. Escute a chamada.`}</p>
       </div>
     </article>
   );

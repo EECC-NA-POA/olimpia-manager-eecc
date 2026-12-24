@@ -8,14 +8,15 @@ import { TextField } from '@/components/ui/text-field';
 import { useDelegationCandidates, useSaveDelegation } from '@/hooks/useDelegations';
 import { useEventBranches } from '@/hooks/useEventBranches';
 import type { Delegation, DelegationAnswers } from '@/lib/api/delegations';
+import { t } from '@/i18n/t';
 
 export type DelegationQuestion = 'name' | 'branches' | 'people';
 
 const QUESTIONS: DelegationQuestion[] = ['name', 'branches', 'people'];
 const TITLES: Record<DelegationQuestion, string> = {
-  name: 'Como se chama a delegação?',
-  branches: 'Quais sedes fazem parte?',
-  people: 'Quem representa a delegação?',
+  name: t('Como se chama a delegação?'),
+  branches: t('Quais sedes fazem parte?'),
+  people: t('Quem representa a delegação?'),
 };
 
 interface DelegationDialogProps {
@@ -47,8 +48,8 @@ export function DelegationDialog({ eventId, delegations, delegation, question: f
   const answer = (change: Partial<DelegationAnswers>) => setAnswers(current => ({ ...current, ...change }));
 
   const errors: Record<DelegationQuestion, string | false> = {
-    name: !answers.name.trim() && 'Escreva o nome',
-    branches: answers.branchIds.length === 0 && 'Escolha pelo menos uma sede',
+    name: !answers.name.trim() && t('Escreva o nome'),
+    branches: answers.branchIds.length === 0 && t('Escolha pelo menos uma sede'),
     people: false,
   };
 
@@ -64,9 +65,9 @@ export function DelegationDialog({ eventId, delegations, delegation, question: f
   };
 
   const getSubmitLabel = () => {
-    if (delegation) return 'Salvar';
-    if (!isLast) return 'Continuar';
-    return answers.personIds.length > 0 ? 'Criar delegação' : 'Criar e escolher depois';
+    if (delegation) return t('Salvar');
+    if (!isLast) return t('Continuar');
+    return answers.personIds.length > 0 ? t('Criar delegação') : t('Criar e escolher depois');
   };
 
   return (
@@ -85,25 +86,25 @@ export function DelegationDialog({ eventId, delegations, delegation, question: f
         <>
           <TextField
             data-autofocus
-            label="Nome da delegação"
+            label={t('Nome da delegação')}
             hideLabel={!initial.description}
-            placeholder="Ex.: Delegação Sul"
+            placeholder={t('Ex.: Delegação Sul')}
             value={answers.name}
             onChange={name => answer({ name })}
             error={showErrors && errors.name}
           />
           {initial.description && (
-            <TextField label="Descrição (opcional)" value={answers.description} onChange={description => answer({ description })} />
+            <TextField label={t('Descrição (opcional)')} value={answers.description} onChange={description => answer({ description })} />
           )}
         </>
       )}
 
       {question === 'branches' && (
-        <QuerySection query={branches} errorMessage="Não foi possível carregar as sedes">
+        <QuerySection query={branches} errorMessage={t('Não foi possível carregar as sedes')}>
           {data => (
             <>
               <p className="text-sm font-medium" aria-live="polite">
-                {answers.branchIds.length === 1 ? '1 sede marcada' : `${answers.branchIds.length} sedes marcadas`}
+                {answers.branchIds.length === 1 ? t('1 sede marcada') : t`${answers.branchIds.length} sedes marcadas`}
               </p>
               <BranchChecklist
                 // Sede que saiu do evento e continua na delegação também aparece, para poder sair
@@ -119,30 +120,30 @@ export function DelegationDialog({ eventId, delegations, delegation, question: f
       )}
 
       {question === 'people' && (
-        <QuerySection query={candidates} errorMessage="Não foi possível carregar as pessoas">
+        <QuerySection query={candidates} errorMessage={t('Não foi possível carregar as pessoas')}>
           {data => {
             // Quem não veio na lista e continua na delegação também aparece, para poder sair
             const formerPeople = (delegation?.representatives ?? []).filter(({ id }) => !data.some(person => person.id === id));
             const people = [
               ...data.map(({ branchName, ...person }) => ({ ...person, detail: branchName })),
-              ...formerPeople.map(person => ({ ...person, detail: 'Confira se ainda tem o papel Representante de Delegação' })),
+              ...formerPeople.map(person => ({ ...person, detail: t('Confira se ainda tem o papel Representante de Delegação') })),
             ];
             if (people.length === 0) {
               return (
                 <p className="py-2">
-                  Não encontramos ninguém com o papel Representante de Delegação. Se o evento já tem representantes, o seu acesso não consegue ver quem são. Se não tem, peça a quem tem o acesso Master para dar esse papel à pessoa.
+                  {t('Não encontramos ninguém com o papel Representante de Delegação. Se o evento já tem representantes, o seu acesso não consegue ver quem são. Se não tem, peça a quem tem o acesso Master para dar esse papel à pessoa.')}
                 </p>
               );
             }
             return (
-              <SearchableList items={people} getText={({ name, detail }) => `${name} ${detail}`} searchLabel="Buscar por nome ou sede">
+              <SearchableList items={people} getText={({ name, detail }) => `${name} ${detail}`} searchLabel={t('Buscar por nome ou sede')}>
                 {({ id, name, detail }) => {
                   const otherDelegation = delegations.find(other => other.id !== delegation?.id && other.representatives.some(person => person.id === id));
                   return (
                     <li key={id}>
                       <CheckRow
                         label={name}
-                        detail={otherDelegation ? `Já está em ${otherDelegation.name}` : detail}
+                        detail={otherDelegation ? t`Já está em ${otherDelegation.name}` : detail}
                         checked={answers.personIds.includes(id)}
                         disabled={!!otherDelegation}
                         onChange={isOn => answer({ personIds: isOn ? [...answers.personIds, id] : answers.personIds.filter(current => current !== id) })}

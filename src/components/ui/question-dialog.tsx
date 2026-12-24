@@ -8,6 +8,7 @@ import { scrollToFirstError } from "@/lib/utils/scrollToFirstError"
 import { Button } from "./button"
 import { ConfirmDialog } from "./confirm-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./dialog"
+import { t } from '@/i18n/t';
 
 interface QuestionDialogProps {
   title: string
@@ -29,7 +30,7 @@ interface QuestionDialogProps {
 
 /** Uma pergunta por vez, com os botões sempre à vista. O campo com `data-autofocus`, nele ou em volta, já abre pronto para digitar. */
 export function QuestionDialog({
-  title, description, children, step = 0, onBack, onClose, isDirty, isSaving, submitLabel, onSubmit, closeLabel = "Voltar",
+  title, description, children, step = 0, onBack, onClose, isDirty, isSaving, submitLabel, onSubmit, closeLabel = t('Voltar'),
 }: QuestionDialogProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -88,7 +89,7 @@ export function QuestionDialog({
         <DialogContent ref={contentRef} className="max-w-lg" onOpenAutoFocus={event => { event.preventDefault(); focusQuestion() }}>
           <DialogHeader>
             <DialogTitle ref={titleRef} tabIndex={-1} className="break-words leading-snug outline-none">{title}</DialogTitle>
-            <DialogDescription className={cn("break-words", !description && "sr-only")}>{description ?? "Responda e continue."}</DialogDescription>
+            <DialogDescription className={cn("break-words", !description && "sr-only")}>{description ?? t('Responda e continue.')}</DialogDescription>
           </DialogHeader>
 
           <form ref={formRef} noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
@@ -108,10 +109,10 @@ export function QuestionDialog({
 
       {isLeaving && (
         <ConfirmDialog
-          title="Sair sem salvar?"
-          description="O que você já respondeu aqui será perdido."
-          confirmLabel="Sair sem salvar"
-          cancelLabel="Continuar respondendo"
+          title={t('Sair sem salvar?')}
+          description={t('O que você já respondeu aqui será perdido.')}
+          confirmLabel={t('Sair sem salvar')}
+          cancelLabel={t('Continuar respondendo')}
           destructive
           onConfirm={onClose}
           onClose={() => setIsLeaving(false)}

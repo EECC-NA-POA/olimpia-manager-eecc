@@ -5,6 +5,7 @@ import { type GameRef, getDraftMode } from './gameDraft';
 import { Strip } from './parts';
 import type { GameLaunch } from './useGameLaunch';
 import type { Desk } from './useGames';
+import { t } from '@/i18n/t';
 
 interface NoticeProps {
   desk: Desk;
@@ -26,18 +27,18 @@ export function Notice({ desk, launch, current, last, hint }: NoticeProps) {
     const { game: { number }, draft } = open;
     // Se a vaga deste jogo passou para outros, o número não diz qual é
     const label = number === current?.number ? desk.getNames(draft.ids).join(' contra ') : getGameLabel(rules, number);
-    return <Strip isWarning action="Continuar" onAction={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}>{label} ficou pela metade.</Strip>;
+    return <Strip isWarning action={t('Continuar')} onAction={() => launch.open({ mode: getDraftMode(draft), game: { number, ids: draft.ids } })}>{t`${label} ficou pela metade.`}</Strip>;
   }
   const [unchecked] = desk.listUnchecked().filter(({ number }) => number !== current?.number);
   if (unchecked) {
-    return <Strip isWarning action="Conferir" onAction={() => launch.open({ view: { name: 'game', number: unchecked.number, ids: unchecked.result!.ids } })}>Falta conferir: {getGameLabel(rules, unchecked.number).toLowerCase()}.</Strip>;
+    return <Strip isWarning action={t('Conferir')} onAction={() => launch.open({ view: { name: 'game', number: unchecked.number, ids: unchecked.result!.ids } })}>{t`Falta conferir: ${getGameLabel(rules, unchecked.number).toLowerCase()}.`}</Strip>;
   }
   const game = last && last.number !== current?.number ? desk.findGame(last.number, last.ids) : null;
   if (game?.result) {
-    // Só cabem duas linhas: dos pênaltis basta quem ganhou, e da desistência, o placar
-    const text = desk.describeResult(game.result).replace(/,.*(?= nos pênaltis)|, por .*/, '');
+    // Só cabem duas linhas
+    const text = desk.describeResult(game.result, true);
     return (
-      <Strip action="Rever" onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>
+      <Strip action={t('Rever')} onAction={() => launch.open({ view: { name: 'game', number: game.number, ids: game.result!.ids } })}>
         {/* Se foi enviado vem antes, e o placar não quebra no meio */}
         <strong className="whitespace-nowrap">{endSentence(status)}</strong> {endSentence(text).replace(/ x /g, '\u00A0x\u00A0')}
       </Strip>

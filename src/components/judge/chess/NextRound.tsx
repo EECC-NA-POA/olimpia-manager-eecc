@@ -11,6 +11,7 @@ import { joinNames } from '@/lib/text';
 import type { Draft } from './draft';
 import { Outside } from './Outside';
 import { type Desk, Extra, Footer, Main, Top } from './parts';
+import { t } from '@/i18n/t';
 
 /** Entrou ou saiu alguém: os pares são feitos de novo */
 const PAIR_AGAIN = { swaps: [], pairs: undefined };
@@ -64,14 +65,14 @@ export function NextRound({ desk, number, round, draft, left, canAdd, onChange, 
     <>
       {inHand ? (
         <div className="mr-9 flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[#EE7E01] pl-3 pr-0.5 text-[#201400]" aria-live="polite">
-          <p className="min-w-0 flex-1 font-display text-xl font-bold leading-[22px]">Trocar {abbreviateName(getName(inHand))} com quem?</p>
-          <button type="button" className="h-11 shrink-0 rounded-lg bg-white px-3 font-semibold" onClick={() => hold(null)}>Desistir</button>
+          <p className="min-w-0 flex-1 font-display text-xl font-bold leading-[22px]">{t`Trocar ${abbreviateName(getName(inHand))} com quem?`}</p>
+          <button type="button" className="h-11 shrink-0 rounded-lg bg-white px-3 font-semibold" onClick={() => hold(null)}>{t('Desistir')}</button>
         </div>
       ) : (
         <Top
-          title={`Rodada ${number}`}
+          title={t`Rodada ${number}`}
           onBack={onBack}
-          side={<Button type="button" variant="outline" className="h-11 shrink-0 px-3" onClick={() => setDialog('stop')}>Parar aqui</Button>}
+          side={<Button type="button" variant="outline" className="h-11 shrink-0 px-3" onClick={() => setDialog('stop')}>{t('Parar aqui')}</Button>}
         />
       )}
       <ChessRound
@@ -82,25 +83,25 @@ export function NextRound({ desk, number, round, draft, left, canAdd, onChange, 
         onPage={setPage}
         getPiece={id => ({
           onPick: () => pick(id),
-          ...(inHand === id ? { tone: 'selected', action: 'Na sua mão' } : inHand && { tone: 'target', action: `Troca com ${getFirstName(getName(inHand))}` }),
+          ...(inHand === id ? { tone: 'selected', action: t('Na sua mão') } : inHand && { tone: 'target', action: t`Troca com ${getFirstName(getName(inHand))}` }),
         })}
-        getAlert={({ white, black }) => find(white!)?.opponents.includes(black!) ? 'Já jogaram' : undefined}
+        getAlert={({ white, black }) => find(white!)?.opponents.includes(black!) ? t('Já jogaram') : undefined}
       />
-      {hadBye.length > 0 && <p role="alert" className="text-sm font-semibold text-red-700">{joinNames(hadBye)} já folgou antes.</p>}
+      {hadBye.length > 0 && <p role="alert" className="text-sm font-semibold text-red-700">{t`${joinNames(hadBye)} já folgou antes.`}</p>}
       <Footer>
-        {inHand ? <Extra onClick={() => remove(inHand)}>Tirar desta rodada</Extra> : (
+        {inHand ? <Extra onClick={() => remove(inHand)}>{t('Tirar desta rodada')}</Extra> : (
           <>
-            {outside.length > 0 && <Extra onClick={() => setDialog('outside')}>Fora ({outside.length})</Extra>}
-            <Main onClick={onPublish}>Mostrar a rodada {number}</Main>
+            {outside.length > 0 && <Extra onClick={() => setDialog('outside')}>{t`Fora (${outside.length})`}</Extra>}
+            <Main onClick={onPublish}>{t`Mostrar a rodada ${number}`}</Main>
           </>
         )}
       </Footer>
       {dialog === 'outside' && (
         <Outside
-          text={canAdd ? 'Toque na pessoa e ela entra. Os pares são feitos de novo.' : 'Aqui todos jogam contra todos, e já não há vaga para mais ninguém.'}
+          text={canAdd ? t('Toque na pessoa e ela entra. Os pares são feitos de novo.') : t('Aqui todos jogam contra todos, e já não há vaga para mais ninguém.')}
           people={canAdd ? outside.map(({ id, name, number: tag, branchName }) => ({
             id, label: name, number: tag,
-            hint: draft.removed.includes(id) ? 'Você tirou desta rodada' : left.includes(id) ? 'Saiu da modalidade' : [tag && `Nº ${tag}`, branchName].filter(Boolean).join(', '),
+            hint: draft.removed.includes(id) ? t('Você tirou desta rodada') : left.includes(id) ? t('Saiu da modalidade') : [tag && t`Nº ${tag}`, branchName].filter(Boolean).join(', '),
           })) : []}
           onPick={add}
           onClose={() => setDialog(null)}
@@ -108,9 +109,9 @@ export function NextRound({ desk, number, round, draft, left, canAdd, onChange, 
       )}
       {dialog === 'stop' && (
         <ConfirmDialog
-          title={`Parar antes da rodada ${number}?`}
-          description="A disputa acaba agora, com os pontos até aqui."
-          confirmLabel="Parar e encerrar"
+          title={t`Parar antes da rodada ${number}?`}
+          description={t('A disputa acaba agora, com os pontos até aqui.')}
+          confirmLabel={t('Parar e encerrar')}
           onConfirm={() => { setDialog(null); onStop(); }}
           onClose={() => setDialog(null)}
         />

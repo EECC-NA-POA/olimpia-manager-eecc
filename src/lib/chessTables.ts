@@ -2,6 +2,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { type ChessSettings, describeTables, getTurn, readChessSettings, type Round } from './boardGames';
 import { readHeatPlan } from './heats';
 import { getMainField } from './scoringTemplates';
+import { t } from '@/i18n/t';
 
 /** O que a organização respondeu. Os tabuleiros são os da montagem ou, sem ela, os das regras. */
 export function getChessSettings(fields: CampoModelo[]): ChessSettings {
@@ -15,7 +16,7 @@ const hasTurns = (tables: { board: number }[], boards: number) => tables.some(({
 /** "Mesa 3" ou, quando não cabe todo mundo de uma vez, "Turno 2, mesa 3" */
 export function getTableName(board: number, boards: number, tables: { board: number }[]) {
   const { turn, table } = getTurn(board, boards);
-  return hasTurns(tables, boards) ? `Turno ${turn}, mesa ${table}` : `Mesa ${table}`;
+  return hasTurns(tables, boards) ? t`Turno ${turn}, mesa ${table}` : t`Mesa ${table}`;
 }
 
 export interface TablePage<T> {
@@ -29,7 +30,7 @@ export function paginate<T extends { board: number }>(tables: T[], boards: numbe
   return turns.flatMap(turn => {
     const own = tables.filter(({ board }) => getTurn(board, boards).turn === turn);
     return Array.from({ length: Math.ceil(own.length / size) }, (_, index) => own.slice(index * size, (index + 1) * size)).map(page => ({
-      label: turns.length > 1 && own.length <= size ? `Turno ${turn}` : describeTables(turn, page.map(({ board }) => getTurn(board, boards).table), turns.length > 1),
+      label: turns.length > 1 && own.length <= size ? t`Turno ${turn}` : describeTables(turn, page.map(({ board }) => getTurn(board, boards).table), turns.length > 1),
       tables: page,
     }));
   });

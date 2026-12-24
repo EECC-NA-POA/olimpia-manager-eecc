@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { ChessVenue } from '@/lib/venues';
 import type { ResultArtProps } from './resultArt';
 import { ResultStatus } from './ResultStatus';
+import { bit, t } from '@/i18n/t';
 
 /** Uma placa por rodada, com a peça da cor em que a pessoa jogou. Nunca colocação, desempate ou pontos dos outros. */
 export function ChessResult({ modality, fields, scores, isFinished }: ResultArtProps) {
@@ -35,7 +36,7 @@ export function ChessResult({ modality, fields, scores, isFinished }: ResultArtP
       {played.length > 0 && (
         <p>
           <strong className="block font-display text-[32px] leading-9 text-olimpics-green-deep">{describePoints(getOwnPoints(rounds))}</strong>
-          {isOver ? 'Acabou, depois de' : 'em'} {played.length === 1 ? '1 rodada' : `${played.length} rodadas`}
+          {t`${isOver ? bit`Acabou, depois de` : bit`em`} ${played.length === 1 ? bit`1 rodada` : bit`${played.length} rodadas`}`}
         </p>
       )}
       <ol className="board board-chess chess-own">
@@ -43,8 +44,8 @@ export function ChessResult({ modality, fields, scores, isFinished }: ResultArtP
           <li key={round.round}>
             <span className={cn('chess-own-piece', !round.color && 'is-hole')}><ChessPiece venue={venue} color={round.color ?? 'white'} shape={round.points === 1 ? 'king' : 'pawn'} isHole={!round.color} /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm leading-5">Rodada {round.round}{round.color && `, de ${COLOR_NAMES[round.color]}`}</span>
-              <strong className="block break-words leading-5">{round.points === null ? `Jogando contra ${round.opponent}` : toSentence(describeOwnResult(round))}</strong>
+              <span className="block text-sm leading-5">{t`Rodada ${round.round}${round.color && bit`, de ${COLOR_NAMES[round.color]}`}`}</span>
+              <strong className="block break-words leading-5">{round.points === null ? t`Jogando contra ${round.opponent}` : toSentence(describeOwnResult(round))}</strong>
             </span>
             {round.points !== null && <b>{round.points === 0.5 ? '½' : round.points}</b>}
           </li>

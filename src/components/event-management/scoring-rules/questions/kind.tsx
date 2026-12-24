@@ -4,25 +4,26 @@ import { VenueMini } from '@/components/venue/VenueMini';
 import type { TemplateKind } from '@/lib/scoringTemplates';
 import { isSport, SPORTS } from '@/lib/sports';
 import type { Venue } from '@/lib/venues';
+import { t } from '@/i18n/t';
 
 type KindChoice = Choice<TemplateKind | 'custom'> & { venue?: Venue };
 
 const KINDS: KindChoice[] = [
-  { value: 'race', label: 'Menor tempo', hint: 'Corrida, natação', venue: 'track' },
-  { value: 'attempts', label: 'Mais longe', hint: 'Salto, dardo, peso', venue: 'sand' },
-  { value: 'height', label: 'Mais alto', hint: 'Salto em altura, com vara', venue: 'bar' },
-  { value: 'rounds', label: 'Mais pontos em séries', hint: 'Arco, boliche', venue: 'target' },
-  { value: 'criteria', label: 'Melhor nota', hint: 'Poesia, dança', venue: 'mic' },
-  { value: 'games', label: 'Mais jogos ganhos', hint: 'Vôlei, futsal, tênis de mesa', venue: 'volley' },
-  { value: 'chess', label: 'Mais pontos nas partidas', hint: 'Xadrez, dama', venue: 'chess' },
-  { value: 'custom', label: 'De outro jeito', hint: 'Montar a ficha campo por campo' },
+  { value: 'race', label: t('Menor tempo'), hint: t('Corrida, natação'), venue: 'track' },
+  { value: 'attempts', label: t('Mais longe'), hint: t('Salto, dardo, peso'), venue: 'sand' },
+  { value: 'height', label: t('Mais alto'), hint: t('Salto em altura, com vara'), venue: 'bar' },
+  { value: 'rounds', label: t('Mais pontos em séries'), hint: t('Arco, boliche'), venue: 'target' },
+  { value: 'criteria', label: t('Melhor nota'), hint: t('Poesia, dança'), venue: 'mic' },
+  { value: 'games', label: t('Mais jogos ganhos'), hint: t('Vôlei, futsal, tênis de mesa'), venue: 'volley' },
+  { value: 'chess', label: t('Mais pontos nas partidas'), hint: t('Xadrez, dama'), venue: 'chess' },
+  { value: 'custom', label: t('De outro jeito'), hint: t('Montar a ficha campo por campo') },
 ];
 
 /** No tatame é luta, e no cabo de guerra é disputa */
 function getKind(kind: TemplateKind | null, venue: Venue | null) {
   const found = KINDS.find(({ value }) => value === kind);
   const match = kind === 'games' && isSport(venue) ? SPORTS[venue].match : undefined;
-  return found && match ? { ...found, label: `Mais ${match.many} ganhas`, hint: undefined } : found;
+  return found && match ? { ...found, label: t`Mais ${match.many} ganhas`, hint: undefined } : found;
 }
 export const getKindLabel = (kind: TemplateKind | null, venue: Venue | null) => getKind(kind, venue)?.label ?? '';
 
@@ -40,7 +41,7 @@ export function KindQuestion({ kind, venue, onPick, onCustom }: KindQuestionProp
   if (showsAll) {
     return (
       <ChoiceGrid
-        label="Quem ganha"
+        label={t('Quem ganha')}
         value={kind}
         choices={KINDS.map(({ venue: example, ...choice }) => ({ ...choice, art: example && <VenueMini venue={example} isWide className="h-10 w-full rounded-none" /> }))}
         onPick={value => value === 'custom' ? onCustom() : onPick(value)}
@@ -50,11 +51,11 @@ export function KindQuestion({ kind, venue, onPick, onCustom }: KindQuestionProp
   const current = getKind(kind, venue)!;
   return (
     <ChoiceList<TemplateKind | 'others'>
-      label="Quem ganha"
+      label={t('Quem ganha')}
       value={kind}
       choices={[
         { value: kind!, label: current.label, hint: current.hint, art: <VenueMini venue={venue ?? current.venue!} /> },
-        { value: 'others', label: 'É de outro jeito', hint: 'Ver as outras opções' },
+        { value: 'others', label: t('É de outro jeito'), hint: t('Ver as outras opções') },
       ]}
       onPick={value => value === 'others' ? setShowsAll(true) : onPick(value)}
     />

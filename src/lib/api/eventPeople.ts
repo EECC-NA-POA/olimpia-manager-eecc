@@ -1,6 +1,7 @@
 import { ActionError } from '@/lib/api/actionErrors';
 import { fetchAllPages, fetchByIds } from '@/lib/api/fetchAllPages';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/i18n/t';
 
 export interface EventPerson {
   id: string;
@@ -53,7 +54,7 @@ async function readFromFunction(eventId: string): Promise<EventPerson[]> {
 }
 
 const REFUSED_TEXT =
-  'O sistema não liberou os papéis das pessoas deste evento para a sua conta, e por isso a lista não aparece. Quem tem o papel Administração neste evento consegue abrir.';
+  t('O sistema não liberou os papéis das pessoas deste evento para a sua conta, e por isso a lista não aparece. Quem tem o papel Administração neste evento consegue abrir.');
 
 /**
  * Quem entrou no evento e os papéis de cada um. Quando recusa uma leitura, o banco não
@@ -96,7 +97,7 @@ export async function saveEventRoles(
   };
 
   if (!isSameSet(await readRoleIds(), person.roleIds)) {
-    throw new ActionError('Os papéis desta pessoa mudaram depois que você abriu a lista. Confira e salve de novo.');
+    throw new ActionError(t('Os papéis desta pessoa mudaram depois que você abriu a lista. Confira e salve de novo.'));
   }
 
   const { error } = await supabase.rpc('assign_user_profiles', {
@@ -107,6 +108,6 @@ export async function saveEventRoles(
   if (error) throw error;
 
   if (!isSameSet(await readRoleIds(), roleIds)) {
-    throw new ActionError('O sistema não gravou os papéis como você escolheu. Confira a lista e tente de novo.');
+    throw new ActionError(t('O sistema não gravou os papéis como você escolheu. Confira a lista e tente de novo.'));
   }
 }

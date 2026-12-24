@@ -8,11 +8,12 @@ import { useSaveMutation } from '@/hooks/useSaveMutation';
 import { STATES } from '@/lib/brazilStates';
 import { AnswerDialog } from '../AnswerDialog';
 import { createBranch } from './eventBranchesApi';
+import { t } from '@/i18n/t';
 
 const branchSchema = z.object({
-  nome: z.string().trim().min(3, 'Escreva o nome da sede').max(100, 'Use até 100 letras'),
-  cidade: z.string().trim().min(3, 'Escreva a cidade').max(100, 'Use até 100 letras'),
-  estado: z.string().min(1, 'Escolha o estado'),
+  nome: z.string().trim().min(3, t('Escreva o nome da sede')).max(100, t('Use até 100 letras')),
+  cidade: z.string().trim().min(3, t('Escreva a cidade')).max(100, t('Use até 100 letras')),
+  estado: z.string().min(1, t('Escolha o estado')),
 });
 
 type BranchValues = z.infer<typeof branchSchema>;
@@ -33,23 +34,23 @@ export function NewBranchDialog({ onCreated, onClose }: NewBranchDialogProps) {
       const { nome, cidade, estado } = branchSchema.parse(values);
       onCreated(await createBranch({ nome, cidade, estado }), estado);
     },
-    getSuccessText: () => 'Sede criada. Toque em Salvar para ela participar.',
-    errorText: 'A sede não foi criada',
+    getSuccessText: () => t('Sede criada. Toque em Salvar para ela participar.'),
+    errorText: t('A sede não foi criada'),
     refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['branches'] }),
   });
 
   return (
-    <AnswerDialog title="Nova sede" form={form} fields={['nome', 'cidade', 'estado']} save={save} saveLabel="Criar a sede" onClose={onClose}>
-      <TextField data-autofocus form={form} name="nome" label="Nome da sede" placeholder="Porto Alegre, Centro" />
-      <TextField form={form} name="cidade" label="Cidade" placeholder="Porto Alegre" />
+    <AnswerDialog title={t('Nova sede')} form={form} fields={['nome', 'cidade', 'estado']} save={save} saveLabel={t('Criar a sede')} onClose={onClose}>
+      <TextField data-autofocus form={form} name="nome" label={t('Nome da sede')} placeholder={t('Porto Alegre, Centro')} />
+      <TextField form={form} name="cidade" label={t('Cidade')} placeholder={t('Porto Alegre')} />
       <FormField
         control={form.control}
         name="estado"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Estado</FormLabel>
+            <FormLabel>{t('Estado')}</FormLabel>
             <Select value={field.value} onValueChange={value => form.setValue('estado', value, { shouldDirty: true, shouldValidate: true })}>
-              <FormControl><SelectTrigger><SelectValue placeholder="Escolha o estado" /></SelectTrigger></FormControl>
+              <FormControl><SelectTrigger><SelectValue placeholder={t('Escolha o estado')} /></SelectTrigger></FormControl>
               <SelectContent>
                 {Object.entries(STATES).map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}
               </SelectContent>

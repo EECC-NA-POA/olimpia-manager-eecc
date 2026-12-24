@@ -17,6 +17,7 @@ import { ActionError, getActionErrorDescription } from '@/lib/api/actionErrors';
 import type { EventRegulation } from '@/lib/types/database';
 import { refreshRegulations, saveRegulation } from './regulationApi';
 import { RichTextEditor } from './RichTextEditor';
+import { bit, t } from '@/i18n/t';
 
 /** Endereço colado sem o começo também vale */
 const toUrl = (text: string) => {
@@ -28,17 +29,17 @@ const regulationSchema = z.object({
   format: z.enum(['link', 'text', 'both']).nullable(),
   regulamento_link: z.string(),
   regulamento_texto: z.string(),
-  titulo: z.string().trim().min(3, 'Escreva o nome do regulamento'),
-  versao: z.string().trim().min(1, 'Escreva a versão'),
+  titulo: z.string().trim().min(3, t('Escreva o nome do regulamento')),
+  versao: z.string().trim().min(1, t('Escreva a versão')),
   isPublished: z.enum(['yes', 'no']).nullable(),
 }).superRefine((values, context) => {
   const check = (isValid: boolean, path: keyof RegulationValues, message: string) => {
     if (!isValid) context.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
   };
-  check(!!values.format, 'format', 'Escolha uma opção');
-  check(values.format === 'text' || /^https?:\/\/[^\s/]+\.\S+$/i.test(toUrl(values.regulamento_link)), 'regulamento_link', 'Cole o link do arquivo');
-  check(values.format === 'link' || !!values.regulamento_texto, 'regulamento_texto', 'Escreva o texto do regulamento');
-  check(!!values.isPublished, 'isPublished', 'Escolha uma opção');
+  check(!!values.format, 'format', t('Escolha uma opção'));
+  check(values.format === 'text' || /^https?:\/\/[^\s/]+\.\S+$/i.test(toUrl(values.regulamento_link)), 'regulamento_link', t('Cole o link do arquivo'));
+  check(values.format === 'link' || !!values.regulamento_texto, 'regulamento_texto', t('Escreva o texto do regulamento'));
+  check(!!values.isPublished, 'isPublished', t('Escolha uma opção'));
 });
 
 type RegulationValues = z.infer<typeof regulationSchema>;
@@ -72,7 +73,7 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
     name: `regulamento-${regulation?.id ?? eventId}`,
     schema: regulationSchema,
     initialValues: getInitialValues(regulation),
-    notice: 'Falta salvar o regulamento',
+    notice: t('Falta salvar o regulamento'),
   });
   const navigation = useFormSteps();
   const [isSaving, setIsSaving] = useState(false);
@@ -87,7 +88,7 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
 
   const steps: FormStep<RegulationValues>[] = [
     {
-      title: 'Como é o regulamento?',
+      title: t('Como é o regulamento?'),
       fields: ['format'],
       isChoice: true,
       content: answer => (
@@ -97,12 +98,12 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
           render={({ field }) => (
             <FormItem>
               <ChoiceList
-                label="Como é o regulamento"
+                label={t('Como é o regulamento')}
                 choices={[
-                  { value: 'link', label: 'Tenho um arquivo ou link', hint: 'PDF, Google Drive ou uma página' },
-                  { value: 'text', label: 'Vou escrever aqui' },
+                  { value: 'link', label: t('Tenho um arquivo ou link'), hint: t('PDF, Google Drive ou uma página') },
+                  { value: 'text', label: t('Vou escrever aqui') },
                   ...(regulation?.regulamento_link && regulation.regulamento_texto
-                    ? [{ value: 'both' as const, label: 'Os dois', hint: 'Um link e um texto' }] : []),
+                    ? [{ value: 'both' as const, label: t('Os dois'), hint: t('Um link e um texto') }] : []),
                 ]}
                 value={field.value}
                 onPick={value => answer(() => field.onChange(value))}
@@ -114,8 +115,8 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
       ),
     },
     {
-      title: 'Qual é o link?',
-      hint: 'No Google Drive, deixe o arquivo aberto para "qualquer pessoa com o link".',
+      title: t('Qual é o link?'),
+      hint: t('No Google Drive, deixe o arquivo aberto para "qualquer pessoa com o link".'),
       fields: ['regulamento_link'],
       focus: 'regulamento_link',
       hideLabels: true,
@@ -123,17 +124,17 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
       follows: 0,
       content: (
         <>
-          <TextField form={form} name="regulamento_link" label="Link do arquivo" type="url" inputMode="url" placeholder="https://" />
+          <TextField form={form} name="regulamento_link" label={t('Link do arquivo')} type="url" inputMode="url" placeholder="https://" />
           {/\S\.\S/.test(values.regulamento_link) && (
             <Button asChild variant="outline" className="w-full">
-              <a href={toUrl(values.regulamento_link)} target="_blank" rel="noopener noreferrer"><ExternalLink />Abrir para conferir</a>
+              <a href={toUrl(values.regulamento_link)} target="_blank" rel="noopener noreferrer"><ExternalLink />{t('Abrir para conferir')}</a>
             </Button>
           )}
         </>
       ),
     },
     {
-      title: 'Escreva o regulamento',
+      title: t('Escreva o regulamento'),
       fields: ['regulamento_texto'],
       skip: !hasText,
       follows: 0,
@@ -143,7 +144,7 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
           name="regulamento_texto"
           render={({ field }) => (
             <FormItem>
-              <RichTextEditor label="Texto do regulamento" value={field.value} onChange={field.onChange} />
+              <RichTextEditor label={t('Texto do regulamento')} value={field.value} onChange={field.onChange} />
               <FormMessage />
             </FormItem>
           )}
@@ -151,19 +152,19 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
       ),
     },
     {
-      title: 'Qual é o nome?',
-      hint: 'É o que o atleta lê no alto do regulamento.',
+      title: t('Qual é o nome?'),
+      hint: t('É o que o atleta lê no alto do regulamento.'),
       fields: ['titulo', 'versao'],
       focus: 'titulo',
       content: (
         <>
-          <TextField form={form} name="titulo" label="Nome" />
-          <TextField form={form} name="versao" label="Versão" />
+          <TextField form={form} name="titulo" label={t('Nome')} />
+          <TextField form={form} name="versao" label={t('Versão')} />
         </>
       ),
     },
     {
-      title: 'Já pode aparecer para os atletas?',
+      title: t('Já pode aparecer para os atletas?'),
       fields: ['isPublished'],
       content: (
         <FormField
@@ -173,10 +174,10 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
             <FormItem>
               <ChoiceList
                 isSelection
-                label="Pode aparecer para os atletas"
+                label={t('Pode aparecer para os atletas')}
                 choices={[
-                  { value: 'yes', label: 'Sim', hint: shownTitle ? `Entra no lugar de "${shownTitle}"` : undefined },
-                  { value: 'no', label: 'Ainda não', hint: 'Fica guardado, só a organização vê' },
+                  { value: 'yes', label: t('Sim'), hint: shownTitle ? t`Entra no lugar de "${shownTitle}"` : undefined },
+                  { value: 'no', label: t('Ainda não'), hint: t('Fica guardado, só a organização vê') },
                 ]}
                 value={field.value}
                 onPick={value => { field.onChange(value); form.clearErrors('isPublished'); }}
@@ -204,7 +205,7 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
       setIsSaved(true);
     } catch (saveError) {
       console.error('Regulamento não salvo:', saveError);
-      setError(`${saveError instanceof ActionError ? '' : 'O regulamento não foi salvo. '}${getActionErrorDescription(saveError)}`);
+      setError(t`${saveError instanceof ActionError ? bit`` : bit`O regulamento não foi salvo. `}${getActionErrorDescription(saveError)}`);
     } finally {
       setIsSaving(false);
       refreshRegulations(queryClient, eventId);
@@ -214,7 +215,7 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
   return (
     <>
       <DetailHeader
-        title={regulation?.titulo ?? 'Novo regulamento'}
+        title={regulation?.titulo ?? t('Novo regulamento')}
         onBack={() => isChanged && !isSaved ? setIsLeaving(true) : leave()}
         isBackDisabled={isSaving}
       />
@@ -223,9 +224,9 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
           form={form}
           steps={steps}
           navigation={navigation}
-          startLabel={<span className="text-sm text-gray-700">Regulamento</span>}
-          submitLabel="Salvar o regulamento"
-          submittingLabel="Salvando..."
+          startLabel={<span className="text-sm text-gray-700">{t('Regulamento')}</span>}
+          submitLabel={t('Salvar o regulamento')}
+          submittingLabel={t('Salvando...')}
           isSubmitting={isSaving}
           error={error}
           onSubmit={onSubmit}
@@ -233,10 +234,10 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
       )}
       {isLeaving && (
         <ConfirmDialog
-          title="Sair sem salvar?"
-          description="O que você escreveu será perdido."
-          confirmLabel="Sair sem salvar"
-          cancelLabel="Continuar escrevendo"
+          title={t('Sair sem salvar?')}
+          description={t('O que você escreveu será perdido.')}
+          confirmLabel={t('Sair sem salvar')}
+          cancelLabel={t('Continuar escrevendo')}
           destructive
           onConfirm={leave}
           onClose={() => setIsLeaving(false)}
@@ -249,15 +250,15 @@ export function RegulationForm({ eventId, userId, regulation, shownTitle, onLeav
 function RegulationSaved({ title, isPublished, onLeave }: { title: string; isPublished: boolean; onLeave: () => void }) {
   return (
     <div className="space-y-6 py-4">
-      <DoneTitle title={isPublished ? 'Regulamento no ar' : 'Regulamento guardado'}>
+      <DoneTitle title={isPublished ? t('Regulamento no ar') : t('Regulamento guardado')}>
         <p className="break-words text-lg">{title}</p>
-        <p className="text-base">{isPublished ? 'Os atletas já podem ler.' : 'Só a organização vê. Publique quando quiser.'}</p>
+        <p className="text-base">{isPublished ? t('Os atletas já podem ler.') : t('Só a organização vê. Publique quando quiser.')}</p>
       </DoneTitle>
       <div className="grid gap-3">
         {isPublished && (
-          <Button asChild size="lg" className="text-base"><Link to="/regulamento">Ver como o atleta vê</Link></Button>
+          <Button asChild size="lg" className="text-base"><Link to="/regulamento">{t('Ver como o atleta vê')}</Link></Button>
         )}
-        <Button variant={isPublished ? 'outline' : 'default'} size="lg" className="text-base" onClick={onLeave}>Voltar para a lista</Button>
+        <Button variant={isPublished ? 'outline' : 'default'} size="lg" className="text-base" onClick={onLeave}>{t('Voltar para a lista')}</Button>
       </div>
     </div>
   );

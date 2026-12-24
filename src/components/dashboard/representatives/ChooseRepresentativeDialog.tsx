@@ -7,6 +7,7 @@ import { useSingleTap } from '@/hooks/useSingleTap';
 import { ListRow } from '../components/ListRow';
 import { QuerySection } from '../components/QuerySection';
 import { SearchableList } from '../components/SearchableList';
+import { t } from '@/i18n/t';
 
 interface ChooseRepresentativeDialogProps {
   eventId: string;
@@ -26,17 +27,17 @@ export function ChooseRepresentativeDialog({ eventId, branch, modality, currentI
 
   return (
     <QuestionDialog
-      title={`Quem representa ${getModalityLabel(modality)}?`}
-      description={candidates?.length ? `${branch.nome}. Toque no nome para escolher.` : branch.nome}
+      title={t`Quem representa ${getModalityLabel(modality)}?`}
+      description={candidates?.length ? t`${branch.nome}. Toque no nome para escolher.` : branch.nome}
       isSaving={add.isPending}
       onClose={onClose}
     >
-      <QuerySection query={{ ...athletes, data: candidates }} errorMessage="Não foi possível carregar os atletas">
+      <QuerySection query={{ ...athletes, data: candidates }} errorMessage={t('Não foi possível carregar os atletas')}>
         {people => people.length === 0 ? (
           <p className="py-2">
             {currentIds.length > 0
-              ? 'Todos os confirmados desta sede já são representantes.'
-              : 'Ninguém desta sede tem inscrição confirmada nesta modalidade. Confirme a inscrição em Inscrições e volte aqui.'}
+              ? t('Todos os confirmados desta sede já são representantes.')
+              : t('Ninguém desta sede tem inscrição confirmada nesta modalidade. Confirme a inscrição em Inscrições e volte aqui.')}
           </p>
         ) : (
           <SearchableList items={people} getText={({ name }) => name}>

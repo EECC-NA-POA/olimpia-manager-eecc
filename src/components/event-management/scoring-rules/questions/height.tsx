@@ -7,6 +7,7 @@ import { formatBar } from '@/lib/heights';
 import { BARS } from '@/lib/templates/height';
 import type { HeightVenue } from '@/lib/venues';
 import type { GetQuestions } from './question';
+import { t } from '@/i18n/t';
 
 /** Quatro alturas seguidas: a distância entre elas é a resposta */
 const StepArt = ({ step }: { step: number }) => {
@@ -28,32 +29,32 @@ export const getHeightQuestions: GetQuestions = ({ values, set, venue, rules }) 
   return [
     {
       id: 'barStart',
-      title: 'Em que altura a barra começa?',
-      hint: 'Quem quiser pode entrar só em uma altura maior.',
+      title: t('Em que altura a barra começa?'),
+      hint: t('Quem quiser pode entrar só em uma altura maior.'),
       fields: [],
       content: (
         <>
           <BarPreview place={venue as HeightVenue | null} bar={barStart} isWoman={isWomenOnly(rules.modality.categoria)} />
-          <Stepper label="Altura da barra" min={min} max={max} step={venue === 'pole' ? 10 : 5} value={barStart} onChange={value => set('barStart', value)} format={formatBar} />
+          <Stepper label={t('Altura da barra')} min={min} max={max} step={venue === 'pole' ? 10 : 5} value={barStart} onChange={value => set('barStart', value)} format={formatBar} />
         </>
       ),
-      answer: { label: 'A barra começa em', value: formatBar(barStart) },
+      answer: { label: t('A barra começa em'), value: formatBar(barStart) },
     },
     {
       id: 'barStep',
-      title: 'De quanto em quanto ela sobe?',
-      hint: 'O juiz ainda pode acertar a altura na hora.',
+      title: t('De quanto em quanto ela sobe?'),
+      hint: t('O juiz ainda pode acertar a altura na hora.'),
       fields: [],
       isChoice: true,
       content: answer => (
         <ChoiceList
-          label="De quanto em quanto a barra sobe"
-          choices={steps.map((step): Choice<string> => ({ value: String(step), label: `${step} cm`, hint: listHeights(step), art: <StepArt step={step} /> }))}
+          label={t('De quanto em quanto a barra sobe')}
+          choices={steps.map((step): Choice<string> => ({ value: String(step), label: t`${step} cm`, hint: listHeights(step), art: <StepArt step={step} /> }))}
           value={String(barStep)}
           onPick={value => answer(() => set('barStep', Number(value)))}
         />
       ),
-      answer: { label: 'E sobe de', value: `${barStep} em ${barStep} cm` },
+      answer: { label: t('E sobe de'), value: t`${barStep} em ${barStep} cm` },
     },
   ];
 };

@@ -15,6 +15,7 @@ import { getAthleteLine } from './athleteText';
 import { EnrollAthleteDialog } from './EnrollAthleteDialog';
 import { ModalityStatusItem } from './ModalityStatusItem';
 import { PaymentSection } from './PaymentSection';
+import { t } from '@/i18n/t';
 
 interface AthleteDialogProps {
   athlete: AthleteManagement;
@@ -59,9 +60,9 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
           <PaymentSection athlete={athlete} eventId={eventId} readOnly={readOnly} canManageExemption={canManageExemption} />
 
           <section className="border-t pt-4">
-            <h3 className="font-semibold">Modalidades</h3>
+            <h3 className="font-semibold">{t('Modalidades')}</h3>
             {athlete.modalidades.length === 0 ? (
-              <p className="py-2 text-sm text-muted-foreground">Nenhuma modalidade.</p>
+              <p className="py-2 text-sm text-muted-foreground">{t('Nenhuma modalidade.')}</p>
             ) : (
               <ul className="divide-y">
                 {athlete.modalidades.map(modality => (
@@ -72,7 +73,7 @@ export function AthleteDialog({ athlete, eventId, enrollmentType, readOnly, onCl
             {!readOnly && (
               <Button variant="outline" className="mt-1 w-full sm:w-auto" onClick={() => enrollPanel.open('sim')}>
                 <UserPlus />
-                Inscrever em modalidade
+                {t('Inscrever em modalidade')}
               </Button>
             )}
           </section>

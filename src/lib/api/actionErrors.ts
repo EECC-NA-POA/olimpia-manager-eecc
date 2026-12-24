@@ -1,3 +1,5 @@
+import { t, tSaved } from '@/i18n/t';
+
 /** Erro que já traz a explicação para a pessoa ler */
 export class ActionError extends Error {}
 
@@ -8,9 +10,9 @@ export const isRefusal = (error: unknown) => error instanceof ActionError || /^(
 export const getActionErrorDescription = (error: unknown): string => {
   if (error instanceof ActionError) return error.message;
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
-  if (code === 'P0001' && message) return message;
-  if (code === '42501') return 'Você não tem permissão para fazer esta mudança.';
-  if (code === '23503' && !message?.startsWith('insert')) return 'Há outros registros ligados a este, como pontuação ou chamada, e por isso ele não pode ser apagado.';
-  if (isRefusal(error)) return `O sistema não aceitou. Confira o que foi preenchido e, se continuar, avise a organização. Código do erro: ${code}.`;
-  return 'Confira a internet e tente de novo.';
+  if (code === 'P0001' && message) return tSaved(message);
+  if (code === '42501') return t('Você não tem permissão para fazer esta mudança.');
+  if (code === '23503' && !message?.startsWith('insert')) return t('Há outros registros ligados a este, como pontuação ou chamada, e por isso ele não pode ser apagado.');
+  if (isRefusal(error)) return t`O sistema não aceitou. Confira o que foi preenchido e, se continuar, avise a organização. Código do erro: ${code}.`;
+  return t('Confira a internet e tente de novo.');
 };

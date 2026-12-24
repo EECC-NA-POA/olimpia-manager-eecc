@@ -14,10 +14,11 @@ import { describeUnmade } from './describeUnmade';
 import { HeatBoard } from './HeatBoard';
 import { HeatSaved } from './HeatSaved';
 import { TimeEntry } from './TimeEntry';
+import { bit, rich, t } from '@/i18n/t';
 
 const DECIMALS = [
-  { value: '1', label: '12,4', hint: 'Um número depois da vírgula' },
-  { value: '2', label: '12,34', hint: 'Dois números depois da vírgula' },
+  { value: '1', label: '12,4', hint: t('Um número depois da vírgula') },
+  { value: '2', label: '12,34', hint: t('Dois números depois da vírgula') },
 ];
 
 interface HeatPaperProps {
@@ -74,12 +75,12 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
 
   const isAsking = question ?? (decimals === null ? 'decimals' : !current && !isListed ? 'person' : null);
   const isSaved = isDone || (!current && isListed && question === null);
-  const title = isSaved ? `${toSentence(heatName)} guardada`
-    : isAsking === 'decimals' ? 'Como estão os tempos na folha?'
-    : isAsking === 'person' ? (isListed ? 'De quem é este tempo?' : 'De quem é a próxima linha?')
-    : isAsking === 'reason' ? `O que houve com ${race.getCall(current.id)}?`
-    : isAsking === 'ran' ? `Quem competiu pela ${race.getName(current.id)}?`
-    : `${current.lane === null ? '' : `Raia ${current.lane}: `}${race.getName(current.id)}`;
+  const title = isSaved ? t`${toSentence(heatName)} guardada`
+    : isAsking === 'decimals' ? t('Como estão os tempos na folha?')
+    : isAsking === 'person' ? (isListed ? t('De quem é este tempo?') : t('De quem é a próxima linha?'))
+    : isAsking === 'reason' ? t`O que houve com ${race.getCall(current.id)}?`
+    : isAsking === 'ran' ? t`Quem competiu pela ${race.getName(current.id)}?`
+    : t`${current.lane === null ? bit`` : bit`Raia ${current.lane}: `}${race.getName(current.id)}`;
   const context = `${toSentence(heatName)}, ${race.title}`;
 
   const pickPerson = (id: string) => {
@@ -87,13 +88,13 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
     setQuestion(null);
   };
   const back = () => setQuestion(null);
-  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>Voltar</Button>;
+  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>{t('Voltar')}</Button>;
   useBackButton(question ? 1 : 0, back);
 
   return (
     <LauncherShell
       title={context}
-      description="Passar os tempos da folha"
+      description={t('Passar os tempos da folha')}
       screen={isSaved ? 'guardada' : isAsking ?? 'tempo'}
       size={isSaved || isAsking ? 'md' : 'xl'}
       onClose={onClose}
@@ -105,10 +106,10 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
       )}
     >
       {isSaved ? (
-        <HeatSaved race={race} note={unmade.length > 0 ? `${describeUnmade(unmade)} Depois disso, passe o tempo.` : undefined} next={nextHeat === null ? undefined : race.describeHeat(nextHeat)} onNext={onNext} onConfirm={onConfirm} onClose={onClose} />
+        <HeatSaved race={race} note={unmade.length > 0 ? t`${describeUnmade(unmade)} Depois disso, passe o tempo.` : undefined} next={nextHeat === null ? undefined : race.describeNext(nextHeat)} onNext={onNext} onConfirm={onConfirm} onClose={onClose} />
       ) : isAsking === 'decimals' ? (
         <div className="py-2">
-          <ChoiceList label="Casas depois da vírgula" choices={DECIMALS} value={decimals && String(decimals)} onPick={value => {
+          <ChoiceList label={t('Casas depois da vírgula')} choices={DECIMALS} value={decimals && String(decimals)} onPick={value => {
             setDecimals(Number(value));
             writePaperDecimals(race.judgeId, race.modality.id, Number(value));
             setQuestion(null);
@@ -123,14 +124,14 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
               onPick={pickPerson}
             />
           </div>
-          {current ? backButton : last && <Button className="h-14 shrink-0 text-lg font-bold" onClick={() => setIsDone(true)}>Terminei a folha</Button>}
+          {current ? backButton : last && <Button className="h-14 shrink-0 text-lg font-bold" onClick={() => setIsDone(true)}>{t('Terminei a folha')}</Button>}
         </>
       ) : isAsking === 'ran' ? (
         <WhoRan members={race.getEntrant(current.id)?.members ?? []} size={race.teamSize} onSave={ran => save(typed!, ran)} onBack={() => setQuestion(null)} />
       ) : isAsking === 'reason' ? (
         <>
           <div className={SCROLL_AREA}>
-            <ChoiceList label="O que houve" choices={race.situations} value={null} onPick={situation => save({ situation })} />
+            <ChoiceList label={t('O que houve')} choices={race.situations} value={null} onPick={situation => save({ situation })} />
           </div>
           {backButton}
         </>
@@ -149,25 +150,25 @@ export function HeatPaper({ race, heat, people, lane, nextHeat, onNext, onConfir
             {/* Da mesma altura com e sem marca: o teclado não pode mudar de lugar */}
             <div className="min-h-12 shrink-0">
               {otherHeat ? (
-                <p className="flex min-h-12 items-center rounded-lg bg-amber-50 px-3 text-sm text-amber-900">{otherHeat}. Confira o nome.</p>
+                <p className="flex min-h-12 items-center rounded-lg bg-amber-50 px-3 text-sm text-amber-900">{t`${otherHeat}. Confira o nome.`}</p>
               ) : last && lastScore ? (
                 <LastSaved
                   name={race.getName(last.id)}
                   text={race.describeScore(lastScore)}
-                  undoLabel="Corrigir"
+                  undoLabel={t('Corrigir')}
                   onUndo={() => setCurrent(last)}
                 />
               ) : (
-                <p className="flex min-h-12 items-center rounded-lg bg-muted px-3 text-sm">Cada tempo salvo já fica guardado.</p>
+                <p className="flex min-h-12 items-center rounded-lg bg-muted px-3 text-sm">{t('Cada tempo salvo já fica guardado.')}</p>
               )}
             </div>
             <TimeEntry key={current.id} name={race.getCall(current.id)} decimals={decimals!} others={others} onSave={save} />
             <div className="grid shrink-0 grid-cols-2 gap-2">
-              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('person')}>Outra {race.noun}</Button>
-              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('reason')}>Não teve tempo</Button>
+              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('person')}>{t`Outra ${race.noun}`}</Button>
+              <Button variant="outline" className="h-14 whitespace-normal text-base leading-tight" onClick={() => setQuestion('reason')}>{t('Não teve tempo')}</Button>
             </div>
             <Button variant="ghost" className="shrink-0 text-sm font-normal" onClick={() => setQuestion('decimals')}>
-              Na folha está {decimals === 1 ? '12,4' : '12,34'}. <span className="ml-1 font-semibold text-primary underline">Mudar</span>
+              {rich`Na folha está ${decimals === 1 ? bit`12,4` : bit`12,34`}. ${<span className="ml-1 font-semibold text-primary underline">{bit`Mudar`}</span>}`}
             </Button>
           </div>
         </div>

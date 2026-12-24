@@ -10,6 +10,7 @@ import { rankRace } from './race';
 import type { Findings, Ranker, RankingInput } from './ranker';
 import { rankRounds } from './rounds';
 import { listSituations, type Situation } from './situations';
+import { t } from '@/i18n/t';
 
 export type { Ranked, Unranked } from './ranker';
 export { listLateSituations, type Situation } from './situations';
@@ -42,7 +43,7 @@ export function getRanking(input: RankingInput): Ranking {
     ranked: [...ranked].sort((a, b) => a.place - b.place || byName(a, b)),
     doubts: [...doubts].sort(byName),
     missing: [...missing].sort(byName),
-    out: [...out, ...empty.map(({ id }) => ({ id, text: 'Equipe sem atletas' }))].sort(byName),
+    out: [...out, ...empty.map(({ id }) => ({ id, text: t('Equipe sem atletas') }))].sort(byName),
     groups: groups.map(({ title, people }) => ({ title, people: [...people].sort(byName) })),
     situations: listSituations(findings, entrants.length, entrants.some(({ members }) => members)),
     hasResults: ranked.length + doubts.length + out.length + groups.length > 0 || missing.some(({ text }) => text),

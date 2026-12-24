@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { describeTurn, type PlanText, toSentence } from '@/lib/planText';
 import type { BelowProps } from './board';
+import { showHour } from '@/i18n/format';
+import { t } from '@/i18n/t';
 
 interface TimeFieldProps {
   label: string;
@@ -39,12 +41,12 @@ export function TurnTimes({ text, plan, canEdit, onChange }: BelowProps & { text
   const setTime = (turn: number, time: string) => {
     const { [turn]: _old, ...others } = plan.times ?? {};
     const name = toSentence(describeTurn(text, turn));
-    onChange({ ...plan, times: time ? { ...others, [turn]: time } : others }, time ? `${name} às ${time}.` : `${name} sem hora marcada.`);
+    onChange({ ...plan, times: time ? { ...others, [turn]: time } : others }, time ? t`${name} às ${showHour(time)}.` : t`${name} sem hora marcada.`);
   };
   return (
     <section className="rounded-lg border bg-card p-4">
-      <h2 className="font-semibold">Que horas começa cada {text.turn.one}?</h2>
-      <p className="text-sm text-gray-700">Se quiser. Em branco, vale a hora do cronograma.</p>
+      <h2 className="font-semibold">{t`Que horas começa cada ${text.turn.one}?`}</h2>
+      <p className="text-sm text-gray-700">{t('Se quiser. Em branco, vale a hora do cronograma.')}</p>
       <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-1">
         {turns.map(turn => (
           <TimeField key={turn} label={toSentence(describeTurn(text, turn))} saved={plan.times?.[turn] ?? ''} isDisabled={!canEdit} onSave={time => setTime(turn, time)} />

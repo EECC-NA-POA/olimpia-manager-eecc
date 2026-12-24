@@ -6,6 +6,7 @@ import { getMainField, getModalityVenue } from '@/lib/scoringTemplates';
 import type { HeightVenue } from '@/lib/venues';
 import { MarkResult } from './MarkResult';
 import type { ResultArtProps } from './resultArt';
+import { t, tSaved } from '@/i18n/t';
 
 /** Salto em altura e com vara: a barra na maior altura que a pessoa passou */
 export function HeightResult({ modality, fields, scores, isWoman, isFinished }: ResultArtProps) {
@@ -24,17 +25,17 @@ export function HeightResult({ modality, fields, scores, isWoman, isFinished }: 
     return (
       <MarkResult
         key={judges[0].id}
-        headline={situation ?? (best ? formatBar(best) : isOver ? 'Sem marca válida' : 'Ainda sem marca')}
+        headline={(situation && tSaved(situation)) ?? (best ? formatBar(best) : isOver ? t('Sem marca válida') : t('Ainda sem marca'))}
         columns={2}
         lines={situation ? [] : marks.flatMap(({ bar, text }, index) => {
           const hasChance = !isOver && index === marks.length - 1 && text.endsWith(MISSED);
-          const jump = hasChance ? 'ainda não passou' : describeJump(text);
+          const jump = hasChance ? t('ainda não passou') : describeJump(text);
           return jump ? [{ label: formatBar(bar), text: jump, isBest: bar === best }] : [];
         })}
         isConfirmed={isChecked}
         isFinished={isFinished}
       >
-        {best && <BarVenue place={place} bar={best} label={`Passou a barra em ${formatBar(best)}`} isWoman={isWoman ?? modality.id % 2 === 0} color={modality.id} />}
+        {best && <BarVenue place={place} bar={best} label={t`Passou a barra em ${formatBar(best)}`} isWoman={isWoman ?? modality.id % 2 === 0} color={modality.id} />}
       </MarkResult>
     );
   };

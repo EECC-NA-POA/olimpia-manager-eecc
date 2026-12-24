@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { t } from '@/i18n/t';
 
 export interface PasswordInputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {}
@@ -24,7 +25,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
+          aria-label={showPassword ? t('Esconder senha') : t('Mostrar senha')}
           className="tap-area absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
         >
           {showPassword ? (

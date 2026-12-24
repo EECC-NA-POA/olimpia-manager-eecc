@@ -25,6 +25,7 @@ import { PersonPicker } from './PersonPicker';
 import { SavedSlot } from './SavedSlot';
 import { SheetColumns } from './SheetColumns';
 import type { MarkEntry, Marks } from './useMarks';
+import { bit, rich, t, tAs, tSaved } from '@/i18n/t';
 
 /** Os dois botões da prova. Em celular alto, ainda maiores. */
 const JUMP_CLASS = 'h-[72px] font-display text-[26px] font-bold [@media(min-height:720px)]:h-24 [@media(min-height:720px)]:text-3xl';
@@ -125,16 +126,16 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   const texts = person && !row ? person.values[getHeightKey(bar)]?.text ?? '' : '';
   const jump = (text: string, label: string) => person && save(person, { ...toJump(bar, texts + text), [SITUATION_KEY]: null }, label);
   const answer = (text: string, isTyped?: boolean) => row && rowBar !== null &&
-    save(row, changeJump(row.values, rowBar, text), text ? `${formatShortBar(rowBar)} ${text}` : `apagou ${formatShortBar(rowBar)}`, isTyped);
+    save(row, changeJump(row.values, rowBar, text), text ? `${formatShortBar(rowBar)} ${text}` : t`apagou ${formatShortBar(rowBar)}`, isTyped);
   const stop = (isTyped?: boolean) => person && save(person, row
     ? toJump(getNextColumn(row.values, columns, start, step), STOPPED)
-    : toStop(person.values, bar, bar + step), 'não vai saltar mais', isTyped);
+    : toStop(person.values, bar, bar + step), t('não vai saltar mais'), isTyped);
   const setSituation = (text: string, label: string, isTyped?: boolean) => person && save(person, { [SITUATION_KEY]: { value: 0, text } }, label, isTyped);
   /** A barra estava em outra altura: o que já foi lançado nela vai junto */
   const moveBar = (to: number) => {
     const moved = entries.filter(({ own }) => own[getHeightKey(bar)]);
     const changes = moved.map(({ id, own }) => ({ athleteId: id, changes: { [getHeightKey(bar)]: null, ...toJump(to, own[getHeightKey(bar)].text) } }));
-    if (to !== bar && (moved.length === 0 || marks.save('Barra', `agora em ${formatBar(to)}`, changes))) {
+    if (to !== bar && (moved.length === 0 || marks.save(t('Barra'), t`agora em ${formatBar(to)}`, changes))) {
       barBefore.current = bar;
       changeBar(to);
     }
@@ -142,7 +143,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   };
   const finish = () => {
     const nextBar = bar + step;
-    if (marks.save('Prova', 'acabou', left.map(({ id, values }) => ({ athleteId: id, changes: toStop(values, bar, nextBar) })))) barBefore.current = bar;
+    if (marks.save(t('Prova'), t('acabou'), left.map(({ id, values }) => ({ athleteId: id, changes: toStop(values, bar, nextBar) })))) barBefore.current = bar;
     setQuestion(null);
   };
 
@@ -150,32 +151,32 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   const situation = person?.values[SITUATION_KEY]?.text;
   const saved = row && rowBar !== null && row.values[getHeightKey(rowBar)]?.text;
   const options: Choice<Option>[] = !person ? [
-    { value: 'other', label: 'Corrigir a marca de alguém' },
-    ...(recorded === bar ? [{ value: 'bar' as const, label: 'Mudar a altura da barra', hint: `Estava em ${formatBar(bar)}` }] : []),
+    { value: 'other', label: t('Corrigir a marca de alguém') },
+    ...(recorded === bar ? [{ value: 'bar' as const, label: t('Mudar a altura da barra'), hint: t`Estava em ${formatBar(bar)}` }] : []),
   ] : [
-    ...(!row && own.length > 0 ? [{ value: 'correct' as const, label: 'Corrigir uma altura', hint: describeRow(person.values) }] : []),
-    ...(!row ? [{ value: 'bar' as const, label: 'Mudar a altura da barra', hint: `Agora em ${formatBar(bar)}` }] : []),
-    ...((!row || rowBar !== null) && misses + 1 < CHANCES ? [{ value: 'skip' as const, label: 'Errou e deixou para a próxima', hint: 'O erro continua contando' }] : []),
-    ...(row && rowBar !== null && misses + 2 < CHANCES ? [{ value: 'skipTwice' as const, label: 'Errou duas e deixou para a próxima' }] : []),
-    ...(saved ? [{ value: 'clear' as const, label: 'Apagar esta altura', hint: `${formatBar(rowBar!)}: ${saved}` }] : []),
-    { value: 'other', label: 'Escolher outra pessoa' },
-    ...(situation ? [{ value: 'back' as const, label: `Tirar "${situation}"`, hint: 'Volta para a lista de chamada' }]
-      : own.length > 0 ? isOut(person.values) ? [] : [{ value: 'leave' as const, label: 'Não vai saltar mais', hint: 'O que já passou continua valendo' }]
-      : [{ value: 'missing' as const, label: NOT_PRESENT, hint: 'Sai da lista de chamada' }]),
-    { value: 'disqualify', label: 'Desclassificar', hint: 'Fica sem resultado' },
-    ...(row && own.length > 0 ? [{ value: 'erase' as const, label: 'Apagar a linha toda', hint: 'Para lançar de novo' }] : []),
+    ...(!row && own.length > 0 ? [{ value: 'correct' as const, label: t('Corrigir uma altura'), hint: describeRow(person.values) }] : []),
+    ...(!row ? [{ value: 'bar' as const, label: t('Mudar a altura da barra'), hint: t`Agora em ${formatBar(bar)}` }] : []),
+    ...((!row || rowBar !== null) && misses + 1 < CHANCES ? [{ value: 'skip' as const, label: t('Errou e deixou para a próxima'), hint: t('O erro continua contando') }] : []),
+    ...(row && rowBar !== null && misses + 2 < CHANCES ? [{ value: 'skipTwice' as const, label: t('Errou duas e deixou para a próxima') }] : []),
+    ...(saved ? [{ value: 'clear' as const, label: t('Apagar esta altura'), hint: `${formatBar(rowBar!)}: ${saved}` }] : []),
+    { value: 'other', label: t('Escolher outra pessoa') },
+    ...(situation ? [{ value: 'back' as const, label: t`Tirar "${tSaved(situation)}"`, hint: t('Volta para a lista de chamada') }]
+      : own.length > 0 ? isOut(person.values) ? [] : [{ value: 'leave' as const, label: t('Não vai saltar mais'), hint: t('O que já passou continua valendo') }]
+      : [{ value: 'missing' as const, label: tSaved(NOT_PRESENT), hint: t('Sai da lista de chamada') }]),
+    { value: 'disqualify', label: t('Desclassificar'), hint: t('Fica sem resultado') },
+    ...(row && own.length > 0 ? [{ value: 'erase' as const, label: t('Apagar a linha toda'), hint: t('Para lançar de novo') }] : []),
   ];
   const pickOption = (option: Option) => {
     if (!person || option === 'other') setQuestion(option === 'bar' ? 'bar' : 'people');
     else if (option === 'bar' || option === 'disqualify') setQuestion(option);
     else if (option === 'correct') open({ editing: person.id });
-    else if (option === 'skip') row ? answer(MISSED + SKIPPED) : jump(MISSED + SKIPPED, 'errou e deixou para a próxima');
+    else if (option === 'skip') row ? answer(MISSED + SKIPPED) : jump(MISSED + SKIPPED, t('errou e deixou para a próxima'));
     else if (option === 'skipTwice') answer(MISSED + MISSED + SKIPPED);
     else if (option === 'clear') answer('');
     else if (option === 'leave') stop();
-    else if (option === 'missing') setSituation(NOT_PRESENT, 'não compareceu');
-    else if (option === 'back') save(person, { [SITUATION_KEY]: null }, 'voltou para a chamada');
-    else save(person, Object.fromEntries(own.map(mark => [getHeightKey(mark.bar), null])), 'linha apagada');
+    else if (option === 'missing') setSituation(NOT_PRESENT, t('não compareceu'));
+    else if (option === 'back') save(person, { [SITUATION_KEY]: null }, t('voltou para a chamada'));
+    else save(person, Object.fromEntries(own.map(mark => [getHeightKey(mark.bar), null])), t('linha apagada'));
   };
   const pickPerson = (id: string) => {
     if (isPaper && !editing) open({ chosen: id });
@@ -193,40 +194,40 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="break-words">
-                {question === 'people' ? person && !row ? 'De quem é a vez?' : 'De quem é a linha?' : question === 'bar' ? 'Em que altura está a barra?' : person?.person.name ?? 'Mais opções'}
+                {question === 'people' ? person && !row ? t('De quem é a vez?') : t('De quem é a linha?') : question === 'bar' ? t('Em que altura está a barra?') : person?.person.name ?? t('Mais opções')}
               </DialogTitle>
               <DialogDescription>
-                {question === 'people' ? 'Toque na pessoa.' : question === 'options' ? formatBar(rowBar ?? bar)
-                  : row || !entries.some(({ own: saved }) => saved[getHeightKey(bar)]) ? 'Ninguém foi lançado nesta altura ainda.' : 'As marcas desta altura vão junto.'}
+                {question === 'people' ? t('Toque na pessoa.') : question === 'options' ? formatBar(rowBar ?? bar)
+                  : row || !entries.some(({ own: saved }) => saved[getHeightKey(bar)]) ? t('Ninguém foi lançado nesta altura ainda.') : t('As marcas desta altura vão junto.')}
               </DialogDescription>
             </DialogHeader>
-            {question === 'options' && <ChoiceList label="Opções" choices={options} value={null} onPick={pickOption} />}
+            {question === 'options' && <ChoiceList label={t('Opções')} choices={options} value={null} onPick={pickOption} />}
             {question === 'people' && (
               <PersonPicker people={listPeople(marks.entries)} onPick={pickPerson} />
             )}
             {question === 'bar' && (row && rowBar !== null ? (
-              <BarPicker place={place} initial={rowBar} min={(own.filter(mark => mark.bar < rowBar).at(-1)?.bar ?? 0) + 1} getLabel={text => `Usar ${text}`} onPick={value => { setColumn(value); setQuestion(null); }} />
+              <BarPicker place={place} initial={rowBar} min={(own.filter(mark => mark.bar < rowBar).at(-1)?.bar ?? 0) + 1} getLabel={text => t`Usar ${text}`} onPick={value => { setColumn(value); setQuestion(null); }} />
             ) : (
-              <BarPicker place={place} initial={bar} min={(columns.filter(value => value < bar).at(-1) ?? 0) + 1} getLabel={text => `Usar ${text}`} onPick={moveBar} />
+              <BarPicker place={place} initial={bar} min={(columns.filter(value => value < bar).at(-1) ?? 0) + 1} getLabel={text => t`Usar ${text}`} onPick={moveBar} />
             ))}
           </DialogContent>
         </Dialog>
       )}
       {question === 'disqualify' && person && (
         <ConfirmDialog
-          title="Desclassificar?"
-          description={<><strong>{person.person.name}</strong> fica sem resultado e sai da lista de chamada. Dá para desfazer.</>}
-          confirmLabel="Desclassificar"
+          title={t('Desclassificar?')}
+          description={<>{rich`${<strong>{person.person.name}</strong>} fica sem resultado e sai da lista de chamada. Dá para desfazer.`}</>}
+          confirmLabel={t('Desclassificar')}
           destructive
-          onConfirm={() => setSituation(DISQUALIFIED, 'desclassificado')}
+          onConfirm={() => setSituation(DISQUALIFIED, t('desclassificado'))}
           onClose={() => setQuestion(null)}
         />
       )}
       {question === 'end' && (
         <ConfirmDialog
-          title="Acabou a prova?"
-          description={<><strong>{left[0]?.person.name}</strong>{left.length > 1 && ` e mais ${left.length - 1}`} {left.length > 1 ? 'param' : 'para'} de saltar aqui. O que já {left.length > 1 ? 'passaram' : 'passou'} continua valendo.</>}
-          confirmLabel="Acabou a prova"
+          title={t('Acabou a prova?')}
+          description={<>{rich`${<strong>{left[0]?.person.name}</strong>}${left.length > 1 && bit` e mais ${left.length - 1}`} ${left.length > 1 ? bit`param` : bit`para`} de saltar aqui. O que já ${left.length > 1 ? bit`passaram` : bit`passou`} continua valendo.`}</>}
+          confirmLabel={t('Acabou a prova')}
           onConfirm={finish}
           onClose={() => setQuestion(null)}
         />
@@ -240,13 +241,13 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     return (
       <LauncherShell
         title={title}
-        description={editing ? 'Toque em uma altura para corrigir' : `Folha: ${passed} de ${entries.length} já ${passed === 1 ? 'passada' : 'passadas'}`}
+        description={editing ? t('Toque em uma altura para corrigir') : t`Folha: ${passed} de ${entries.length} já ${passed === 1 ? bit`passada` : bit`passadas`}`}
         screen={`folha ${editing ? 'de uma pessoa' : ''}`}
         size="columns"
         onClose={closeEditing}
       >
         <SheetColumns
-          slot={<SavedSlot last={marks.last} hint={editing ? 'As alturas de cima saem se não puderem mais ter acontecido.' : 'Copie a linha da folha, uma altura de cada vez.'} onUndo={undo} />}
+          slot={<SavedSlot last={marks.last} hint={editing ? t('As alturas de cima saem se não puderem mais ter acontecido.') : t('Copie a linha da folha, uma altura de cada vez.')} onUndo={undo} />}
           people={listPeople(entries)}
           currentId={row.id}
           onPick={pickPerson}
@@ -265,27 +266,27 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
           />
           <div className="mt-auto grid grid-cols-2 gap-2">
             {editing ? (
-              <Button type="button" variant="outline" onClick={closeEditing}>Pronto</Button>
+              <Button type="button" variant="outline" onClick={closeEditing}>{t('Pronto')}</Button>
             ) : nextBar === null ? (
-              <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>Voltar à ordem</Button>
+              <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>{t('Voltar à ordem')}</Button>
             ) : own.length > 0 ? (
-              <Button type="button" variant="ghost" onClick={() => stop()}>Acabou a linha</Button>
+              <Button type="button" variant="ghost" onClick={() => stop()}>{t('Acabou a linha')}</Button>
             ) : (
-              <Button type="button" variant="ghost" onClick={() => setSituation(NOT_PRESENT, 'não compareceu')}>{NOT_PRESENT}</Button>
+              <Button type="button" variant="ghost" onClick={() => setSituation(NOT_PRESENT, t('não compareceu'))}>{tSaved(NOT_PRESENT)}</Button>
             )}
-            <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
+            <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>{t('Mais opções')}</Button>
           </div>
           <KeyHints
             isPaused={question !== null}
             hints={[
               ...(jumps.length === 0 ? [] : [
-                { keys: clears.map((_, index) => String(index + 1)), label: 'passou nesta tentativa', onPress: (key: string) => answer(clears[Number(key) - 1], true) },
-                { keys: ['X'], label: 'não passou', onPress: () => answer(jumps[clears.length], true) },
-                { keys: ['-'], label: 'não tentou', onPress: () => answer(SKIPPED, true) },
+                { keys: clears.map((_, index) => String(index + 1)), label: t('passou nesta tentativa'), onPress: (key: string) => answer(clears[Number(key) - 1], true) },
+                { keys: ['X'], label: t('não passou'), onPress: () => answer(jumps[clears.length], true) },
+                { keys: ['-'], label: t('não tentou'), onPress: () => answer(SKIPPED, true) },
               ]),
               ...(editing || nextBar === null ? [] : own.length > 0
-                ? [{ keys: ['R'], label: 'acabou a linha', onPress: () => stop(true) }]
-                : [{ keys: ['F'], label: 'faltou', onPress: () => setSituation(NOT_PRESENT, 'não compareceu', true) }]),
+                ? [{ keys: ['R'], label: t('acabou a linha'), onPress: () => stop(true) }]
+                : [{ keys: ['F'], label: t('faltou'), onPress: () => setSituation(NOT_PRESENT, t('não compareceu'), true) }]),
             ]}
           />
         </SheetColumns>
@@ -296,7 +297,7 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
 
   if (left.length === 0) {
     return (
-      <LauncherShell title={title} description="Ninguém mais salta" screen="fim" onClose={onClose}>
+      <LauncherShell title={title} description={t('Ninguém mais salta')} screen="fim" onClose={onClose}>
         <Finished next={next} onClose={onClose} />
         {marks.last && <LastSaved {...marks.last} onUndo={undo} />}
       </LauncherShell>
@@ -308,16 +309,16 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
     return (
       <LauncherShell
         title={title}
-        description={`${left.length === 1 ? '1 continua' : `${left.length} continuam`}${gone > 0 ? `, ${gone} ${gone === 1 ? 'saiu' : 'saíram'} em ${formatBar(bar)}` : ''}`}
+        description={t`${left.length === 1 ? bit`1 continua` : bit`${left.length} continuam`}${gone > 0 ? bit`, ${gone} ${gone === 1 ? bit`saiu` : bit`saíram`} em ${formatBar(bar)}` : bit``}`}
         screen="subir"
         onClose={onClose}
       >
-        <SavedSlot last={marks.last} hint={`Ninguém mais salta em ${formatBar(bar)}.`} onUndo={undo} />
-        <p className="pt-1 text-2xl font-bold">Para quanto vai a barra?</p>
-        <BarPicker key={bar} place={place} initial={bar + step} min={bar + 1} getLabel={text => `Subir para ${text}`} onPick={changeBar} />
+        <SavedSlot last={marks.last} hint={t`Ninguém mais salta em ${formatBar(bar)}.`} onUndo={undo} />
+        <p className="pt-1 text-2xl font-bold">{t('Para quanto vai a barra?')}</p>
+        <BarPicker key={bar} place={place} initial={bar + step} min={bar + 1} getLabel={text => t`Subir para ${text}`} onPick={changeBar} />
         <div className="mt-auto grid grid-cols-2 gap-2">
-          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
-          <Button type="button" variant="ghost" onClick={() => setQuestion('end')}>Acabou a prova</Button>
+          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>{t('Mais opções')}</Button>
+          <Button type="button" variant="ghost" onClick={() => setQuestion('end')}>{t('Acabou a prova')}</Button>
         </div>
         {dialogs}
       </LauncherShell>
@@ -328,13 +329,13 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
   return (
     <LauncherShell
       title={title}
-      description={<TurnLine text={`${formatBar(bar)}, ${jumpers.length === 1 ? 'falta 1' : `faltam ${jumpers.length}`}`} after={after} />}
+      description={<TurnLine text={t`${formatBar(bar)}, ${jumpers.length === 1 ? bit`falta 1` : bit`faltam ${jumpers.length}`}`} after={after} />}
       screen="altura"
       size="columns"
       onClose={onClose}
     >
       <SheetColumns
-        slot={<SavedSlot last={marks.last} hint="Toque em PASSOU ou DERRUBOU." onUndo={undo} />}
+        slot={<SavedSlot last={marks.last} hint={t('Toque em PASSOU ou DERRUBOU.')} onUndo={undo} />}
         people={listPeople(entries)}
         currentId={person.id}
         onPick={pickPerson}
@@ -344,31 +345,31 @@ export function HeightLauncher({ title, place, start, step, marks, entries, barK
         <div className="field-slot">
           <BarVenue place={place} bar={bar} isWoman={person.person.isWoman} color={marks.entries.indexOf(person)} onPickBar={() => setQuestion('bar')} />
         </div>
-        <ol className="grid grid-cols-3 gap-2" aria-label="Erros seguidos">
+        <ol className="grid grid-cols-3 gap-2" aria-label={t('Erros seguidos')}>
           {Array.from({ length: CHANCES }, (_, index) => (
             <li
               key={index}
               className={cn('flex h-12 items-center justify-center gap-1 rounded-lg border-2', index < misses ? 'border-red-700 bg-red-50 text-red-700' : index === misses ? 'border-primary bg-primary/10' : 'border-input bg-white')}
             >
-              <span className="text-sm">{index + 1}ª</span>
-              <strong className={cn(index < misses && 'font-display text-2xl')}>{index < misses ? <>X<span className="sr-only"> derrubou</span></> : index === misses ? 'agora' : '...'}</strong>
+              <span className="text-sm">{tAs('tentativa')`${index + 1}ª`}</span>
+              <strong className={cn(index < misses && 'font-display text-2xl')}>{index < misses ? <>X<span className="sr-only"> {t('derrubou')}</span></> : index === misses ? t('agora') : '...'}</strong>
             </li>
           ))}
         </ol>
         <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" className={cn(JUMP_CLASS, 'border-2 border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700')} onClick={() => jump(MISSED, misses + 1 === CHANCES ? 'saiu, com 3 erros' : 'derrubou')}>
-            DERRUBOU
+          <Button type="button" variant="outline" className={cn(JUMP_CLASS, 'border-2 border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700')} onClick={() => jump(MISSED, misses + 1 === CHANCES ? t('saiu, com 3 erros') : t('derrubou'))}>
+            {t('DERRUBOU')}
           </Button>
-          <Button type="button" className={JUMP_CLASS} onClick={() => jump(CLEARED, `passou ${formatBar(bar)}`)}>PASSOU</Button>
+          <Button type="button" className={JUMP_CLASS} onClick={() => jump(CLEARED, t`passou ${formatBar(bar)}`)}>{t('PASSOU')}</Button>
         </div>
-        <Button type="button" variant="outline" className="h-14 shrink-0 text-base" onClick={() => jump(SKIPPED, `deixou ${formatBar(bar)}`)}>Deixa para a próxima altura</Button>
+        <Button type="button" variant="outline" className="h-14 shrink-0 text-base" onClick={() => jump(SKIPPED, t`deixou ${formatBar(bar)}`)}>{t('Deixa para a próxima altura')}</Button>
         <div className="grid grid-cols-2 gap-2">
           {chosenId ? (
-            <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>Voltar à ordem</Button>
+            <Button type="button" variant="ghost" onClick={() => open({ chosen: null })}>{t('Voltar à ordem')}</Button>
           ) : (
-            <Button type="button" variant="ghost" disabled={jumpers.length === 1} onClick={() => { const key = getCallKey(person, bar); setPostponed(list => [...list.filter(item => item !== key), key]); }}>Chamar depois</Button>
+            <Button type="button" variant="ghost" disabled={jumpers.length === 1} onClick={() => { const key = getCallKey(person, bar); setPostponed(list => [...list.filter(item => item !== key), key]); }}>{t('Chamar depois')}</Button>
           )}
-          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>Mais opções</Button>
+          <Button type="button" variant="ghost" onClick={() => setQuestion('options')}>{t('Mais opções')}</Button>
         </div>
       </SheetColumns>
       {dialogs}

@@ -5,8 +5,9 @@ import type { Event } from '@/lib/types/database';
 import type { EventFormValues } from '../EventFormSchema';
 import { toEventRow } from '../eventRow';
 import { type FeeKey, resolveFee } from '../feeQuestions';
+import { t } from '@/i18n/t';
 
-export const NO_BRANCH_TEXT = 'A sua conta está sem sede. Peça para quem administra o sistema escolher a sua sede e tente de novo.';
+export const NO_BRANCH_TEXT = t('A sua conta está sem sede. Peça para quem administra o sistema escolher a sua sede e tente de novo.');
 
 // Function to ensure user exists in usuarios table
 async function ensureUserExistsInUsuarios(userId: string) {
@@ -26,15 +27,15 @@ async function ensureUserExistsInUsuarios(userId: string) {
     if (existingUser) {
       // Validate that user has all required fields
       const missingFields: string[] = [];
-      if (!existingUser.nome_completo) missingFields.push('nome completo');
-      if (!existingUser.telefone) missingFields.push('telefone');
-      if (!existingUser.tipo_documento) missingFields.push('tipo de documento');
-      if (!existingUser.numero_documento) missingFields.push('número do documento');
-      if (!existingUser.data_nascimento) missingFields.push('data de nascimento');
+      if (!existingUser.nome_completo) missingFields.push(t('nome completo'));
+      if (!existingUser.telefone) missingFields.push(t('telefone'));
+      if (!existingUser.tipo_documento) missingFields.push(t('tipo de documento'));
+      if (!existingUser.numero_documento) missingFields.push(t('número do documento'));
+      if (!existingUser.data_nascimento) missingFields.push(t('data de nascimento'));
       
       if (missingFields.length > 0) {
         console.error('User missing required fields:', missingFields);
-        throw new ActionError(`Falta no seu cadastro: ${missingFields.join(', ')}. Complete em Perfil e tente de novo.`);
+        throw new ActionError(t`Falta no seu cadastro: ${missingFields.join(', ')}. Complete em Perfil e tente de novo.`);
       }
 
       // CRITICAL: Ensure filial_id is set (required by table constraint)
@@ -51,7 +52,7 @@ async function ensureUserExistsInUsuarios(userId: string) {
         
         if (filialUpdateError) {
           console.error('Error setting filial_id:', filialUpdateError);
-          throw new ActionError('Não conseguimos gravar a sua sede no cadastro.');
+          throw new ActionError(t('Não conseguimos gravar a sua sede no cadastro.'));
         }
       }
 
@@ -83,7 +84,7 @@ async function ensureUserExistsInUsuarios(userId: string) {
     const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
     
     if (authError || !authUser) {
-      throw new ActionError('Entre de novo na sua conta para continuar.');
+      throw new ActionError(t('Entre de novo na sua conta para continuar.'));
     }
     
     // CRITICAL: Ensure filial_id is set (NOT NULL constraint)
@@ -136,7 +137,7 @@ async function waitForProfiles(eventId: string): Promise<ProfileIds> {
     if (ids.ADM && ids.ATL) return ids;
     if (attempt < PROFILES_ATTEMPTS) await new Promise(resolve => setTimeout(resolve, PROFILES_DELAY_MS));
   }
-  throw lastError ?? new Error('Os perfis do evento não foram criados');
+  throw lastError ?? new Error(t('Os perfis do evento não foram criados'));
 }
 
 /** Sem resposta do banco, o evento pode ter sido criado: procura por ele antes de dizer que não foi */
@@ -165,7 +166,7 @@ async function createAudienceProfile(eventId: string): Promise<number> {
 }
 
 async function saveFee(eventId: string, profileId: number | undefined, data: EventFormValues, key: FeeKey) {
-  if (!profileId) throw new Error('Perfil não encontrado');
+  if (!profileId) throw new Error(t('Perfil não encontrado'));
   const { error } = await supabase
     .from('taxas_inscricao')
     .upsert({ evento_id: eventId, perfil_id: profileId, mostra_card: false, ...resolveFee(data, key) }, { onConflict: 'perfil_id' });
@@ -212,12 +213,12 @@ async function enrollCreator(eventId: string, userId: string, athleteProfileId: 
 
 /** O que a criação grava depois do evento, com o nome que a tela mostra quando falta */
 export const CREATION_STEPS = {
-  profiles: 'Perfis de quem participa',
-  athleteFee: 'Valor para competir',
-  audienceFee: 'Valor para assistir',
-  branches: 'Sedes que participam',
-  creatorRoles: 'Seu acesso de administrador',
-  creatorEnrollment: 'Sua inscrição no evento',
+  profiles: t('Perfis de quem participa'),
+  athleteFee: t('Valor para competir'),
+  audienceFee: t('Valor para assistir'),
+  branches: t('Sedes que participam'),
+  creatorRoles: t('Seu acesso de administrador'),
+  creatorEnrollment: t('Sua inscrição no evento'),
 };
 
 export interface CreatedEvent {

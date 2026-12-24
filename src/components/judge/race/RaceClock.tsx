@@ -5,6 +5,7 @@ import { getElapsed, type HeatDraft, type Instant } from '@/lib/race';
 import { describeTime } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 import { InstantButton } from '../InstantButton';
+import { t } from '@/i18n/t';
 
 /** Logo depois da largada ninguém chega: é o dedo que bateu duas vezes */
 export const LOCK_MS = 3000;
@@ -49,7 +50,7 @@ export function ArrivedButton({ start, hasLeft, onArrive, autoFocus, className }
       onTouch={onArrive}
       className={cn('min-h-16 shrink-0 bg-olimpics-orange-primary text-4xl text-foreground active:brightness-90', isLocked && 'opacity-50', className)}
     >
-      Chegou
+      {t('Chegou')}
     </InstantButton>
   );
 }

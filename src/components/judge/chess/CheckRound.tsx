@@ -2,6 +2,7 @@ import { ChessRound, useNamesPerPage } from '@/components/venue/ChessRound';
 import type { Game, PlayedRound } from '@/lib/boardGames';
 import { listNamePages } from '@/lib/chessTables';
 import { type Desk, Footer, getResultPiece, Main, RoundCount, Top } from './parts';
+import { t } from '@/i18n/t';
 
 const getSignature = (number: number, games: Game[]) => `${number}/${games.map(({ board, outcome }) => `${board}:${outcome}`).join()}`;
 
@@ -34,7 +35,7 @@ export function CheckRound({ desk, round, number, rounds, page, onPage, checked,
   const others = signatures.map((_, index) => index).filter(index => index !== page && !isChecked(index));
   return (
     <>
-      <Top title="Está certo?" onBack={onBack} side={<RoundCount number={number} rounds={rounds} />} />
+      <Top title={t('Está certo?')} onBack={onBack} side={<RoundCount number={number} rounds={rounds} />} />
       <ChessRound
         {...desk}
         tables={round.games}
@@ -46,8 +47,8 @@ export function CheckRound({ desk, round, number, rounds, page, onPage, checked,
       />
       <Footer>
         {others.length > 0
-          ? <Main onClick={() => { onCheck(signatures[page]); onPage(others.find(index => index > page) ?? others[0]); }}>Certo, ver as outras mesas</Main>
-          : <Main onClick={onConfirm}>{isLast ? 'Está certo, encerrar' : `Está certo, montar a rodada ${number + 1}`}</Main>}
+          ? <Main onClick={() => { onCheck(signatures[page]); onPage(others.find(index => index > page) ?? others[0]); }}>{t('Certo, ver as outras mesas')}</Main>
+          : <Main onClick={onConfirm}>{isLast ? t('Está certo, encerrar') : t`Está certo, montar a rodada ${number + 1}`}</Main>}
       </Footer>
     </>
   );

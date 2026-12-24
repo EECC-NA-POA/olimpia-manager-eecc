@@ -5,6 +5,7 @@ import { Bib, type BibPiece } from './Bib';
 import { Grass } from './Grass';
 import { MATERIALS as M } from './materials';
 import { Figure, paint } from './Piece';
+import { bit, t } from '@/i18n/t';
 
 const WIDTH = 328;
 const HEIGHT = 64;
@@ -88,10 +89,10 @@ export function StartScene({ venue, races = [], hasCourse = true, children }: St
           {COURSES[venue](<Grass id={id} width={WIDTH} height={HEIGHT} />)}
         </svg>
       )}
-      <p className="start-truss" aria-hidden>Largada</p>
+      <p className="start-truss" aria-hidden>{t('Largada')}</p>
       <div className="start-ground">
         {races.length > 1 && (
-          <ul className="start-legend" aria-label="Largam juntas">
+          <ul className="start-legend" aria-label={t('Largam juntas')}>
             {races.map(({ name }, index) => <li key={name}><span className={`start-stripe is-race-${Math.min(index, 3)}`} />{name}</li>)}
           </ul>
         )}
@@ -142,7 +143,7 @@ export function StartBoard({ venue, people, label, races, children }: StartBoard
             {[...shown, ...people.filter(({ name }) => !name)].map((person, index) => <li key={index}><Bib {...person} /></li>)}
           </ol>
           {shown.length < crowd.length && (
-            <button type="button" className="board-more start-more" onClick={() => setShowsAll(true)}>Mostrar todos ({crowd.length})</button>
+            <button type="button" className="board-more start-more" onClick={() => setShowsAll(true)}>{t`Mostrar todos (${crowd.length})`}</button>
           )}
         </StartScene>
       )}
@@ -150,10 +151,10 @@ export function StartBoard({ venue, people, label, races, children }: StartBoard
   );
 }
 
-const WAVES = ['Onda 1', 'Onda 2', 'Onda 3'];
+const WAVES = [t('Onda 1'), t('Onda 2'), t('Onda 3')];
 /** Gente sem nome: mulher e homem, um de cada vez, cada um de uma sede */
 const createCrowd = (count: number, first = 0): BibPiece[] =>
-  Array.from({ length: count }, (_, index) => ({ name: 'Atleta', number: String(first + index + 1).padStart(3, '0'), color: first + index, isWoman: index % 2 === 0 }));
+  Array.from({ length: count }, (_, index) => ({ name: t('Atleta'), number: String(first + index + 1).padStart(3, '0'), color: first + index, isWoman: index % 2 === 0 }));
 
 interface StartPreviewProps {
   venue: RaceVenue | null;
@@ -169,7 +170,7 @@ export function StartPreview({ venue, isInWaves, races = [] }: StartPreviewProps
     return { ...person, race, isWoman: races[race]?.isWoman ?? person.isWoman };
   });
   return (
-    <div className="board board-track" role="img" aria-label={isInWaves ? 'Largada em ondas' : 'Todos largam juntos'}>
+    <div className="board board-track" role="img" aria-label={isInWaves ? t('Largada em ondas') : t('Todos largam juntos')}>
       <StartScene venue={venue} races={races}>
         {isInWaves ? WAVES.map((wave, row) => (
           <div key={wave} className="start-wave"><span>{wave}</span><SmallCrowd people={createCrowd(5, row * 5)} /></div>
@@ -183,7 +184,7 @@ export function StartPreview({ venue, isInWaves, races = [] }: StartPreviewProps
 const PREVIEW_LIMIT = 18;
 /** Quantas pessoas cabem em uma onda, para escolher o tamanho dela */
 export const WavePreview = ({ venue, size }: { venue: RaceVenue | null; size: number }) => (
-  <div className="board board-track" role="img" aria-label={`Largada com ${size} ${size === 1 ? 'pessoa' : 'pessoas'}`}>
+  <div className="board board-track" role="img" aria-label={t`Largada com ${size} ${size === 1 ? bit`pessoa` : bit`pessoas`}`}>
     <StartScene venue={venue} hasCourse={false}><SmallCrowd people={createCrowd(size)} limit={PREVIEW_LIMIT} /></StartScene>
   </div>
 );
@@ -198,9 +199,9 @@ interface StartMiniProps {
 export const StartMini = ({ venue, number, isWoman }: StartMiniProps) => {
   const [a, b, c, d] = [0, 1, 2, 3].map(color => <span key={color} style={paint(color + 1)}><Figure pose="stand" isWoman={color % 2 === 1} /></span>);
   return (
-    <div className="board board-track" role="img" aria-label={number ? `Largada, com o número ${number}` : 'Largada'}>
+    <div className="board board-track" role="img" aria-label={number ? t`Largada, com o número ${number}` : t('Largada')}>
       <StartScene venue={venue}>
-        <div className="start-you">{a}{b}<Bib name="Atleta" number={number} isWoman={isWoman} />{c}{d}</div>
+        <div className="start-you">{a}{b}<Bib name={t('Atleta')} number={number} isWoman={isWoman} />{c}{d}</div>
       </StartScene>
     </div>
   );

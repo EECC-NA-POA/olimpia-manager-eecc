@@ -5,6 +5,7 @@ import { parseTimestamp } from '@/lib/dates';
 import { isFromStaff } from '@/lib/notices';
 import { supabase } from '@/lib/supabase';
 import type { Notification } from '@/types/notifications';
+import { t } from '@/i18n/t';
 
 interface UseNotificationsProps {
   eventId: string | null;
@@ -69,7 +70,7 @@ async function fetchNotifications(eventId: string, userId: string): Promise<Noti
     )
     .map(({ notificacao_destinatarios, ...notice }) => ({
       ...notice,
-      autor_nome: notice.autor_nome || 'Usuário desconhecido',
+      autor_nome: notice.autor_nome || t('Usuário desconhecido'),
       // Quem escreveu o aviso já sabe o que ele diz
       lida: readIds.has(notice.id) || notice.autor_id === userId,
     }))

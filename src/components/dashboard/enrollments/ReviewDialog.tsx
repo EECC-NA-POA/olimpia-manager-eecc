@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import type { Review } from './useReviewEnrollments';
+import { t } from '@/i18n/t';
 
 interface ReviewDialogProps {
   review: Review;
@@ -19,9 +20,9 @@ export function ReviewDialog({ review, onConfirm, ...props }: ReviewDialogProps)
   if (status === 'confirmado') {
     return (
       <ConfirmDialog
-        title="Aprovar sem pagamento confirmado?"
-        description={`O pagamento de ${athleteName} ainda não foi confirmado. Vai aprovar: ${modalities}.`}
-        confirmLabel="Aprovar mesmo assim"
+        title={t('Aprovar sem pagamento confirmado?')}
+        description={t`O pagamento de ${athleteName} ainda não foi confirmado. Vai aprovar: ${modalities}.`}
+        confirmLabel={t('Aprovar mesmo assim')}
         onConfirm={() => onConfirm('')}
         {...props}
       />
@@ -30,21 +31,21 @@ export function ReviewDialog({ review, onConfirm, ...props }: ReviewDialogProps)
 
   return (
     <ConfirmDialog
-      title={enrollments.length === 1 ? 'Reprovar a inscrição?' : `Reprovar ${enrollments.length} inscrições?`}
-      description={`${athleteName} não vai participar de: ${modalities}.`}
-      confirmLabel="Reprovar"
+      title={enrollments.length === 1 ? t('Reprovar a inscrição?') : t`Reprovar ${enrollments.length} inscrições?`}
+      description={t`${athleteName} não vai participar de: ${modalities}.`}
+      confirmLabel={t('Reprovar')}
       destructive
       onConfirm={() => onConfirm(reason.trim())}
       {...props}
     >
       <div className="space-y-2">
-        <label htmlFor="rejection-reason" className="text-sm font-medium">Motivo (opcional)</label>
+        <label htmlFor="rejection-reason" className="text-sm font-medium">{t('Motivo (opcional)')}</label>
         <Textarea
           id="rejection-reason"
           rows={3}
           value={reason}
           onChange={event => setReason(event.target.value)}
-          placeholder="Ex.: idade fora da categoria"
+          placeholder={t('Ex.: idade fora da categoria')}
         />
       </div>
     </ConfirmDialog>

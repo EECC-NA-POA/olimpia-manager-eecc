@@ -9,6 +9,7 @@ import type { Game, Outcome } from '@/lib/boardGames';
 import { shortenName } from '@/lib/names';
 import { cn } from '@/lib/utils';
 import { Column, type Desk, Extra, Footer, Hint, Top } from './parts';
+import { t } from '@/i18n/t';
 
 /** O tempo de ver quem ficou marcado, antes de sair da mesa */
 const SHOW_MS = 600;
@@ -71,7 +72,7 @@ export function TableResult({ desk: { venue, getName, isInCharge }, name, game, 
   return (
     <Column>
       <Top
-        title="Quem ganhou?"
+        title={t('Quem ganhou?')}
         onBack={onBack}
         side={(
           <span className={cn('shrink-0 rounded-lg bg-olimpics-green-deep px-2.5 pb-1 pt-0.5 font-display text-2xl font-bold leading-8 text-white', name.includes(', ') && 'text-xl leading-5')}>
@@ -81,16 +82,16 @@ export function TableResult({ desk: { venue, getName, isInCharge }, name, game, 
         )}
       />
       {hasConflict
-        ? <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-700 px-3 text-sm font-semibold text-white">Dois juízes marcaram diferente. Pergunte à mesa e toque em quem ganhou.</p>
-        : isLocked ? <Hint>Já foi conferido por quem mostrou a rodada.</Hint>
-        : notice ?? <Hint>{outcome === 'both-missed' ? 'Ninguém veio. Mudou? Toque em quem ganhou.' : 'Toque no lado de quem ganhou.'}</Hint>}
+        ? <p role="alert" className="flex min-h-12 items-center rounded-lg bg-red-700 px-3 text-sm font-semibold text-white">{t('Dois juízes marcaram diferente. Pergunte à mesa e toque em quem ganhou.')}</p>
+        : isLocked ? <Hint>{t('Já foi conferido por quem mostrou a rodada.')}</Hint>
+        : notice ?? <Hint>{outcome === 'both-missed' ? t('Ninguém veio. Mudou? Toque em quem ganhou.') : t('Toque no lado de quem ganhou.')}</Hint>}
       <ChessBoard venue={venue} black={black} white={white} winner={outcome ? WINNERS[outcome] : undefined} onPick={pick} />
       <Footer>
-        {isLocked ? <Extra onClick={onTakeOver}>Assumir a rodada</Extra> : (
+        {isLocked ? <Extra onClick={onTakeOver}>{t('Assumir a rodada')}</Extra> : (
           <>
-            <Button type="button" variant="ghost" className="h-14 flex-1 px-2 text-base underline" onClick={() => setIsAsking(true)}>Alguém não veio</Button>
-            {canErase && <Button type="button" variant="ghost" className="h-14 flex-1 px-2 text-base underline" onClick={() => pick(null)}>Apagar resultado</Button>}
-            {onSkip && !outcome && <Button type="button" variant="ghost" className="h-14 flex-1 px-2 text-base underline" onClick={onSkip}>Pular</Button>}
+            <Button type="button" variant="ghost" className="h-14 flex-1 px-2 text-base underline" onClick={() => setIsAsking(true)}>{t('Alguém não veio')}</Button>
+            {canErase && <Button type="button" variant="ghost" className="h-14 flex-1 px-2 text-base underline" onClick={() => pick(null)}>{t('Apagar resultado')}</Button>}
+            {onSkip && !outcome && <Button type="button" variant="ghost" className="h-14 flex-1 px-2 text-base underline" onClick={onSkip}>{t('Pular')}</Button>}
           </>
         )}
       </Footer>
@@ -98,16 +99,16 @@ export function TableResult({ desk: { venue, getName, isInCharge }, name, game, 
         <Dialog open onOpenChange={setIsAsking}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Quem não veio?</DialogTitle>
-              <DialogDescription>Quem está na mesa ganha 1 ponto.</DialogDescription>
+              <DialogTitle>{t('Quem não veio?')}</DialogTitle>
+              <DialogDescription>{t('Quem está na mesa ganha 1 ponto.')}</DialogDescription>
             </DialogHeader>
             <ChoiceList<Outcome>
-              label="Quem não veio"
+              label={t('Quem não veio')}
               value={outcome}
               choices={[
-                { value: 'black-missed', label: black, hint: 'Joga de pretas' },
-                { value: 'white-missed', label: white, hint: 'Joga de brancas' },
-                { value: 'both-missed', label: 'Ninguém veio', hint: 'Os dois ficam sem ponto' },
+                { value: 'black-missed', label: black, hint: t('Joga de pretas') },
+                { value: 'white-missed', label: white, hint: t('Joga de brancas') },
+                { value: 'both-missed', label: t('Ninguém veio'), hint: t('Os dois ficam sem ponto') },
               ]}
               onPick={pick}
             />

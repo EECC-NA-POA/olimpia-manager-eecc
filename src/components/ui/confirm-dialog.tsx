@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { useBackButton } from "@/hooks/useBackButton"
 import { useSingleTap } from "@/hooks/useSingleTap"
+import { t } from '@/i18n/t';
 
 interface ConfirmDialogProps {
   title: string
@@ -34,7 +35,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = "Voltar",
+  cancelLabel = t('Voltar'),
   destructive,
   isSaving = false,
   confirmDisabled,

@@ -11,6 +11,7 @@ import { latestByJudge } from './latestByJudge';
 import { type ScoredEntry, ScoreSheets } from './ScoreSheets';
 import { type ScoringContext, ScoringData } from './ScoringData';
 import { useHeat } from './useHeat';
+import { t } from '@/i18n/t';
 
 interface AthleteScoresProps {
   eventId: string;
@@ -28,9 +29,9 @@ export function AthleteScores(props: AthleteScoresProps) {
   const athletes = useNumberedAthletes(props.eventId, props.modalityId);
 
   return (
-    <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+    <QuerySection query={athletes} errorMessage={t('Não foi possível carregar os atletas')}>
       {people => people.length === 0 ? (
-        <EmptyState title="Ninguém confirmado nesta modalidade" description="O atleta aparece aqui depois que a inscrição dele é confirmada." />
+        <EmptyState title={t('Ninguém confirmado nesta modalidade')} description={t('O atleta aparece aqui depois que a inscrição dele é confirmada.')} />
       ) : (
         <ScoringData eventId={props.eventId} modalityId={props.modalityId}>
           {context => <AthleteScoreList {...props} {...context} athletes={people} />}

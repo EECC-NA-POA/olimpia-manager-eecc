@@ -1,5 +1,6 @@
 import { type GameRules, getPart, type Pair } from '../sports';
 import { flipOutcome, type PlayedGame } from './notes';
+import { t } from '@/i18n/t';
 
 /** Só a organização e o juiz veem a tabela */
 export interface TableRow {
@@ -40,19 +41,19 @@ export function rankGroup(rules: GameRules, group: string[], games: PlayedGame[]
   /** Um jogo lançado só com os sets, sem os pontos, deixa a conta dos pontos injusta para todos */
   const hasSetPoints = (ids: string[], rivals?: string[]) => ids.every(id => listOwn(id, rivals).every(({ sets, winner, reason }) => sets || (winner === null && reason)));
 
-  const direct: Criterion = { reason: 'pelo confronto direto', rate: (id, tied) => tied.length === 2 ? getPoints(id, tied) : 0 };
+  const direct: Criterion = { reason: t('pelo confronto direto'), rate: (id, tied) => tied.length === 2 ? getPoints(id, tied) : 0 };
   /** Na raquete, só contam os jogos entre quem empatou */
   const scope = (tied: string[]) => sport.family === 'racket' ? tied : group;
   const ratios: Criterion[] = [
-    { reason: `pela média de ${getPart(rules).many}`, rate: (id, tied) => divide(getScored(id, scope(tied))) },
-    { reason: `pela média de ${sport.unit.many}`, rate: (id, tied) => hasSetPoints(tied, scope(tied)) ? divide(getSetPoints(id, scope(tied))) : 0 },
+    { reason: t`pela média de ${getPart(rules).many}`, rate: (id, tied) => divide(getScored(id, scope(tied))) },
+    { reason: t`pela média de ${sport.unit.many}`, rate: (id, tied) => hasSetPoints(tied, scope(tied)) ? divide(getSetPoints(id, scope(tied))) : 0 },
   ];
   const criteria: Criterion[] = sport.moves
-    ? [{ reason: 'pela soma dos golpes', rate: id => getScored(id)[0] }, direct]
+    ? [{ reason: t('pela soma dos golpes'), rate: id => getScored(id)[0] }, direct]
     : sport.family === 'racket'
-      ? [direct, { reason: 'pelos jogos entre quem empatou', rate: (id, tied) => getPoints(id, tied) }, ...ratios]
+      ? [direct, { reason: t('pelos jogos entre quem empatou'), rate: (id, tied) => getPoints(id, tied) }, ...ratios]
       : tempos
-        ? [direct, { reason: `por saldo de ${sport.unit.many}`, rate: id => getScored(id)[0] - getScored(id)[1] }, { reason: `por mais ${sport.unit.many}`, rate: id => getScored(id)[0] }]
+        ? [direct, { reason: t`por saldo de ${sport.unit.many}`, rate: id => getScored(id)[0] - getScored(id)[1] }, { reason: t`por mais ${sport.unit.many}`, rate: id => getScored(id)[0] }]
         : [direct, ...ratios];
 
   const split = (ids: string[], rate: (id: string) => number) => {

@@ -17,6 +17,7 @@ import { readOwnGames } from '@/lib/ownGames';
 import { getTimeField, hasExtraFields, SITUATION_KEY } from '@/lib/scoring';
 import { getMainField, getRulesKind } from '@/lib/scoringTemplates';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 const FINISHED = ['encerrado', 'encerrado_oculto'];
 
@@ -37,7 +38,7 @@ export default function Scores() {
   const { data: event } = useReadOnlyEvent(user?.id, currentEventId);
   const isFinished = FINISHED.includes(event?.status ?? '');
   const dependents = useDependents(user?.id, currentEventId);
-  const people = user && dependents.data && [{ id: user.id, name: 'Você' }, ...dependents.data];
+  const people = user && dependents.data && [{ id: user.id, name: t('Você') }, ...dependents.data];
   const ids = people?.map(({ id }) => id);
   const results = useAthleteResults(ids, currentEventId, !isFinished);
   const { data: genders } = useAthleteGenders(ids);
@@ -54,11 +55,11 @@ export default function Scores() {
 
   return (
     <div className="max-w-5xl">
-      <QuerySection query={query} errorMessage="Não foi possível carregar as pontuações">
+      <QuerySection query={query} errorMessage={t('Não foi possível carregar as pontuações')}>
         {data => data.length === 0 ? (
           <EmptyState
-            title={hasDependents && !hasRole(user, 'atleta') ? 'O resultado das crianças aparece aqui' : 'O seu resultado aparece aqui'}
-            description={!isOnline ? 'Você está sem internet. Quando ela voltar, o resultado aparece aqui sozinho.' : 'Assim que o juiz lançar, ele surge nesta tela, sem precisar atualizar. Se já foi lançado e não apareceu, avise a organização.'}
+            title={hasDependents && !hasRole(user, 'atleta') ? t('O resultado das crianças aparece aqui') : t('O seu resultado aparece aqui')}
+            description={!isOnline ? t('Você está sem internet. Quando ela voltar, o resultado aparece aqui sozinho.') : t('Assim que o juiz lançar, ele surge nesta tela, sem precisar atualizar. Se já foi lançado e não apareceu, avise a organização.')}
           />
         ) : (
           <div className="space-y-8">

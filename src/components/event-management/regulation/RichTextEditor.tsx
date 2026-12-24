@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 import './rich-text-editor.css';
+import { t } from '@/i18n/t';
 
 interface RichTextEditorProps {
   value: string;
@@ -15,7 +16,7 @@ const MODULES = {
 };
 
 /** Na ordem da barra */
-const BUTTON_LABELS = ['Título', 'Negrito', 'Itálico', 'Lista com pontos', 'Lista numerada', 'Link'];
+const BUTTON_LABELS = [t('Título'), t('Negrito'), t('Itálico'), t('Lista com pontos'), t('Lista numerada'), t('Link')];
 
 /** Texto antigo pode ter formatos que a barra não oferece mais */
 const FORMATS = [
@@ -38,7 +39,7 @@ export function RichTextEditor({ value, onChange, label }: RichTextEditorProps) 
 
     const quill = new Quill(containerRef.current, {
       theme: 'snow',
-      placeholder: 'Escreva ou cole o texto aqui',
+      placeholder: t('Escreva ou cole o texto aqui'),
       modules: MODULES,
       formats: FORMATS,
     });

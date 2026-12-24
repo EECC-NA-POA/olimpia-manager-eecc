@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { ErrorState } from '@/components/dashboard/components/ErrorState';
@@ -12,6 +11,8 @@ import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { getRegulationQuery } from '@/lib/api/regulation';
 import { parseTimestamp } from '@/lib/dates';
 import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
+import { showDate } from '@/i18n/format';
+import { bit, t } from '@/i18n/t';
 
 /** Com menos do que isto, rolar a tela é mais rápido do que abrir o índice */
 const MIN_CHAPTERS = 3;
@@ -59,15 +60,15 @@ function RegulationText({ text }: { text: string }) {
     <div className="space-y-5 xl:grid xl:grid-cols-[minmax(0,65ch)_16rem] xl:gap-12 xl:space-y-0">
       <details className="group max-w-prose border-y xl:hidden">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
-          Capítulos
+          {t('Capítulos')}
           <ChevronDown className="h-5 w-5 text-primary transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         {links}
       </details>
       {reading}
       {/* No computador o índice fica ao lado do texto e acompanha a leitura */}
-      <nav aria-label="Capítulos" className="sticky top-8 hidden max-h-[calc(100dvh-4rem)] self-start overflow-y-auto border-l pl-6 xl:block">
-        <p className="font-semibold">Capítulos</p>
+      <nav aria-label={t('Capítulos')} className="sticky top-8 hidden max-h-[calc(100dvh-4rem)] self-start overflow-y-auto border-l pl-6 xl:block">
+        <p className="font-semibold">{t('Capítulos')}</p>
         {links}
       </nav>
     </div>
@@ -77,10 +78,10 @@ function RegulationText({ text }: { text: string }) {
 function Regulation({ eventId }: { eventId: string }) {
   const query = useQuery(getRegulationQuery(eventId));
 
-  if (hasLoadFailed(query)) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar o regulamento" />;
+  if (hasLoadFailed(query)) return <ErrorState onRetry={() => query.refetch()} message={t('Não foi possível carregar o regulamento')} />;
   if (query.isPending) return <LoadingState />;
   if (!query.data) {
-    return <EmptyState title="Ainda não há regulamento" description="Quando a organização publicar, ele aparece aqui." />;
+    return <EmptyState title={t('Ainda não há regulamento')} description={t('Quando a organização publicar, ele aparece aqui.')} />;
   }
 
   const { titulo, versao, atualizado_em, criado_em, regulamento_link: link, regulamento_texto, is_regulamento_texto } = query.data;
@@ -95,7 +96,7 @@ function Regulation({ eventId }: { eventId: string }) {
           <h2 className="break-words font-display text-[1.75rem] font-semibold leading-tight">{titulo}</h2>
         )}
         <p className="text-sm text-muted-foreground">
-          {versao && `Versão ${versao}, de `}{format(parseTimestamp(atualizado_em ?? criado_em), 'dd/MM/yyyy')}
+          {t`${versao && bit`Versão ${versao}, de `}${showDate(parseTimestamp(atualizado_em ?? criado_em), 'dd/MM/yyyy')}`}
         </p>
       </div>
 
@@ -103,20 +104,20 @@ function Regulation({ eventId }: { eventId: string }) {
         <Button asChild size="lg" className="min-h-12 w-full text-base md:w-auto">
           <a href={link} target="_blank" rel="noopener noreferrer">
             <ExternalLink />
-            {isPdf ? 'Abrir o PDF' : 'Abrir o regulamento'}
+            {isPdf ? t('Abrir o PDF') : t('Abrir o regulamento')}
           </a>
         </Button>
       )}
 
       {/* No celular o quadro prende a rolagem e muitos navegadores nem mostram o PDF: lá fica só o botão */}
       {isPdf && (
-        <iframe src={getEmbedUrl(link)} className="hidden h-[75vh] w-full rounded-lg border md:block" title="Regulamento do evento" loading="lazy" />
+        <iframe src={getEmbedUrl(link)} className="hidden h-[75vh] w-full rounded-lg border md:block" title={t('Regulamento do evento')} loading="lazy" />
       )}
 
       {text ? (
         <RegulationText text={text} />
       ) : !link && (
-        <p>O texto do regulamento ainda não está disponível. Fale com a organização.</p>
+        <p>{t('O texto do regulamento ainda não está disponível. Fale com a organização.')}</p>
       )}
     </div>
   );

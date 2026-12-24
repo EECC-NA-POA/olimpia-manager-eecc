@@ -5,6 +5,7 @@ import type { RoundVenue } from '../venues';
 import { listParts } from './parts';
 import { rankPlain } from './plain';
 import { formatPoints, placeBy, type Ranker, type Values } from './ranker';
+import { bit, t } from '@/i18n/t';
 
 /** "3 X e 5 dez": quem decide o empate é a organização. Nada quando alguma série veio só com a soma. */
 function describeShots(rules: TargetRules, keys: string[], values: Values): string | undefined {
@@ -13,7 +14,7 @@ function describeShots(rules: TargetRules, keys: string[], values: Values): stri
   if (!series.every(current => current?.shots || current?.isSkipped)) return undefined;
   const shots = series.flatMap(current => current!.shots ?? []);
   const count = (shot: string) => shots.filter(other => other === shot).length;
-  return `${rules.venue === 'target' ? `${count(INNER)} ${INNER} e ` : ''}${count('10')} dez`;
+  return t`${rules.venue === 'target' ? bit`${count(INNER)} ${INNER} e ` : bit``}${count('10')} dez`;
 }
 
 /** Arco, tiro, boliche e argola: a maior soma */

@@ -1,4 +1,5 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { t } from '@/i18n/t';
 
 export type AuthErrorKind =
   | 'offline'
@@ -37,15 +38,15 @@ export function getAuthErrorKind(error: any): AuthErrorKind {
 }
 
 const MESSAGES: Record<Exclude<AuthErrorKind, 'unknown'>, string> = {
-  offline: 'Sem conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.',
-  server: 'O sistema está fora do ar no momento. Tente de novo em alguns minutos.',
-  credentials: 'E-mail ou senha incorretos. Confira e tente de novo.',
-  unconfirmed: 'Falta confirmar seu e-mail. Abra a mensagem que enviamos e toque no link.',
-  rate_limit: 'Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.',
-  user_exists: 'Este e-mail já tem cadastro.',
-  weak_password: 'Esta senha é muito fácil de adivinhar. Escolha outra.',
-  email_invalid: 'O servidor não aceitou este e-mail. Confira se está escrito certo.',
-  email_delivery: 'Não foi possível enviar o e-mail de confirmação, e o cadastro não foi concluído. Tente de novo em alguns minutos.',
+  offline: t('Sem conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.'),
+  server: t('O sistema está fora do ar no momento. Tente de novo em alguns minutos.'),
+  credentials: t('E-mail ou senha incorretos. Confira e tente de novo.'),
+  unconfirmed: t('Falta confirmar seu e-mail. Abra a mensagem que enviamos e toque no link.'),
+  rate_limit: t('Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.'),
+  user_exists: t('Este e-mail já tem cadastro.'),
+  weak_password: t('Esta senha é muito fácil de adivinhar. Escolha outra.'),
+  email_invalid: t('O servidor não aceitou este e-mail. Confira se está escrito certo.'),
+  email_delivery: t('Não foi possível enviar o e-mail de confirmação, e o cadastro não foi concluído. Tente de novo em alguns minutos.'),
 };
 
 export function getAuthErrorMessage(error: any, fallback: string): string {

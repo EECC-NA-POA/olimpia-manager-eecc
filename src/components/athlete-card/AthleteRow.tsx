@@ -3,6 +3,7 @@ import { WhatsAppLink } from '@/components/dashboard/components/WhatsAppLink';
 import type { AthleteManagement } from '@/lib/api';
 import { getPaymentStatusDisplay, isActiveEnrollment, isPendingEnrollment, TONES } from '@/lib/athleteStatus';
 import { getAthleteLine } from './athleteText';
+import { t } from '@/i18n/t';
 
 interface AthleteRowProps {
   athlete: AthleteManagement;
@@ -22,7 +23,7 @@ export function AthleteRow({ athlete, isCurrentUser, showBranch, onOpen }: Athle
       <div className="pr-10">
         <button
           type="button"
-          aria-label={`Abrir ${name}`}
+          aria-label={t`Abrir ${name}`}
           onClick={onOpen}
           className="block max-w-full break-words text-left font-semibold leading-snug after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         >
@@ -32,8 +33,8 @@ export function AthleteRow({ athlete, isCurrentUser, showBranch, onOpen }: Athle
       </div>
       <div className="flex flex-wrap gap-1.5">
         <StatusBadge label={payment.tag} className={payment.className} />
-        {pendingCount > 0 && <StatusBadge label={`${pendingCount} para aprovar`} className={TONES.waiting} />}
-        {!modalidades.some(({ status }) => isActiveEnrollment(status)) && <StatusBadge label="Sem modalidade" className={TONES.muted} />}
+        {pendingCount > 0 && <StatusBadge label={t`${pendingCount} para aprovar`} className={TONES.waiting} />}
+        {!modalidades.some(({ status }) => isActiveEnrollment(status)) && <StatusBadge label={t('Sem modalidade')} className={TONES.muted} />}
       </div>
       {telefone && <WhatsAppLink phone={telefone} name={name} className="absolute right-1.5 top-1.5 z-10 !mt-0" />}
     </li>

@@ -1,5 +1,6 @@
+import { t } from '@/i18n/t';
 import { format, isThisYear, isToday, isYesterday } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { showDate, showHour } from '@/i18n/format';
 
 /**
  * Datas sem horário ("2026-03-10") viram o dia anterior no Brasil quando passam
@@ -18,11 +19,14 @@ export function endOfDateOnly(value: string | null | undefined): Date | null {
   return date;
 }
 
-/** Data sem horário escrita em português. Texto vazio quando não há data. */
+/** Data sem horário, para ler. Texto vazio quando não há data. */
 export function formatDateOnly(value: string | null | undefined, pattern = 'dd/MM/yyyy'): string {
   const date = parseDateOnly(value);
-  return date ? format(date, pattern, { locale: ptBR }) : '';
+  return date ? showDate(date, pattern) : '';
 }
+
+/** "16:00" ou "16:00 às 17:00" */
+export const joinTimes = (start: string | null, end: string | null) => start && end ? t`${showHour(start)} às ${showHour(end)}` : showHour(start || end || '');
 
 /** Instante gravado pelo servidor. Sem o fuso escrito, ele está em UTC. */
 export const parseTimestamp = (value: string) =>
@@ -37,11 +41,11 @@ export const fromDateTimeInput = (value: string) => format(new Date(value), "yyy
 /** "22/12 às 15:20". O ano só aparece quando não é este. */
 export const formatMoment = (value: string) => {
   const date = parseTimestamp(value);
-  return format(date, isThisYear(date) ? "dd/MM 'às' HH:mm" : "dd/MM/yyyy 'às' HH:mm");
+  return showDate(date, isThisYear(date) ? t("dd/MM 'às' HH:mm") : t("dd/MM/yyyy 'às' HH:mm"));
 };
 
 /** "hoje, 07:40", "ontem, 21:10" ou "12/04, 21:10" */
 export function describeReadTime(time: number): string {
-  const day = isToday(time) ? 'hoje' : isYesterday(time) ? 'ontem' : format(time, 'dd/MM');
-  return `${day}, ${format(time, 'HH:mm')}`;
+  const hour = showHour(time);
+  return isToday(time) ? t`hoje, ${hour}` : isYesterday(time) ? t`ontem, ${hour}` : `${showDate(new Date(time), 'dd/MM')}, ${hour}`;
 }

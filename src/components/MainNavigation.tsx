@@ -17,8 +17,9 @@ import { TopBar } from './navigation/TopBar';
 import { useTopNotice } from './navigation/TopNotice';
 import { useWaitingSender } from './navigation/useWaitingSender';
 import { useTaskMenu } from './navigation/useTaskMenu';
+import { t } from '@/i18n/t';
 
-const SITE_TITLE = 'Olímpia Manager';
+const SITE_TITLE = t('Olímpia Manager');
 const CONTENT_ID = 'conteudo';
 
 /** Moldura das telas logadas. Só mostra a tela depois de saber os papéis da pessoa no evento. */
@@ -55,7 +56,7 @@ export default function MainNavigation() {
         href={`#${CONTENT_ID}`}
         className="sr-only z-50 rounded-lg bg-olimpics-green-deep px-5 py-3 text-base font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
-        Pular para o conteúdo
+        {t('Pular para o conteúdo')}
       </a>
       <p role="status" className="sr-only">{title}</p>
       <Sidebar menu={menu} />
@@ -77,7 +78,7 @@ export default function MainNavigation() {
               </ErrorBoundary>
             </PageProvider>
           ) : profileError ? (
-            <ErrorState onRetry={reloadProfile} message="Não foi possível carregar os seus dados" />
+            <ErrorState onRetry={reloadProfile} message={t('Não foi possível carregar os seus dados')} />
           ) : (
             <LoadingState />
           )}

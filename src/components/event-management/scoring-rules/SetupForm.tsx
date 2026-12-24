@@ -20,6 +20,7 @@ import { getVenueQuestion } from './questions/venue';
 import { RulesArt } from './RulesArt';
 import { RulesSummary } from './RulesSummary';
 import type { ModalityRules } from './useModalityRules';
+import { t } from '@/i18n/t';
 
 interface SetupFormProps {
   rules: ModalityRules;
@@ -74,11 +75,11 @@ export function SetupForm({ rules, others, judgeCount, onCustom, onSaved }: Setu
 
   const kindQuestion: Question = {
     id: 'kind',
-    title: 'Quem ganha nesta modalidade?',
+    title: t('Quem ganha nesta modalidade?'),
     fields: [],
     isChoice: true,
     content: answer => <KindQuestion kind={kind} venue={venue} onPick={value => answer(() => pickKind(value))} onCustom={onCustom} />,
-    answer: { label: 'Quem ganha', value: getKindLabel(kind, venue) },
+    answer: { label: t('Quem ganha'), value: getKindLabel(kind, venue) },
   };
   // As de outro jeito de ganhar só guardam o lugar na lista. Trocar o jeito na revisão passa pelas dele.
   const kindQuestions = (Object.keys(QUESTIONS) as TemplateKind[]).flatMap(owner =>
@@ -107,11 +108,11 @@ export function SetupForm({ rules, others, judgeCount, onCustom, onSaved }: Setu
           items={questions.flatMap(({ answer }, step) => answer ? [{ ...answer, step }] : [])}
         />
         {dropped.length > 0 && (
-          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Vai sair da ficha do juiz: {dropped.join(', ')}.</p>
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{t`Vai sair da ficha do juiz: ${dropped.join(', ')}.`}</p>
         )}
         {judgeCount > 0 && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            Já tem nota lançada nesta modalidade. Ela continua guardada, mas confira com o juiz se ainda vale com a ficha nova.
+            {t('Já tem nota lançada nesta modalidade. Ela continua guardada, mas confira com o juiz se ainda vale com a ficha nova.')}
           </p>
         )}
       </>
@@ -130,7 +131,7 @@ export function SetupForm({ rules, others, judgeCount, onCustom, onSaved }: Setu
       });
       onSaved();
     } catch (saveError) {
-      setError(`Nem tudo foi salvo. ${getActionErrorDescription(saveError)}`);
+      setError(t`Nem tudo foi salvo. ${getActionErrorDescription(saveError)}`);
     }
   };
 
@@ -139,12 +140,12 @@ export function SetupForm({ rules, others, judgeCount, onCustom, onSaved }: Setu
       form={form}
       steps={[
         ...questions.map(({ follows = [], ...step }) => ({ ...step, follows: follows.map(indexOf) })),
-        { title: 'Está tudo certo?', hint: 'Dá para mudar depois.', fields: [], content: review },
+        { title: t('Está tudo certo?'), hint: t('Dá para mudar depois.'), fields: [], content: review },
       ]}
       navigation={navigation}
-      startLabel={<span className="text-sm text-gray-700">Regras de pontuação</span>}
-      submitLabel="Salvar regras"
-      submittingLabel="Salvando..."
+      startLabel={<span className="text-sm text-gray-700">{t('Regras de pontuação')}</span>}
+      submitLabel={t('Salvar regras')}
+      submittingLabel={t('Salvando...')}
       isSubmitting={save.isPending}
       error={error}
       onSubmit={onSubmit}

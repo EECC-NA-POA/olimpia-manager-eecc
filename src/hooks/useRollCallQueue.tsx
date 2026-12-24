@@ -22,6 +22,7 @@ import {
 import { countText } from '@/lib/text';
 import { refreshRollCalls } from './useAttendance';
 import { refreshWithin } from './useSaveMutation';
+import { t, tSaved } from '@/i18n/t';
 
 const RETRY_MS = 15_000;
 /** Depois disto a tela fecha, e o envio continua sozinho */
@@ -60,7 +61,7 @@ export function useRollCallQueue(userId: string) {
 
   const announce = useCallback((count: number) => {
     if (count === 0) return;
-    toast.success(countText(count, 'chamada enviada', 'chamadas enviadas'), TOAST);
+    toast.success(countText(count, t('chamada enviada'), t('chamadas enviadas')), TOAST);
     void refreshRollCalls(queryClient);
   }, [queryClient]);
 
@@ -94,17 +95,17 @@ export function useRollCallQueue(userId: string) {
     await Promise.race([sending, new Promise(resolve => setTimeout(resolve, SAVE_WAIT_MS))]);
     const left = listRollCalls(userId).find(({ rollCall }) => rollCall.id === answer.rollCall.id);
     if (left && canStillSend(left)) {
-      toast.warning(answer.isNew ? 'A chamada ainda não foi enviada' : 'A mudança ainda não foi enviada', {
+      toast.warning(answer.isNew ? t('A chamada ainda não foi enviada') : t('A mudança ainda não foi enviada'), {
         ...TOAST,
         description: getRollCallQueueState().isStored
-          ? 'Está guardada neste celular e sobe sozinha, com o site aberto.'
-          : 'Este celular não deixa guardar: não feche o site até ela subir.',
+          ? t('Está guardada neste celular e sobe sozinha, com o site aberto.')
+          : t('Este celular não deixa guardar: não feche o site até ela subir.'),
       });
       void sending.then(announce);
       return;
     }
-    if (left?.refusal) toast.error('O sistema não aceitou a chamada', { ...TOAST, description: left.refusal });
-    else toast.success('Chamada salva', TOAST);
+    if (left?.refusal) toast.error(t('O sistema não aceitou a chamada'), { ...TOAST, description: tSaved(left.refusal) });
+    else toast.success(t('Chamada salva'), TOAST);
     await refreshWithin(() => refreshRollCalls(queryClient));
   };
 

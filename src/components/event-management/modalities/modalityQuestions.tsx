@@ -7,11 +7,12 @@ import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import type { EventModality } from '@/hooks/useEventModalities';
 import { MAX_DEPENDENT_AGE } from '@/lib/modalityEligibility';
 import type { ModalityAnswers } from './modalityApi';
+import { bit, t, tAs, tSaved } from '@/i18n/t';
 
-const answered = z.string().min(1, 'Escolha uma opção');
+const answered = z.string().min(1, t('Escolha uma opção'));
 
 export const modalitySchema = z.object({
-  nome: z.string().trim().min(1, 'Escreva o nome da modalidade'),
+  nome: z.string().trim().min(1, t('Escreva o nome da modalidade')),
   tipo_modalidade: answered,
   categoria: answered,
   faixa_etaria: answered,
@@ -21,7 +22,7 @@ export const modalitySchema = z.object({
   limite_vagas: z.string(),
 }).superRefine(({ limit, limite_vagas }, context) => {
   if (limit === 'some' && !/^0*[1-9]\d{0,5}$/.test(limite_vagas)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ['limite_vagas'], message: 'Escreva quantas vagas, só com números' });
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['limite_vagas'], message: t('Escreva quantas vagas, só com números') });
   }
 });
 
@@ -50,32 +51,32 @@ type ChoiceField = Exclude<keyof ModalityValues, 'nome' | 'limite_vagas'>;
 
 const CHOICES: Record<ChoiceField, Choice<string>[]> = {
   tipo_modalidade: [
-    { value: 'individual', label: 'Sozinho' },
-    { value: 'coletivo', label: 'Em equipe' },
+    { value: 'individual', label: t('Sozinho') },
+    { value: 'coletivo', label: t('Em equipe') },
   ],
   categoria: [
-    { value: 'misto', label: 'Homens e mulheres juntos' },
-    { value: 'feminino', label: 'Só mulheres' },
-    { value: 'masculino', label: 'Só homens' },
+    { value: 'misto', label: t('Homens e mulheres juntos') },
+    { value: 'feminino', label: t('Só mulheres') },
+    { value: 'masculino', label: t('Só homens') },
   ],
   faixa_etaria: [
-    { value: 'adulto', label: 'Adultos', hint: `A partir de ${MAX_DEPENDENT_AGE + 1} anos` },
-    { value: 'infantil', label: 'Crianças', hint: `Até ${MAX_DEPENDENT_AGE} anos` },
+    { value: 'adulto', label: t('Adultos'), hint: t`A partir de ${MAX_DEPENDENT_AGE + 1} anos` },
+    { value: 'infantil', label: t('Crianças'), hint: t`Até ${MAX_DEPENDENT_AGE} anos` },
   ],
   tipo_pontuacao: [
-    { value: 'tempo', label: 'Tempo', hint: 'Corrida, natação' },
-    { value: 'distancia', label: 'Distância', hint: 'Saltos, lançamentos' },
-    { value: 'pontos', label: 'Pontos', hint: 'Jogos, arco, xadrez' },
+    { value: 'tempo', label: t('Tempo'), hint: t('Corrida, natação') },
+    { value: 'distancia', label: t('Distância'), hint: t('Saltos, lançamentos') },
+    { value: 'pontos', label: t('Pontos'), hint: t('Jogos, arco, xadrez') },
   ],
   status: [
-    { value: 'Ativa', label: 'Ativa', hint: 'Aceita inscrição' },
-    { value: 'Em análise', label: 'Em análise', hint: 'O atleta ainda não vê' },
-    { value: 'Esgotada', label: 'Esgotada', hint: 'Aparece para o atleta, mas sem vaga' },
-    { value: 'Cancelada', label: 'Cancelada', hint: 'Some para o atleta' },
+    { value: 'Ativa', label: t('Ativa'), hint: t('Aceita inscrição') },
+    { value: 'Em análise', label: t('Em análise'), hint: t('O atleta ainda não vê') },
+    { value: 'Esgotada', label: t('Esgotada'), hint: t('Aparece para o atleta, mas sem vaga') },
+    { value: 'Cancelada', label: t('Cancelada'), hint: t('Some para o atleta') },
   ],
   limit: [
-    { value: 'none', label: 'Sem limite' },
-    { value: 'some', label: 'Tem limite' },
+    { value: 'none', label: t('Sem limite') },
+    { value: 'some', label: t('Tem limite') },
   ],
 };
 
@@ -111,41 +112,41 @@ const askChoice = (name: Exclude<ChoiceField, 'limit'>, label: string, title: st
 });
 
 export const LimitField = ({ form }: { form: ModalityFormReturn }) => (
-  <TextField form={form} name="limite_vagas" label="Quantas vagas" inputMode="numeric" maxLength={6} placeholder="30" />
+  <TextField form={form} name="limite_vagas" label={t('Quantas vagas')} inputMode="numeric" maxLength={6} placeholder="30" />
 );
 
 const getLimit = ({ limit, limite_vagas }: ModalityValues) => limit === 'some' ? Number(limite_vagas) : 0;
 
 export const MODALITY_QUESTIONS = {
   nome: {
-    title: 'Qual é a modalidade?',
-    label: 'Nome',
+    title: t('Qual é a modalidade?'),
+    label: t('Nome'),
     fields: ['nome'],
     focus: 'nome',
     describe: values => values.nome.trim(),
     getAnswer: values => ({ nome: values.nome.trim() }),
-    render: ({ form }) => <TextField data-autofocus form={form} name="nome" label="Nome da modalidade" placeholder="Corrida 100 metros" />,
+    render: ({ form }) => <TextField data-autofocus form={form} name="nome" label={t('Nome da modalidade')} placeholder={t('Corrida 100 metros')} />,
   },
-  tipo_modalidade: askChoice('tipo_modalidade', 'Como se compete', 'Como se compete?'),
-  categoria: askChoice('categoria', 'Quem pode participar', 'Quem pode participar?'),
-  faixa_etaria: askChoice('faixa_etaria', 'Idade', 'É para adultos ou crianças?'),
-  tipo_pontuacao: askChoice('tipo_pontuacao', 'Resultado', 'Como se mede o resultado?'),
+  tipo_modalidade: askChoice('tipo_modalidade', t('Como se compete'), t('Como se compete?')),
+  categoria: askChoice('categoria', t('Quem pode participar'), t('Quem pode participar?')),
+  faixa_etaria: askChoice('faixa_etaria', t('Idade'), t('É para adultos ou crianças?')),
+  tipo_pontuacao: askChoice('tipo_pontuacao', t('Resultado'), t('Como se mede o resultado?')),
   vagas: {
-    title: 'Tem limite de vagas?',
-    label: 'Vagas',
+    title: t('Tem limite de vagas?'),
+    label: t('Vagas'),
     fields: ['limit', 'limite_vagas'],
     isChoice: true,
-    describe: values => values.limit === 'some' ? `${Number(values.limite_vagas)} vagas` : 'Sem limite',
+    describe: values => values.limit === 'some' ? t`${Number(values.limite_vagas)} vagas` : t('Sem limite'),
     getAnswer: values => ({ limite_vagas: getLimit(values) }),
     // Na criação, a quantidade é a pergunta seguinte
     render: context => (
       <>
-        <PickField {...context} name="limit" label="Limite de vagas" />
+        <PickField {...context} name="limit" label={t('Limite de vagas')} />
         {context.isSelection && context.form.watch('limit') === 'some' && <LimitField form={context.form} />}
       </>
     ),
   },
-  status: askChoice('status', 'Situação', 'Qual é a situação da modalidade?'),
+  status: askChoice('status', t('Situação'), t('Qual é a situação da modalidade?')),
 } satisfies Record<string, ModalityQuestion>;
 
 export type ModalityQuestionId = keyof typeof MODALITY_QUESTIONS;
@@ -182,16 +183,14 @@ export const toModalityAnswers = (values: ModalityValues): ModalityAnswers => ({
 /** "Individual, misto, adulto, por tempo" */
 export const describeModality = ({ tipo_modalidade, categoria, faixa_etaria, tipo_pontuacao }: EventModality) => {
   const text = [
-    tipo_modalidade,
-    categoria,
-    faixa_etaria,
-    tipo_pontuacao && `por ${tipo_pontuacao === 'distancia' ? 'distância' : tipo_pontuacao}`,
+    ...[tipo_modalidade, categoria, faixa_etaria].map(value => value && tSaved(value)),
+    tipo_pontuacao && tAs('tipo de pontuação')`por ${tipo_pontuacao === 'distancia' ? tSaved('distância') : tSaved(tipo_pontuacao)}`,
   ].filter(Boolean).join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
 export const describeVacancies = ({ limite_vagas, vagas_ocupadas }: EventModality) => {
   const enrolled = vagas_ocupadas ?? 0;
-  if (!limite_vagas) return `${enrolled} ${enrolled === 1 ? 'inscrito' : 'inscritos'}, sem limite`;
-  return `${enrolled >= limite_vagas ? 'Lotada: ' : ''}${enrolled} de ${limite_vagas} vagas`;
+  if (!limite_vagas) return t`${enrolled} ${enrolled === 1 ? bit`inscrito` : bit`inscritos`}, sem limite`;
+  return t`${enrolled >= limite_vagas ? bit`Lotada: ` : bit``}${enrolled} de ${limite_vagas} vagas`;
 };

@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { EnrolledUser } from '@/components/dashboard/types/enrollmentTypes';
+import { t } from '@/i18n/t';
 
 /** Inscrições confirmadas. `filialIds` undefined = evento inteiro; lista vazia = nenhuma sede. */
 export const useEnrollmentData = (eventId: string | null, filialIds?: string[]) =>
@@ -25,13 +26,13 @@ export const useEnrollmentData = (eventId: string | null, filialIds?: string[]) 
         .filter(({ usuarios: person }) => person && (!filialIds || filialIds.includes(person.filial_id)))
         .map(({ id, modalidades, usuarios: person }) => ({
           id,
-          nome_atleta: person.nome_completo || 'Nome não informado',
+          nome_atleta: person.nome_completo || t('Nome não informado'),
           tipo_documento: person.tipo_documento || '',
           numero_documento: person.numero_documento || '',
           telefone: person.telefone || '',
           email: person.email || '',
-          modalidade_nome: modalidades ? getModalityLabel(modalidades) : 'Modalidade não informada',
-          filial: person.filiais?.nome || 'Sede não informada',
+          modalidade_nome: modalidades ? getModalityLabel(modalidades) : t('Modalidade não informada'),
+          filial: person.filiais?.nome || t('Sede não informada'),
         }));
     },
     enabled: !!eventId,

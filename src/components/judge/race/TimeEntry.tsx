@@ -6,6 +6,7 @@ import { digitsToTime, isOdd } from '@/lib/race';
 import { describeTime } from '@/lib/scoring';
 import { useUnsaved } from '../LauncherShell';
 import { MeasureKeypad } from '../MeasureKeypad';
+import { bit, t } from '@/i18n/t';
 
 /** 12:34,56 */
 const MAX_DIGITS = 6;
@@ -44,14 +45,14 @@ export function TimeEntry({ name, decimals, others, isPaused = false, onSave }: 
       <MeasureKeypad digits={digits} onChange={setDigits} onEnter={check} isPaused={isPaused || isDoubtful || isLeaving} maxDigits={MAX_DIGITS} />
       {/* Sem número ainda, o botão é a instrução: tem de dar para ler no sol */}
       <Button className="h-auto min-h-14 whitespace-normal text-lg font-bold leading-tight disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={ms === null} onClick={check}>
-        {text ? `Salvar ${text}` : digits ? 'Confira o tempo' : 'Digite o tempo, sem vírgula'}
+        {text ? t`Salvar ${text}` : digits ? t('Confira o tempo') : t('Digite o tempo, sem vírgula')}
       </Button>
       {isDoubtful && ms !== null && (
         <ConfirmDialog
-          title={`É ${text} mesmo?`}
-          description={`${others.length === 1 ? 'O outro tempo desta prova é' : `Os outros tempos desta prova vão de ${describeTime(Math.min(...others), decimals)} a`} ${describeTime(Math.max(...others), decimals)}. Confira o tempo de ${name}.`}
-          confirmLabel={`É ${text}`}
-          cancelLabel="Corrigir"
+          title={t`É ${text} mesmo?`}
+          description={t`${others.length === 1 ? bit`O outro tempo desta prova é` : bit`Os outros tempos desta prova vão de ${describeTime(Math.min(...others), decimals)} a`} ${describeTime(Math.max(...others), decimals)}. Confira o tempo de ${name}.`}
+          confirmLabel={t`É ${text}`}
+          cancelLabel={t('Corrigir')}
           onConfirm={save}
           onClose={() => setIsDoubtful(false)}
         />

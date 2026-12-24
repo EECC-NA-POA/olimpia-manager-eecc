@@ -6,16 +6,17 @@ import { formatBirthDate } from '@/components/auth/utils/registrationUtils';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage } from '@/lib/auth/authErrors';
 import { cleanDocument } from '@/lib/masks';
+import { t } from '@/i18n/t';
 
 const EVENT_NOT_READY =
-  'Este evento ainda não está pronto para inscrever crianças. Avise a organização.';
+  t('Este evento ainda não está pronto para inscrever crianças. Avise a organização.');
 
 /** Mensagem para quem está na tela. O erro original fica no console. */
 const getErrorMessage = (error: any): string => {
   const message: string = error?.message ?? '';
   // Textos que a função do banco devolve quando faltam perfis ou taxas no evento
   if (/profiles? not found|registration fee not found/i.test(message)) return EVENT_NOT_READY;
-  return getAuthErrorMessage(error, 'Não foi possível inscrever a criança. Tente de novo em alguns minutos.');
+  return getAuthErrorMessage(error, t('Não foi possível inscrever a criança. Tente de novo em alguns minutos.'));
 };
 
 async function createDependent(values: DependentRegisterFormData, guardianId: string, birthDate: string) {

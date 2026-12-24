@@ -6,6 +6,7 @@ import { cleanDocument, onlyDigits } from '@/lib/masks';
 import type { SignUpProfile, SignUpResult } from '@/types/auth';
 import type { RegisterFormData } from '../types/form-types';
 import { formatBirthDate } from '../utils/registrationUtils';
+import { t } from '@/i18n/t';
 
 const toProfile = (values: RegisterFormData): SignUpProfile => ({
   nome_completo: values.nome.trim().replace(/\s+/g, ' '),
@@ -36,9 +37,9 @@ export const useRegisterForm = () => {
       if (result.status === 'signed_in') {
         if (result.profileSaved) {
           // Não diz o próximo passo: o evento de onde a pessoa veio pode não aceitar a sede dela
-          toast.success('Cadastro concluído!');
+          toast.success(t('Cadastro concluído!'));
         } else {
-          toast.error('Sua conta foi criada, mas não conseguimos gravar os seus dados. Avise a organização do evento.', { duration: 20000 });
+          toast.error(t('Sua conta foi criada, mas não conseguimos gravar os seus dados. Avise a organização do evento.'), { duration: 20000 });
         }
         await registerPrivacyAcceptance(result.userId)
           .catch(error => console.error('Não foi possível gravar o aceite de privacidade:', error));

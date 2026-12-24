@@ -6,6 +6,7 @@ import type { AthleteManagement } from '@/lib/api';
 import { countText } from '@/lib/text';
 import { AthleteTable } from './AthleteTable';
 import { Pager } from './components/Pager';
+import { t } from '@/i18n/t';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -39,8 +40,8 @@ export function PaginatedAthleteList({
   if (athletes.length === 0) {
     return (
       <div className="space-y-4 py-8 text-center">
-        <p className="text-muted-foreground">Ninguém encontrado com estes filtros.</p>
-        <Button variant="outline" onClick={onClearFilters}>Limpar filtros</Button>
+        <p className="text-muted-foreground">{t('Ninguém encontrado com estes filtros.')}</p>
+        <Button variant="outline" onClick={onClearFilters}>{t('Limpar filtros')}</Button>
       </div>
     );
   }
@@ -48,8 +49,8 @@ export function PaginatedAthleteList({
   return (
     <div ref={listRef} className="scroll-mt-20 space-y-3">
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <p aria-live="polite" className="text-sm text-muted-foreground">{countText(athletes.length, 'pessoa', 'pessoas')}</p>
-        {onClearFilters && <Button variant="link" className="px-0" onClick={onClearFilters}>Limpar filtros</Button>}
+        <p aria-live="polite" className="text-sm text-muted-foreground">{countText(athletes.length, t('pessoa'), t('pessoas'))}</p>
+        {onClearFilters && <Button variant="link" className="px-0" onClick={onClearFilters}>{t('Limpar filtros')}</Button>}
       </div>
 
       {hasRoomForTable ? (

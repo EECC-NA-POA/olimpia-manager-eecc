@@ -1,28 +1,29 @@
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatToCurrency } from '@/utils/formatters';
+import { bit, t } from '@/i18n/t';
 
 type PaymentStatus = 'pendente' | 'confirmado' | 'cancelado';
 
 const getQuestion = (status: PaymentStatus, name: string, amount?: number) => {
-  const amountText = amount === undefined ? '' : ` de ${formatToCurrency(amount)}`;
+  const amountText = amount !== undefined && formatToCurrency(amount);
   switch (status) {
     case 'confirmado':
       return {
-        title: 'Confirmar pagamento?',
-        description: `Você confirma que recebeu o pagamento${amountText} de ${name}.`,
-        confirmLabel: 'Confirmar pagamento',
+        title: t('Confirmar pagamento?'),
+        description: t`Você confirma que recebeu o pagamento${amountText ? bit` de ${amountText}` : bit``} de ${name}.`,
+        confirmLabel: t('Confirmar pagamento'),
       };
     case 'cancelado':
       return {
-        title: 'Cancelar pagamento?',
-        description: `O pagamento${amountText} de ${name} fica como cancelado. As inscrições nas modalidades não mudam.`,
-        confirmLabel: 'Cancelar pagamento',
+        title: t('Cancelar pagamento?'),
+        description: t`O pagamento${amountText ? bit` de ${amountText}` : bit``} de ${name} fica como cancelado. As inscrições nas modalidades não mudam.`,
+        confirmLabel: t('Cancelar pagamento'),
       };
     case 'pendente':
       return {
-        title: 'Marcar como não confirmado?',
-        description: `O pagamento${amountText} de ${name} volta a ficar como ainda não confirmado.`,
-        confirmLabel: 'Voltar para não confirmado',
+        title: t('Marcar como não confirmado?'),
+        description: t`O pagamento${amountText ? bit` de ${amountText}` : bit``} de ${name} volta a ficar como ainda não confirmado.`,
+        confirmLabel: t('Voltar para não confirmado'),
       };
   }
 };

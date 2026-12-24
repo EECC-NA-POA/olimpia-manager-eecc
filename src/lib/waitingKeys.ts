@@ -1,3 +1,5 @@
+import { t } from '@/i18n/t';
+
 /**
  * Onde fica, no aparelho, o que ainda não subiu. Este arquivo não carrega nada:
  * a moldura e a tela de entrar perguntam por aqui, sem baixar o painel do juiz.
@@ -25,8 +27,8 @@ export function findUnsent(userId?: string): { marks: boolean; rollCalls: boolea
 
 /** "marcas", "a chamada", "marcas e a chamada". Nulo: não falta nada. */
 export function describeUnsent({ marks, rollCalls }: ReturnType<typeof findUnsent>): string | null {
-  return [marks && 'marcas', rollCalls && 'a chamada'].filter(Boolean).join(' e ') || null;
+  return marks && rollCalls ? t('marcas e a chamada') : marks ? t('marcas') : rollCalls ? t('a chamada') : null;
 }
 
 /** O que falta, na frase do alto da tela */
-export const toNotice = (unsent: string | null) => unsent && `Falta enviar ${unsent}. Deixe o site aberto.`;
+export const toNotice = (unsent: string | null) => unsent && t`Falta enviar ${unsent}. Deixe o site aberto.`;

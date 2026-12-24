@@ -9,6 +9,7 @@ import { WhatsAppLink } from './components/WhatsAppLink';
 import { PrintableEnrollments } from './enrollments/PrintableEnrollments';
 import type { EnrolledUser } from './types/enrollmentTypes';
 import { countEnrolled, filterEnrollments, groupByModality } from './utils/enrollmentUtils';
+import { t } from '@/i18n/t';
 
 export function ModalityEnrollments({ enrollments }: { enrollments: EnrolledUser[] }) {
   const [search, setSearch] = useState('');
@@ -25,16 +26,16 @@ export function ModalityEnrollments({ enrollments }: { enrollments: EnrolledUser
     <div className="space-y-4">
       <div className="flex flex-col gap-2 md:flex-row">
         <div className="flex-1">
-          <SearchInput label="Buscar nome ou documento" value={search} onChange={value => { setSearch(value); setToggled([]); }} />
+          <SearchInput label={t('Buscar nome ou documento')} value={search} onChange={value => { setSearch(value); setToggled([]); }} />
         </div>
         <Button variant="outline" onClick={() => window.print()}>
           <Printer />
-          Imprimir lista
+          {t('Imprimir lista')}
         </Button>
       </div>
 
       {groups.length === 0 ? (
-        <p className="py-8 text-center text-muted-foreground">Ninguém encontrado com esta busca.</p>
+        <p className="py-8 text-center text-muted-foreground">{t('Ninguém encontrado com esta busca.')}</p>
       ) : (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {groups.map(({ modality, total, branches }) => (

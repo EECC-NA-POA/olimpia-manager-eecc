@@ -7,17 +7,18 @@ import { isBlind } from '@/lib/votes';
 import type { MyPlace } from '@/lib/api/myPlaces';
 import { type PlaceCardProps, PlaceFrame } from './PlaceCard';
 import { describeMyPlace } from './placeText';
+import { bit, t } from '@/i18n/t';
 
 /** "Você é a 7ª a se apresentar" */
 function getPhrase({ childName, team, isWoman, place: { lane } }: MyPlace, isWork: boolean, hasGap: boolean) {
   const child = childName && getFirstName(childName);
-  if (isWork) return `${child ? `O trabalho de ${child}` : 'Seu trabalho'} é o número\u00a0${lane}`;
+  if (isWork) return t`${child ? bit`O trabalho de ${child}` : bit`Seu trabalho`} é o número\u00a0${lane}`;
   // Quem saiu deixou o número vago: a de número 12 pode ser a 11ª
-  if (hasGap) return `${child ? `${child} tem` : team ? 'Sua equipe tem' : 'Você tem'} o número\u00a0${lane} na ordem`;
-  if (team) return `${child ? 'A' : 'Sua'} equipe é a ${lane}ª a se apresentar`;
+  if (hasGap) return t`${child ? bit`${child} tem` : team ? bit`Sua equipe tem` : bit`Você tem`} o número\u00a0${lane} na ordem`;
+  if (team) return t`${child ? bit`A` : bit`Sua`} equipe é a ${lane}ª a se apresentar`;
   // Sem saber pelo cadastro, a frase não chuta
-  if (isWoman === undefined) return `${child ? `A vez de ${child}` : 'Sua vez'} é a ${lane}ª`;
-  return `${child ?? 'Você'} é ${isWoman ? `a ${lane}ª` : `o ${lane}º`} a se apresentar`;
+  if (isWoman === undefined) return t`${child ? bit`A vez de ${child}` : bit`Sua vez`} é a ${lane}ª`;
+  return t`${child ?? bit`Você`} é ${isWoman ? bit`a ${lane}ª` : bit`o ${lane}º`} a se apresentar`;
 }
 
 /** Quando a pessoa se apresenta, com ela na luz. No trabalho escrito ou exposto, o número dele. */
@@ -29,12 +30,12 @@ export function CriteriaPlaceCard(props: PlaceCardProps) {
   const isWork = isWorkVenue(venue);
   const before = plan.places.filter(place => place.lane !== null && place.lane < lane).length;
   return (
-    <PlaceFrame {...props} phrase={getPhrase(props.item, isWork, before + 1 !== lane)} note={isWork ? 'Este número ainda pode mudar.' : undefined}>
+    <PlaceFrame {...props} phrase={getPhrase(props.item, isWork, before + 1 !== lane)} note={isWork ? t('Este número ainda pode mudar.') : undefined}>
       <div className="stage-you overflow-hidden rounded-2xl">
         <StageScene place={venue} cast={team ? PAIR : [{ color: 3, isWoman: isWoman ?? lane % 2 === 1 }]} />
-        <StageSign place={venue} number={lane} name={team ? 'Sua equipe' : isWork ? 'Seu trabalho' : 'Você'} next={isWork ? undefined : before === 0 ? 'Ninguém se apresenta antes' : before === 1 ? '1 apresentação antes' : `${before} apresentações antes`} />
+        <StageSign place={venue} number={lane} name={team ? t('Sua equipe') : isWork ? t('Seu trabalho') : t('Você')} next={isWork ? undefined : before === 0 ? t('Ninguém se apresenta antes') : before === 1 ? t('1 apresentação antes') : t`${before} apresentações antes`} />
       </div>
-      {isBlind(fields) && <p className="mt-3">Os jurados veem só o número, sem o nome.</p>}
+      {isBlind(fields) && <p className="mt-3">{t('Os jurados veem só o número, sem o nome.')}</p>}
     </PlaceFrame>
   );
 }

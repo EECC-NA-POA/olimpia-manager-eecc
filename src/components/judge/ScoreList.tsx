@@ -10,6 +10,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { clearSavedNotices } from './clearSavedNotices';
 import { type ConfirmableEntry, ConfirmScores } from './ConfirmScores';
 import { type ListedEntry, ScoreRow } from './ScoreRow';
+import { bit, t } from '@/i18n/t';
 
 const STEP = 30;
 /** Até aqui cabe em uma tela e meia: procurar com os olhos é mais rápido */
@@ -62,7 +63,7 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
     match.onOpen();
     setSearch('');
   };
-  const correctHint = canEdit && `Toque na ${isTeam ? 'equipe' : 'pessoa'} para corrigir.`;
+  const correctHint = canEdit && t`Toque na ${isTeam ? bit`equipe` : bit`pessoa`} para corrigir.`;
 
   return (
     <div className="space-y-3">
@@ -72,25 +73,25 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
         <div className="lg:order-1 xl:order-2">
           {canEdit
             ? <ConfirmScores {...target} entries={entries} progress={progress} waitingCount={waitingCount} />
-            : <p>{progress.scored} de {progress.total} com nota{place && ` ${place}`}</p>}
+            : <p>{t`${progress.scored} de ${progress.total} com nota${place && bit` ${place}`}`}</p>}
         </div>
         {hasSides && !isSearching && (
           <Tabs value={side} onValueChange={value => setChosenSide(value as Side)}>
-            <TabsList aria-label="Qual lista mostrar" className="w-full lg:w-auto">
-              <TabsTrigger value="missing" count={missingCount} className="lg:px-4">Sem nota</TabsTrigger>
-              <TabsTrigger value="scored" count={scored.length} className="lg:px-4">Com nota</TabsTrigger>
+            <TabsList aria-label={t('Qual lista mostrar')} className="w-full lg:w-auto">
+              <TabsTrigger value="missing" count={missingCount} className="lg:px-4">{t('Sem nota')}</TabsTrigger>
+              <TabsTrigger value="scored" count={scored.length} className="lg:px-4">{t('Com nota')}</TabsTrigger>
             </TabsList>
           </Tabs>
         )}
         {hasFilters && isLong && (
           <form className="lg:order-2 lg:w-full xl:order-1 xl:w-auto xl:min-w-72 xl:flex-1" onSubmit={openFound}>
-            <SearchInput label={isTeam ? 'Buscar equipe' : 'Buscar por nome ou número'} value={search} onChange={setSearch} />
+            <SearchInput label={isTeam ? t('Buscar equipe') : t('Buscar por nome ou número')} value={search} onChange={setSearch} />
           </form>
         )}
       </div>
 
       {isSearching ? (
-        <Rows key={search} entries={found} canEdit={canEdit} emptyText={isTeam ? 'Nenhuma equipe com este nome.' : 'Ninguém com este nome ou número.'} />
+        <Rows key={search} entries={found} canEdit={canEdit} emptyText={isTeam ? t('Nenhuma equipe com este nome.') : t('Ninguém com este nome ou número.')} />
       ) : !hasSides ? (
         <>
           {/* Onde é a página que filtra, cada filtro é outra lista */}
@@ -101,15 +102,15 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
       ) : side === 'scored' ? (
         <>
           {scored.length > 0 && correctHint && <p className="text-sm text-muted-foreground">{correctHint}</p>}
-          <Rows key={side} entries={entries} canEdit={canEdit} side={side} emptyText={isTeam ? 'Nenhuma equipe com nota ainda.' : 'Ninguém com nota ainda.'} />
+          <Rows key={side} entries={entries} canEdit={canEdit} side={side} emptyText={isTeam ? t('Nenhuma equipe com nota ainda.') : t('Ninguém com nota ainda.')} />
         </>
       ) : missingCount === 0 && canEdit ? (
         <div className="space-y-4 py-8 text-center">
-          <p className="text-lg font-semibold">{isTeam ? 'Todas estão com nota.' : 'Todos estão com nota.'}</p>
-          <Button variant="outline" className="h-12 text-base" onClick={() => setChosenSide('scored')}>Ver os resultados</Button>
+          <p className="text-lg font-semibold">{isTeam ? t('Todas estão com nota.') : t('Todos estão com nota.')}</p>
+          <Button variant="outline" className="h-12 text-base" onClick={() => setChosenSide('scored')}>{t('Ver os resultados')}</Button>
         </div>
       ) : (
-        <Rows key={side} entries={entries} canEdit={canEdit} side={side} emptyText={isTeam ? 'Todas estão com nota.' : 'Todos estão com nota.'} />
+        <Rows key={side} entries={entries} canEdit={canEdit} side={side} emptyText={isTeam ? t('Todas estão com nota.') : t('Todos estão com nota.')} />
       )}
     </div>
   );
@@ -117,9 +118,9 @@ export function ScoreList({ canEdit, isTeam = false, hasFilters = true, place, e
 
 /** "Bia Rocha (nº 101), Ana Prates (nº 102) e mais 2" */
 function describeNames(entries: ListedEntry[]) {
-  const names = entries.slice(0, MAX_NAMES).map(({ name, number }) => number ? `${name} (nº\u00A0${number})` : name);
+  const names = entries.slice(0, MAX_NAMES).map(({ name, number }) => number ? t`${name} (nº\u00A0${number})` : name);
   const rest = entries.length - names.length;
-  return rest > 0 ? `${names.join(', ')} e mais ${rest}` : joinNames(names);
+  return rest > 0 ? t`${names.join(', ')} e mais ${rest}` : joinNames(names);
 }
 
 /** O nome que chega na releitura espera o juiz abrir ou fechar alguma coisa (`key`): entrando sozinho, empurraria a lista embaixo do dedo */
@@ -129,7 +130,7 @@ function DoubtfulNotice({ entries }: { entries: ListedEntry[] }) {
   return (
     <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-amber-900">
       <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
-      <span className="min-w-0 break-words">Dois juízes deram notas diferentes para {describeNames(doubtful)}.</span>
+      <span className="min-w-0 break-words">{t`Dois juízes deram notas diferentes para ${describeNames(doubtful)}.`}</span>
     </p>
   );
 }
@@ -161,8 +162,8 @@ function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
     if (side !== 'missing' || !firstIds.has(entry.id) || settled.ids.has(entry.id)) return [];
     // Sem um resultado curto, só o aviso: a nota inteira faria a linha crescer e empurrar as de baixo
     const result = entry.score!.situation ?? entry.score!.main;
-    const note = entry.isUnsaved ? entry.note : entry.isMine ? (result ? `Salva: ${result}` : 'Nota salva') : null;
-    return [{ ...entry, score: null, note, news: entry.isMine ? undefined : result ? `Outro juiz: ${result}` : 'Nota de outro juiz' }];
+    const note = entry.isUnsaved ? entry.note : entry.isMine ? (result ? t`Salva: ${result}` : t('Nota salva')) : null;
+    return [{ ...entry, score: null, note, news: entry.isMine ? undefined : result ? t`Outro juiz: ${result}` : t('Nota de outro juiz') }];
   });
   const shown = [...inPlace, ...entries.filter(entry => isHere(entry) && isLate(entry))]
     .map(entry => ({ ...entry, isSent: !entry.isWaiting && settled.waitingIds.has(entry.id) }));

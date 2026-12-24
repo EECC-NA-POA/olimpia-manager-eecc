@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { goBackScreens } from '@/hooks/useBackButton';
 import { usePlans } from '@/hooks/usePlans';
+import { t } from '@/i18n/t';
 
 /** Quem ganhou: a lista das modalidades e, com uma no endereço, a classificação dela. Só a organização vê. */
 export default function RankingPage() {
@@ -30,13 +31,13 @@ function RankingContent() {
   const goBack = () => (state as RankingLinkState | null)?.isFromApp ? goBackScreens() : navigate(RANKING_PATH, { replace: true });
 
   return (
-    <QuerySection query={plans} errorMessage="Não foi possível carregar as modalidades">
+    <QuerySection query={plans} errorMessage={t('Não foi possível carregar as modalidades')}>
       {items => {
         if (!modalityId) return <RankingList eventId={currentEventId!} items={items} />;
         const item = items.find(candidate => String(candidate.modalityId) === modalityId);
         return item
           ? <RankingScreen key={modalityId} eventId={currentEventId!} item={item} onBack={goBack} />
-          : <EmptyState title="Modalidade não encontrada" description="Ela pode ter sido apagada, ou é de outro evento." action={<Button size="lg" onClick={goBack}>Ver todas as modalidades</Button>} />;
+          : <EmptyState title={t('Modalidade não encontrada')} description={t('Ela pode ter sido apagada, ou é de outro evento.')} action={<Button size="lg" onClick={goBack}>{t('Ver todas as modalidades')}</Button>} />;
       }}
     </QuerySection>
   );

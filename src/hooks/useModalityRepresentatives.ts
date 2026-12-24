@@ -8,6 +8,7 @@ import {
   type Representative,
 } from '@/lib/api/representatives';
 import { useSaveMutation } from './useSaveMutation';
+import { t } from '@/i18n/t';
 
 export const useRepresentatives = (branchId: string | undefined, eventId: string) =>
   useQuery({
@@ -33,15 +34,15 @@ export const useAddRepresentative = (branchId: string) =>
   useSaveMutation({
     save: ({ modalityId, athleteId }: { modalityId: number; athleteId: string; name: string }) =>
       addRepresentative(branchId, modalityId, athleteId),
-    getSuccessText: ({ name }) => `Representante: ${name}`,
-    errorText: 'O representante não foi salvo',
+    getSuccessText: ({ name }) => t`Representante: ${name}`,
+    errorText: t('O representante não foi salvo'),
     refresh,
   });
 
 export const useRemoveRepresentative = () =>
   useSaveMutation({
     save: ({ id }: Representative) => removeRepresentative(id),
-    getSuccessText: ({ name }) => `${name} saiu dos representantes`,
-    errorText: 'O representante não foi retirado',
+    getSuccessText: ({ name }) => t`${name} saiu dos representantes`,
+    errorText: t('O representante não foi retirado'),
     refresh,
   });

@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { format } from 'date-fns';
 import { useSearchParams } from 'react-router-dom';
 import { Columns } from '@/components/dashboard/charts/Columns';
 import { RankedBars } from '@/components/dashboard/charts/RankedBars';
@@ -17,6 +16,8 @@ import { cn } from '@/lib/utils';
 import { type AttendancePerson, MissedStreaksCard, PeopleCard } from './AttendancePeople';
 import { RollCallRates } from './RollCallRates';
 import { getRepresentationLabel } from './representation';
+import { showDate } from '@/i18n/format';
+import { bit, rich, t } from '@/i18n/t';
 
 const ALL = 'all';
 const SELECT_ID = 'report-modality';
@@ -33,7 +34,7 @@ export function AttendanceReport({ eventId, rollCalls, emptyState }: AttendanceR
   const report = useAttendanceReport(eventId, rollCalls);
   if (rollCalls.length === 0) return <>{emptyState}</>;
   return (
-    <QuerySection query={report} errorMessage="Não foi possível carregar a frequência">
+    <QuerySection query={report} errorMessage={t('Não foi possível carregar a frequência')}>
       {data => <Report rollCalls={rollCalls} {...data} />}
     </QuerySection>
   );
@@ -65,7 +66,7 @@ function Report({ rollCalls, marks, people, numbers }: ReportProps) {
   const showsAll = !chosen && modalities.length > 1;
 
   const athletes: AttendancePerson[] = getAthleteAttendance(calls, getMarks(calls))
-    .map(athlete => ({ ...athlete, name: people.get(athlete.id)?.name ?? 'Pessoa sem cadastro visível', number: numbers.get(athlete.id) }))
+    .map(athlete => ({ ...athlete, name: people.get(athlete.id)?.name ?? t('Pessoa sem cadastro visível'), number: numbers.get(athlete.id) }))
     .sort((a, b) => b.ausente - a.ausente || a.name.localeCompare(b.name, 'pt-BR'));
 
   const setModalityId = (id: string) => {
@@ -84,18 +85,18 @@ function Report({ rollCalls, marks, people, numbers }: ReportProps) {
     <div className="space-y-4 md:space-y-6">
       {modalities.length > 1 && (
         <div className="space-y-2 md:max-w-sm">
-          <Label htmlFor={SELECT_ID}>Modalidade</Label>
+          <Label htmlFor={SELECT_ID}>{t('Modalidade')}</Label>
           <Select value={modalityId} onValueChange={setModalityId}>
             <SelectTrigger id={SELECT_ID}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Todas</SelectItem>
+              <SelectItem value={ALL}>{t('Todas')}</SelectItem>
               {modalities.map(({ id, label }) => <SelectItem key={id} value={id}>{label}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
       )}
 
-      {athletes.length === 0 ? <StatCard title="Ninguém foi marcado nas chamadas ainda" /> : (
+      {athletes.length === 0 ? <StatCard title={t('Ninguém foi marcado nas chamadas ainda')} /> : (
         <div key={modalityId} className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2 2xl:grid-cols-3">
           <div className="contents 2xl:col-span-2 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-6">
             <RateHero calls={calls} marks={getMarks(calls)} marksByRollCall={marksByRollCall} showsAll={showsAll} />
@@ -131,27 +132,24 @@ function RateHero({ calls, marks, marksByRollCall, showsAll }: RateHeroProps) {
   return (
     <HeroCard
       value={`${summarizeMarks(marks).rate}%`}
-      label={`vieram, em ${countText(markedCount, 'chamada', 'chamadas')}`}
-      note="Quem chegou atrasado conta como quem veio."
+      label={t`vieram, em ${countText(markedCount, t('chamada'), t('chamadas'))}`}
+      note={t('Quem chegou atrasado conta como quem veio.')}
       action={calls.length > 1 && (
         <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal px-2 md:w-auto md:px-4" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
-          Ver todas as chamadas
+          {t('Ver todas as chamadas')}
           <ChevronDown className={cn('ml-2 h-5 w-5 transition-transform', isListOpen && 'rotate-180')} />
         </Button>
       )}
       footer={isListOpen && <RollCallRates rollCalls={calls} marksByRollCall={marksByRollCall} showModality={showsAll} />}
     >
       <p>
-        <strong className="font-semibold">
-          {byWeek ? `Na última semana de chamadas vieram ${last.rate}%` : `Na última chamada vieram ${last.presente + last.atrasado} de ${last.total} (${last.rate}%)`}
-        </strong>
-        {previousRate === null ? '.' : previousRate === last.rate ? ', igual à anterior.' : `, contra ${previousRate}% na anterior.`}
+        {rich`${<strong className="font-semibold">{bit`${byWeek ? bit`Na última semana de chamadas vieram ${last.rate}%` : bit`Na última chamada vieram ${last.presente + last.atrasado} de ${last.total} (${last.rate}%)`}`}</strong>}${previousRate === null ? bit`.` : previousRate === last.rate ? bit`, igual à anterior.` : bit`, contra ${previousRate}% na anterior.`}`}
       </p>
       {points.length > 1 && (
         <Columns
-          points={points.map(({ since, until, rate }) => ({ label: byWeek ? `${since} a ${until}` : since, value: rate }))}
-          label={byWeek ? 'Quantos vieram por semana' : 'Quantos vieram em cada chamada'}
-          ends={byWeek ? [`desde ${points[0].since}, por semana`, `até ${last.until}`] : undefined}
+          points={points.map(({ since, until, rate }) => ({ label: byWeek ? t`${since} a ${until}` : since, value: rate }))}
+          label={byWeek ? t('Quantos vieram por semana') : t('Quantos vieram em cada chamada')}
+          ends={byWeek ? [t`desde ${points[0].since}, por semana`, t`até ${last.until}`] : undefined}
           suffix="%"
           max={100}
         />
@@ -169,15 +167,15 @@ function ModalityRates({ modalities, onSelect }: ModalityRatesProps) {
   // Modalidade em que ninguém foi marcado vai para o fim: não dá para dizer se vieram
   const rows = [...modalities].sort((a, b) => (a.rate ?? 101) - (b.rate ?? 101));
   const lowest = rows.filter(({ rate }) => rate === rows[0].rate).map(({ label }) => label);
-  const title = rows[0].rate === 100 ? 'Ninguém faltou em nenhuma modalidade'
-    : lowest.length === rows.length ? 'A presença é a mesma em todas as modalidades'
-    : lowest.length === 1 ? `${lowest[0]} tem a menor presença`
-    : lowest.length === 2 ? `${joinNames(lowest)} têm a menor presença`
-    : `${lowest.length} modalidades têm a menor presença`;
+  const title = rows[0].rate === 100 ? t('Ninguém faltou em nenhuma modalidade')
+    : lowest.length === rows.length ? t('A presença é a mesma em todas as modalidades')
+    : lowest.length === 1 ? t`${lowest[0]} tem a menor presença`
+    : lowest.length === 2 ? t`${joinNames(lowest)} têm a menor presença`
+    : t`${lowest.length} modalidades têm a menor presença`;
 
   return (
     <StatCard title={title}>
-      <StatLabel>Quantos vieram</StatLabel>
+      <StatLabel>{t('Quantos vieram')}</StatLabel>
       <RankedBars
         max={100}
         initialCount={5}
@@ -185,10 +183,10 @@ function ModalityRates({ modalities, onSelect }: ModalityRatesProps) {
           id,
           name: label,
           value: rate,
-          label: rate === null ? 'Sem marcações' : `${rate}%`,
+          label: rate === null ? t('Sem marcações') : `${rate}%`,
           detail: rate === null
-            ? countText(calls.length, 'chamada', 'chamadas')
-            : `${countText(markedCalls.length, 'chamada', 'chamadas')}, a última em ${format(new Date(markedCalls[0].start), 'dd/MM')}`,
+            ? countText(calls.length, t('chamada'), t('chamadas'))
+            : t`${countText(markedCalls.length, t('chamada'), t('chamadas'))}, a última em ${showDate(new Date(markedCalls[0].start), 'dd/MM')}`,
           onSelect: () => onSelect(id),
         }))}
       />

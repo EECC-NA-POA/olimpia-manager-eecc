@@ -6,6 +6,7 @@ import type { ModalityScheduleItem } from '../hooks/useModalitySchedules';
 import { type ModalityContacts, ModalityDays, RejectedModalities, splitEnrollments } from './ModalityDays';
 import { Fold, Section } from './Section';
 import { WithdrawDialog } from './WithdrawDialog';
+import { t } from '@/i18n/t';
 
 interface MyModalitiesSectionProps {
   userId: string;
@@ -25,14 +26,14 @@ export function MyModalitiesSection({ userId, eventId, enrollments, schedules, c
   const { active, rejected, cancelled } = splitEnrollments(enrollments);
 
   return (
-    <Section title="Minhas modalidades">
+    <Section title={t('Minhas modalidades')}>
       {active.length > 0 && (
         <ModalityDays enrollments={active} schedules={schedules} contacts={contacts} onWithdraw={isReadOnly ? undefined : enrollment => setWithdrawing(enrollment)} />
       )}
       {rejected.length > 0 && <RejectedModalities enrollments={rejected} />}
       {children}
       {cancelled.length > 0 && (
-        <Fold title={`Inscrições canceladas (${cancelled.length})`}>
+        <Fold title={t`Inscrições canceladas (${cancelled.length})`}>
           <ul className="space-y-1 text-base text-muted-foreground">
             {cancelled.map(({ id, modalidade }) => <li key={id} className="break-words">{getModalityTitle(modalidade)}</li>)}
           </ul>

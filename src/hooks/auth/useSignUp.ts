@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
 import type { SignUpProfile, SignUpResult } from '@/types/auth';
+import { t } from '@/i18n/t';
 
 export const useSignUp = () => {
   const [loading, setLoading] = useState(false);
@@ -30,7 +31,7 @@ export const useSignUp = () => {
       // Com confirmação de e-mail ligada, o servidor responde "sucesso" para e-mail
       // repetido e só entrega a pista: um usuário sem identidades
       if (data.user && !data.session && data.user.identities?.length === 0) return { status: 'user_exists' };
-      if (!data.user) throw new Error('O servidor não devolveu o usuário criado');
+      if (!data.user) throw new Error(t('O servidor não devolveu o usuário criado'));
       if (!data.session) return { status: 'confirm_email' };
 
       const profileSaved = await ensureProfile(data.user, profile);

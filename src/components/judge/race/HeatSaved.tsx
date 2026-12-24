@@ -3,12 +3,13 @@ import { Button } from '@/components/ui/button';
 import type { Race } from '@/hooks/useRace';
 import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { cn } from '@/lib/utils';
+import { t } from '@/i18n/t';
 
 interface HeatSavedProps {
   race: Race;
   /** O que ainda falta, como a equipe sem atletas */
   note?: string;
-  /** "bateria 3". Vazio na última. */
+  /** "Ir para a bateria 3". Vazio na última. */
   next?: string;
   onNext: () => void;
   onConfirm: () => void;
@@ -20,10 +21,10 @@ export function HeatSaved({ race, note, next, onNext, onConfirm, onClose }: Heat
   const { waiting, isOffline, isStored } = useScoreQueue();
   const refusal = waiting.map(({ athleteId }) => race.getRefusal(athleteId)).find(Boolean);
   const isSent = waiting.every(({ modalityId }) => modalityId !== race.modality.id);
-  const [Icon, status] = !isStored ? [TriangleAlert, 'Este celular não deixa guardar. Não feche esta página até os tempos subirem.']
-    : refusal ? [TriangleAlert, refusal.type === 'refused' ? `O sistema não aceitou um dos tempos. ${refusal.text}` : refusal.text]
-    : isOffline ? [CloudOff, 'Sem internet. Os tempos estão guardados neste celular e sobem sozinhos quando ela voltar. Pode continuar, sem fechar esta página.']
-    : [CheckCircle2, isSent ? 'O atleta já vê o tempo, com aviso de que falta conferir.' : 'Enviando...'];
+  const [Icon, status] = !isStored ? [TriangleAlert, t('Este celular não deixa guardar. Não feche esta página até os tempos subirem.')]
+    : refusal ? [TriangleAlert, refusal.type === 'refused' ? t`O sistema não aceitou um dos tempos. ${refusal.text}` : refusal.text]
+    : isOffline ? [CloudOff, t('Sem internet. Os tempos estão guardados neste celular e sobem sozinhos quando ela voltar. Pode continuar, sem fechar esta página.')]
+    : [CheckCircle2, isSent ? t('O atleta já vê o tempo, com aviso de que falta conferir.') : t('Enviando...')];
 
   return (
     <>
@@ -33,9 +34,9 @@ export function HeatSaved({ race, note, next, onNext, onConfirm, onClose }: Heat
         {note && <p className="max-w-sm rounded-lg bg-amber-50 p-3 text-left text-amber-900">{note}</p>}
       </div>
       <div className="grid shrink-0 gap-2">
-        {next && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onNext}>Ir para a {next}</Button>}
-        {!next && (isSent || isOffline) && !refusal && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onConfirm}>Conferir resultados</Button>}
-        <Button variant="outline" className="h-auto min-h-14 whitespace-normal text-base" onClick={onClose}>Voltar para as baterias</Button>
+        {next && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onNext}>{next}</Button>}
+        {!next && (isSent || isOffline) && !refusal && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onConfirm}>{t('Conferir resultados')}</Button>}
+        <Button variant="outline" className="h-auto min-h-14 whitespace-normal text-base" onClick={onClose}>{t('Voltar para as baterias')}</Button>
       </div>
     </>
   );

@@ -11,6 +11,7 @@ import { EnrollmentDialog } from './event-selection/EnrollmentDialog';
 import { EventItem } from './event-selection/EventItem';
 import { useEventEntry } from './event-selection/useEventEntry';
 import { type UserEvent, useEventQuery } from './event-selection/useEventQuery';
+import { bit, rich, t } from '@/i18n/t';
 
 const isFinished = (event: UserEvent) => getEnrollmentStatus(event) === 'event_closed';
 
@@ -35,7 +36,7 @@ export const EventSelection = () => {
   const { data: branches = [] } = usePublicBranches();
 
   if (isLoading) return <LoadingState />;
-  if (!events) return <ErrorState onRetry={() => refetch()} message="Não foi possível carregar os eventos" />;
+  if (!events) return <ErrorState onRetry={() => refetch()} message={t('Não foi possível carregar os eventos')} />;
 
   const myEvents = events.filter(event => event.isParticipant && !isFinished(event));
   const branchEvents = events.filter(event => !event.isParticipant && event.hasBranchPermission && !isFinished(event));
@@ -61,27 +62,26 @@ export const EventSelection = () => {
 
   return (
     <div className="space-y-10">
-      {myEvents.length > 0 && <Section title="Meus eventos">{renderList(myEvents)}</Section>}
+      {myEvents.length > 0 && <Section title={t('Meus eventos')}>{renderList(myEvents)}</Section>}
 
-      <Section title={branchName ? `Eventos da sede ${branchName}` : 'Eventos da sua sede'}>
+      <Section title={branchName ? t`Eventos da sede ${branchName}` : t('Eventos da sua sede')}>
         {branchEvents.length > 0 ? renderList(branchEvents) : (
           <p className="text-base">
-            {myEvents.length > 0 ? 'Não há outro evento aberto na sua sede agora.' : 'A sua sede não tem evento aberto agora.'}
+            {myEvents.length > 0 ? t('Não há outro evento aberto na sua sede agora.') : t('A sua sede não tem evento aberto agora.')}
           </p>
         )}
       </Section>
 
       <div>
-        {masterEvents.length > 0 && <Fold title={`Outros eventos, pelo seu acesso Master (${masterEvents.length})`}>{renderList(masterEvents)}</Fold>}
-        {finishedEvents.length > 0 && <Fold title={`Eventos que já terminaram (${finishedEvents.length})`} className="border-t-0 first:border-t">{renderList(finishedEvents)}</Fold>}
+        {masterEvents.length > 0 && <Fold title={t`Outros eventos, pelo seu acesso Master (${masterEvents.length})`}>{renderList(masterEvents)}</Fold>}
+        {finishedEvents.length > 0 && <Fold title={t`Eventos que já terminaram (${finishedEvents.length})`} className="border-t-0 first:border-t">{renderList(finishedEvents)}</Fold>}
       </div>
 
       <div className="space-y-2 text-base">
         <p>
-          Não achou o seu evento?{' '}
-          <Link to="/events?outras=1" className="tap-area font-medium text-primary underline">Veja os eventos de outras sedes</Link>.
+          {rich`Não achou o seu evento? ${<Link to="/events?outras=1" className="tap-area font-medium text-primary underline">{bit`Veja os eventos de outras sedes`}</Link>}.`}
         </p>
-        <p>A sua sede está errada? Fale com a organização.</p>
+        <p>{t('A sua sede está errada? Fale com a organização.')}</p>
       </div>
 
       {enrollingEvent && (

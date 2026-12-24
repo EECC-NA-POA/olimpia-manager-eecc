@@ -1,6 +1,7 @@
 import { ActionError } from '@/lib/api/actionErrors';
 import { supabase } from '@/lib/supabase';
 import type { Branch } from '@/types/api';
+import { t } from '@/i18n/t';
 
 export async function fetchEventBranchIds(eventId: string): Promise<string[]> {
   const { data, error } = await supabase.from('eventos_filiais').select('filial_id').eq('evento_id', eventId);
@@ -11,7 +12,7 @@ export async function fetchEventBranchIds(eventId: string): Promise<string[]> {
 /** O que a pessoa marcou (true) ou desmarcou (false) */
 export type BranchChanges = Record<string, boolean>;
 
-const REFUSED_TEXT = 'O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.';
+const REFUSED_TEXT = t('O sistema não aceitou a mudança. Confira se a sua conta tem permissão para isso.');
 
 /** Grava só o que esta pessoa mudou: outra pode ter mexido nas outras sedes ao mesmo tempo */
 export async function saveEventBranches(eventId: string, changes: BranchChanges) {
@@ -44,7 +45,7 @@ type NewBranch = Pick<Branch, 'nome' | 'cidade' | 'estado'>;
 
 export async function createBranch(branch: NewBranch): Promise<string> {
   const { data, error } = await supabase.from('filiais').insert({ ...branch, pais: 'Brasil' }).select('id').single();
-  if (error?.code === '23505') throw new ActionError('Já existe uma sede com este nome.');
+  if (error?.code === '23505') throw new ActionError(t('Já existe uma sede com este nome.'));
   if (error) throw error;
   return data.id;
 }

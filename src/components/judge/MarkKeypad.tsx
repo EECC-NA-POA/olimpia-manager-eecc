@@ -3,6 +3,7 @@ import { useKeys } from '@/hooks/useKeys';
 import { parseField } from '@/lib/scoring';
 import { formatMark, getKeypadMarks, KEY_COLUMNS } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
+import { t, tSaved } from '@/i18n/t';
 
 /** O dedo que treme bate duas vezes na mesma tecla. Em teclas diferentes nunca é sem querer. */
 const REPEAT_MS = 300;
@@ -50,12 +51,12 @@ export function MarkKeypad({ turn, criterion, value, onPick, isInstant, isPaused
   return (
     <>
       <p className="mark-title" aria-live="polite">
-        <strong>{criterion.rotulo_campo}</strong>
+        <strong>{tSaved(criterion.rotulo_campo)}</strong>
         {error ? <span className="text-red-700">{error}</span>
           : text ? <strong className="mark-typed">{text}</strong>
-          : (criterion.metadados?.peso ?? 1) > 1 && <span>vale o dobro</span>}
+          : (criterion.metadados?.peso ?? 1) > 1 && <span>{t('vale o dobro')}</span>}
       </p>
-      <div role="group" aria-label={`Nota de ${criterion.rotulo_campo}`} className="mark-keys">
+      <div role="group" aria-label={t`Nota de ${tSaved(criterion.rotulo_campo)}`} className="mark-keys">
         {marks.map((mark, index) => (
           <button
             key={mark}

@@ -11,6 +11,7 @@ import {
 import { fetchAthleteNumbers } from '@/lib/api/modalityEnrollments';
 import { dropOtherBranchAbsences } from '@/lib/attendanceReport';
 import { useSaveMutation } from './useSaveMutation';
+import { t } from '@/i18n/t';
 
 /**
  * O que a pessoa acompanha: a organização vê o evento inteiro; o monitor, as
@@ -61,7 +62,7 @@ export const refreshRollCalls = (queryClient: QueryClient) =>
 export const useDeleteRollCall = () =>
   useSaveMutation({
     save: deleteRollCall,
-    getSuccessText: () => 'Chamada excluída',
-    errorText: 'A chamada não foi excluída',
+    getSuccessText: () => t('Chamada excluída'),
+    errorText: t('A chamada não foi excluída'),
     refresh: refreshRollCalls,
   });

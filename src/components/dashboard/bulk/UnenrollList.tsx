@@ -11,6 +11,7 @@ import type { AthleteManagement } from '@/types/api';
 import { ActionBar } from '../components/ActionBar';
 import { NameList } from '../components/NameList';
 import { PersonChecklist } from '../components/PersonChecklist';
+import { t } from '@/i18n/t';
 
 interface UnenrollListProps {
   modality: EventModality;
@@ -30,7 +31,7 @@ export function UnenrollList({ modality, athletes, enrollments }: UnenrollListPr
     return { id, name: nome_atleta, number: numero_identificador, detail: filial_nome, warning: isPendingEnrollment(status) ? getModalityStatusDisplay(status).label : null };
   });
   const selected = people.filter(({ id }) => chosenIds.includes(id));
-  const selectedText = countText(selected.length, 'pessoa', 'pessoas');
+  const selectedText = countText(selected.length, t('pessoa'), t('pessoas'));
 
   const save = () => {
     const selectedIds = new Set(selected.map(({ id }) => id));
@@ -41,7 +42,7 @@ export function UnenrollList({ modality, athletes, enrollments }: UnenrollListPr
   };
 
   if (athletes.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">Ninguém inscrito nesta modalidade.</p>;
+    return <p className="py-8 text-center text-muted-foreground">{t('Ninguém inscrito nesta modalidade.')}</p>;
   }
 
   return (
@@ -52,16 +53,16 @@ export function UnenrollList({ modality, athletes, enrollments }: UnenrollListPr
         <ActionBar>
           <Button variant="destructive" className="w-full md:ml-auto md:flex md:w-fit" onClick={() => setIsAsking(true)}>
             <UserMinus />
-            Retirar {selectedText}
+            {t`Retirar ${selectedText}`}
           </Button>
         </ActionBar>
       )}
 
       {isAsking && (
         <ConfirmDialog
-          title={`Retirar ${selectedText} da modalidade?`}
-          description={`A inscrição em ${getModalityLabel(modality)} será apagada. Para voltar, será preciso inscrever de novo.`}
-          confirmLabel={`Retirar ${selectedText}`}
+          title={t`Retirar ${selectedText} da modalidade?`}
+          description={t`A inscrição em ${getModalityLabel(modality)} será apagada. Para voltar, será preciso inscrever de novo.`}
+          confirmLabel={t`Retirar ${selectedText}`}
           destructive
           isSaving={remove.isPending}
           onConfirm={save}

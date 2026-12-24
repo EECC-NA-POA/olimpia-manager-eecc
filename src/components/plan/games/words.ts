@@ -6,9 +6,7 @@ import { countNoun, getGameNoun, toSentence } from '@/lib/planText';
 import type { GameRules, Pair } from '@/lib/sports';
 import { joinNames } from '@/lib/text';
 import type { GamesPlan } from './useGamesPlan';
-
-/** "jogou", "lutou" ou "disputou" */
-export const getPastVerb = (rules: GameRules) => getGameVerb(rules).replace(/a$/, 'ou');
+import { bit, t, tSaved } from '@/i18n/t';
 
 /** Até aqui o nome da pessoa cabe inteiro nas duas linhas da placa. O da equipe pode encolher, mas o fim some no celular estreito. */
 const PERSON_ROOM = 14;
@@ -35,13 +33,13 @@ export const describeGame = (rules: GameRules, { number, court }: Pick<Game, 'nu
 /** "13 grupos e mata-mata" e a conta: "3 ou 4 em cada grupo. 67 jogos, até 18 por mesa. Cada um joga pelo menos 2." */
 export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, mostPerCourt, leastEach }: DrawOption, courts: number, isTeam: boolean) {
   const { family, place } = rules.sport;
-  const total = `${countNoun(games, getGameNoun(rules))}${courts > 1 ? `, até ${mostPerCourt} por ${place.one}` : ''}.`;
-  if (groupCount === 0) return { label: 'Só mata-mata', hint: `${total} Quem perde sai.` };
-  const each = `${isTeam && family === 'court' ? 'Cada equipe' : 'Cada um'} ${getGameVerb(rules)}`;
-  if (groupCount === 1) return { label: 'Todos contra todos', hint: `${total} ${each}\u00a0${leastEach}.` };
+  const total = t`${countNoun(games, getGameNoun(rules))}${courts > 1 ? bit`, até ${mostPerCourt} por ${place.one}` : bit``}.`;
+  if (groupCount === 0) return { label: t('Só mata-mata'), hint: t`${total} Quem perde sai.` };
+  const each = t`${isTeam && family === 'court' ? bit`Cada equipe` : bit`Cada um`} ${getGameVerb(rules).does}`;
+  if (groupCount === 1) return { label: t('Todos contra todos'), hint: `${total} ${each}\u00a0${leastEach}.` };
   return {
-    label: `${groupCount} grupos e ${family === 'court' ? 'finais' : 'mata-mata'}`,
-    hint: `${groupSizes.join(' ou ')} em cada grupo. ${total} ${each} pelo menos\u00a0${leastEach}.`,
+    label: t`${groupCount} grupos e ${family === 'court' ? bit`finais` : bit`mata-mata`}`,
+    hint: t`${groupSizes.length > 1 ? bit`${groupSizes[0]} ou ${groupSizes.at(-1)}` : groupSizes[0]} em cada grupo. ${total} ${each} pelo menos\u00a0${leastEach}.`,
   };
 }
 
@@ -49,7 +47,7 @@ export function describeDraw(rules: GameRules, { groupCount, groupSizes, games, 
 export const toText = (pair: Pair) => pair.join('\u00a0x\u00a0');
 
 /** Por que o jogo não foi até o fim */
-export const REASONS = { missed: 'W.O.', gaveUp: 'Desistência', disqualified: 'Desclassificação' };
+export const REASONS = { missed: 'W.O.', gaveUp: t('Desistência'), disqualified: t('Desclassificação') };
 
 /** O que as placas não dizem: "25 x 18, 20 x 25", "Pênaltis: 4 x 3", "Ippon" ou por que não foi até o fim */
 export function describeResult(rules: GameRules, result: PlayedGame) {
@@ -57,18 +55,18 @@ export function describeResult(rules: GameRules, result: PlayedGame) {
   return [
     sets && !reason && sets.map(toText).join(', '),
     penalties && `${rules.sport.tieLabel}: ${toText(penalties)}`,
-    reason ? REASONS[reason] : move,
+    reason ? REASONS[reason] : move && tSaved(move),
   ].filter(Boolean).join('. ');
 }
 
 /** Depois do jogo, uma troca ou a correção de outro mudou quem devia estar nele */
 export const describeBypassed = ({ rules, getCall, isPair }: GamesPlan, ids: string[]) =>
-  `O lugar agora é de ${joinNames(ids.map(getCall))}, que não ${ids.length === 1 && !isPair(ids[0]) ? getPastVerb(rules) : `${getGameVerb(rules)}ram`}`;
+  t`O lugar agora é de ${joinNames(ids.map(getCall))}, que não ${ids.length === 1 && !isPair(ids[0]) ? getGameVerb(rules).did : getGameVerb(rules).didMany}`;
 
 /** "Outro juiz marcou 2 x 1: 11 x 5, 8 x 11, 11 x 9" ou "Outro juiz marcou Ippon a favor de Ana" */
 export function describeConflict(rules: GameRules, game: PlayedGame, getCall: (id: string) => string) {
   const { ids, winner, score, move, reason } = toFinalScore(rules, game);
   const detail = describeResult(rules, game);
-  const toWhom = winner === null ? 'dos dois' : `a favor de ${getCall(ids[winner])}`;
-  return `Outro juiz marcou ${move || reason ? `${detail} ${toWhom}` : [toText(score), detail].filter(Boolean).join(': ')}`;
+  const toWhom = winner === null ? t('dos dois') : t`a favor de ${getCall(ids[winner])}`;
+  return t`Outro juiz marcou ${move || reason ? bit`${detail} ${toWhom}` : [toText(score), detail].filter(Boolean).join(': ')}`;
 }

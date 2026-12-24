@@ -21,6 +21,7 @@ import { keepNumbersTogether, matchesSearch } from '@/lib/text';
 import { OrganizerLink } from './OrganizerLink';
 import { getPlanPath, type PlanLinkState } from './planLinks';
 import { getPlanner } from './planners';
+import { t } from '@/i18n/t';
 
 const SEARCH_FROM = 8;
 
@@ -39,20 +40,20 @@ export function PlanList({ items, teams }: { items: PlanItem[]; teams: Team[] })
   return (
     <div className="space-y-4">
       {isReadOnly && <ReadOnlyNotice />}
-      {rows.length === 0 && <EmptyState title="Nenhuma prova para montar" description="As provas aparecem aqui quando o evento tiver modalidades." />}
+      {rows.length === 0 && <EmptyState title={t('Nenhuma prova para montar')} description={t('As provas aparecem aqui quando o evento tiver modalidades.')} />}
       {rows.length > 0 && waitingCount > 0 && !isReadOnly && (
         <OrganizerLink section="enrollments" variant="secondary" className="h-auto w-full justify-start whitespace-normal px-3 text-left font-normal sm:w-auto">
           <ListChecks className="text-muted-foreground" aria-hidden />
-          {countEntrants(waitingCount, false)} esperando aprovação
+          {t`${countEntrants(waitingCount, false)} esperando aprovação`}
           <ChevronRight className="ml-auto text-muted-foreground sm:ml-2" aria-hidden />
         </OrganizerLink>
       )}
-      {rows.length > SEARCH_FROM && <SearchInput label="Buscar prova" value={search} onChange={setSearch} />}
-      {rows.length > 0 && found.length === 0 && <p className="py-8 text-center">Nenhuma prova com este nome.</p>}
+      {rows.length > SEARCH_FROM && <SearchInput label={t('Buscar prova')} value={search} onChange={setSearch} />}
+      {rows.length > 0 && found.length === 0 && <p className="py-8 text-center">{t('Nenhuma prova com este nome.')}</p>}
       {GROUPS.map(({ group, title, hint }) => {
         const inGroup = found.filter(row => row.group === group);
         return inGroup.length > 0 && (
-          <ModalityGroup key={group} title={isReadOnly && group === 'missing' ? 'Não foram montadas' : title} count={inGroup.length} hint={hint}>
+          <ModalityGroup key={group} title={isReadOnly && group === 'missing' ? t('Não foram montadas') : title} count={inGroup.length} hint={hint}>
             {inGroup.map(row => <PlanRow key={row.item.modalityId} {...row} />)}
           </ModalityGroup>
         );
@@ -63,9 +64,9 @@ export function PlanList({ items, teams }: { items: PlanItem[]; teams: Team[] })
 
 type Group = 'missing' | 'ready' | 'noRules';
 const GROUPS: { group: Group; title: string; hint?: string }[] = [
-  { group: 'missing', title: 'Falta montar' },
-  { group: 'ready', title: 'Montadas' },
-  { group: 'noRules', title: 'Sem regras ainda', hint: 'Para montar, faltam as regras de pontuação.' },
+  { group: 'missing', title: t('Falta montar') },
+  { group: 'ready', title: t('Montadas') },
+  { group: 'noRules', title: t('Sem regras ainda'), hint: t('Para montar, faltam as regras de pontuação.') },
 ];
 
 interface PlanRowData {
@@ -92,18 +93,18 @@ function describe(item: PlanItem, teams: Team[]): PlanRowData {
   const turns = kind === 'games' ? new Set(plan?.places.map(({ heat }) => heat)).size : getHeatNumbers(runners).length;
   const isTogether = isMassStart(item);
   const unordered = kind === 'race' ? ownTeams.filter(team => isOrderMissing(team, plan, getTeamSize(fields))).length : 0;
-  const count = ids.length > 0 ? countEntrants(ids.length, isTeam) : isTeam ? 'Nenhuma equipe montada' : 'Ninguém confirmado ainda';
+  const count = ids.length > 0 ? countEntrants(ids.length, isTeam) : isTeam ? t('Nenhuma equipe montada') : t('Ninguém confirmado ainda');
   return {
     item,
     name: getModalityLabel(modality),
     group: isCancelledModality(modality) ? null : !kind ? 'noRules' : !getPlanner(fields) ? null : turns > 0 || isTogether ? 'ready' : 'missing',
-    text: isTogether && ids.length > 1 ? `${count} largam juntas`
+    text: isTogether && ids.length > 1 ? t`${count} largam juntas`
       : turns > 1 ? `${count}, ${countNoun(turns, getPlanText(fields).turn)}`
       : count,
     notes: [
-      kind && turns > 0 && missing > 0 && `${countEntrants(missing, isTeam)} sem lugar`,
-      turns > 0 && unordered > 0 && `Falta a ordem de ${countEntrants(unordered, true)}`,
-      kind && turns > 0 && plan!.isDraft && 'Os atletas ainda não veem',
+      kind && turns > 0 && missing > 0 && t`${countEntrants(missing, isTeam)} sem lugar`,
+      turns > 0 && unordered > 0 && t`Falta a ordem de ${countEntrants(unordered, true)}`,
+      kind && turns > 0 && plan!.isDraft && t('Os atletas ainda não veem'),
     ].filter(Boolean) as string[],
   };
 }

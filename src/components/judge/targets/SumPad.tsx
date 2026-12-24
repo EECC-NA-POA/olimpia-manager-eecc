@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { formatPoints } from '@/lib/targets';
 import { MeasureKeypad } from '../MeasureKeypad';
+import { t } from '@/i18n/t';
 
 interface SumPadProps {
   max: number;
@@ -23,7 +24,7 @@ export function SumPad({ max, saved, digits, onChange, isPaused, onSave }: SumPa
       </p>
       <MeasureKeypad digits={digits} onChange={onChange} onEnter={save} isPaused={isPaused} maxDigits={String(max).length} allowsZero />
       <Button type="button" className="h-14 w-full text-xl font-bold tabular-nums" disabled={!digits || isTooMuch} onClick={save}>
-        {isTooMuch ? `${digits} passa de ${max}` : digits ? `Salvar ${digits}` : 'Digite a soma'}
+        {isTooMuch ? t`${digits} passa de ${max}` : digits ? t`Salvar ${digits}` : t('Digite a soma')}
       </Button>
     </div>
   );

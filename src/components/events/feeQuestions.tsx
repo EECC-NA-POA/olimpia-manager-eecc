@@ -5,6 +5,7 @@ import { parseMoney } from '@/lib/money';
 import { formatToCurrency } from '@/utils/formatters';
 import type { EventFormValues, FeeValues } from './EventFormSchema';
 import { TextField } from './eventQuestions';
+import { t } from '@/i18n/t';
 
 export type FeeKey = keyof EventFormValues['fees'];
 type FeeKind = NonNullable<FeeValues['kind']>;
@@ -33,7 +34,7 @@ export function resolveFee(values: EventFormValues, key: FeeKey) {
 export function describeFee(values: EventFormValues, key: FeeKey): string {
   if (!values.fees[key].kind) return '';
   const { valor, isento } = resolveFee(values, key);
-  return isento ? 'Gratuito' : formatToCurrency(valor);
+  return isento ? t('Gratuito') : formatToCurrency(valor);
 }
 
 export const describePayment = ({ fees }: EventFormValues, key: FeeKey) =>
@@ -49,9 +50,9 @@ export function FeeKindQuestion({ form, feeKey, answer }: FeeQuestionProps & { a
   const kind = values.fees[feeKey].kind;
   const canRepeat = feeKey === 'audience' && isPaid(values, 'athlete');
   const choices: Choice<FeeKind>[] = [
-    { value: 'free', label: 'É gratuito' },
-    ...(canRepeat ? [{ value: 'same' as const, label: 'O mesmo valor de quem compete', hint: describeFee(values, 'athlete') }] : []),
-    { value: 'paid', label: canRepeat ? 'Tem outro valor' : 'Tem um valor' },
+    { value: 'free', label: t('É gratuito') },
+    ...(canRepeat ? [{ value: 'same' as const, label: t('O mesmo valor de quem compete'), hint: describeFee(values, 'athlete') }] : []),
+    { value: 'paid', label: canRepeat ? t('Tem outro valor') : t('Tem um valor') },
   ];
   return (
     <FormField
@@ -60,7 +61,7 @@ export function FeeKindQuestion({ form, feeKey, answer }: FeeQuestionProps & { a
       render={({ field }) => (
         <FormItem>
           <ChoiceList
-            label={feeKey === 'athlete' ? 'Valor para competir' : 'Valor para assistir'}
+            label={feeKey === 'athlete' ? t('Valor para competir') : t('Valor para assistir')}
             choices={choices}
             value={kind === 'same' && !canRepeat ? 'free' : kind}
             onPick={value => answer(() => field.onChange(value))}
@@ -73,14 +74,14 @@ export function FeeKindQuestion({ form, feeKey, answer }: FeeQuestionProps & { a
 }
 
 export const FeeAmountQuestion = ({ form, feeKey }: FeeQuestionProps) => (
-  <TextField form={form} name={`fees.${feeKey}.valor`} label="Valor (R$)" inputMode="decimal" placeholder="149,90" />
+  <TextField form={form} name={`fees.${feeKey}.valor`} label={t('Valor (R$)')} inputMode="decimal" placeholder="149,90" />
 );
 
 export const PaymentQuestion = ({ form, feeKey }: FeeQuestionProps) => (
   <>
-    <TextField form={form} name={`fees.${feeKey}.pix_key`} label="Chave PIX" />
-    <TextField form={form} name={`fees.${feeKey}.contato_nome`} label="Quem responde sobre o pagamento" placeholder="Nome" />
-    <TextField form={form} name={`fees.${feeKey}.contato_telefone`} type="tel" label="WhatsApp dessa pessoa" placeholder="(51) 99999-9999" />
-    <TextField form={form} name={`fees.${feeKey}.link_formulario`} type="url" label="Link do formulário de comprovante" placeholder="https://" />
+    <TextField form={form} name={`fees.${feeKey}.pix_key`} label={t('Chave PIX')} />
+    <TextField form={form} name={`fees.${feeKey}.contato_nome`} label={t('Quem responde sobre o pagamento')} placeholder={t('Nome')} />
+    <TextField form={form} name={`fees.${feeKey}.contato_telefone`} type="tel" label={t('WhatsApp dessa pessoa')} placeholder="(51) 99999-9999" />
+    <TextField form={form} name={`fees.${feeKey}.link_formulario`} type="url" label={t('Link do formulário de comprovante')} placeholder="https://" />
   </>
 );

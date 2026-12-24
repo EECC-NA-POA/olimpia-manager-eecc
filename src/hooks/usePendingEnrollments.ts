@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { fetchAllPages } from '@/lib/api/fetchAllPages';
 import { getModalityLabel } from './useEventModalities';
+import { t } from '@/i18n/t';
 
 export interface PendingEnrollment {
   id: number;
@@ -34,9 +35,9 @@ export function usePendingEnrollments(eventId: string | null, filialIds?: string
         .map(({ usuarios: person, ...enrollment }) => ({
           id: enrollment.id,
           atleta_id: enrollment.atleta_id,
-          nome_atleta: person.nome_completo || 'Nome não informado',
-          modalidade_nome: enrollment.modalidades ? getModalityLabel(enrollment.modalidades) : 'Modalidade não informada',
-          filial: person.filiais?.nome || 'Sede não informada',
+          nome_atleta: person.nome_completo || t('Nome não informado'),
+          modalidade_nome: enrollment.modalidades ? getModalityLabel(enrollment.modalidades) : t('Modalidade não informada'),
+          filial: person.filiais?.nome || t('Sede não informada'),
           data_inscricao: enrollment.data_inscricao,
         }));
     },

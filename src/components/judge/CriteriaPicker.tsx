@@ -4,6 +4,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { type CriteriaEntry, getSheetTotal, isSheetDone } from './criteriaEntries';
 import { PersonPicker } from './PersonPicker';
 import { type CriteriaDrafts, getDraftId } from './useCriteriaDrafts';
+import { bit, t } from '@/i18n/t';
 
 interface CriteriaPickerProps {
   entries: CriteriaEntry[];
@@ -23,12 +24,12 @@ export function CriteriaPicker({ entries, sheet, modelFields, isWork, drafts, on
     const total = getSheetTotal(values, sheet, modelFields);
     const reason = (sheet === OWN_SHEET && values[SITUATION_KEY]?.text) || situation;
     const isUnsent = !!drafts[getDraftId(sheet, entry.entrant.id)];
-    const text = total ? `nota ${total.text}` : reason ? describeSituation(reason, isWork) : 'falta a nota';
+    const text = total ? t`nota ${total.text}` : reason ? describeSituation(reason, isWork) : t('falta a nota');
     return {
       ...entry,
       isDone: !isUnsent && isSheetDone(entry, sheet, modelFields),
-      text: isUnsent ? 'nota não enviada' : text,
-      short: isUnsent ? 'Enviar' : total?.text ?? (reason ? 'Sem nota' : 'Falta'),
+      text: isUnsent ? t('nota não enviada') : text,
+      short: isUnsent ? t('Enviar') : total?.text ?? (reason ? t('Sem nota') : t('Falta')),
     };
   });
 
@@ -37,7 +38,7 @@ export function CriteriaPicker({ entries, sheet, modelFields, isWork, drafts, on
       <ul className="work-keys">
         {people.map(({ entrant, number, name, isDone, text, short }) => (
           <li key={entrant.id}>
-            <button type="button" disabled={!onPick} className={isDone ? 'is-done' : undefined} aria-label={`${name === entrant.name ? `Trabalho ${number}, ${name}` : name}: ${text}`} onClick={() => onPick?.(entrant.id)}>
+            <button type="button" disabled={!onPick} className={isDone ? 'is-done' : undefined} aria-label={t`${name === entrant.name ? bit`Trabalho ${number}, ${name}` : name}: ${text}`} onClick={() => onPick?.(entrant.id)}>
               <strong>{number}</strong>
               <span>{short}</span>
             </button>
@@ -49,7 +50,7 @@ export function CriteriaPicker({ entries, sheet, modelFields, isWork, drafts, on
   const rows = [...people].sort((a, b) => Number(a.isDone) - Number(b.isDone)).map(({ entrant, number, name, text }) => ({
     id: entrant.id,
     label: name,
-    hint: [number !== null ? `Vez ${number}` : entrant.number && `Nº ${entrant.number}`, text].filter(Boolean).join(', '),
+    hint: [number !== null ? t`Vez ${number}` : entrant.number && t`Nº ${entrant.number}`, text].filter(Boolean).join(', '),
     number: number === null ? entrant.number : String(number),
   }));
   if (onPick) return <PersonPicker people={rows} onPick={onPick} />;

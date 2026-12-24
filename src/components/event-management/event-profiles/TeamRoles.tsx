@@ -10,6 +10,7 @@ import { canAccessArea } from '@/lib/access/roles';
 import { supabase } from '@/lib/supabase';
 import { useProfileTypes } from './hooks/useProfilesData';
 import type { Profile, ProfileType } from './types';
+import { t, tSaved } from '@/i18n/t';
 
 interface TeamRolesProps {
   eventId: string;
@@ -36,29 +37,29 @@ export function TeamRoles({ eventId, profiles, teamProfiles }: TeamRolesProps) {
         .single();
       if (error) throw error;
     },
-    getSuccessText: type => `${nameOf(type)}: papel adicionado`,
-    errorText: 'O papel não foi adicionado',
+    getSuccessText: type => t`${tSaved(nameOf(type))}: papel adicionado`,
+    errorText: t('O papel não foi adicionado'),
     refresh: queryClient => queryClient.invalidateQueries({ queryKey: ['event-profiles', eventId] }),
   });
 
   return (
     <section aria-labelledby="papeis-da-equipe" className="space-y-3">
-      <h2 id="papeis-da-equipe" className="font-display text-2xl font-bold leading-tight">Papéis da equipe</h2>
+      <h2 id="papeis-da-equipe" className="font-display text-2xl font-bold leading-tight">{t('Papéis da equipe')}</h2>
       <ul className="grid gap-x-8 gap-y-2 text-base md:grid-cols-2">
         {teamProfiles.map(({ id, nome, perfis_tipo }) => (
-          <li key={id}><strong>{nome}:</strong> {ROLE_HINTS[perfis_tipo.codigo]?.does}</li>
+          <li key={id}><strong>{tSaved(nome)}:</strong> {ROLE_HINTS[perfis_tipo.codigo]?.does}</li>
         ))}
       </ul>
       {canAccessArea(user, 'master') ? (
         <Link to="/master" className="tap-area inline-block py-2 font-medium text-primary underline">
-          Dar um papel a alguém
+          {t('Dar um papel a alguém')}
         </Link>
       ) : (
-        <p className="text-base">Quem dá os papéis é o Master.</p>
+        <p className="text-base">{t('Quem dá os papéis é o Master.')}</p>
       )}
       {missingTypes.length > 0 && (
         <div>
-          <Button variant="outline" disabled={add.isPending} onClick={() => setIsAdding(true)}>Adicionar papel que falta</Button>
+          <Button variant="outline" disabled={add.isPending} onClick={() => setIsAdding(true)}>{t('Adicionar papel que falta')}</Button>
         </div>
       )}
       {isAdding && (
@@ -83,12 +84,12 @@ const MissingRoleDialog = ({ types, onPick, onClose }: MissingRoleDialogProps) =
   <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Qual papel falta?</DialogTitle>
-        <DialogDescription>Toque para adicionar ao evento.</DialogDescription>
+        <DialogTitle>{t('Qual papel falta?')}</DialogTitle>
+        <DialogDescription>{t('Toque para adicionar ao evento.')}</DialogDescription>
       </DialogHeader>
       <ChoiceList
-        label="Papéis que faltam"
-        choices={types.map(type => ({ value: type.id, label: nameOf(type), hint: ROLE_HINTS[type.codigo]?.does }))}
+        label={t('Papéis que faltam')}
+        choices={types.map(type => ({ value: type.id, label: tSaved(nameOf(type)), hint: ROLE_HINTS[type.codigo]?.does }))}
         value={null}
         onPick={id => onPick(types.find(type => type.id === id)!)}
       />

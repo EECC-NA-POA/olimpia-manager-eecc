@@ -13,9 +13,10 @@ import { describeGame } from './NextGame';
 import { Footer, Main, Screen, Second, Third } from './parts';
 import type { GameLaunch } from './useGameLaunch';
 import { type Desk, getVersions } from './useGames';
+import { bit, t } from '@/i18n/t';
 
 /** Quem faltou sai do desenho, e quem ganhou fica em destaque. O nome comprido enche a placa sozinho: o "W.O." já diz que não veio. */
-export const markMissing = (piece: CourtSide | null) => piece && { ...piece, tone: 'muted' as const, detail: isLongName(piece.name) ? undefined : 'Não veio' };
+export const markMissing = (piece: CourtSide | null) => piece && { ...piece, tone: 'muted' as const, detail: isLongName(piece.name) ? undefined : t('Não veio') };
 export const markWinner = (piece: CourtSide | null) => piece && { ...piece, result: '✓' };
 
 interface FinishedProps {
@@ -59,11 +60,11 @@ export function Finished({ desk, launch, game, own, left = 0, undo, onBack, onCo
 
   const question = desk.describeResult(shown);
   /** Só diz que os outros veem depois que chegou lá */
-  const isSent = status === 'Enviado';
+  const isSent = status === t('Enviado');
   const hint = isConfirmed
-    ? `Conferido às ${formatTouchTime(time)}. ${isSent ? 'Já é o resultado oficial.' : 'Fica oficial quando for enviado.'}`
-    : saved ? `Mostre para os dois. Os atletas ${isSent ? 'já veem' : 'veem quando for enviado'}, com o aviso de que falta conferir.`
-    : 'Só está guardado neste celular. Os atletas veem depois que você tocar em Está certo.';
+    ? t`Conferido às ${formatTouchTime(time)}. ${isSent ? bit`Já é o resultado oficial.` : bit`Fica oficial quando for enviado.`}`
+    : saved ? t`Mostre para os dois. Os atletas ${isSent ? bit`já veem` : bit`veem quando for enviado`}, com o aviso de que falta conferir.`
+    : t('Só está guardado neste celular. Os atletas veem depois que você tocar em Está certo.');
   const isMissed = reason === 'missed';
   return (
     <Screen id={`acabou:${number}:${isConfirmed}`} title={describeGame(desk, game)} question={question} onBack={onBack}>
@@ -71,28 +72,28 @@ export function Finished({ desk, launch, game, own, left = 0, undo, onBack, onCo
         venue={rules.venue} label={question} className="game-board"
         sides={order.map(side => side === winner ? markWinner(pieces[side]) : isMissed ? markMissing(pieces[side]) : pieces[side]) as [CourtSide, CourtSide]}
       >
-        {isMissed ? <FlipWord side={winner === null ? undefined : winner === order[0] ? 1 : 0}>W.O.</FlipWord> : !rules.sport.moves && <ScoreFlips score={score} left={left} />}
+        {isMissed ? <FlipWord side={winner === null ? undefined : winner === order[0] ? 1 : 0}>{t('W.O.')}</FlipWord> : !rules.sport.moves && <ScoreFlips score={score} left={left} />}
       </CourtBoard>
       <div className="min-h-0 space-y-1.5 overflow-y-auto text-base">
         {sets && <p className="font-semibold">{describeSets(sets, left)}</p>}
         <p>{hint} {saved && <strong className="whitespace-nowrap">{status}</strong>}</p>
         {others.map(other => (
           <p key={other.judgeId} className="rounded-lg bg-amber-100 p-2 text-amber-950">
-            {other.judgeId === judgeId ? 'Você' : 'Outro juiz'} marcou diferente, às {formatTouchTime(other.time)}: {endSentence(desk.describeResult(other))}
+            {t`${other.judgeId === judgeId ? bit`Você` : bit`Outro juiz`} marcou diferente, às ${formatTouchTime(other.time)}: ${endSentence(desk.describeResult(other))}`}
           </p>
         ))}
         <QueueNotice onlyProblems />
       </div>
       <Footer>
-        {!isConfirmed && <Main onClick={() => save(shown)}><Check />Está certo</Main>}
-        <Second onClick={fix}>Corrigir</Second>
-        {undo ? <Third onClick={undo.onClick}>Não acabou: {undo.label}</Third> : <Third onClick={() => setIsErasing(true)}>Apagar este resultado</Third>}
+        {!isConfirmed && <Main onClick={() => save(shown)}><Check />{t('Está certo')}</Main>}
+        <Second onClick={fix}>{t('Corrigir')}</Second>
+        {undo ? <Third onClick={undo.onClick}>{t`Não acabou: ${undo.label}`}</Third> : <Third onClick={() => setIsErasing(true)}>{t('Apagar este resultado')}</Third>}
       </Footer>
       {isErasing && (
         <ConfirmDialog
-          title={`Apagar o resultado: ${getGameLabel(rules, number).toLowerCase()}?`}
-          description={`${endSentence(question)} Volta para a lista do que falta.`}
-          confirmLabel="Apagar" destructive onConfirm={() => save(null)} onClose={() => setIsErasing(false)}
+          title={t`Apagar o resultado: ${getGameLabel(rules, number).toLowerCase()}?`}
+          description={t`${endSentence(question)} Volta para a lista do que falta.`}
+          confirmLabel={t('Apagar')} destructive onConfirm={() => save(null)} onClose={() => setIsErasing(false)}
         />
       )}
     </Screen>

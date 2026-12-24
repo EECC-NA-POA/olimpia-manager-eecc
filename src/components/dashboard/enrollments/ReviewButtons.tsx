@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useClosingTap, useSingleTap } from '@/hooks/useSingleTap';
 import type { ReviewStatus } from './useReviewEnrollments';
+import { t } from '@/i18n/t';
 
 interface ReviewButtonsProps {
   /** O que está sendo aprovado, para o leitor de tela */
@@ -13,7 +14,6 @@ interface ReviewButtonsProps {
 }
 
 export function ReviewButtons({ name, count, isSaving, onReview }: ReviewButtonsProps) {
-  const suffix = count ? ` as ${count}` : '';
   const tapOnce = useSingleTap();
   // Aprovada, a linha sai e a de baixo sobe: o segundo toque aprovaria a inscrição seguinte
   useClosingTap();
@@ -24,20 +24,20 @@ export function ReviewButtons({ name, count, isSaving, onReview }: ReviewButtons
         variant={count ? 'link' : 'outline'}
         className="px-3 text-red-700 hover:text-red-700"
         disabled={isSaving}
-        aria-label={`Reprovar ${name}`}
+        aria-label={t`Reprovar ${name}`}
         onClick={() => tapOnce(() => onReview('rejeitado'))}
       >
-        Reprovar{suffix}
+        {count ? t`Reprovar as ${count}` : t('Reprovar')}
       </Button>
       <Button
         variant={count ? 'link' : 'default'}
         className="px-3"
         disabled={isSaving}
-        aria-label={`Aprovar ${name}`}
+        aria-label={t`Aprovar ${name}`}
         onClick={() => tapOnce(() => onReview('confirmado'))}
       >
         {isSaving && <Loader2 className="animate-spin" />}
-        Aprovar{suffix}
+        {count ? t`Aprovar as ${count}` : t('Aprovar')}
       </Button>
     </div>
   );

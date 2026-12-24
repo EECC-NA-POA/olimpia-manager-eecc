@@ -9,6 +9,7 @@ import type { Noun } from '@/lib/sports';
 import { Standings } from './Standings';
 import type { GamesPlan } from './useGamesPlan';
 import { describeBypassed, describeConflict, describeGame, describeResult } from './words';
+import { bit, masculine, t, tAs } from '@/i18n/t';
 
 /** O que aparece de uma vez, entre as setas */
 export interface GamePage {
@@ -37,20 +38,22 @@ const pack = <T,>(items: T[], getSize: (item: T) => number, limit: number): T[][
 }, []);
 
 /** "Jogos 3 e 4 de 10", "Grupos A a C de 13" */
-const describeRange = ({ one, many }: Noun, items: (string | number)[], total: number) =>
-  `${toSentence(items.length === 1 ? one : many)} ${items.length <= 2 ? items.join(' e ') : `${items[0]} a ${items.at(-1)}`}${items.length < total ? ` de ${total}` : ''}`;
+const describeRange = ({ one, many }: Noun, items: (string | number)[], total: number) => {
+  const text = t`${toSentence(items.length === 1 ? one : many)} ${items.length <= 2 ? joinNames(items.map(String)) : bit`${items[0]} a ${items.at(-1)}`}`;
+  return items.length < total ? tAs('parte de um total')`${text} de ${total}` : text;
+};
 
 /** Quantas por linha no computador */
 const toColumns = (count: number) => ({ '--columns': count }) as CSSProperties;
 
-const VICTORY: Noun = { one: 'vitória', many: 'vitórias' };
-const GROUP: Noun = { one: 'grupo', many: 'grupos', isMasculine: true };
+const VICTORY: Noun = { one: t('vitória'), many: t('vitórias'), isMasculine: masculine('vitória') };
+const GROUP: Noun = { one: t('grupo'), many: t('grupos'), isMasculine: masculine('grupo', true) };
 
 /** "Grupo A, mesa 1" */
 export function getGroupTitle({ rules, plan, tournament, describeGroup }: GamesPlan, group: number) {
   const { place } = rules.sport;
   const courts = [...new Set(tournament.games.filter(game => game.group === group).map(({ court }) => court))].sort((a, b) => a - b);
-  const name = plan!.groups!.length === 1 ? 'Todos contra todos' : toSentence(describeGroup(group));
+  const name = plan!.groups!.length === 1 ? t('Todos contra todos') : toSentence(describeGroup(group));
   return courts.length === 0 ? name : `${name}, ${courts.length === 1 ? place.one : place.many} ${joinNames(courts.map(String))}`;
 }
 
@@ -64,8 +67,8 @@ function GroupSeats({ games, group, onOpen }: { games: GamesPlan; group: number;
   const people = plan!.groups![group].map((id, index): GameSeat => {
     const row = rows.find(other => other.id === id)!;
     return {
-      ...toEntrantPiece(id, { ...(suits && { color: suits[index] }), ...(passers.includes(id) && { badge: `${passers.indexOf(id) + 1}º` }) }),
-      id, tag: row.isOut ? 'Não veio' : row.played > 0 ? countNoun(getWins(id), VICTORY) : undefined,
+      ...toEntrantPiece(id, { ...(suits && { color: suits[index] }), ...(passers.includes(id) && { badge: t`${passers.indexOf(id) + 1}º` }) }),
+      id, tag: row.isOut ? t('Não veio') : row.played > 0 ? countNoun(getWins(id), VICTORY) : undefined,
     };
   });
   const chair = getChair(group);
@@ -73,7 +76,7 @@ function GroupSeats({ games, group, onOpen }: { games: GamesPlan; group: number;
     <GroupTable
       venue={rules.venue}
       label={getGroupTitle(games, group)}
-      hint={done === 0 ? countNoun(own.length, noun) : done < own.length ? `${done} de ${countNoun(own.length, noun)}` : 'Terminou'}
+      hint={done === 0 ? countNoun(own.length, noun) : done < own.length ? t`${done} de ${countNoun(own.length, noun)}` : t('Terminou')}
       people={chair ? [...people, { ...chair, id: 'livre' }] : people}
       onOpen={onOpen}
     />
@@ -82,7 +85,7 @@ function GroupSeats({ games, group, onOpen }: { games: GamesPlan; group: number;
 
 /** Embaixo do jogo, o que as placas não dizem */
 export function describeNote(games: GamesPlan, { result, sides, conflicts, bypassed }: TournamentGame) {
-  if (!result) return sides.some(({ isProvisional }) => isProvisional) ? 'Falta conferir quem passou' : undefined;
+  if (!result) return sides.some(({ isProvisional }) => isProvisional) ? t('Falta conferir quem passou') : undefined;
   return [
     describeResult(games.rules, result),
     ...conflicts.map(other => describeConflict(games.rules, other, games.getCall)),
@@ -94,7 +97,7 @@ export function describeNote(games: GamesPlan, { result, sides, conflicts, bypas
 function MatchGame({ games, game, hint }: { games: GamesPlan; game: TournamentGame; hint?: string }) {
   const { rules, toSidePieces } = games;
   // Na luta não há placar para pôr na placa
-  const [first, second] = toSidePieces(game).map((side, index) => ({ ...side, id: game.slots[index], tag: rules.sport.moves && game.result?.winner === index ? 'Ganhou' : undefined }));
+  const [first, second] = toSidePieces(game).map((side, index) => ({ ...side, id: game.slots[index], tag: rules.sport.moves && game.result?.winner === index ? t('Ganhou') : undefined }));
   return (
     <MatchTable
       venue={rules.venue}
@@ -148,12 +151,12 @@ export function listTabs(games: GamesPlan, isWide: boolean, onOpenGroup: (group:
     };
     const list: GameTab = { id: 'games', label: toSentence(noun.many), pages: pages.map(own => toPage(describeRange(noun, own.map(({ number }) => number), tournament.games.length), own, () => toCourts(own))) };
     if (groups.length === 0) return [list];
-    const toTables = (own: number[]) => <div className="games-list is-tables" style={toColumns(Math.min(2, own.length))}>{own.map(group => <Standings key={group} games={games} group={group} title={groups.length === 1 ? 'Todos contra todos' : toSentence(games.describeGroup(group))} />)}</div>;
+    const toTables = (own: number[]) => <div className="games-list is-tables" style={toColumns(Math.min(2, own.length))}>{own.map(group => <Standings key={group} games={games} group={group} title={groups.length === 1 ? t('Todos contra todos') : toSentence(games.describeGroup(group))} />)}</div>;
     const toFinals = (own: typeof phases) => (
       <div className="games-list">{own.flatMap(({ name, games: list }) => open(list).map(game => <MatchGame key={game.number} games={games} game={game} hint={name} />))}</div>
     );
     return [list, {
-      id: 'table', label: 'Tabela',
+      id: 'table', label: t('Tabela'),
       pages: [
         ...pack(all, group => groups[group].length, isWide ? Infinity : 8).map(own => toGroupPage(own, () => toTables(own))),
         ...pack(phases, phase => phase.games.length, isWide ? 8 : 4).map(own => toPage(toSentence(joinNames(own.map(({ name }) => name)).toLowerCase()), own.flatMap(({ games: list }) => open(list)), () => toFinals(own))),
@@ -163,17 +166,17 @@ export function listTabs(games: GamesPlan, isWide: boolean, onOpenGroup: (group:
 
   return [
     ...(groups.length > 0 ? [{
-      id: 'groups' as const, label: groups.length === 1 ? toSentence(noun.many) : 'Grupos',
+      id: 'groups' as const, label: groups.length === 1 ? toSentence(noun.many) : t('Grupos'),
       pages: chunk(all, isWide ? all.length : 3).map(own => toGroupPage(own, () => (
         <div className="games-list">{own.map(group => <GroupSeats key={group} games={games} group={group} onOpen={() => onOpenGroup(group)} />)}</div>
       ))),
     }] : []),
     ...(phases.length > 0 ? [{
-      id: 'knockout' as const, label: 'Mata-mata',
+      id: 'knockout' as const, label: t('Mata-mata'),
       pages: phases.flatMap(({ name, games: list }) => {
         const parts = chunk(open(list), isWide ? 18 : 6);
         return parts.map(own => toPage(
-          parts.length === 1 ? name : `${name}, ${own.length === 1 ? noun.one : noun.many} ${own.length === 1 ? own[0].number : `${own[0].number} a ${own.at(-1)!.number}`}`,
+          parts.length === 1 ? name : t`${name}, ${own.length === 1 ? noun.one : noun.many} ${own.length === 1 ? own[0].number : bit`${own[0].number} a ${own.at(-1)!.number}`}`,
           own, () => <div className="games-list">{own.map(game => <MatchGame key={game.number} games={games} game={game} />)}</div>,
         ));
       }),

@@ -3,6 +3,7 @@ import type { TeamMember } from './api/teams';
 import type { HeatPlan } from './heats';
 import { getFirstName } from './names';
 import { RELAY_SIZE } from './templates/race';
+import { t, tAs } from '@/i18n/t';
 
 export interface RelayTeam {
   id: string;
@@ -62,6 +63,6 @@ export function setLeg(ids: (string | null)[], leg: number, athleteId: string | 
 export function describeTeam(team: RelayTeam, plan: Pick<HeatPlan, 'order'> | null) {
   const legs = getLegs(team, plan, plan?.order?.[team.id]?.length ?? 0);
   const reserves = getReserves(team, legs).map(({ name }) => name).join(', ');
-  const order = legs.flatMap((member, leg) => member ? [`${leg + 1}º ${member.name}`] : []).join(', ');
-  return order ? [order, reserves && `Reserva: ${reserves}`].filter(Boolean).join('. ') : reserves;
+  const order = legs.flatMap((member, leg) => member ? [tAs('com nome')`${leg + 1}º ${member.name}`] : []).join(', ');
+  return order ? [order, reserves && t`Reserva: ${reserves}`].filter(Boolean).join('. ') : reserves;
 }

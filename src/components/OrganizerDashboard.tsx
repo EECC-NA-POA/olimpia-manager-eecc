@@ -20,6 +20,7 @@ import { hasRole } from "@/lib/access/roles";
 import { EventAttendance } from "./attendance/EventAttendance";
 import { BulkEnrollTab } from "./dashboard/tabs/BulkEnrollTab";
 import { WhatsAppGroupsTab } from "./dashboard/tabs/WhatsAppGroupsTab";
+import { t } from '@/i18n/t';
 
 export default function OrganizerDashboard() {
   return (
@@ -57,9 +58,9 @@ function OrganizerDashboardContent() {
 
     case "athletes":
       return (
-        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+        <QuerySection query={athletes} errorMessage={t('Não foi possível carregar os atletas')}>
           {data => data.length === 0
-            ? <EmptyState title="Nenhum atleta inscrito" description="Quem se inscrever no evento aparece aqui." />
+            ? <EmptyState title={t('Nenhum atleta inscrito')} description={t('Quem se inscrever no evento aparece aqui.')} />
             : (
               <AthletesTab
                 athletes={data}
@@ -77,7 +78,7 @@ function OrganizerDashboardContent() {
 
     case "bulk-enroll":
       return (
-        <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+        <QuerySection query={athletes} errorMessage={t('Não foi possível carregar os atletas')}>
           {data => (
             <BulkEnrollTab
               eventId={currentEventId}
@@ -92,14 +93,14 @@ function OrganizerDashboardContent() {
 
     case "whatsapp-groups":
       return (
-        <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
+        <QuerySection query={athletes} errorMessage={t('Não foi possível carregar as sedes')}>
           {data => <WhatsAppGroupsTab eventId={currentEventId} branches={getAthleteBranches(data)} />}
         </QuerySection>
       );
 
     case "representatives":
       return (
-        <QuerySection query={athletes} errorMessage="Não foi possível carregar as sedes">
+        <QuerySection query={athletes} errorMessage={t('Não foi possível carregar as sedes')}>
           {data => <RepresentativesTab eventId={currentEventId} branches={getAthleteBranches(data)} canEdit={hasRole(user, 'admin')} />}
         </QuerySection>
       );
@@ -118,6 +119,6 @@ function OrganizerDashboardContent() {
 
     // Está no menu (tasks.ts) e ninguém fez a tela: melhor o aviso de erro do que uma tela em branco
     default:
-      throw new Error(`Seção sem tela: ${section}`);
+      throw new Error(t`Seção sem tela: ${section}`);
   }
 }

@@ -9,6 +9,7 @@ import { latestByJudge } from './latestByJudge';
 import { type ScoredEntry, ScoreSheets } from './ScoreSheets';
 import { type ScoringContext, ScoringData } from './ScoringData';
 import { useHeat } from './useHeat';
+import { t } from '@/i18n/t';
 
 interface TeamScoresProps {
   eventId: string;
@@ -48,7 +49,7 @@ const isIncomplete = (team: Team, scores: Score[], { fields, modelFields }: Pick
 };
 
 function TeamScoreList({
-  eventId, judgeId, modalityId, modalityName = 'Nota da equipe', teams, shownIds, canEdit, hasFilters = false, seesPanel = false, modelId, modelFields, fields, scores,
+  eventId, judgeId, modalityId, modalityName = t('Nota da equipe'), teams, shownIds, canEdit, hasFilters = false, seesPanel = false, modelId, modelFields, fields, scores,
 }: TeamScoresProps & ScoringContext) {
   const queued = useQueuedScores(modalityId);
   const waitingTeams = new Set(queued.map(({ teamId }) => teamId));
@@ -72,7 +73,7 @@ function TeamScoreList({
       id: String(team.id),
       // Duas delegações podem ter escolhido o mesmo nome: o primeiro atleta diz qual é qual
       name: count > 0 && isRepeated ? `${team.name} (${team.members[0].name})` : team.name,
-      detail: count === 0 ? '' : count === 1 ? '1 atleta' : `${count} atletas`,
+      detail: count === 0 ? '' : count === 1 ? t('1 atleta') : t`${count} atletas`,
       members: team.members.map(({ name }) => name),
       target,
       ...latestByJudge(current, judgeId),

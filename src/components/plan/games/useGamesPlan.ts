@@ -18,6 +18,7 @@ import { countEntrants, countNoun, getGameNoun, toSentence } from '@/lib/planTex
 import { readGameRules } from '@/lib/sports';
 import type { PlannerProps } from '../board';
 import { nameEntrants } from './words';
+import { bit, t, tAs } from '@/i18n/t';
 
 /** Em duas linhas, "Santa / Maria A" e "1º do / grupo A": a letra ou o número do fim nunca fica sozinho */
 const keepEnd = (name: string) => name.replace(/(^|\s)(\S{1,8}) (\S{1,3})$/, '$1$2\u00a0$3');
@@ -76,20 +77,20 @@ export function useGamesPlan({ eventId, modality, modelId, fields, entrants, sco
   const gone = [...placed].filter(id => !parseSlot(id) && !byId.has(id));
   const openGroups = plan ? listOpenGroups(rules, plan, played) : [];
 
-  const getName = (id: string) => byId.get(id)?.name ?? 'Quem saiu da prova';
+  const getName = (id: string) => byId.get(id)?.name ?? t('Quem saiu da prova');
   /** Na placa */
-  const getLabel = (id: string) => keepEnd(labels.get(id) ?? (parseSlot(id) ? describeOpenSlot(rules, id) : 'Saiu da prova'));
+  const getLabel = (id: string) => keepEnd(labels.get(id) ?? (parseSlot(id) ? describeOpenSlot(rules, id) : t('Saiu da prova')));
   /** Como chamar em uma frase: o primeiro nome ou, quando ele se repete, o da placa */
   const getCall = (id: string) => {
     const entrant = byId.get(id);
-    if (gone.includes(id)) return 'quem saiu da prova';
+    if (gone.includes(id)) return t('quem saiu da prova');
     if (!entrant || entrant.members) return getLabel(id);
     const first = getFirstName(entrant.name);
     return entrants.some(other => other.id !== id && getFirstName(other.name) === first) ? getLabel(id) : first;
   };
   /** "Ana entrou" ou, na dupla chamada pelos nomes, "Ana L. e Bia R. entraram" */
   const isPair = (id: string) => { const entrant = byId.get(id); return !!entrant && isNamedPair(rules, entrant); };
-  const enter = (id: string) => `${getCall(id)} ${isPair(id) ? 'entraram' : 'entrou'}`;
+  const enter = (id: string) => t`${getCall(id)} ${isPair(id) ? bit`entraram` : bit`entrou`}`;
   const getColor = (id: string) => getBranchColor(byId.get(id)?.branchName ?? '');
 
   /** Em um jogo, quem já jogou em outro ainda troca de lado */
@@ -131,22 +132,21 @@ export function useGamesPlan({ eventId, modality, modelId, fields, entrants, sco
     editor.change(next, toSentence(message));
     setPicked(null);
   };
-  const describeGroup = (group: number) => `grupo ${getGroupLetter(group)}`;
+  const describeGroup = (group: number) => t`grupo ${getGroupLetter(group)}`;
 
   const go = (from: Seat, to: Seat): void => {
     if (from.id === undefined) return go(to, from);
     const name = getCall(from.id);
-    if (to.id === undefined) return save(moveToGroup(rules, plan!, from.id, to.heat!, played), `${enter(from.id)} no ${describeGroup(to.heat!)}.`);
+    if (to.id === undefined) return save(moveToGroup(rules, plan!, from.id, to.heat!, played), t`${enter(from.id)} no ${describeGroup(to.heat!)}.`);
     const other = getCall(to.id);
-    if (isInSameGame(from, to)) return save(swapSides(plan!, to.heat!), `${name} e ${other} trocaram de lado ${noun.isMasculine ? 'no' : 'na'} ${noun.one} ${to.heat}.`);
+    if (isInSameGame(from, to)) return save(swapSides(plan!, to.heat!), t`${name} e ${other} trocaram de lado ${noun.isMasculine ? bit`no` : bit`na`} ${noun.one} ${to.heat}.`);
     if (isOut(from.id) || isOut(to.id)) {
       const [arriving, leaving] = isOut(from.id) ? [from.id, to.id] : [to.id, from.id];
-      const message = hasPlayed(plan!, leaving, played) ? `${getCall(arriving)} ${isPair(arriving) ? 'fazem' : 'faz'} os ${noun.many} que faltam de` : `${enter(arriving)} no lugar de`;
+      const message = hasPlayed(plan!, leaving, played) ? t`${getCall(arriving)} ${isPair(arriving) ? bit`fazem` : bit`faz`} os ${noun.many} que faltam de` : t`${enter(arriving)} no lugar de`;
       return save(replaceEntrant(plan!, leaving, arriving, played), `${message} ${getCall(leaving)}.`);
     }
     const isInSameGroup = plan!.groups?.some(group => group.includes(from.id!) && group.includes(to.id!));
-    save(swapEntrants(plan!, from.id, to.id), `${name} e ${other} trocaram ${
-      family === 'court' && !parseSlot(from.id) ? `de ${noun.many}` : from.heat === null ? isInSameGroup ? 'de lugar' : 'de grupo' : `de ${noun.one}`}.`);
+    save(swapEntrants(plan!, from.id, to.id), t`${name} e ${other} trocaram ${family === 'court' && !parseSlot(from.id) ? bit`de ${noun.many}` : from.heat === null ? isInSameGroup ? bit`de lugar` : bit`de grupo` : bit`de ${noun.one}`}.`);
   };
 
   const pick = (seat: Seat) => {
@@ -163,12 +163,12 @@ export function useGamesPlan({ eventId, modality, modelId, fields, entrants, sco
     if (isLocked(seat) && !(hand && canGo(hand, seat))) return piece;
     const live: PieceData = { ...piece, onPick: () => pick(seat), drag: seat };
     if (!hand) return live;
-    if (seat.id !== undefined && seat.id === hand.id) return { ...live, tone: 'selected', action: 'Na sua mão' };
-    if (isSameSeat(hand, seat)) return { ...live, tone: 'selected', action: 'Esperando alguém' };
+    if (seat.id !== undefined && seat.id === hand.id) return { ...live, tone: 'selected', action: t('Na sua mão') };
+    if (isSameSeat(hand, seat)) return { ...live, tone: 'selected', action: t('Esperando alguém') };
     if (!canGo(hand, seat)) return live;
-    if (hand.id === undefined) return { ...live, tone: 'target', action: `Vai para o ${describeGroup(hand.heat!)}` };
-    const action = seat.id === undefined ? 'Colocar aqui' : isInSameGame(hand, seat) ? 'Troca de lado'
-      : isOut(hand.id) ? `Dá o lugar para ${getCall(hand.id)}` : `Troca com ${getCall(hand.id)}`;
+    if (hand.id === undefined) return { ...live, tone: 'target', action: t`Vai para o ${describeGroup(hand.heat!)}` };
+    const action = seat.id === undefined ? t('Colocar aqui') : isInSameGame(hand, seat) ? t('Troca de lado')
+      : isOut(hand.id) ? t`Dá o lugar para ${getCall(hand.id)}` : t`Troca com ${getCall(hand.id)}`;
     return { ...live, tone: 'target', action };
   };
 
@@ -198,7 +198,7 @@ export function useGamesPlan({ eventId, modality, modelId, fields, entrants, sco
       const seat: Seat = { id: side.slot, heat: number, lane: court * 2 - 1 + index };
       const look: PieceData = side.id
         ? { ...getPiece(side.id), color: colors[index], detail: undefined }
-        : { name: side.isEmpty ? 'Ninguém passou' : getLabel(side.slot), tone: 'muted' };
+        : { name: side.isEmpty ? t('Ninguém passou') : getLabel(side.slot), tone: 'muted' };
       if (!result) return toLivePiece(seat, look);
       return { ...look, ...(!rules.sport.moves && { result: String(toFinalScore(rules, result).score[index]) }), ...(result.winner === 1 - index && { tone: 'muted' as const }) };
     }) as [PieceData, PieceData];
@@ -224,7 +224,7 @@ export function useGamesPlan({ eventId, modality, modelId, fields, entrants, sco
     const tied = rows.filter(({ id, isOut }) => !isOut && !chosen.includes(id)).map(({ id }) => id);
     return canEdit && tied.length > 0 ? listChosen(tournament.games.filter(({ result }) => !result)).map(slot => ({ slot, tied })) : [];
   });
-  const describePass = (slot: string, verb = 'passa') => `${verb} ${parseSlot(slot) ? `em ${describeOpenSlot(rules, slot)}` : `no lugar de ${getCall(slot)}`}`;
+  const describePass = (slot: string, verb = t('passa')) => parseSlot(slot) ? tAs('colocação')`${verb} em ${describeOpenSlot(rules, slot)}` : t`${verb} no lugar de ${getCall(slot)}`;
 
   /** Com um jogo só, tirar alguém apagaria a montagem inteira */
   const canTakeOut = !!hand?.id && !isOut(hand.id) && !!plan?.groups && plan.places.length > 2 && !hasStarted && !parseSlot(hand.id);
@@ -236,12 +236,12 @@ export function useGamesPlan({ eventId, modality, modelId, fields, entrants, sco
       return group === undefined ? current : moveToGroup(rules, current, id, group, played);
     }, plan!);
     save(next, unplaced.length === 1
-      ? `${enter(unplaced[0].id)} no ${describeGroup(next.groups!.findIndex(group => group.includes(unplaced[0].id)))}.`
-      : `${countEntrants(unplaced.length, isTeam)} entraram nos grupos.`);
+      ? t`${enter(unplaced[0].id)} no ${describeGroup(next.groups!.findIndex(group => group.includes(unplaced[0].id)))}.`
+      : t`${countEntrants(unplaced.length, isTeam)} entraram nos grupos.`);
   };
   const draw = (choice: DrawChoice) => save(
     { isDraft: true, ...plan, ...drawGames(rules, entrants, choice) },
-    `Pronto. Toque em uma ${isTeam ? 'equipe' : 'pessoa'} para mudar.`,
+    t`Pronto. Toque em uma ${isTeam ? bit`equipe` : bit`pessoa`} para mudar.`,
   );
 
   return {
@@ -256,15 +256,15 @@ export function useGamesPlan({ eventId, modality, modelId, fields, entrants, sco
     /** Na luta a cor é a da roupa: só dá para saber a dos dois que entram primeiro */
     getSuits: () => SUITS[rules.venue],
     getWins: (id: string) => tournament.games.filter(({ group, result }) => group >= 0 && result && result.winner !== null && result.ids[result.winner] === id).length,
-    takeOut: canTakeOut ? () => takeOut([hand!.id!], `${getCall(hand!.id!)} ${isPair(hand!.id!) ? 'estão' : 'está'} sem grupo.`) : undefined,
+    takeOut: canTakeOut ? () => takeOut([hand!.id!], t`${getCall(hand!.id!)} ${isPair(hand!.id!) ? bit`estão` : bit`está`} sem grupo.`) : undefined,
     /** Saiu da prova e ainda tem jogo por fazer */
     hasGone: gone.some(id => getPendingGames(tournament, id).length > 0),
     takeOutGone: canEdit && gone.length > 0 && plan?.groups && !hasStarted
-      ? () => takeOut(gone, `${toSentence(countEntrants(gone.length, isTeam))} ${gone.length === 1 ? 'saiu' : 'saíram'} dos grupos.`) : undefined,
+      ? () => takeOut(gone, t`${toSentence(countEntrants(gone.length, isTeam))} ${gone.length === 1 ? bit`saiu` : bit`saíram`} dos grupos.`) : undefined,
     fillMissing: canEdit && unplaced.length > 0 && openGroups.length > 0 ? fillMissing : undefined,
     draw,
-    setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), `Agora ${courts === 1 ? 'é' : 'são'} ${countNoun(courts, place)}.`),
-    choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} ${describePass(slot, isPair(id) ? 'passam' : 'passa')}.`),
+    setCourts: (courts: number) => save(changeCourts(rules, plan!, courts, played), t`Agora ${courts === 1 ? bit`é` : bit`são`} ${countNoun(courts, place)}.`),
+    choose: (slot: string, id: string) => save(fillSlot(plan!, slot, id), `${getCall(id)} ${describePass(slot, isPair(id) ? t('passam') : t('passa'))}.`),
   };
 }
 

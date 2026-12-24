@@ -17,6 +17,7 @@ import { CreateModalityForm } from './modalities/CreateModalityForm';
 import { ModalityDialog } from './modalities/ModalityDialog';
 import { describeModality, describeVacancies } from './modalities/modalityQuestions';
 import { isReady } from './scoring-rules/useModalityRules';
+import { bit, rich, t, tSaved } from '@/i18n/t';
 
 export const NEW_MODALITY_PARAM = 'nova';
 
@@ -25,7 +26,7 @@ const SEARCH_FROM = 7;
 export function EventModalitiesSection({ eventId }: { eventId: string }) {
   const query = useEventModalities(eventId);
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar as modalidades">
+    <QuerySection query={query} errorMessage={t('Não foi possível carregar as modalidades')}>
       {modalities => <ModalityList eventId={eventId} modalities={modalities} />}
     </QuerySection>
   );
@@ -53,33 +54,33 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Ev
   if (modalities.length === 0) {
     return (
       <EmptyState
-        title="Nenhuma modalidade ainda"
-        description="É o que falta para as inscrições começarem."
-        action={<Button onClick={create}><Plus />Criar a primeira</Button>}
+        title={t('Nenhuma modalidade ainda')}
+        description={t('É o que falta para as inscrições começarem.')}
+        action={<Button onClick={create}><Plus />{t('Criar a primeira')}</Button>}
       />
     );
   }
 
   return (
     <div className="space-y-4">
-      <PageActions><Button size="lg" onClick={create}><Plus />Nova modalidade</Button></PageActions>
-      <p className="text-base"><strong>{modalities.length}</strong> {modalities.length === 1 ? 'modalidade' : 'modalidades'}</p>
-      {isUnchecked && <ErrorState compact message="Não foi possível conferir a pontuação" onRetry={() => refetch()} />}
-      {modalities.length >= SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
+      <PageActions><Button size="lg" onClick={create}><Plus />{t('Nova modalidade')}</Button></PageActions>
+      <p className="text-base">{rich`${<strong>{modalities.length}</strong>} ${modalities.length === 1 ? bit`modalidade` : bit`modalidades`}`}</p>
+      {isUnchecked && <ErrorState compact message={t('Não foi possível conferir a pontuação')} onRetry={() => refetch()} />}
+      {modalities.length >= SEARCH_FROM && <SearchInput label={t('Buscar modalidade')} value={search} onChange={setSearch} />}
       {found.length === 0 ? (
-        <EmptyState title="Nenhuma modalidade com este nome" />
+        <EmptyState title={t('Nenhuma modalidade com este nome')} />
       ) : (
         <RowList
           key={search}
           pageSize={20}
-          label="Modalidades"
+          label={t('Modalidades')}
           gridClassName="max-md:flex max-md:flex-wrap md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           rows={found}
           rowKey={({ id }) => String(id)}
           onPick={({ id }) => details.open(String(id))}
           columns={[
             {
-              header: 'Modalidade',
+              header: t('Modalidade'),
               className: 'w-full',
               cell: modality => (
                 <>
@@ -88,13 +89,13 @@ function ModalityList({ eventId, modalities }: { eventId: string; modalities: Ev
                 </>
               ),
             },
-            { header: 'Vagas', cell: describeVacancies, className: 'md:text-base md:text-foreground' },
+            { header: t('Vagas'), cell: describeVacancies, className: 'md:text-base md:text-foreground' },
             {
-              header: 'Situação',
+              header: t('Situação'),
               cell: modality => (
                 <span className="flex flex-wrap gap-x-3">
-                  {modality.status !== 'Ativa' && <span className="font-medium text-foreground">{modality.status}</span>}
-                  {!hasScoring(modality) && !isCancelledModality(modality) && <span className="font-medium text-olimpics-orange-strong">Falta a pontuação</span>}
+                  {modality.status !== 'Ativa' && <span className="font-medium text-foreground">{tSaved(modality.status)}</span>}
+                  {!hasScoring(modality) && !isCancelledModality(modality) && <span className="font-medium text-olimpics-orange-strong">{t('Falta a pontuação')}</span>}
                 </span>
               ),
             },

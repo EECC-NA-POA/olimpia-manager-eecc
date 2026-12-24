@@ -13,6 +13,7 @@ import { isSameDraft, toDraft, useScoreDrafts } from './scoreDraft';
 import type { ScoringContext } from './ScoringData';
 import { ScoreList, type ScoreListEntry } from './ScoreList';
 import { getTargetId, useScorePanel } from './useScorePanel';
+import { bit, rich, t } from '@/i18n/t';
 
 /** Nestes jeitos de ganhar a nota de cada juiz completa a dos outros: dar mais uma é o esperado */
 const JOINED: (TemplateKind | null)[] = ['attempts', 'height', 'rounds', 'criteria'];
@@ -76,13 +77,13 @@ export function ScoreSheets({
   const needsQuestion = ({ mine, others }: ScoredEntry) => !mine && others.length > 0 && !JOINED.includes(getRulesKind(modelFields));
 
   const getNote = (entry: ScoredEntry, isDoubtful: boolean) => {
-    if (entry.target.athleteIds.length === 0) return 'Sem atletas: peça à organização ou à delegação para montar a equipe';
-    if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque aqui';
+    if (entry.target.athleteIds.length === 0) return t('Sem atletas: peça à organização ou à delegação para montar a equipe');
+    if (canEdit && isUnsaved(entry)) return t('Não foi salva: toque aqui');
     // Antes das notas diferentes, que o alto da lista também diz: só este juiz pode completar
-    if (entry.isIncomplete) return 'Falta a nota de parte da equipe';
+    if (entry.isIncomplete) return t('Falta a nota de parte da equipe');
     // O número não se separa da unidade no fim da linha
-    if (isDoubtful) return `Notas diferentes: ${joinNames(listConflict(fields, entry.all, modelFields))}`.replace(/(\d) /g, '$1\u00a0');
-    if (!entry.mine && entry.others.length > 0) return 'Nota de outro juiz';
+    if (isDoubtful) return t`Notas diferentes: ${joinNames(listConflict(fields, entry.all, modelFields))}`.replace(/(\d) /g, '$1\u00a0');
+    if (!entry.mine && entry.others.length > 0) return t('Nota de outro juiz');
     return entry.otherHeats;
   };
   const listed = entries.map((entry): ScoreListEntry => {
@@ -111,14 +112,14 @@ export function ScoreSheets({
   if (!asks && openId !== formId) setFormId(openId);
   const saved = toDraft(fields, open?.mine);
   const otherResults = [...new Set(open?.others.map(read))];
-  const title = open && [open.number && `Nº ${open.number}`, open.name].filter(Boolean).join(', ');
+  const title = open && [open.number && t`Nº ${open.number}`, open.name].filter(Boolean).join(', ');
   return (
     <>
       <ScoreList
         key={heat}
         modalityId={modalityId}
         context={context}
-        place={heatLabel ? `${heat !== FINAL_HEAT && getPlanText(modelFields).turn.isMasculine ? 'no' : 'na'} ${heatLabel}` : undefined}
+        place={heat === FINAL_HEAT ? t('na final') : heatLabel ? t`${getPlanText(modelFields).turn.isMasculine ? bit`no` : bit`na`} ${heatLabel}` : undefined}
         fields={fields}
         modelFields={modelFields}
         entries={listed}
@@ -132,7 +133,7 @@ export function ScoreSheets({
           {open.members && <p className="break-words text-sm text-muted-foreground">{open.members.join(', ')}</p>}
           {open.all.map(score => (
             <div key={score.id}>
-              {score.judgeId !== judgeId && <p className="mb-1 text-sm font-medium">Nota de outro juiz</p>}
+              {score.judgeId !== judgeId && <p className="mb-1 text-sm font-medium">{t('Nota de outro juiz')}</p>}
               <ScoreValues fields={fields} score={score} />
             </div>
           ))}
@@ -151,10 +152,10 @@ export function ScoreSheets({
           score={open.mine}
           own={open.own}
           hints={[
-            ...otherResults.map(result => `Nota de outro juiz: ${result}`),
+            ...otherResults.map(result => t`Nota de outro juiz: ${result}`),
             ...(open.otherHeats ? [open.otherHeats] : []),
           ]}
-          warning={open.isIncomplete ? 'Nem todos os atletas da equipe estão com esta nota. Salve de novo para valer para todos.' : undefined}
+          warning={open.isIncomplete ? t('Nem todos os atletas da equipe estão com esta nota. Salve de novo para valer para todos.') : undefined}
           peers={entries.filter(({ id }) => id !== open.id).flatMap(({ all }) => all.map(({ values }) => values))}
           target={{ modalityId, modelId, target: open.target, heatKey }}
           unsaved={drafts.get(openId!, saved)}
@@ -178,9 +179,9 @@ function SecondScoreQuestion({ name, results, onAccept, onClose }: SecondScoreQu
   usePauseRefresh();
   return (
     <ConfirmDialog
-      title="Dar outra nota?"
-      description={<><strong className="text-foreground">{name}</strong> já tem nota de {results.length === 1 ? 'outro juiz' : 'outros juízes'}: <strong className="text-foreground">{joinNames(results)}</strong>. Se {results.length === 1 ? 'as duas' : 'elas'} forem diferentes, ninguém sabe qual vale.</>}
-      confirmLabel="Dar nota assim mesmo"
+      title={t('Dar outra nota?')}
+      description={<>{rich`${<strong className="text-foreground">{name}</strong>} já tem nota de ${results.length === 1 ? bit`outro juiz` : bit`outros juízes`}: ${<strong className="text-foreground">{joinNames(results)}</strong>}. Se ${results.length === 1 ? bit`as duas` : bit`elas`} forem diferentes, ninguém sabe qual vale.`}</>}
+      confirmLabel={t('Dar nota assim mesmo')}
       onConfirm={onAccept}
       onClose={onClose}
     />

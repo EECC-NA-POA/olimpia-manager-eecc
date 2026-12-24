@@ -10,6 +10,7 @@ import { QuerySection } from '../components/QuerySection';
 import { TeamDialog } from './TeamDialog';
 import { TeamRow } from './TeamRow';
 import { getTeamCount } from './teamText';
+import { t } from '@/i18n/t';
 
 interface ManageTeamsProps {
   eventId: string;
@@ -36,7 +37,7 @@ export function ManageTeams({ modalities, teams, ...props }: ManageTeamsProps) {
     return {
       id: modality.id.toString(),
       name: getModalityLabel(modality),
-      status: count === 0 ? 'Nenhuma equipe' : getTeamCount(count),
+      status: count === 0 ? t('Nenhuma equipe') : getTeamCount(count),
       isPending: count === 0,
     };
   });
@@ -45,8 +46,8 @@ export function ManageTeams({ modalities, teams, ...props }: ManageTeamsProps) {
     <ListDetail
       param={MODALITY_PARAM}
       options={options}
-      searchLabel="Buscar modalidade"
-      getTitle={name => `Equipes de ${name}`}
+      searchLabel={t('Buscar modalidade')}
+      getTitle={name => t`Equipes de ${name}`}
     >
       {modalityId => (
         <ModalityTeams
@@ -67,25 +68,25 @@ function ModalityTeams({ eventId, modality, teams, filialIds, readOnly }: Omit<M
   const takenIds = new Set(teams.flatMap(({ members }) => members.map(({ athleteId }) => athleteId)));
 
   return (
-    <QuerySection query={athletes} errorMessage="Não foi possível carregar os atletas">
+    <QuerySection query={athletes} errorMessage={t('Não foi possível carregar os atletas')}>
       {confirmed => {
         const confirmedIds = new Set(confirmed.map(({ id }) => id));
         const freeAthletes = confirmed.filter(({ id }) => !takenIds.has(id));
         const nobodyFreeText = confirmed.length === 0
-          ? 'Ninguém tem inscrição confirmada nesta modalidade ainda.'
-          : freeAthletes.length === 0 ? 'Todos os confirmados já têm equipe.' : undefined;
-        const newButton = !readOnly && <NewButton label="Nova equipe" onClick={() => setEditing('new')} />;
+          ? t('Ninguém tem inscrição confirmada nesta modalidade ainda.')
+          : freeAthletes.length === 0 ? t('Todos os confirmados já têm equipe.') : undefined;
+        const newButton = !readOnly && <NewButton label={t('Nova equipe')} onClick={() => setEditing('new')} />;
 
         return (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              {nobodyFreeText ?? (freeAthletes.length === 1 ? '1 pessoa confirmada ainda sem equipe.' : `${freeAthletes.length} pessoas confirmadas ainda sem equipe.`)}
+              {nobodyFreeText ?? (freeAthletes.length === 1 ? t('1 pessoa confirmada ainda sem equipe.') : t`${freeAthletes.length} pessoas confirmadas ainda sem equipe.`)}
             </p>
 
             {myTeams.length === 0 ? (
               <EmptyState
-                title={`Nenhuma equipe em ${getModalityLabel(modality)}`}
-                description={readOnly ? undefined : 'Crie a primeira e escolha quem joga nela.'}
+                title={t`Nenhuma equipe em ${getModalityLabel(modality)}`}
+                description={readOnly ? undefined : t('Crie a primeira e escolha quem joga nela.')}
                 action={newButton}
               />
             ) : (
@@ -103,7 +104,7 @@ function ModalityTeams({ eventId, modality, teams, filialIds, readOnly }: Omit<M
                       canRemove={({ branchId }) => !readOnly && isFrom(branchId, filialIds)}
                       // A delegação só recebe os confirmados das sedes dela: não dá para dizer isso dos outros
                       getWarning={({ athleteId, branchId }) =>
-                        isFrom(branchId, filialIds) && !confirmedIds.has(athleteId) && 'Sem inscrição confirmada nesta modalidade'}
+                        isFrom(branchId, filialIds) && !confirmedIds.has(athleteId) && t('Sem inscrição confirmada nesta modalidade')}
                       onAdd={() => setEditing(team)}
                     />
                   ))}

@@ -16,6 +16,8 @@ import { type Activity, WEEKDAYS } from '@/lib/api/schedule';
 import { isActiveEnrollment } from '@/lib/athleteStatus';
 import { endOfDateOnly, formatDateOnly } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+import { showHour } from '@/i18n/format';
+import { t, tAs } from '@/i18n/t';
 
 interface Item extends Pick<Activity, 'id' | 'name' | 'start' | 'end' | 'place'> {
   /** "Para todos", ou as modalidades com a categoria */
@@ -42,7 +44,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 const getDayTitle = (date: string, isToday: boolean) => {
   const title = formatDateOnly(date, "EEEE, d 'de' MMMM");
-  return isToday ? `Hoje, ${title}` : capitalize(title);
+  return isToday ? t`Hoje, ${title}` : capitalize(title);
 };
 
 /** Sem horário vai para o fim */
@@ -51,7 +53,7 @@ const byTime = (a: Item, b: Item) =>
 
 const ActivityItem = ({ name, place, audience, isMine, repeatUntil }: Item) => (
   <li className={cn('min-w-0 break-words', isMine && 'border-l-4 border-primary bg-primary/5 py-2 pl-3 pr-2')}>
-    {isMine && <p className="text-sm font-semibold text-primary">Sua modalidade</p>}
+    {isMine && <p className="text-sm font-semibold text-primary">{t('Sua modalidade')}</p>}
     <p className="font-semibold">{name}</p>
     {place && (
       <p className="flex items-start gap-1.5">
@@ -60,7 +62,7 @@ const ActivityItem = ({ name, place, audience, isMine, repeatUntil }: Item) => (
       </p>
     )}
     {audience && <p className="text-sm text-muted-foreground">{audience}</p>}
-    {repeatUntil && <p className="text-sm text-muted-foreground">Até {formatDateOnly(repeatUntil, 'dd/MM')}</p>}
+    {repeatUntil && <p className="text-sm text-muted-foreground">{tAs('fim da repetição')`Até ${formatDateOnly(repeatUntil, 'dd/MM')}`}</p>}
   </li>
 );
 
@@ -76,11 +78,11 @@ const TimeList = ({ items }: { items: Item[] }) => {
           <li key={time} className="grid grid-cols-[4rem_1fr] gap-3 border-b py-4 last:border-b-0">
             {start ? (
               <p>
-                <span className="block font-display text-2xl font-bold leading-6">{start}</span>
-                {end && <span className="text-sm text-muted-foreground">às {end}</span>}
+                <span className="block font-display text-2xl font-bold leading-6">{showHour(start)}</span>
+                {end && <span className="text-sm text-muted-foreground">{t`às ${showHour(end)}`}</span>}
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">Horário a definir</p>
+              <p className="text-sm text-muted-foreground">{t('Horário a definir')}</p>
             )}
             <ul className="min-w-0 space-y-4">
               {sorted.filter(item => item.start === start && item.end === end).map(item => <ActivityItem key={item.id} {...item} />)}
@@ -111,7 +113,7 @@ function DayBar({ sections, chosen, onChoose, className }: DayBarProps) {
   useEffect(() => { chosenRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
 
   return (
-    <div role="group" aria-label="Escolha o dia" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 md:flex-wrap', className)}>
+    <div role="group" aria-label={t('Escolha o dia')} className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 md:flex-wrap', className)}>
       {sections.map(({ key, shortTop, shortBottom }) => {
         const isChosen = key === chosen;
         const isDate = key !== WEEKLY && key !== UNDATED;
@@ -147,7 +149,7 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
     return (
       <ErrorState
         onRetry={() => { void activities.refetch(); void modalities.refetch(); }}
-        message="Não foi possível carregar o cronograma"
+        message={t('Não foi possível carregar o cronograma')}
       />
     );
   }
@@ -164,7 +166,7 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
 
   const toItem = ({ id, name, start, end, place, isForEveryone, modalityIds }: Activity): Item => ({
     id, name, start, end, place,
-    audience: isForEveryone ? 'Para todos' : [...new Set(modalityIds.map(id => labels.get(id)).filter(Boolean))].join(', '),
+    audience: isForEveryone ? t('Para todos') : [...new Set(modalityIds.map(id => labels.get(id)).filter(Boolean))].join(', '),
     isMine: modalityIds.some(id => myModalityIds.has(id)),
   });
 
@@ -187,7 +189,7 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
 
   const days: Section[] = dates.map(date => ({
     key: date,
-    shortTop: date === today ? 'Hoje' : capitalize(formatDateOnly(date, 'EEEE').slice(0, 3)),
+    shortTop: date === today ? t('Hoje') : capitalize(formatDateOnly(date, 'EEEE').slice(0, 3)),
     shortBottom: formatDateOnly(date, 'dd/MM'),
     content: (
       <>
@@ -201,11 +203,11 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
   if (weekdays.length > 0) {
     others.push({
       key: WEEKLY,
-      shortTop: 'Toda',
-      shortBottom: 'semana',
+      shortTop: t('Toda'),
+      shortBottom: t('semana'),
       content: (
         <>
-          <SectionTitle>Toda semana</SectionTitle>
+          <SectionTitle>{t('Toda semana')}</SectionTitle>
           <div className={cn(COLUMNS_CLASS, 'mt-3')}>
             {weekdays.map(({ label, items }) => (
               <section key={label}>
@@ -221,11 +223,11 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
   if (undated.length > 0) {
     others.push({
       key: UNDATED,
-      shortTop: 'Dia a',
-      shortBottom: 'definir',
+      shortTop: t('Dia a'),
+      shortBottom: t('definir'),
       content: (
         <>
-          <SectionTitle>Dia a definir</SectionTitle>
+          <SectionTitle>{t('Dia a definir')}</SectionTitle>
           <TimeList items={undated} />
         </>
       ),
@@ -236,11 +238,11 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
   if (sections.length === 0) {
     return activities.data.length === 0 ? (
       <EmptyState
-        title="A programação ainda não saiu"
-        description="Quando a organização publicar os dias e os horários, eles aparecem aqui."
+        title={t('A programação ainda não saiu')}
+        description={t('Quando a organização publicar os dias e os horários, eles aparecem aqui.')}
       />
     ) : (
-      <EmptyState title="A programação deste evento já terminou" />
+      <EmptyState title={t('A programação deste evento já terminou')} />
     );
   }
 
@@ -250,11 +252,11 @@ function Schedule({ eventId, userId }: { eventId: string; userId: string | undef
 
   return (
     <div className="space-y-5">
-      {hasEnded && <p>Este evento terminou em {formatDateOnly(eventEnd, "d 'de' MMMM 'de' yyyy")}.</p>}
+      {hasEnded && <p>{t`Este evento terminou em ${formatDateOnly(eventEnd, "d 'de' MMMM 'de' yyyy")}.`}</p>}
       {hasLoadFailed(enrollments) && (
         <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
-          <p>Não conseguimos marcar as suas modalidades.</p>
-          <Button variant="outline" onClick={() => enrollments.refetch()}>Tentar novamente</Button>
+          <p>{t('Não conseguimos marcar as suas modalidades.')}</p>
+          <Button variant="outline" onClick={() => enrollments.refetch()}>{t('Tentar novamente')}</Button>
         </div>
       )}
       {sections.length > 1 && (

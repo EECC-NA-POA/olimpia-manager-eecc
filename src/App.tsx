@@ -27,6 +27,7 @@ import { isRefusal } from '@/lib/api/actionErrors';
 import { useDeviceCopy } from '@/hooks/useDeviceCopy';
 import { keepSite } from '@/lib/siteOffline';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
+import { t } from '@/i18n/t';
 
 // Global error handler for queries and mutations
 const handleQueryError = (error: any) => {
@@ -87,7 +88,7 @@ const queryClient = new QueryClient({
 });
 
 /** No mesmo lugar e com o mesmo texto do AuthProvider, que aparece antes: o círculo não pula */
-const OPENING = <div className="flex min-h-screen flex-col justify-center"><LoadingState text="Abrindo..." /></div>;
+const OPENING = <div className="flex min-h-screen flex-col justify-center"><LoadingState text={t('Abrindo...')} /></div>;
 
 const PRELOAD_DELAY_MS = 2_000;
 

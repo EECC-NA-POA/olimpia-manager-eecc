@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { EnrollmentOption } from "./useEventQuery";
+import { t } from '@/i18n/t';
 
 interface EventRegistrationParams {
   eventId: string;
@@ -18,7 +19,7 @@ export const useEventRegistration = (userId: string | undefined) => {
 
   return useMutation({
     mutationFn: async ({ eventId, option }: EventRegistrationParams) => {
-      if (!userId) throw new Error('Usuário não identificado');
+      if (!userId) throw new Error(t('Usuário não identificado'));
 
       const { data: role, error: roleCheckError } = await supabase
         .from('papeis_usuarios')

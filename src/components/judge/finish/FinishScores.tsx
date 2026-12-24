@@ -18,6 +18,7 @@ import type { RaceVenue } from '@/lib/venues';
 import { DefaultScores } from '../DefaultScores';
 import type { LauncherProps } from '../launchers';
 import { FinishLauncher } from './FinishLauncher';
+import { bit, t } from '@/i18n/t';
 
 const CROWD_LIMIT = 27;
 const isPaper = (mode: FinishMode) => mode === 'papel' || mode === 'final-papel';
@@ -65,11 +66,11 @@ export function FinishScores(props: LauncherProps) {
         <div className="space-y-3 rounded-xl bg-amber-50 p-3 text-amber-950 ring-2 ring-olimpics-orange-primary">
           <p className="flex items-center gap-2 font-display text-2xl font-bold leading-none">
             {isPaper(draft.mode) ? <ClipboardPen aria-hidden className="h-6 w-6 shrink-0" /> : <Timer aria-hidden className="h-6 w-6 shrink-0" />}
-            {isPaper(draft.mode) ? 'A folha ficou pela metade' : 'O relógio está correndo'}
+            {isPaper(draft.mode) ? t('A folha ficou pela metade') : t('O relógio está correndo')}
           </p>
-          <p>{isPaper(draft.mode) ? `Você passou ${count === 1 ? '1 linha' : `${count} linhas`}.` : count === 0 ? 'Ninguém chegou ainda.' : `Você marcou ${count === 1 ? '1 chegada' : `${count} chegadas`}.`}</p>
-          <Button className="h-16 w-full text-lg font-bold" onClick={() => open(draft.mode)}>{isPaper(draft.mode) ? 'Continuar a folha' : 'Voltar para a chegada'}</Button>
-          <Button variant="ghost" className="h-12 w-full underline" onClick={() => setDiscarded(draft.mode)}>Descartar e começar de novo</Button>
+          <p>{isPaper(draft.mode) ? t`Você passou ${count === 1 ? bit`1 linha` : bit`${count} linhas`}.` : count === 0 ? t('Ninguém chegou ainda.') : t`Você marcou ${count === 1 ? bit`1 chegada` : bit`${count} chegadas`}.`}</p>
+          <Button className="h-16 w-full text-lg font-bold" onClick={() => open(draft.mode)}>{isPaper(draft.mode) ? t('Continuar a folha') : t('Voltar para a chegada')}</Button>
+          <Button variant="ghost" className="h-12 w-full underline" onClick={() => setDiscarded(draft.mode)}>{t('Descartar e começar de novo')}</Button>
         </div>
       );
     }
@@ -81,7 +82,7 @@ export function FinishScores(props: LauncherProps) {
         </Button>
         <Button variant="outline" className="h-14 w-full text-lg" onClick={() => open(paper)}>
           <ClipboardPen aria-hidden className="mr-2 h-5 w-5" />
-          {live === 'final' ? 'Passar a final do papel' : 'Passar do papel'}
+          {live === 'final' ? t('Passar a final do papel') : t('Passar do papel')}
         </Button>
       </div>
     );
@@ -90,11 +91,11 @@ export function FinishScores(props: LauncherProps) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="Chegada" className="rounded-2xl border bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <section aria-label={t('Chegada')} className="rounded-2xl border bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="space-y-3">
           <h3 className="font-display text-3xl font-bold leading-none">{countEntrants(entrants.length, isTeamModality(modality))}</h3>
-          {canEdit && renderPhase('ao-vivo', 'papel', 'Marcar a chegada', entrants.map(({ id }) => id))}
-          {canEdit && finalists.length > 0 && renderPhase('final', 'final-papel', `Marcar a final (${finalists.length})`, finalists)}
+          {canEdit && renderPhase('ao-vivo', 'papel', t('Marcar a chegada'), entrants.map(({ id }) => id))}
+          {canEdit && finalists.length > 0 && renderPhase('final', 'final-papel', t`Marcar a final (${finalists.length})`, finalists)}
         </div>
         <div className="mt-4 space-y-3 lg:mt-0">
           <StartScene venue={getModalityVenue(modality, fields) as RaceVenue | null}>
@@ -106,9 +107,9 @@ export function FinishScores(props: LauncherProps) {
       <DefaultScores {...props} />
       {discarded && (
         <ConfirmDialog
-          title={isPaper(discarded) ? 'Descartar esta folha?' : 'Descartar esta chegada?'}
-          description={`${isPaper(discarded) ? 'As linhas passadas somem' : 'O relógio e as chegadas sem número somem'} deste celular. Os tempos que já têm dono continuam na lista.`}
-          confirmLabel="Descartar"
+          title={isPaper(discarded) ? t('Descartar esta folha?') : t('Descartar esta chegada?')}
+          description={t`${isPaper(discarded) ? bit`As linhas passadas somem` : bit`O relógio e as chegadas sem número somem`} deste celular. Os tempos que já têm dono continuam na lista.`}
+          confirmLabel={t('Descartar')}
           destructive
           onConfirm={() => { writeFinish(drafts.find(other => other.mode === discarded)!.key, null); setDiscarded(null); }}
           onClose={() => setDiscarded(null)}

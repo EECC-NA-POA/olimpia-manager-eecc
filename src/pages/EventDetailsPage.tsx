@@ -10,6 +10,7 @@ import { ENROLL_PARAM, EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { fetchRoleCodes } from '@/lib/access/eventRoles';
 import { supabase } from '@/lib/supabase';
 import { fetchUserProfile } from '@/services/authService';
+import { t } from '@/i18n/t';
 
 type EventAccess = 'ok' | 'not-found' | 'not-registered';
 
@@ -55,15 +56,15 @@ const EventDetailsPage = () => {
       navigate(`/event/${eventId}?${ENROLL_PARAM}=1`, { replace: true });
       return;
     }
-    toast.warning('Este evento não está mais disponível. Escolha outro.');
+    toast.warning(t('Este evento não está mais disponível. Escolha outro.'));
     navigate(EVENT_SELECTION_ROUTE, { replace: true });
   }, [access, eventId, navigate, setCurrentEventId]);
 
   if (isError) {
     return (
       <div className="pb-8 text-center">
-        <ErrorState onRetry={() => refetch()} message="Não foi possível abrir o evento" />
-        <Button asChild variant="outline"><Link to={EVENT_SELECTION_ROUTE}>Ver os meus eventos</Link></Button>
+        <ErrorState onRetry={() => refetch()} message={t('Não foi possível abrir o evento')} />
+        <Button asChild variant="outline"><Link to={EVENT_SELECTION_ROUTE}>{t('Ver os meus eventos')}</Link></Button>
       </div>
     );
   }

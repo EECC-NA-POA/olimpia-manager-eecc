@@ -8,6 +8,7 @@ import { formatEventDates, getEventCity, getEventPath, getPublicSituation, keepH
 import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { EventPoster } from './EventPoster';
+import { t } from '@/i18n/t';
 
 /** Cartaz e texto lado a lado. A coluna do cartaz acompanha a tela, para sobrar espaço ao nome com letra grande. */
 export const ROW_GRID = 'grid grid-cols-[min(7rem,30vw)_minmax(0,1fr)] gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6';
@@ -35,7 +36,7 @@ const Deadline = ({ event, isRegistered }: EventLineProps) => {
   if (isRegistered && kind !== 'happening') return null;
   return (
     <p className={cn('text-balance font-display text-[min(1.25rem,6.4vw)]/[1.2] font-semibold', canEnroll || isRegistered ? 'text-primary' : 'text-foreground/80')}>
-      {isRegistered ? 'Acontecendo agora' : (
+      {isRegistered ? t('Acontecendo agora') : (
         <span className={cn(countdown && 'box-decoration-clone rounded-sm bg-olimpics-orange-primary px-1.5 py-0.5 text-foreground')}>{deadline}</span>
       )}
     </p>
@@ -66,7 +67,7 @@ export function EventRow({ event, owner, isRegistered, canEnroll }: EventRowProp
           <h3 className={cn(NAME_CLASS, 'text-[min(1.625rem,7.2vw)]/[1.02] lg:text-[2rem]/[1.02]')}><EventLink event={event} /></h3>
           <Deadline event={event} isRegistered={isRegistered} />
           <div className="text-balance break-words leading-snug text-foreground/80">
-            <p className="font-semibold text-foreground first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
+            <p className="font-semibold text-foreground first-letter:uppercase">{formatEventDates(event, true) || t('Data a confirmar')}</p>
             {where && <p>{where}</p>}
           </div>
           {about && <p className="hidden max-w-prose break-words leading-snug text-foreground/80 lg:line-clamp-2">{about}</p>}
@@ -79,7 +80,7 @@ export function EventRow({ event, owner, isRegistered, canEnroll }: EventRowProp
                 canEnroll && 'group-hover:bg-primary/90',
               )}
             >
-              {canEnroll ? 'Ver e se inscrever' : 'Ver evento'}
+              {canEnroll ? t('Ver e se inscrever') : t('Ver evento')}
             </span>
           </div>
         </div>
@@ -106,7 +107,7 @@ export function EventLine({ event, owner, isRegistered }: EventLineProps) {
         {owner === undefined ? <Skeleton className="h-5 w-32" /> : owner && <p className="text-balance break-words">{keepHyphen(owner)}</p>}
         <h3 className={cn(NAME_CLASS, 'text-[min(1.375rem,7vw)]/[1.05] lg:text-2xl/[1.05]')}><EventLink event={event} /></h3>
         <Deadline event={event} isRegistered={isRegistered} />
-        <p className="first-letter:uppercase">{formatEventDates(event, true) || 'Data a confirmar'}</p>
+        <p className="first-letter:uppercase">{formatEventDates(event, true) || t('Data a confirmar')}</p>
       </div>
       <ChevronRight className="h-5 w-5 text-primary" aria-hidden />
     </article>

@@ -100,13 +100,12 @@ export function toChanges({ rules, plan, scores, players, judgeId, now }: NoteCo
     const sides = all.some(({ isEmpty }) => isEmpty) ? [] : all;
     const held = seats.filter(seat => seat.number === number);
     const conferida = toChecked(false, getTime(number));
-    const { one } = rules.sport.place;
     const left = held.filter(({ id }) => findPlayer(id) && !sides.some(side => side.id === id))
       .map(({ athleteId, id }) => write(athleteId, findPlayer(id)!, number, { lugar: null, equipe: null, conferida }));
     const arrived = result ? [] : sides.flatMap(({ id, slot, isProvisional }, index) => {
       const player = id && id !== slot && !isProvisional ? findPlayer(id) : undefined;
       const lane = court * 2 - 1 + index;
-      const lugar = { value: lane, text: `${one.charAt(0).toUpperCase()}${one.slice(1)} ${court}` };
+      const lugar = { value: lane, text: `${rules.sport.place.saved} ${court}` };
       return listAthletes(player).filter(athleteId => !held.some(seat => seat.athleteId === athleteId && seat.lane === lane))
         .map(athleteId => write(athleteId, player!, number, { lugar, equipe: toTeam(player!), conferida }));
     });

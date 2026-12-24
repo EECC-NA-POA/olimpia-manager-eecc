@@ -3,6 +3,7 @@ import { formatSaved, SITUATION_KEY } from '@/lib/scoring';
 import { describeSituation, getCriteria, getMarks, OWN_SHEET, SHEETS } from '@/lib/votes';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { getSheetTotal } from './criteriaEntries';
+import { t, tSaved } from '@/i18n/t';
 
 interface SheetMarksProps {
   values: Score['values'];
@@ -23,15 +24,15 @@ export function SheetMarks({ values, modelFields, isWork }: SheetMarksProps) {
       {situation && <span className="font-semibold">{describeSituation(situation, isWork)}</span>}
       {sheets.map(({ sheet, total, marks }) => (
         <span key={sheet} className="block">
-          <span className="block text-sm">{sheet === OWN_SHEET ? 'Sua nota' : `Jurado ${sheet}`}</span>
+          <span className="block text-sm">{sheet === OWN_SHEET ? t('Sua nota') : t`Jurado ${sheet}`}</span>
           <span className="flex flex-wrap items-center gap-1 font-display text-xl font-bold leading-7 tabular-nums">
             {parts.map(part => (
               <span key={part.id} className="min-w-8 rounded border bg-white px-1 text-center">
-                <span className="sr-only">{part.rotulo_campo}: </span>
+                <span className="sr-only">{tSaved(part.rotulo_campo)}: </span>
                 {marks[part.chave_campo] ? formatSaved(part, marks[part.chave_campo].text) : '-'}
               </span>
             ))}
-            <span className="pl-1"><span aria-hidden>= </span><span className="sr-only">Total: </span>{total.text}</span>
+            <span className="pl-1"><span aria-hidden>= </span><span className="sr-only">{t('Total:')} </span>{total.text}</span>
           </span>
         </span>
       ))}

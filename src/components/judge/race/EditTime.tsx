@@ -15,6 +15,7 @@ import { RefusalActions } from '../RefusalActions';
 import { useQueueAction } from '../useQueueAction';
 import { WhoRan } from '../WhoRan';
 import { TimeEntry } from './TimeEntry';
+import { bit, rich, t } from '@/i18n/t';
 
 const OUTSIDER = 'outsider';
 
@@ -67,26 +68,26 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
     setQuestion('reason');
   };
 
-  const title = asked ? `Quem competiu pela ${race.getName(asked.id)}?` : question === 'reason' ? `O que houve com ${call}?`
-    : question === 'owner' || question === 'outsider' ? `De quem é este tempo? ${race.describeMark(mark!)}`
-    : `${person.lane === null ? '' : `Raia ${person.lane}: `}${name}`;
+  const title = asked ? t`Quem competiu pela ${race.getName(asked.id)}?` : question === 'reason' ? t`O que houve com ${call}?`
+    : question === 'owner' || question === 'outsider' ? t`De quem é este tempo? ${race.describeMark(mark!)}`
+    : t`${person.lane === null ? bit`` : bit`Raia ${person.lane}: `}${name}`;
   const context = `${toSentence(race.describeHeat(heat))}, ${race.title}`;
   const back = () => { setQuestion(null); setOwner(null); };
-  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>Voltar</Button>;
+  const backButton = <Button variant="outline" className="h-14 shrink-0 text-base" onClick={back}>{t('Voltar')}</Button>;
   // A pergunta de apagar já cuida do voltar do celular
   useBackButton(asked || (question && question !== 'delete') ? 1 : 0, asked ? () => setAsked(null) : back);
 
   return (
     <LauncherShell
       title={context}
-      description={`Tempo de ${name}`}
+      description={t`Tempo de ${name}`}
       screen={asked ? `correu:${asked.id}` : question && question !== 'delete' ? question : 'tempo'}
       onClose={onClose}
       header={(
         <div aria-live="polite">
           <p className="truncate text-sm">{context}</p>
           <p className="line-clamp-2 font-display text-3xl font-bold leading-none max-[340px]:text-2xl max-[340px]:leading-none">{title}</p>
-          {!question && !asked && mark && <p className="mt-1">Agora: <strong>{race.describeMark(mark)}</strong></p>}
+          {!question && !asked && mark && <p className="mt-1">{rich`Agora: ${<strong>{race.describeMark(mark)}</strong>}`}</p>}
         </div>
       )}
     >
@@ -102,7 +103,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
         <>
           <div className={SCROLL_AREA}>
             <ChoiceList
-              label="O que houve"
+              label={t('O que houve')}
               choices={race.situations}
               value={mark && 'situation' in mark ? mark.situation : null}
               onPick={situation => save([...(owner ? [{ ...owner, mark: mark! }] : []), { ...person, mark: { situation } }])}
@@ -114,15 +115,15 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
         <>
           <div className={SCROLL_AREA}>
             <ChoiceList
-              label="De quem é este tempo"
+              label={t('De quem é este tempo')}
               value={null}
               choices={[
                 ...people.filter(({ id }) => id !== person.id && race.canSave(id)).map(({ id, lane }) => {
                   const otherMark = getMark(id);
-                  const text = otherMark ? `troca com ${race.describeMark(otherMark)}` : 'ainda sem tempo';
-                  return { value: id, label: race.getName(id), hint: toSentence(lane === null ? text : `raia ${lane}, ${text}`) };
+                  const text = otherMark ? t`troca com ${race.describeMark(otherMark)}` : t('ainda sem tempo');
+                  return { value: id, label: race.getName(id), hint: toSentence(lane === null ? text : t`raia ${lane}, ${text}`) };
                 }),
-                { value: OUTSIDER, label: 'De quem não era desta bateria' },
+                { value: OUTSIDER, label: t('De quem não era desta bateria') },
               ]}
               onPick={id => id === OUTSIDER ? setQuestion(OUTSIDER) : giveTo(id)}
             />
@@ -140,7 +141,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
           {refusal && (
             <div className="shrink-0 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              <p>{refusal.type === 'refused' && <strong>O sistema não aceitou esta marca. </strong>}{refusal.text}</p>
+              <p>{refusal.type === 'refused' && <strong>{t('O sistema não aceitou esta marca.')} </strong>}{refusal.text}</p>
               <RefusalActions ids={refusal.ids} type={refusal.type} onDone={onClose} />
             </div>
           )}
@@ -151,32 +152,32 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
             isPaused={question === 'delete'}
             onSave={time => save([{ ...person, mark: time }])}
           />
-          <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('reason')}>O que houve</Button>
+          <Button variant="outline" className="h-14 shrink-0 text-base" onClick={() => setQuestion('reason')}>{t('O que houve')}</Button>
           {mark && 'ms' in mark && (
-            <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra {race.noun}</Button>
+            <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => setQuestion('owner')}>{t`Este tempo é de outra ${race.noun}`}</Button>
           )}
           {isOwn && (
             <Button variant="ghost" className="h-12 shrink-0 text-base text-destructive" onClick={() => setQuestion('delete')}>
               <Trash2 className="mr-2 h-4 w-4" />
-              Apagar este {mark && 'ms' in mark ? 'tempo' : 'resultado'}
+              {t`Apagar este ${mark && 'ms' in mark ? bit`tempo` : bit`resultado`}`}
             </Button>
           )}
         </div>
       )}
       {question === 'delete' && (removed ?? mark) && (
         <ConfirmDialog
-          title={`Apagar o resultado de ${call}?`}
-          description={`${race.describeMark(removed ?? mark!)} sai da bateria, e o atleta deixa de ver.`}
-          confirmLabel="Apagar"
+          title={t`Apagar o resultado de ${call}?`}
+          description={t`${race.describeMark(removed ?? mark!)} sai da bateria, e o atleta deixa de ver.`}
+          confirmLabel={t('Apagar')}
           destructive
           isSaving={isSending}
           onConfirm={() => {
             setRemoved(mark);
             void run({
               store: () => race.remove(person.id, heat),
-              sentText: `Nota de ${name} apagada`,
-              storedText: `Nota de ${name} apagada neste celular`,
-              refusedText: 'A nota ainda não foi apagada',
+              sentText: t`Nota de ${name} apagada`,
+              storedText: t`Nota de ${name} apagada neste celular`,
+              refusedText: t('A nota ainda não foi apagada'),
               onDone: onClose,
             });
           }}
