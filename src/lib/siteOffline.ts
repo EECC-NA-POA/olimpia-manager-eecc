@@ -3,7 +3,7 @@ import { clearCopies } from '@/lib/deviceCopy';
 import type { AuthUser } from '@/types/auth';
 
 /** Para quem o site e os dados do evento ficam guardados no aparelho e abrem sem internet. 'nobody' também desliga e apaga em quem já tinha. */
-const KEEPS_SITE_FOR = 'nobody' as 'nobody' | 'judges' | 'everyone';
+const KEEPS_SITE_FOR = 'judges' as 'nobody' | 'judges' | 'everyone';
 
 export const isSiteKeptFor = (user: AuthUser | null) =>
   !!user && (KEEPS_SITE_FOR === 'everyone' || (KEEPS_SITE_FOR === 'judges' && (showsInMenu(user, 'juiz') || showsInMenu(user, 'monitor'))));
