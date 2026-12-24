@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowLeftRight, CircleUserRound, LogOut } from 'lucide-react';
+import { ArrowLeftRight, CircleUserRound, LogOut, Smartphone } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { EVENT_SELECTION_ROUTE } from '@/constants/routes';
 import { cn } from '@/lib/utils';
+import { InstallApp } from './InstallApp';
 import { FOCUS_RING, SheetLink, UnreadBadge, useLogout } from './parts';
 import type { TaskMenu } from './useTaskMenu';
 
@@ -54,6 +55,14 @@ export function MenuSheet({ menu: { eventName, groups, current, isLoading }, chi
                 <CircleUserRound className="shrink-0" />
                 Meu perfil
               </SheetLink>
+              <InstallApp>
+                {install => (
+                  <button type="button" onClick={install} className={TILE}>
+                    <Smartphone className="shrink-0" />
+                    Instalar no celular
+                  </button>
+                )}
+              </InstallApp>
               <button type="button" onClick={logout} className={cn(TILE, 'text-red-700 [&:not([aria-current])_svg]:text-red-700')}>
                 <LogOut className="shrink-0" />
                 Sair

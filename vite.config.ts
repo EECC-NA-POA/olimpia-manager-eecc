@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { execSync } from "child_process";
+import { createHash } from "crypto";
+import { readFileSync } from "fs";
 
 // Get Git commit hash and build time
 const getGitHash = () => {
@@ -12,6 +14,9 @@ const getGitHash = () => {
     return 'unknown';
   }
 };
+
+/** Muda só quando o public/sw.js muda: vai no endereço dele, para nenhum intermediário entregar o antigo */
+const getWorkerVersion = () => createHash('sha256').update(readFileSync(path.resolve(__dirname, 'public/sw.js'))).digest('hex').slice(0, 8);
 
 const getBuildTime = () => {
   return new Date().toISOString();
@@ -72,7 +77,10 @@ export default defineConfig(({ mode, command }) => {
     define: {
       'import.meta.env.VITE_COMMIT_HASH': JSON.stringify(getGitHash()),
       'import.meta.env.VITE_BUILD_TIME': JSON.stringify(getBuildTime()),
+      'import.meta.env.VITE_WORKER_VERSION': JSON.stringify(getWorkerVersion()),
     },
+    // A lista dos arquivos de cada versão, que o public/sw.js usa para guardar o site inteiro no aparelho
+    build: { manifest: 'assets/arquivos.json' },
     esbuild: {
       // Remove console.*/debugger do bundle de produção — evita vazar PII
       // (nomes, CPF, email, listas de atletas) para o console do navegador.

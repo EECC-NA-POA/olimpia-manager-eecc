@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { clearEventDraft } from '@/components/events/eventDraft';
 import { clearSessionDrafts } from '@/hooks/useSessionDraft';
+import { clearSavedProfiles } from '@/lib/savedProfile';
 import { supabase, AUTH_STORAGE_KEY } from '@/lib/supabase';
 
 const SIGN_OUT_TIMEOUT_MS = 4_000;
@@ -33,6 +34,7 @@ export const useSignOut = () => {
       localStorage.removeItem('currentEventId');
       clearEventDraft();
       clearSessionDrafts();
+      clearSavedProfiles();
       queryClient.clear();
       setLoading(false);
     }

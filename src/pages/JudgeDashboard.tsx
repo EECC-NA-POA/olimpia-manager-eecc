@@ -17,6 +17,7 @@ import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { ScoreQueueProvider } from '@/hooks/useScoreQueue';
 import { useScores, useScoringModel } from '@/hooks/useScoring';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { hasLoadFailed } from '@/lib/api/queryStatus';
 import { getRulesKind } from '@/lib/scoringTemplates';
 
 export default function JudgeDashboard() {
@@ -31,9 +32,10 @@ function JudgeDashboardContent() {
   const { user, currentEventId } = useAuth();
   const modalityPanel = useUrlPanel('modalidade');
   const modalities = useEventModalities(currentEventId!);
-  const { data: readOnlyEvent, isError: hasCheckFailed } = useReadOnlyEvent(user?.id, currentEventId);
+  const readOnlyQuery = useReadOnlyEvent(user?.id, currentEventId);
+  const readOnlyEvent = readOnlyQuery.data;
   // Sem conseguir conferir se o evento fechou, o juiz lança assim mesmo: quem aceita ou recusa a nota é o servidor
-  const canEdit = readOnlyEvent ? !readOnlyEvent.isReadOnly : hasCheckFailed;
+  const canEdit = readOnlyEvent ? !readOnlyEvent.isReadOnly : hasLoadFailed(readOnlyQuery);
 
   if (!user || !currentEventId) return null;
 

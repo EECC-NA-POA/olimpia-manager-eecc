@@ -6,9 +6,11 @@ import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { useAuth } from '@/contexts/AuthContext';
 import { goBackScreens } from '@/hooks/useBackButton';
 import { useNavigation } from '@/hooks/useNavigation';
+import { getHomePath } from '@/lib/access/roles';
 import ErrorBoundary from './ErrorBoundary';
 import { Footer } from './Footer';
 import { BottomBar } from './navigation/BottomBar';
+import { InstallInvite } from './navigation/InstallApp';
 import { type Detail, type Heading, PageHeader, PageProvider } from './navigation/PageHeader';
 import { Sidebar } from './navigation/Sidebar';
 import { TopBar } from './navigation/TopBar';
@@ -20,7 +22,7 @@ const CONTENT_ID = 'conteudo';
 /** Moldura das telas logadas. Só mostra a tela depois de saber os papéis da pessoa no evento. */
 export default function MainNavigation() {
   useNavigation();
-  const { isProfileLoading, profileError, reloadProfile } = useAuth();
+  const { user, isProfileLoading, profileError, reloadProfile } = useAuth();
   const { pathname, search, state } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -62,7 +64,10 @@ export default function MainNavigation() {
             <PageProvider value={page}>
               {/* Se uma tela quebrar, o menu continua. O que ela tinha buscado pode ser a causa: tentar de novo busca outra vez. */}
               <ErrorBoundary resetKey={pathname + search} onRetry={() => queryClient.removeQueries({ type: 'inactive' })}>
-                <Suspense fallback={<LoadingState />}><Outlet /></Suspense>
+                <Suspense fallback={<LoadingState />}>
+                  <Outlet />
+                  {pathname === getHomePath(user) && !search && <InstallInvite />}
+                </Suspense>
               </ErrorBoundary>
             </PageProvider>
           ) : profileError ? (

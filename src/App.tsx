@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryCache, MutationCache, onlineManager } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Outlet, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { SessionTimeoutProvider } from "@/components/providers/SessionTimeoutProvider";
@@ -24,6 +24,7 @@ import PublicEventPage from "./pages/PublicEventPage";
 import { ForgotPasswordPage, getNextPages, getPagesAt, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, ResetPasswordPage } from "./pages/lazyPages";
 
 import { isRefusal } from '@/lib/api/actionErrors';
+import { keepSite } from '@/lib/siteOffline';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
 
 // Global error handler for queries and mutations
@@ -42,6 +43,9 @@ const handleQueryError = (error: any) => {
     // Don't show toast here - let the AuthProvider handle it
   }
 };
+
+// A biblioteca supõe que há internet ao abrir. Sem isto, a página aberta sem ela não busca nada quando ela volta.
+if (!navigator.onLine) onlineManager.setOnline(false);
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -104,6 +108,7 @@ function AppContent() {
       for (const page of getNextPages(user, pathname)) {
         if (isActive) await page.preload();
       }
+      if (isActive) keepSite(user);
     }, PRELOAD_DELAY_MS);
     return () => {
       isActive = false;

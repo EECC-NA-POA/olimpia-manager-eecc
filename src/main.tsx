@@ -1,5 +1,6 @@
 
 import './lib/oldPhones';
+import './lib/install';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './i18n'; // Initialize i18n before App

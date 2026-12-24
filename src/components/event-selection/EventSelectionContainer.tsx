@@ -17,7 +17,7 @@ export function EventSelectionContainer() {
   const { user, signOut, currentEventId } = useAuth();
   const { canCreateEvents } = useCanCreateEvents();
 
-  const { data: needsBranch, isLoading: isCheckingBranch, refetch: recheckBranch } = useNeedsBranch(user?.id);
+  const { data: needsBranch, isLoading: isCheckingBranch, refetch: recheckBranch } = useNeedsBranch(user);
 
   if (!user) return null;
 
