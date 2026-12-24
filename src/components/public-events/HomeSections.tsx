@@ -1,8 +1,9 @@
-import { ExternalLink, Instagram } from 'lucide-react';
+import { CircleHelp, ExternalLink, Instagram } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import eeccLogo from '@/assets/brand/eecc.webp';
 import novaAcropoleLogo from '@/assets/brand/nova-acropole.webp';
 import { Button } from '@/components/ui/button';
+import { QUESTIONS_ROUTE } from '@/constants/routes';
 import { cn } from '@/lib/utils';
 import { EventVideo } from './EventVideo';
 import { TorchArt } from './HomeTop';
@@ -73,6 +74,8 @@ export const SchoolClosing = ({ hasArt }: { hasArt: boolean }) => (
   </section>
 );
 
+const FOOTER_LINK = 'flex min-h-11 items-center gap-2 font-medium text-primary hover:underline';
+
 const LINKS = [
   { label: 'Instagram da escola', href: 'https://www.instagram.com/escola.esporte.coracao', icon: Instagram },
   { label: 'Instagram da Nova Acrópole', href: 'https://www.instagram.com/novaacropolebrasilsul', icon: Instagram },
@@ -83,9 +86,10 @@ export const SchoolFooter = () => (
   <section className="bg-white">
     <div className={cn(PAGE_WIDTH, 'flex items-center justify-between gap-4 py-6 lg:py-10')}>
       <ul>
+        <li><Link to={QUESTIONS_ROUTE} className={FOOTER_LINK}><CircleHelp className="h-5 w-5 shrink-0" aria-hidden />Perguntas frequentes</Link></li>
         {LINKS.map(({ label, href, icon: Icon }) => (
           <li key={href}>
-            <a href={href} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 font-medium text-primary hover:underline">
+            <a href={href} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
               <Icon className="h-5 w-5 shrink-0" aria-hidden />
               {label}
             </a>

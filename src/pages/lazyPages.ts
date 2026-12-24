@@ -10,6 +10,7 @@ export const MenuShell = lazyPage(() => import('@/components/MainNavigation'));
 export const LoginPage = lazyPage(() => import('./Login'));
 export const ForgotPasswordPage = lazyPage(() => import('./ForgotPassword'));
 export const ResetPasswordPage = lazyPage(() => import('./ResetPassword'));
+export const QuestionsPage = lazyPage(() => import('./Questions'));
 
 interface AppPage {
   path: string;

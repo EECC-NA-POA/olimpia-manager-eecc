@@ -12,7 +12,7 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RedirectIfLoggedIn } from "@/components/auth/RedirectIfLoggedIn";
 import { LoadingState } from "@/components/dashboard/components/LoadingState";
 import { EventsHome } from "@/components/public-events/EventsHome";
-import { isPublicPath } from "@/constants/routes";
+import { isPublicPath, QUESTIONS_ROUTE } from "@/constants/routes";
 import { getHomePath } from "@/lib/access/roles";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollToTop } from "@/components/ScrollToTop";
@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import PublicEventPage from "./pages/PublicEventPage";
-import { ForgotPasswordPage, getNextPages, getPagesAt, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, ResetPasswordPage } from "./pages/lazyPages";
+import { ForgotPasswordPage, getNextPages, getPagesAt, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, QuestionsPage, ResetPasswordPage } from "./pages/lazyPages";
 
 import { isRefusal } from '@/lib/api/actionErrors';
 import { keepSite } from '@/lib/siteOffline';
@@ -132,6 +132,7 @@ function AppContent() {
               <Route path="/login" element={<RedirectIfLoggedIn><LoginPage /></RedirectIfLoggedIn>} />
               <Route path="/events" element={<EventsHome />} />
               <Route path="/event/:slug" element={<PublicEventPage />} />
+              <Route path={QUESTIONS_ROUTE} element={<QuestionsPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
