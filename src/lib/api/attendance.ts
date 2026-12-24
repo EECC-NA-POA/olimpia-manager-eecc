@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { ActionError } from './actionErrors';
+import { ActionError, isRefusal } from './actionErrors';
 import { fetchAllPages, fetchByIds } from './fetchAllPages';
 
 export type AttendanceStatus = 'presente' | 'atrasado' | 'ausente';
@@ -26,6 +26,9 @@ export interface RollCall {
   createdBy: string;
   creatorName?: string;
 }
+
+/** O que só quem criou a chamada pode mudar */
+export type RollCallDetails = Pick<RollCall, 'start' | 'end' | 'description' | 'notes'>;
 
 export interface RollCallMark {
   rollCallId: string;
@@ -58,12 +61,21 @@ export async function fetchRepresentations(eventId: string): Promise<Representat
 /** O que fica gravado quando a pessoa não escreve a descrição. Não diz nada a quem lê, então não aparece nas telas. */
 const DEFAULT_DESCRIPTION = 'Chamada de presença';
 
+const ROLL_CALL_COLUMNS = 'id, modalidade_rep_id, data_hora_inicio, data_hora_fim, descricao, observacoes, criado_por';
+
+const toDetails = (row: any): RollCallDetails => ({
+  start: row.data_hora_inicio,
+  end: row.data_hora_fim,
+  description: !row.descricao || row.descricao === DEFAULT_DESCRIPTION ? '' : row.descricao,
+  notes: row.observacoes ?? '',
+});
+
 /** Chamadas das representações dadas, da mais nova para a mais antiga */
 export async function fetchRollCalls(representations: Representation[]): Promise<RollCall[]> {
   const rows = await fetchByIds<any>(representations.map(({ id }) => id), (ids, from, to) =>
     supabase
       .from('chamadas')
-      .select('id, modalidade_rep_id, data_hora_inicio, data_hora_fim, descricao, observacoes, criado_por')
+      .select(ROLL_CALL_COLUMNS)
       .in('modalidade_rep_id', ids)
       .order('id')
       .range(from, to)
@@ -74,10 +86,7 @@ export async function fetchRollCalls(representations: Representation[]): Promise
     .map(row => ({
       id: row.id,
       representation: byId.get(row.modalidade_rep_id)!,
-      start: row.data_hora_inicio,
-      end: row.data_hora_fim,
-      description: !row.descricao || row.descricao === DEFAULT_DESCRIPTION ? '' : row.descricao,
-      notes: row.observacoes ?? '',
+      ...toDetails(row),
       createdBy: row.criado_por,
       creatorName: names.get(row.criado_por),
     }))
@@ -117,57 +126,56 @@ export async function fetchMarks(rollCallIds: string[]): Promise<RollCallMark[]>
   return rows.map(({ chamada_id, atleta_id, status }) => ({ rollCallId: chamada_id, athleteId: atleta_id, status }));
 }
 
-export interface SaveRollCallParams {
+/** Como a chamada está agora no sistema. Nulo quando ela não está mais lá. */
+export async function fetchRollCallDetails(id: string): Promise<RollCallDetails | null> {
+  // Sem repetir sozinha: quem espera é a fila do aparelho
+  const { data, error } = await supabase.from('chamadas').select(ROLL_CALL_COLUMNS).eq('id', id).retry(false);
+  if (error) throw error;
+  return data[0] ? toDetails(data[0]) : null;
+}
+
+export const createGoneError = () => new ActionError('Esta chamada foi excluída, ou você não pode mais vê-la.');
+
+interface SaveDetailsParams {
   /** Criado no celular: repetir o envio com internet ruim não cria duas chamadas */
   id: string;
   isNew: boolean;
   representationId: string;
   userId: string;
-  /** Nulo = os dados da chamada não mudaram */
-  details: { start: string; end: string | null; description: string; notes: string } | null;
-  marks: { athleteId: string; status: AttendanceStatus }[];
+  details: RollCallDetails;
 }
 
-const updateDetails = async ({ id, userId }: SaveRollCallParams, columns: object) => {
+/** Cria a chamada, ou muda a data, a descrição e a observação dela */
+export async function saveRollCallDetails({ id, isNew, representationId, userId, details }: SaveDetailsParams) {
+  const columns = {
+    data_hora_inicio: details.start,
+    data_hora_fim: details.end,
+    descricao: details.description || DEFAULT_DESCRIPTION,
+    observacoes: details.notes || null,
+  };
+  if (isNew) {
+    const { error } = await supabase.from('chamadas').insert({ id, modalidade_rep_id: representationId, criado_por: userId, ...columns });
+    if (!error) return;
+    // Já existe: uma tentativa anterior chegou ao servidor
+    if (error.code !== '23505') throw error;
+  }
   const { data, error } = await supabase
     .from('chamadas')
     .update({ ...columns, atualizado_em: new Date().toISOString(), atualizado_por: userId })
     .eq('id', id)
     .select('id');
   if (error) throw error;
-  if (data.length === 0) throw new ActionError('Só quem criou a chamada pode mudar a data e a descrição dela.');
-};
+  if (data.length > 0) return;
+  throw await fetchRollCallDetails(id) ? new ActionError('Só quem criou a chamada pode mudar a data e a descrição dela.') : createGoneError();
+}
 
-/** Grava só o que mudou. Pode ser repetida depois de uma falha. */
-export async function saveRollCall(params: SaveRollCallParams) {
-  const { id, isNew, representationId, userId, details, marks } = params;
-  if (details) {
-    const columns = {
-      data_hora_inicio: details.start,
-      data_hora_fim: details.end,
-      descricao: details.description || DEFAULT_DESCRIPTION,
-      observacoes: details.notes || null,
-    };
-    if (isNew) {
-      const { error } = await supabase.from('chamadas').insert({ id, modalidade_rep_id: representationId, criado_por: userId, ...columns });
-      // Já existe: a tentativa anterior chegou ao servidor
-      if (error?.code === '23505') await updateDetails(params, columns);
-      else if (error) throw error;
-    } else {
-      await updateDetails(params, columns);
-    }
-  }
-
-  if (marks.length === 0) return;
+/** Pode ser repetida depois de uma falha: cada pessoa tem uma marca só em cada chamada */
+export async function saveMarks(rollCallId: string, userId: string, marks: Omit<RollCallMark, 'rollCallId'>[]) {
   const { error } = await supabase.from('chamada_presencas').upsert(
-    marks.map(({ athleteId, status }) => ({ chamada_id: id, atleta_id: athleteId, status, registrado_por: userId })),
+    marks.map(({ athleteId, status }) => ({ chamada_id: rollCallId, atleta_id: athleteId, status, registrado_por: userId })),
     { onConflict: 'chamada_id,atleta_id' }
   );
-  if (error && isNew) {
-    console.error('Falha ao gravar as presenças', error);
-    throw new ActionError('A chamada foi criada, mas as presenças ainda não foram gravadas. Toque em salvar de novo.');
-  }
-  if (error) throw error;
+  if (error) throw isRefusal(error) && !(await fetchRollCallDetails(rollCallId)) ? createGoneError() : error;
 }
 
 /** Tenta apagar primeiro a chamada: sem permissão, as presenças dela continuam como estavam */

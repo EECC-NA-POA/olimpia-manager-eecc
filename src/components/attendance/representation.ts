@@ -11,8 +11,8 @@ export const hasManyBranches = (mine: Representation[]) => new Set(mine.map(({ b
 export const getNewDraftTarget = (representationId: string) => `nova-${representationId}`;
 
 /**
- * A internet pode cair depois de a chamada nova ser criada e antes de as presenças serem gravadas.
- * Aberta pela lista, ela continua no rascunho de chamada nova, com o que a pessoa já marcou.
+ * Rascunho de antes da fila de envio: a chamada nova podia já estar no sistema, sem as presenças.
+ * Aberta pela lista, ela continua nele, com o que a pessoa já tinha marcado.
  */
 export const getDraftTarget = (userId: string, { id, representation }: RollCall) => {
   const newDraftTarget = getNewDraftTarget(representation.id);

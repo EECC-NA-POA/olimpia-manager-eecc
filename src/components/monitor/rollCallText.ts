@@ -1,6 +1,8 @@
 import { format, isThisYear, isToday, isYesterday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import type { RollCall } from '@/lib/api/attendance';
+import type { AttendanceStatus, RollCall } from '@/lib/api/attendance';
+
+export const STATUS_TEXT: Record<AttendanceStatus, string> = { presente: 'Veio', atrasado: 'Atrasado', ausente: 'Faltou' };
 
 const getDayText = (date: Date) => {
   if (isToday(date)) return 'Hoje';

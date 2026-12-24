@@ -7,8 +7,6 @@ import {
   fetchRollCallHistory,
   fetchRollCalls,
   type RollCall,
-  saveRollCall,
-  type SaveRollCallParams,
 } from '@/lib/api/attendance';
 import { fetchAthleteNumbers } from '@/lib/api/modalityEnrollments';
 import { dropOtherBranchAbsences } from '@/lib/attendanceReport';
@@ -55,24 +53,15 @@ export const useAttendanceReport = (eventId: string, rollCalls: RollCall[]) => {
   });
 };
 
-const refresh = (queryClient: QueryClient) =>
+export const refreshRollCalls = (queryClient: QueryClient) =>
   Promise.all(['roll-calls', 'roll-call-marks', 'roll-call-history', 'attendance-report'].map(key =>
     queryClient.invalidateQueries({ queryKey: [key] })
   ));
-
-/** `onSaved`: assim que o servidor confirma, antes de a lista, que mostra o que não foi salvo, ser relida */
-export const useSaveRollCall = (onSaved: () => void) =>
-  useSaveMutation({
-    save: (params: SaveRollCallParams) => saveRollCall(params).then(onSaved),
-    getSuccessText: () => 'Chamada salva',
-    errorText: 'A chamada não foi salva',
-    refresh,
-  });
 
 export const useDeleteRollCall = () =>
   useSaveMutation({
     save: deleteRollCall,
     getSuccessText: () => 'Chamada excluída',
     errorText: 'A chamada não foi excluída',
-    refresh,
+    refresh: refreshRollCalls,
   });

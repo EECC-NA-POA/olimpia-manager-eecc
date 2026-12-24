@@ -3,10 +3,10 @@ import { useSingleTap } from '@/hooks/useSingleTap';
 import type { AttendanceStatus } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { cn } from '@/lib/utils';
+import { STATUS_TEXT } from './rollCallText';
 
 export const hasCome = (status: AttendanceStatus | undefined) => status === 'presente' || status === 'atrasado';
 
-const STATUS_TEXT: Record<AttendanceStatus, string> = { presente: 'Veio', atrasado: 'Atrasado', ausente: 'Faltou' };
 const PERSON_CLASS = 'grid min-h-[3.75rem] min-w-0 flex-1 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 self-stretch py-2 pl-3 pr-2 text-left';
 
 interface AttendanceRowProps {

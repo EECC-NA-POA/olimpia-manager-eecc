@@ -10,11 +10,14 @@ import { ScheduleSection } from '@/components/event-management/schedule/Schedule
 import { useSection } from '@/components/navigation/useSection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRollCalls } from '@/hooks/useAttendance';
+import { useRollCallQueue } from '@/hooks/useRollCallQueue';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
+import { overlayRollCalls } from '@/lib/rollCallQueue';
 import { MonitorModalities } from './MonitorModalities';
 import { MonitorNotifications } from './MonitorNotifications';
 import { RollCallList, type RollCallView } from './RollCallList';
+import { RollCallQueueNotice } from './RollCallQueueNotice';
 import { RollCallScreen } from './RollCallScreen';
 
 export default function MonitorDashboard() {
@@ -35,6 +38,10 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
   const event = useReadOnlyEvent(userId, eventId);
   const isOrganizer = event.data?.hasPrivilegedRole;
   const rollCalls = useRollCalls(eventId, userId, isOrganizer);
+  const queue = useRollCallQueue(userId);
+  const ownQueue = queue.calls.filter(call => call.eventId === eventId);
+  // As que ainda não subiram aparecem e abrem como as outras
+  const listed = rollCalls.data && overlayRollCalls(rollCalls.data.rollCalls, ownQueue.filter(({ overruled }) => !overruled));
   const query = {
     data: event.data && rollCalls.data && { ...rollCalls.data, isReadOnly: event.data.isReadOnly },
     isError: event.isError || rollCalls.isError,
@@ -43,71 +50,83 @@ function MonitorDashboardContent({ userId, eventId }: { userId: string; eventId:
   };
 
   // A chamada foi excluída, por esta pessoa ou por outra
-  const isGone = !!rollCallPanel.value && !!rollCalls.data && !rollCalls.data.rollCalls.some(({ id }) => id === rollCallPanel.value);
+  const isGone = !!rollCallPanel.value && !!listed && !listed.some(({ id }) => id === rollCallPanel.value);
   useEffect(() => {
     if (isGone) rollCallPanel.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGone]);
 
+  const isFormOpen = !!rollCallPanel.value || !!rollCalls.data?.mine.some(({ id }) => id === newPanel.value);
+
   return (
-    <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
-      {({ mine, rollCalls: calls, isReadOnly }) => {
-        const rollCall = calls.find(({ id }) => id === rollCallPanel.value) ?? null;
-        const representation = rollCall?.representation ?? mine.find(({ id }) => id === newPanel.value);
-        if (representation && (rollCall || !isReadOnly)) {
-          return (
-            <RollCallScreen
-              key={rollCall?.id ?? representation.id}
-              eventId={eventId}
-              userId={userId}
-              isOrganizer={!!isOrganizer}
-              representation={representation}
-              rollCall={rollCall}
-              canEdit={!isReadOnly}
-              onClose={rollCall ? rollCallPanel.close : newPanel.close}
-            />
-          );
-        }
-        if (mine.length === 0 && !isOrganizer) {
-          return (
-            <EmptyState
-              title="Você ainda não é monitor de nenhuma modalidade"
-              description="Peça à organização ou à sua delegação para colocar você em Representantes."
-            />
-          );
-        }
-
-        const myModalityIds = [...new Set(mine.map(({ modalityId }) => modalityId))];
-        const options = myModalityIds.map(id => ({ id, label: getRepresentationLabel(mine.find(({ modalityId }) => modalityId === id)!) }));
-
-        return (
-          <div className="space-y-4">
-            {isReadOnly && <ReadOnlyNotice />}
-            {section === 'chamadas' && (
-              <RollCallList
-                userId={userId}
-                mine={mine}
-                rollCalls={calls}
-                canEdit={!isReadOnly}
-                view={listView}
-                onViewChange={setListView}
-                onOpen={rollCallPanel.open}
-                newPanel={newPanel}
-              />
-            )}
-            {section === 'modalidades' && <MonitorModalities eventId={eventId} mine={mine} />}
-            {section === 'cronograma' && <ScheduleSection eventId={eventId} canEdit={!isReadOnly} ownModalityIds={myModalityIds} />}
-            {section === 'notificacoes' && !isReadOnly && <MonitorNotifications eventId={eventId} userId={userId} options={options} />}
-            {section === 'relatorios' && (
-              <AttendanceReport
+    <>
+      {(section === 'chamadas' || section === 'relatorios') && !isFormOpen && (
+        <RollCallQueueNotice queue={queue} eventId={eventId} isReadOnly={!!event.data?.isReadOnly} onOpen={rollCallPanel.open} />
+      )}
+      <QuerySection query={query} errorMessage="Não foi possível carregar as chamadas">
+        {({ mine, rollCalls: savedCalls, isReadOnly }) => {
+          const calls = listed ?? savedCalls;
+          const rollCall = calls.find(({ id }) => id === rollCallPanel.value) ?? null;
+          const representation = rollCall?.representation ?? mine.find(({ id }) => id === newPanel.value);
+          if (representation && (rollCall || !isReadOnly)) {
+            return (
+              <RollCallScreen
+                key={rollCall?.id ?? representation.id}
                 eventId={eventId}
-                rollCalls={calls}
-                emptyState={<NoRollCalls mine={mine} canEdit={!isReadOnly} onCreate={newPanel.open} />}
+                userId={userId}
+                isOrganizer={!!isOrganizer}
+                representation={representation}
+                rollCall={rollCall}
+                queue={queue}
+                queued={ownQueue.find(({ rollCall: { id } }) => id === rollCall?.id)}
+                canEdit={!isReadOnly}
+                onClose={rollCall ? rollCallPanel.close : newPanel.close}
               />
-            )}
-          </div>
-        );
-      }}
-    </QuerySection>
+            );
+          }
+          if (mine.length === 0 && !isOrganizer) {
+            return (
+              <EmptyState
+                title="Você ainda não é monitor de nenhuma modalidade"
+                description="Peça à organização ou à sua delegação para colocar você em Representantes."
+              />
+            );
+          }
+
+          const myModalityIds = [...new Set(mine.map(({ modalityId }) => modalityId))];
+          const options = myModalityIds.map(id => ({ id, label: getRepresentationLabel(mine.find(({ modalityId }) => modalityId === id)!) }));
+
+          return (
+            <div className="space-y-4">
+              {isReadOnly && <ReadOnlyNotice />}
+              {section === 'chamadas' && (
+                <RollCallList
+                  userId={userId}
+                  mine={mine}
+                  rollCalls={calls}
+                  queued={ownQueue}
+                  canEdit={!isReadOnly}
+                  view={listView}
+                  onViewChange={setListView}
+                  onOpen={rollCallPanel.open}
+                  newPanel={newPanel}
+                />
+              )}
+              {section === 'modalidades' && <MonitorModalities eventId={eventId} mine={mine} />}
+              {section === 'cronograma' && <ScheduleSection eventId={eventId} canEdit={!isReadOnly} ownModalityIds={myModalityIds} />}
+              {section === 'notificacoes' && !isReadOnly && <MonitorNotifications eventId={eventId} userId={userId} options={options} />}
+              {section === 'relatorios' && (
+                <AttendanceReport
+                  eventId={eventId}
+                  // As que não subiram ainda não têm as presenças no sistema: a conta sairia errada
+                  rollCalls={savedCalls}
+                  emptyState={<NoRollCalls mine={mine} canEdit={!isReadOnly} onCreate={newPanel.open} />}
+                />
+              )}
+            </div>
+          );
+        }}
+      </QuerySection>
+    </>
   );
 }

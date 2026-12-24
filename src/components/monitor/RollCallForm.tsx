@@ -10,15 +10,17 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useDeleteRollCall, useSaveRollCall } from '@/hooks/useAttendance';
+import { useDeleteRollCall } from '@/hooks/useAttendance';
 import { ignoreSecondTap, useSingleTap } from '@/hooks/useSingleTap';
 import type { AttendanceStatus, Representation, RollCall, RollCallMark } from '@/lib/api/attendance';
 import type { NumberedAthlete } from '@/lib/api/modalityEnrollments';
 import { fromDateTimeInput, toDateTimeInput } from '@/lib/dates';
+import type { RollCallAnswer, WaitingRollCall } from '@/lib/rollCallQueue';
 import { createId, readDraft, type RollCallDraft, writeDraft } from '@/lib/rollCallDraft';
 import { searchPeople } from '@/lib/text';
 import { getDraftTarget, getNewDraftTarget, getRepresentationLabel } from '@/components/attendance/representation';
 import { AttendanceRow, hasCome } from './AttendanceRow';
+import { ForgetDialog } from './ForgetDialog';
 import { groupByBranch } from './groupByBranch';
 import { PagedRows } from './PagedRows';
 import { RollCallDetailsDialog } from './RollCallDetailsDialog';
@@ -33,7 +35,14 @@ interface RollCallFormProps {
   representation: Representation;
   rollCall: RollCall | null;
   athletes: NumberedAthlete[];
+  /** As do sistema, com o que ainda não subiu por cima */
   savedMarks: RollCallMark[];
+  /** O que ainda não subiu desta chamada */
+  waiting: WaitingRollCall | undefined;
+  /** Termina quando a tela já pode fechar. O que foi salvo fica guardado antes disso. */
+  onSave: (answer: Pick<RollCallAnswer, 'rollCall' | 'shownDetails'> & { marks: Omit<RollCallMark, 'rollCallId'>[] }) => Promise<void>;
+  onForget: (call: WaitingRollCall) => void;
+  notice?: ReactNode;
   canEdit: boolean;
   canMark: boolean;
   /** Data, descrição e observação */
@@ -62,23 +71,27 @@ const getCountText = (cameCount: number, missedCount: number) => {
 };
 
 export function RollCallForm({
-  title, userId, representation, rollCall, athletes, savedMarks, canEdit, canMark, canEditDetails, canDelete, onClose, children,
+  title, userId, representation, rollCall, athletes, savedMarks, waiting, onSave, onForget, notice, canEdit, canMark, canEditDetails, canDelete, onClose, children,
 }: RollCallFormProps) {
   const [draftTarget] = useState(() => rollCall ? getDraftTarget(userId, rollCall) : getNewDraftTarget(representation.id));
   const [initial, setInitial] = useState(() => getInitial(rollCall));
+  /** A chamada como estava quando `initial` foi preenchido */
+  const [opened, setOpened] = useState(rollCall);
   const [recovered, setRecovered] = useState(() => canMark ? readDraft(userId, draftTarget) : null);
   const [draft, setDraft] = useState(recovered ?? initial);
   const [search, setSearch] = useState('');
-  const [openDialog, setOpenDialog] = useState<'details' | 'leave' | 'delete' | 'nobody' | null>(null);
+  const [openDialog, setOpenDialog] = useState<'details' | 'leave' | 'delete' | 'forget' | 'nobody' | null>(null);
   /** Salvou ou descartou: nada mais deve ser guardado no aparelho */
   const isDone = useRef(false);
   const discardDraft = () => {
     isDone.current = true;
     writeDraft(userId, draftTarget, null);
   };
-  const save = useSaveRollCall(discardDraft);
+  const [isStored, setIsStored] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const isOpen = useRef(true);
+  useEffect(() => { isOpen.current = true; return () => { isOpen.current = false; }; }, []);
   const remove = useDeleteRollCall();
-  const isSending = useRef(false);
   const tapOnce = useSingleTap();
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
@@ -124,7 +137,7 @@ export function RollCallForm({
   const dateError = !draft.start ? 'Escolha a data e a hora do início.' : draft.end && draft.end <= draft.start ? 'O fim precisa ser depois do início.' : null;
 
   useEffect(() => {
-    if (canMark && !isDone.current) writeDraft(userId, draftTarget, isDirty ? draft : null);
+    if (canMark && !isDone.current) setIsStored(writeDraft(userId, draftTarget, isDirty ? draft : null));
   }, [canMark, userId, draftTarget, draft, isDirty]);
 
   const change = (changes: Partial<RollCallDraft>) => setDraft(current => ({ ...current, ...changes }));
@@ -153,36 +166,42 @@ export function RollCallForm({
   const startOver = () => {
     // O aviso some e a lista sobe: o segundo toque marcaria a pessoa que chegou ali
     ignoreSecondTap();
-    const fresh = getInitial(rollCall);
+    // O mesmo código: a chamada pode já ter chegado ao sistema, e com outro seriam duas
+    const fresh = { ...getInitial(rollCall), id: draft.id };
     setInitial(fresh);
+    setOpened(rollCall);
     setDraft(fresh);
     setRecovered(null);
   };
 
-  const submit = () => {
-    if (isSending.current) return;
+  const submit = async () => {
+    if (isDone.current) return;
     if (dateError) return setOpenDialog('details');
     if (cameCount === 0 && openDialog !== 'nobody') return setOpenDialog('nobody');
-    isSending.current = true;
     setOpenDialog(null);
-    save.mutate({
-      id: draft.id,
-      isNew: !rollCall,
-      representationId: representation.id,
-      userId,
-      details: !rollCall || detailsChanged ? {
-        start: fromDateTimeInput(draft.start),
-        end: draft.end ? fromDateTimeInput(draft.end) : null,
-        description: draft.description.trim(),
-        notes: draft.notes.trim(),
-      } : null,
+    setIsSaving(true);
+    const saving = onSave({
+      rollCall: {
+        id: draft.id,
+        representation,
+        createdBy: rollCall?.createdBy ?? userId,
+        ...(rollCall && !detailsChanged ? rollCall : {
+          start: fromDateTimeInput(draft.start),
+          end: draft.end ? fromDateTimeInput(draft.end) : null,
+          description: draft.description.trim(),
+          notes: draft.notes.trim(),
+        }),
+      },
+      shownDetails: detailsChanged ? opened : null,
       marks: athletes
         .map(({ id }) => ({ athleteId: id, status: getStatus(id) ?? 'ausente' }))
         .filter(({ athleteId, status }) => status !== saved.get(athleteId) && (hasCome(status) || expectedIds.has(athleteId))),
-    }, {
-      onSuccess: close,
-      onSettled: () => { isSending.current = false; },
     });
+    // Já está na fila de envio: outra chamada desta modalidade começa do zero
+    discardDraft();
+    await saving;
+    // Quem voltou pelo celular enquanto salvava já está em outra tela
+    if (isOpen.current) onClose();
   };
 
   /** Apagada, a chamada some da lista e `MonitorDashboard` fecha esta tela */
@@ -193,14 +212,15 @@ export function RollCallForm({
       key={athlete.id}
       athlete={athlete}
       status={getStatus(athlete.id)}
-      disabled={save.isPending}
+      disabled={isSaving}
       onChange={canMark ? status => mark([athlete.id], status) : undefined}
     />
   );
 
   return (
     <div className="space-y-4">
-      <DetailHeader title={title} isBackDisabled={save.isPending} onBack={() => isDirty && canMark ? setOpenDialog('leave') : close()} />
+      <DetailHeader title={title} isBackDisabled={isSaving} onBack={() => isDirty && canMark && !isStored ? setOpenDialog('leave') : onClose()} />
+      {notice}
 
       <div className="flex items-center justify-between gap-3 md:justify-start">
         <div className="min-w-0">
@@ -208,7 +228,7 @@ export function RollCallForm({
           {draft.description && <p className="break-words text-muted-foreground">{draft.description}</p>}
         </div>
         {canEditDetails && (
-          <Button variant="outline" className="shrink-0 text-base" disabled={save.isPending} onClick={() => setOpenDialog('details')}>
+          <Button variant="outline" className="shrink-0 text-base" disabled={isSaving} onClick={() => setOpenDialog('details')}>
             <Pencil />
             Mudar
           </Button>
@@ -246,7 +266,7 @@ export function RollCallForm({
               <Button
                 variant="link"
                 className="px-1 text-base font-semibold underline"
-                disabled={save.isPending}
+                disabled={isSaving}
                 onClick={() => tapOnce(() => isAllHere
                   ? mark(listed.map(({ id }) => id), 'ausente')
                   : mark(listed.filter(athlete => !isHere(athlete)).map(({ id }) => id), 'presente'))}
@@ -313,7 +333,7 @@ export function RollCallForm({
                 id="roll-call-notes"
                 className="text-base"
                 rows={3}
-                disabled={save.isPending}
+                disabled={isSaving}
                 value={draft.notes}
                 onChange={event => change({ notes: event.target.value })}
               />
@@ -332,7 +352,7 @@ export function RollCallForm({
         <Button
           variant="ghost"
           className="w-full text-base text-red-700 hover:bg-red-50 hover:text-red-700 sm:w-auto"
-          disabled={save.isPending}
+          disabled={isSaving}
           onClick={() => setOpenDialog('delete')}
         >
           <Trash2 />
@@ -340,11 +360,24 @@ export function RollCallForm({
         </Button>
       )}
 
+      {waiting && (
+        <Button
+          variant="ghost"
+          className="w-full text-base text-red-700 hover:bg-red-50 hover:text-red-700 sm:w-auto"
+          disabled={isSaving}
+          onClick={() => setOpenDialog('forget')}
+        >
+          <Trash2 />
+          Apagar deste celular
+        </Button>
+      )}
+
       {canMark && (
         <ActionBar>
-          <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal px-3 text-base md:ml-auto md:flex md:w-80" disabled={save.isPending || isAllSaved} onClick={submit}>
-            {save.isPending && <Loader2 className="animate-spin" />}
-            {isAllSaved ? 'Tudo salvo' : cameCount === 0 ? 'Salvar' : `Salvar: ${getCountText(cameCount, missedCount)}`}
+          {!isStored && <p className="mb-2 text-sm">Este celular não deixa guardar a chamada. Salve antes de sair desta tela.</p>}
+          <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal px-3 text-base md:ml-auto md:flex md:w-80" disabled={isSaving || isAllSaved} onClick={submit}>
+            {isSaving && <Loader2 className="animate-spin" />}
+            {isAllSaved && !isSaving ? (waiting ? 'Guardada, falta enviar' : 'Tudo salvo') : cameCount === 0 ? 'Salvar' : `Salvar: ${getCountText(cameCount, missedCount)}`}
           </Button>
         </ActionBar>
       )}
@@ -360,6 +393,13 @@ export function RollCallForm({
           cancelLabel="Continuar a chamada"
           destructive
           onConfirm={close}
+          onClose={() => setOpenDialog(null)}
+        />
+      )}
+      {openDialog === 'forget' && waiting && (
+        <ForgetDialog
+          call={waiting}
+          onConfirm={() => { discardDraft(); onForget(waiting); onClose(); }}
           onClose={() => setOpenDialog(null)}
         />
       )}
