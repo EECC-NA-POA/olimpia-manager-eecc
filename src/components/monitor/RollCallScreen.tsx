@@ -5,9 +5,12 @@ import { QuerySection } from '@/components/dashboard/components/QuerySection';
 import { DetailHeader } from '@/components/navigation/PageHeader';
 import { useMarks } from '@/hooks/useAttendance';
 import { useNumberedAthletes } from '@/hooks/useNumberedAthletes';
+import type { RollCallQueue } from '@/hooks/useRollCallQueue';
 import type { Representation, RollCall } from '@/lib/api/attendance';
+import { getShownMarks, overlayMarks, type WaitingRollCall } from '@/lib/rollCallQueue';
 import { RollCallForm } from './RollCallForm';
 import { RollCallHistory } from './RollCallHistory';
+import { OverruledNotice } from './OverruledNotice';
 
 interface RollCallScreenProps {
   eventId: string;
@@ -16,17 +19,23 @@ interface RollCallScreenProps {
   representation: Representation;
   /** Nulo = chamada nova */
   rollCall: RollCall | null;
+  queue: RollCallQueue;
+  /** O que ainda não subiu desta chamada */
+  queued: WaitingRollCall | undefined;
   canEdit: boolean;
   onClose: () => void;
 }
 
-export function RollCallScreen({ eventId, userId, isOrganizer, representation, rollCall, canEdit, onClose }: RollCallScreenProps) {
+export function RollCallScreen({ eventId, userId, isOrganizer, representation, rollCall, queue, queued, canEdit, onClose }: RollCallScreenProps) {
   const athletes = useNumberedAthletes(eventId, representation.modalityId);
   const marks = useMarks(rollCall ? [rollCall.id] : undefined);
-  const savedMarks = rollCall ? marks.data : [];
+  const waiting = queued?.overruled ? undefined : queued;
+  /** Sem internet, vale o que a tela mostrava quando a pessoa salvou */
+  const systemMarks = rollCall ? marks.data ?? (waiting && getShownMarks(waiting)) : [];
+  const savedMarks = systemMarks && waiting ? overlayMarks(systemMarks, waiting) : systemMarks;
   const query = {
     data: athletes.data && savedMarks && { athletes: athletes.data, marks: savedMarks },
-    isError: athletes.isError || marks.isError,
+    isError: athletes.isError || (marks.isError && !waiting),
     fetchStatus: athletes.data ? marks.fetchStatus : athletes.fetchStatus,
     refetch: () => { athletes.refetch(); if (rollCall) marks.refetch(); },
   };
@@ -53,7 +62,17 @@ export function RollCallScreen({ eventId, userId, isOrganizer, representation, r
           canEdit={canEdit}
           canMark={canMark}
           canEditDetails={canEditDetails}
-          canDelete={!!rollCall && canEdit && (isOrganizer || rollCall.createdBy === userId)}
+          waiting={waiting}
+          onSave={({ marks: changed, ...answer }) => queue.save({
+            ...answer,
+            eventId,
+            isNew: !rollCall,
+            shown: Object.fromEntries((systemMarks ?? []).map(({ athleteId, status }) => [athleteId, status])),
+            marks: Object.fromEntries(changed.map(({ athleteId, status }) => [athleteId, status])),
+          })}
+          onForget={queue.forget}
+          canDelete={!!rollCall && !waiting && canEdit && (isOrganizer || rollCall.createdBy === userId)}
+          notice={queued?.overruled && <OverruledNotice call={queued} athletes={data.athletes} onRead={() => queue.forget(queued)} />}
           onClose={onClose}
         >
           {rollCall && isOrganizer && <RollCallHistory rollCallId={rollCall.id} athletes={data.athletes} />}

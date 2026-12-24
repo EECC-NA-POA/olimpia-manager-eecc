@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Representation, RollCall } from '@/lib/api/attendance';
 import { readDraft } from '@/lib/rollCallDraft';
+import { canStillSend, type WaitingRollCall } from '@/lib/rollCallQueue';
 import { getDraftTarget, getNewDraftTarget, getRepresentationLabel, hasManyBranches } from '@/components/attendance/representation';
 import { formatTimes, getAuthorship } from './rollCallText';
 
@@ -31,6 +32,7 @@ interface RollCallListProps {
   userId: string;
   mine: Representation[];
   rollCalls: RollCall[];
+  queued: WaitingRollCall[];
   canEdit: boolean;
   view: RollCallView;
   onViewChange: (view: RollCallView) => void;
@@ -39,7 +41,7 @@ interface RollCallListProps {
   newPanel: ReturnType<typeof useUrlPanel>;
 }
 
-export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewChange, onOpen, newPanel }: RollCallListProps) {
+export function RollCallList({ userId, mine, rollCalls, queued, canEdit, view, onViewChange, onOpen, newPanel }: RollCallListProps) {
   const modalities = [...new Map(rollCalls.map(({ representation }) => [representation.modalityId.toString(), getRepresentationLabel(representation)]))]
     .sort(([, a], [, b]) => a.localeCompare(b, 'pt-BR'));
   const hasFilter = modalities.length > 1 && rollCalls.length > FILTER_FROM;
@@ -92,6 +94,7 @@ export function RollCallList({ userId, mine, rollCalls, canEdit, view, onViewCha
                 <RollCallRow
                   rollCall={rollCall}
                   origin={rollCall.createdBy !== userId ? getAuthorship(rollCall) : hasManyBranches(mine) && rollCall.representation.branchName}
+                  waiting={queued.find(call => call.rollCall.id === rollCall.id && !call.overruled)}
                   hasDraft={canEdit && !!readDraft(userId, getDraftTarget(userId, rollCall))}
                   onOpen={() => onOpen(rollCall.id)}
                 />
@@ -126,11 +129,12 @@ interface RollCallRowProps {
   rollCall: RollCall;
   /** A sede e quem fez, quando não é óbvio */
   origin: string | false;
+  waiting: WaitingRollCall | undefined;
   hasDraft: boolean;
   onOpen: () => void;
 }
 
-function RollCallRow({ rollCall, origin, hasDraft, onOpen }: RollCallRowProps) {
+function RollCallRow({ rollCall, origin, waiting, hasDraft, onOpen }: RollCallRowProps) {
   const { representation, start, end, description, notes } = rollCall;
   const date = new Date(start);
   const formatDate = (pattern: string) => format(date, pattern, { locale: ptBR });
@@ -152,6 +156,7 @@ function RollCallRow({ rollCall, origin, hasDraft, onOpen }: RollCallRowProps) {
         </span>
         {origin && <span className="block break-words">{origin}</span>}
         {notes && <span className="block">Com observação</span>}
+        {waiting && <span className="block font-semibold text-amber-800">{!canStillSend(waiting) ? 'O sistema não aceitou' : waiting.isNew ? 'Só neste celular, falta enviar' : 'Mudança guardada, falta enviar'}</span>}
         {hasDraft && <span className="block font-semibold text-amber-800">Você tem mudanças não salvas</span>}
       </span>
       <ChevronRight className="h-5 w-5 text-muted-foreground" />

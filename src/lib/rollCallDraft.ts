@@ -23,13 +23,15 @@ export function readDraft(userId: string, target: string): RollCallDraft | null 
   }
 }
 
-/** Sem espaço ou em aba anônima, a chamada continua funcionando, só não fica guardada */
-export function writeDraft(userId: string, target: string, draft: RollCallDraft | null) {
+/** Sem espaço ou em aba anônima devolve falso: a chamada continua funcionando, só não fica guardada */
+export function writeDraft(userId: string, target: string, draft: RollCallDraft | null): boolean {
   try {
     if (draft) localStorage.setItem(getKey(userId, target), JSON.stringify(draft));
     else localStorage.removeItem(getKey(userId, target));
+    return true;
   } catch (error) {
     console.error('Falha ao guardar a chamada no aparelho', error);
+    return false;
   }
 }
 
