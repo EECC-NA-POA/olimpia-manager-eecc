@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { ExternalLink, Instagram, Plus } from 'lucide-react';
+import { ExternalLink, Instagram } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import eeccLogo from '@/assets/brand/eecc.webp';
 import novaAcropoleLogo from '@/assets/brand/nova-acropole.webp';
@@ -54,43 +53,6 @@ export const HowItWorks = () => (
         ))}
       </ol>
       <CreateAccount className="mt-5 w-full lg:hidden" />
-    </div>
-  </section>
-);
-
-const QUESTIONS: { question: string; answer: ReactNode }[] = [
-  {
-    question: 'Como inscrevo uma criança?',
-    answer: 'Quem tem até 12 anos é inscrito por um adulto. Crie a sua conta, com os seus dados, e inscreva-se no evento. Depois, dentro do evento, toque em “Inscrever uma criança”. Se o evento não aceitar, fale com a organização.',
-  },
-  {
-    question: 'Quanto custa?',
-    answer: 'O valor muda de um evento para o outro. Ele está na página do evento ou, se não aparecer lá, depois de entrar, antes de você confirmar a inscrição.',
-  },
-  { question: 'Não sei qual é a minha sede', answer: 'É a sede da Nova Acrópole que você frequenta. Na dúvida, pergunte a quem convidou você.' },
-  {
-    question: 'Posso me inscrever no evento de outra sede?',
-    answer: 'Não. Cada pessoa se inscreve pela sede que frequenta. Alguns eventos reúnem várias sedes: se a sua participa, ele aparece para você depois de entrar.',
-  },
-  {
-    question: 'Esqueci a minha senha',
-    answer: <Link to="/forgot-password" className="tap-area font-semibold text-primary underline underline-offset-4">Criar uma senha nova</Link>,
-  },
-];
-
-export const HomeQuestions = () => (
-  <section className={cn(PAGE_WIDTH, 'py-7 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-14')}>
-    <h2 className="mb-2 font-display text-[2rem]/none font-bold text-olimpics-green-deep lg:text-[2.5rem]/none">Dúvidas</h2>
-    <div>
-      {QUESTIONS.map(({ question, answer }) => (
-        <details key={question} className="group border-b border-border last:border-b-0">
-          <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 text-balance py-2.5 text-[1.0625rem]/snug font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
-            {question}
-            <Plus className="h-5 w-5 shrink-0 text-primary transition-transform group-open:rotate-45" aria-hidden />
-          </summary>
-          <p className="max-w-prose pb-5 leading-relaxed text-foreground/85">{answer}</p>
-        </details>
-      ))}
     </div>
   </section>
 );

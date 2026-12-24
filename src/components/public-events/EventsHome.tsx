@@ -19,7 +19,7 @@ import type { Event } from '@/lib/types/database';
 import { cn } from '@/lib/utils';
 import { BranchPicker } from './BranchPicker';
 import { EventList, ListSkeleton } from './EventList';
-import { HomeQuestions, HowItWorks, SchoolClosing, SchoolFooter } from './HomeSections';
+import { HowItWorks, SchoolClosing, SchoolFooter } from './HomeSections';
 import { HomeBand, HomeCover } from './HomeTop';
 import { PAGE_WIDTH } from './pageWidth';
 
@@ -262,7 +262,6 @@ export function EventsHome() {
       {!isLoading && (
         <>
           {!user && all.some(event => canStillEnroll(getPublicSituation(event))) && <HowItWorks />}
-          <HomeQuestions />
           <SchoolClosing hasArt={!isCover} />
           <SchoolFooter />
         </>
