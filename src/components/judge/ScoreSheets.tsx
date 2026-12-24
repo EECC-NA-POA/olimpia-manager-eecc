@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import { useSendingScores } from '@/hooks/useScoring';
 import type { Score, ScoreTarget } from '@/lib/api/scores';
 import { getPlanText } from '@/lib/planText';
 import { joinNames } from '@/lib/text';
@@ -55,7 +54,7 @@ interface ScoreSheetsProps extends Pick<ScoringContext, 'modelId' | 'modelFields
   isTeam?: boolean;
   hasFilters?: boolean;
   waitingCount: number;
-  /** Abre outra tela no lugar da ficha. Ela entende o que ainda está na fila. */
+  /** Abre outra tela no lugar da ficha */
   onEdit?: (id: string) => void;
 }
 
@@ -65,11 +64,8 @@ export function ScoreSheets({
 }: ScoreSheetsProps) {
   const panel = useScorePanel();
   const drafts = useScoreDrafts(`notas-nao-salvas:${judgeId}:${eventId}:${modalityId}`);
-  /** Quem saiu pelo voltar do celular não espera a resposta: até ela chegar, salvar de novo criaria outra nota */
-  const sendingIds = useSendingScores(modalityId).map(({ target }) => getTargetId(target));
   /** De quem é a ficha na tela: a nota de outro juiz que chega com ela aberta não a troca pela pergunta */
   const [formId, setFormId] = useState<string>();
-  const isSending = ({ target }: ScoredEntry) => sendingIds.includes(getTargetId(target));
   const isUnsaved = ({ target, mine }: ScoredEntry) => {
     const saved = toDraft(fields, mine);
     const draft = drafts.get(getTargetId(target), saved);
@@ -81,7 +77,6 @@ export function ScoreSheets({
 
   const getNote = (entry: ScoredEntry, isDoubtful: boolean) => {
     if (entry.target.athleteIds.length === 0) return 'Sem atletas: peça à organização ou à delegação para montar a equipe';
-    if (isSending(entry)) return 'Enviando a nota';
     if (canEdit && isUnsaved(entry)) return 'Não foi salva: toque aqui';
     // Antes das notas diferentes, que o alto da lista também diz: só este juiz pode completar
     if (entry.isIncomplete) return 'Falta a nota de parte da equipe';
@@ -94,8 +89,8 @@ export function ScoreSheets({
     const { id, name, number, detail, all, own, mine, isWaiting, target } = entry;
     // Na banca, cada jurado dá a dele
     const isDoubtful = getRulesKind(modelFields) !== 'criteria' && hasTwoAnswers(fields, all);
-    // Com marca na fila, a ficha mostraria o valor antigo. Sem atletas não há em quem gravar.
-    const canOpen = canEdit ? target.athleteIds.length > 0 && (!isWaiting || !!onEdit) : all.length > 0;
+    // Sem atletas não há em quem gravar
+    const canOpen = canEdit ? target.athleteIds.length > 0 : all.length > 0;
     return {
       id, name, number, isWaiting,
       details: [detail],
@@ -104,7 +99,7 @@ export function ScoreSheets({
       isMine: !!mine,
       isConfirmed: all.length > 0 && all.every(({ values }) => isConfirmed(values)),
       hasTwoAnswers: isDoubtful,
-      isUnsaved: isSending(entry) || isUnsaved(entry) || entry.isIncomplete,
+      isUnsaved: isUnsaved(entry) || entry.isIncomplete,
       note: getNote(entry, isDoubtful),
       onOpen: canOpen ? () => canEdit && onEdit ? onEdit(id) : panel.open(target) : undefined,
     };
@@ -121,9 +116,7 @@ export function ScoreSheets({
     <>
       <ScoreList
         key={heat}
-        eventId={eventId}
         modalityId={modalityId}
-        judgeId={judgeId}
         context={context}
         place={heatLabel ? `${heat !== FINAL_HEAT && getPlanText(modelFields).turn.isMasculine ? 'no' : 'na'} ${heatLabel}` : undefined}
         fields={fields}
@@ -145,7 +138,7 @@ export function ScoreSheets({
           ))}
         </ScoreDetails>
       )}
-      {open && canEdit && !open.isWaiting && open.target.athleteIds.length > 0 && (asks ? (
+      {open && canEdit && open.target.athleteIds.length > 0 && (asks ? (
         <SecondScoreQuestion name={open.name} results={otherResults} onAccept={() => setFormId(openId)} onClose={panel.close} />
       ) : (
         <ScoreDialog
@@ -156,14 +149,14 @@ export function ScoreSheets({
           members={open.members}
           fields={fields}
           score={open.mine}
+          own={open.own}
           hints={[
             ...otherResults.map(result => `Nota de outro juiz: ${result}`),
             ...(open.otherHeats ? [open.otherHeats] : []),
           ]}
           warning={open.isIncomplete ? 'Nem todos os atletas da equipe estão com esta nota. Salve de novo para valer para todos.' : undefined}
           peers={entries.filter(({ id }) => id !== open.id).flatMap(({ all }) => all.map(({ values }) => values))}
-          target={{ eventId, modalityId, modelId, judgeId, target: open.target, heatKey }}
-          isSending={isSending(open)}
+          target={{ modalityId, modelId, target: open.target, heatKey }}
           unsaved={drafts.get(openId!, saved)}
           onDraft={draft => drafts.set(openId!, saved, draft)}
           onClose={panel.close}

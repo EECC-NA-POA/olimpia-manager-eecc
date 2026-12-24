@@ -113,9 +113,7 @@ function JudgeSheet({ eventId, judgeId, modality, canEdit, context, entrants }: 
 
       {canEdit && (
         <ConfirmScores
-          eventId={eventId}
           modalityId={modality.id}
-          judgeId={judgeId}
           context={getModalityLabel(modality)}
           // Com as folhas dos outros jurados: trocar uma nota de qualquer folha tira a marca de quem já estava certo
           fields={SHEETS.flatMap(sheet => fields.map(field => ({ ...field, chave_campo: getSheetPrefix(sheet) + field.chave_campo })))}

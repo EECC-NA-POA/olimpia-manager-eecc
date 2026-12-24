@@ -26,7 +26,7 @@ const ROW = 9;
 
 /** Antes da largada: quem está na linha e o LARGOU */
 export function StartStep({ finish, question, onQuestion }: StartStepProps) {
-  const { draft, change, racers, races, raceNames, venue, text, isTeam, others } = finish;
+  const { draft, change, racers, races, raceNames, venue, text, isTeam, others, retryOthers } = finish;
   const [digits, setDigits] = useState('');
   const turn = listWaitingTurns(draft, racers)[0] ?? listTurns(draft, racers)[0];
   if (!turn) return <p className="py-10 text-center">{finish.isReady ? 'Ninguém para largar ainda.' : 'Carregando quem larga...'}</p>;
@@ -88,7 +88,12 @@ export function StartStep({ finish, question, onQuestion }: StartStepProps) {
     const choices = others.filter(({ modalityId }) => !draft.races.includes(modalityId));
     return (
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
-        {choices.length === 0 ? <p className="py-6 text-center">Nenhuma outra prova sem raia neste evento.</p> : (
+        {!finish.knowsOthers ? (
+          <div className="space-y-3 py-6 text-center">
+            <p>Não deu para ver se outra prova larga junto. Confira a internet.</p>
+            <Button variant="outline" className="h-12" onClick={retryOthers}>Tentar de novo</Button>
+          </div>
+        ) : choices.length === 0 ? <p className="py-6 text-center">Nenhuma outra prova sem raia neste evento.</p> : (
           <ChoiceList
             label="Provas"
             choices={choices.map(({ modalityId, modality }) => ({ value: String(modalityId), label: getModalityLabel(modality) }))}

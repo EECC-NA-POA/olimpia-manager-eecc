@@ -10,7 +10,7 @@ import { describeTeam, getOrderNames, getRunning, getTeamSize } from '@/lib/rela
 import { describeTime, DISQUALIFIED, FINAL_HEAT, getHeatSettings, getResultText, getTimeField, SITUATION_KEY } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import { getModalityLabel, isTeamModality } from './useEventModalities';
-import { useScoreQueue } from './useScoreQueue';
+import { useQueuedScores, useScoreQueue } from './useScoreQueue';
 
 /** Quantas letras cabem na raia ao lado do tempo */
 const MAX_TEAM_NAME = 14;
@@ -33,7 +33,7 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
   const timeKey = getTimeField(fields)!.chave_campo;
 
   // Sem internet, o que está na fila também conta: senão o juiz lançaria a bateria outra vez
-  const waiting = queue.waiting.filter(({ modalityId }) => modalityId === modality.id);
+  const waiting = useQueuedScores(modality.id);
   const scores = getRaceScores(applyQueued(context.scores, judgeId, waiting), entrants);
   const runners = getRunners(plan, scores, entrants.map(({ id }) => id));
 
@@ -121,11 +121,17 @@ export function useRace({ eventId, judgeId, modality, context, entrants }: Launc
     save: (heat: number | null, results: RaceResult[]) => queue.add(results.flatMap(({ id, lane, mark, ran = getRan(id, heat) ?? getMembers(id) }) => ran.map(athleteId => ({
       athleteId, teamId: byId.get(id)?.members ? Number(id) : null, modalityId: modality.id, modelId, fields: [], changes: toChanges(mark, { heat, lane }, { heatKey: settings.key, timeKey, decimals }),
     })))),
-    /** Por que o banco não aceitou a marca desta pessoa */
-    getRefusal: (id: string) => getMembers(id).map(athleteId => queue.getRefusal(modality.id, athleteId)).find(Boolean) ?? null,
+    /** Por que a marca desta pessoa parou na fila, e os pedidos parados */
+    getRefusal: (id: string) => {
+      const entries = queue.waiting.filter(({ modalityId, athleteId }) => modalityId === modality.id && getMembers(id).includes(athleteId));
+      const refusal = queue.findRefusal(entries.map(entry => entry.id));
+      return refusal ? { ...refusal, ids: entries.filter(entry => queue.notices.refusals[entry.id]?.type === refusal.type).map(entry => entry.id) } : null;
+    },
     isWaiting: (id: string) => waiting.some(({ athleteId }) => getMembers(id).includes(athleteId)),
-    retry: queue.retry,
-    discard: (id: string) => getMembers(id).forEach(athleteId => queue.discard(modality.id, athleteId)),
+    /** Apaga o que este juiz lançou para a pessoa ou a equipe nesta bateria */
+    remove: (id: string, heat: number | null) => queue.remove(
+      scores.filter(score => score.judgeId === judgeId && score.heat === heat && getRunnerId(score) === id), { modalityId: modality.id, modelId, fields: [] },
+    ),
   };
 }
 

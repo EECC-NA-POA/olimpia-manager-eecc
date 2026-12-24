@@ -1,10 +1,12 @@
 import { type ReactNode, useMemo, useState } from 'react';
+import { QueueNotice } from '@/components/judge/QueueNotice';
 import { TeamScores } from '@/components/judge/TeamScores';
 import { Button } from '@/components/ui/button';
 import { RowBox } from '@/components/ui/row-box';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { type EventModality, getModalityLabel } from '@/hooks/useEventModalities';
+import { ScoreQueueProvider } from '@/hooks/useScoreQueue';
 import { useScoringModel } from '@/hooks/useScoring';
 import type { Team } from '@/lib/api/teams';
 import { getScoringFields } from '@/lib/scoring';
@@ -25,7 +27,20 @@ interface AllTeamsProps {
   canScore: boolean;
 }
 
-export function AllTeams({ eventId, modalities, teams, canScore }: AllTeamsProps) {
+export function AllTeams(props: AllTeamsProps) {
+  const { user } = useAuth();
+  if (!props.canScore || !user) return <TeamList {...props} />;
+  return (
+    <ScoreQueueProvider key={`${user.id}:${props.eventId}`} eventId={props.eventId} judgeId={user.id}>
+      <div className="space-y-5">
+        <QueueNotice isInBar />
+        <TeamList {...props} />
+      </div>
+    </ScoreQueueProvider>
+  );
+}
+
+function TeamList({ eventId, modalities, teams, canScore }: AllTeamsProps) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [modalityId, setModalityId] = useState(ALL);

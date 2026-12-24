@@ -100,9 +100,7 @@ function ShooterList({ eventId, judgeId, modality, canEdit, context, entrants, l
     <div className="space-y-4">
       {canEdit && <LaunchButtons onLive={() => openLauncher(LIVE)} onPaper={() => openLauncher(PAPER)} />}
       <ScoreList
-        eventId={eventId}
         modalityId={modality.id}
-        judgeId={judgeId}
         context={modalityName}
         fields={fields}
         modelFields={modelFields}

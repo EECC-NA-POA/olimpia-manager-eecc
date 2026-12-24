@@ -28,7 +28,7 @@ export function readGameKeys(values: Record<string, FieldValue>): Map<number, Ga
 
 /**
  * Os campos de um jogo como vão para a nota. Nulo apaga, e o que não vem fica como está.
- * Leve sempre `conferida`: um pedido só com nulos é ignorado por `saveChanges`.
+ * Leve sempre `conferida`: um pedido só com nulos é ignorado por `getParts`.
  */
 export const toGameKeys = (game: number, fields: { [Field in GameField]?: FieldValue | null }): ScoreChanges =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined).map(([field, value]) => [`j${game}__${field}`, value]));

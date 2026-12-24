@@ -7,8 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import { useDeleteScore, useSaveScore } from '@/hooks/useScoring';
-import type { SaveScoreParams, Score } from '@/lib/api/scores';
+import { useScoreQueue } from '@/hooks/useScoreQueue';
+import type { Score } from '@/lib/api/scores';
 import { isOdd } from '@/lib/race';
 import {
   calculateResult, type FieldValue, FINAL_HEAT, formatSaved, getCalculation, getFieldFormat, isConfirmed, isMissingComma, parseField, parseTime,
@@ -18,6 +18,8 @@ import { scrollToFirstError } from '@/lib/utils/scrollToFirstError';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { getTypedFields, isSameDraft, type ScoreDraft, toDraft } from './scoreDraft';
 import { ScoreFieldInput } from './ScoreFieldInput';
+import { type SheetTarget, toSheetMarks } from './sheetMarks';
+import { useQueueAction } from './useQueueAction';
 
 /** O que fazer com o campo que ficou sem valor */
 const CALCULATION_HINTS = {
@@ -52,13 +54,14 @@ interface ScoreDialogProps {
   members?: string[];
   fields: CampoModelo[];
   score?: Score;
+  /** As notas deste juiz: uma, ou a de cada atleta da equipe */
+  own: Score[];
   /** O que o juiz precisa saber antes de escrever: a nota de outro juiz, de outra bateria */
   hints: string[];
   warning?: string;
   /** As notas das outras pessoas da prova, para estranhar um tempo muito diferente */
   peers: Score['values'][];
-  target: Omit<SaveScoreParams, 'values' | 'notes'>;
-  isSending: boolean;
+  target: SheetTarget;
   /** O que ficou escrito sem salvar da outra vez */
   unsaved: ScoreDraft | null;
   /** Nulo: não sobrou nada por salvar */
@@ -66,22 +69,23 @@ interface ScoreDialogProps {
   onClose: () => void;
 }
 
-export function ScoreDialog({ title, name, context, members, fields, score, hints, warning, peers, target, isSending, unsaved, onDraft, onClose }: ScoreDialogProps) {
+export function ScoreDialog({ title, name, context, members, fields, score, own, hints, warning, peers, target, unsaved, onDraft, onClose }: ScoreDialogProps) {
   // Na lista de quem está sem nota, a nota de outro juiz mudaria a tela com a ficha aberta
   usePauseRefresh();
   const notesId = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  /** Dois toques muito rápidos chegam antes de o botão travar, e seriam duas notas */
-  const isLocked = useRef(false);
-  const save = useSaveScore(name);
-  const remove = useDeleteScore(name);
+  const queue = useScoreQueue();
+  const { isSending, run } = useQueueAction();
   const calculation = getCalculation(fields);
   const typedFields = getTypedFields(fields);
   /** A final mora na linha da bateria, que tem uma observação só: escrever aqui apagaria a de lá */
   const hasNotes = target.target.heat !== FINAL_HEAT || score?.prefix === '';
   /** Nulo: nada digitado ainda, a ficha mostra a nota gravada */
   const [typed, setTyped] = useState(unsaved);
-  const savedDraft = toDraft(fields, score);
+  /** A nota de quando o juiz começou a digitar. O que chegar depois ele não viu, e não pode ser trocado sem perguntar. */
+  const [base, setBase] = useState(unsaved ? { score, own } : null);
+  const shown = base ?? { score, own };
+  const savedDraft = toDraft(fields, shown.score);
   const draft = typed ?? savedDraft;
   const { texts, notes, situation } = draft;
   /** Os de quando a ficha abriu: o que chegasse depois empurraria o Salvar embaixo do dedo */
@@ -92,6 +96,7 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
 
   const change = (changes: Partial<ScoreDraft>) => {
     const next = { ...draft, ...changes };
+    if (!base) setBase(shown);
     setTyped(next);
     onDraft(next);
   };
@@ -114,19 +119,31 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
   });
 
   const leave = () => {
-    if (isDirty || isSending) setQuestion('leave');
-    else { onDraft(null); onClose(); }
+    // Enviando, já está guardado: um aviso diz como terminou
+    if (isDirty && !isSending) setQuestion('leave');
+    else { if (!isSending) onDraft(null); onClose(); }
   };
 
   const send = () => {
-    if (isLocked.current) return;
     const values: Record<string, FieldValue | null> = { [SITUATION_KEY]: situation ? { value: 0, text: situation } : null };
     Object.entries(typedValues).forEach(([key, value]) => { values[key] = situation ? null : value; });
-    if (calculation) values[calculation.result.chave_campo] = situation ? null : calculated;
-    isLocked.current = true;
-    save.mutate({ ...target, values, notes: notes.trim() }, {
-      onSuccess: () => { onDraft(null); onClose(); },
-      onSettled: () => { isLocked.current = false; },
+    void run({
+      store: () => queue.add(toSheetMarks(target, fields, shown.own, values, hasNotes ? notes.trim() : shown.score?.notes ?? '')),
+      sentText: `Nota de ${name} salva`,
+      storedText: `Nota de ${name} guardada neste celular`,
+      refusedText: 'A nota ainda não foi enviada',
+      onStored: () => onDraft(null),
+      onDone: onClose,
+    });
+  };
+  const remove = () => {
+    void run({
+      store: () => queue.remove(shown.own, { modalityId: target.modalityId, modelId: target.modelId, fields: calculation ? [calculation.result, ...calculation.parts] : [] }),
+      sentText: `Nota de ${name} apagada`,
+      storedText: `Nota de ${name} apagada neste celular`,
+      refusedText: 'A nota ainda não foi apagada',
+      onStored: () => onDraft(null),
+      onDone: onClose,
     });
   };
 
@@ -250,8 +267,8 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
           description={<>{context}: a nota que você deu para <strong>{name}</strong> será apagada. Não dá para desfazer.</>}
           confirmLabel="Apagar nota"
           destructive
-          isSaving={remove.isPending}
-          onConfirm={() => remove.mutate(target, { onSuccess: () => { onDraft(null); onClose(); }, onError: () => setQuestion(null) })}
+          isSaving={isSending}
+          onConfirm={remove}
           onClose={() => setQuestion(null)}
         />
       )}
@@ -267,14 +284,12 @@ export function ScoreDialog({ title, name, context, members, fields, score, hint
       )}
       {question === 'leave' && (
         <ConfirmDialog
-          title={isSending ? 'Sair enquanto a nota é enviada?' : 'Sair sem salvar?'}
-          description={isSending
-            ? 'O envio continua, e um aviso diz se deu certo. Se não der, o que você digitou continua aqui.'
-            : 'O que você digitou será perdido.'}
-          confirmLabel={isSending ? 'Sair' : 'Sair sem salvar'}
+          title="Sair sem salvar?"
+          description="O que você digitou será perdido."
+          confirmLabel="Sair sem salvar"
           cancelLabel="Continuar a nota"
-          destructive={!isSending}
-          onConfirm={() => { if (!isSending) onDraft(null); onClose(); }}
+          destructive
+          onConfirm={() => { onDraft(null); onClose(); }}
           onClose={() => setQuestion(null)}
         />
       )}

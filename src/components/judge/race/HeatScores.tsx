@@ -132,7 +132,7 @@ export function HeatScores(props: LauncherProps) {
   const getPiece = ({ id, lane }: RacePerson): PieceData => {
     const mark = readShown(id);
     const onPick = canEdit && !isPending(heat) && race.canSave(id) ? () => panel.open(`pessoa:${id}${lane === null ? '' : `:${lane}`}`) : undefined;
-    if (race.getRefusal(id)) return { onPick, tone: 'you', action: 'Não foi aceito. Toque aqui' };
+    if (race.getRefusal(id)) return { onPick, tone: 'you', action: race.getRefusal(id)!.type === 'refused' ? 'Não foi aceito. Toque aqui' : 'Precisa de você. Toque aqui' };
     if (!mark) return { onPick, ...(!race.canSave(id) && { detail: 'Sem atletas na equipe' }) };
     if ('situation' in mark) return { onPick, tone: 'muted', detail: mark.situation };
     return { onPick, result: race.describeMark(mark).replace(' s', '') };
@@ -142,7 +142,7 @@ export function HeatScores(props: LauncherProps) {
   const confirmed = (ownLane === null ? [heat] : heats).flatMap(other => getOwn(other).map(({ id }) => ({
     id: `${toParam(other)}:${id}`,
     name: ownLane === null || other === null ? race.getName(id) : `${race.getName(id)}, ${race.describeHeat(other)}`,
-    scores: race.isWaiting(id) ? [] : race.scores.filter(score => score.judgeId === judgeId && score.heat === other && getRunnerId(score) === id),
+    scores: race.scores.filter(score => score.judgeId === judgeId && score.heat === other && getRunnerId(score) === id),
   })));
   const otherJudge = people.filter(({ id }) => { const score = getRunner(id, heat)?.score; return score && score.judgeId !== judgeId; }).length;
   const unmade = people.filter(({ id }) => !race.canSave(id)).map(({ id }) => race.getName(id));
@@ -269,12 +269,11 @@ export function HeatScores(props: LauncherProps) {
         // Irmãos com a mesma chave deixariam na tela cópias velhas deste botão
         <ConfirmScores
           key={`conferir:${toParam(heat)}`}
-          eventId={eventId}
           modalityId={modality.id}
-          judgeId={judgeId}
           context={ownLane === null ? toSentence(heatName) : `Raia ${ownLane}, todas as baterias`}
           fields={context.fields}
           entries={confirmed}
+          waitingCount={own.filter(({ id }) => race.isWaiting(id)).length}
         />
       )}
 

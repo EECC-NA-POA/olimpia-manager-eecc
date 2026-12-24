@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, FULL_SCREEN_ON_PHONE } from '@/components/ui/dialog';
 import { RowBox } from '@/components/ui/row-box';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
-import { useConfirmScores, useIsConfirming, useSendingScores } from '@/hooks/useScoring';
+import { useScoreQueue } from '@/hooks/useScoreQueue';
 import { useUrlPanel } from '@/hooks/useUrlPanel';
 import type { Score } from '@/lib/api/scores';
 import { isConfirmed, summarizeScore } from '@/lib/scoring';
@@ -14,6 +14,7 @@ import type { CampoModelo } from '@/types/dynamicScoring';
 import { clearSavedNotices } from './clearSavedNotices';
 import { readScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
+import { useQueueAction } from './useQueueAction';
 
 export interface ConfirmableEntry {
   id: string;
@@ -35,9 +36,7 @@ export interface Progress {
 }
 
 interface ConfirmScoresProps {
-  eventId: string;
   modalityId: number;
-  judgeId: string;
   /** Bateria ou modalidade que está na tela */
   context: string;
   fields: CampoModelo[];
@@ -47,7 +46,7 @@ interface ConfirmScoresProps {
   renderScore?: (values: Score['values']) => ReactNode;
   /** Sem isto aparece só o botão */
   progress?: Progress;
-  /** Marcas que ainda não subiram: conferir agora mostraria como oficial o que o banco ainda não tem */
+  /** Pessoas com marca que ainda não subiu: a conferência vai depois delas */
   waitingCount?: number;
 }
 
@@ -62,8 +61,10 @@ export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmS
   /** Pelo que estava escrito: quem teve a nota corrigida depois volta a ficar sem marcar */
   const [marked, setMarked] = useState<string[]>([]);
   const id = String(props.modalityId);
-  const isBlocked = useSendingScores(props.modalityId).length > 0 || waitingCount > 0;
-  const scored = props.entries.filter(({ scores }) => scores.length > 0);
+  const { getRefusal } = useScoreQueue();
+  /** Marca que o sistema não aceitou, ou que espera uma resposta: não há o que conferir ainda */
+  const isStuck = ({ athleteId }: Score) => { const refusal = getRefusal(props.modalityId, athleteId); return !!refusal && refusal.type !== 'changed'; };
+  const scored = props.entries.filter(({ scores }) => scores.length > 0 && !scores.some(isStuck));
   const pending = scored.filter(isPending);
   const { key: address } = useLocation();
 
@@ -84,9 +85,8 @@ export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmS
         ) : progress && !(isAllScored && pending.length > 0) && <p>{describeProgress(progress)}</p>}
         {pending.length > 0 && (
           <Button
-            variant={isAllScored && !isBlocked ? 'default' : 'outline'}
+            variant={isAllScored ? 'default' : 'outline'}
             className={cn('min-h-12 text-base', progress && !isAllScored ? 'shrink-0' : 'h-auto w-full whitespace-normal sm:w-auto')}
-            disabled={isBlocked}
             onClick={() => { clearSavedNotices(); panel.open(id); }}
           >
             <CheckCheck aria-hidden className="mr-2 h-5 w-5" />
@@ -95,7 +95,7 @@ export function ConfirmScores({ progress, waitingCount = 0, ...props }: ConfirmS
         )}
       </div>
       {pending.length > 0 && <WaitingNotice key={address} count={waitingCount} />}
-      {panel.value === id && !isBlocked && (
+      {panel.value === id && (
         <ConfirmScreen {...props} entries={pending} marked={marked} onMark={setMarked} onClose={panel.close} />
       )}
     </div>
@@ -108,28 +108,30 @@ interface ConfirmScreenProps extends Omit<ConfirmScoresProps, 'progress' | 'wait
   onClose: () => void;
 }
 
-function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFields, entries, renderScore, marked, onMark, onClose }: ConfirmScreenProps) {
+function ConfirmScreen({ modalityId, context, fields, modelFields, entries, renderScore, marked, onMark, onClose }: ConfirmScreenProps) {
   // Uma nota que mudasse aqui, já marcada, seria confirmada sem o juiz ver
   usePauseRefresh();
   const titleRef = useRef<HTMLHeadingElement>(null);
-  /** Dois toques muito rápidos chegam antes de o botão travar */
-  const isSending = useRef(false);
-  const confirm = useConfirmScores();
-  const isConfirming = useIsConfirming();
+  const queue = useScoreQueue();
+  const { isSending, run } = useQueueAction();
+  /** Enquanto envia, a tela continua com quem foi confirmado agora */
+  const [sent, setSent] = useState<ConfirmableEntry[] | null>(null);
 
-  const rows = entries.map(entry => ({ ...entry, mark: JSON.stringify([context, entry.id, entry.scores.map(({ values }) => summarizeScore(fields, values))]) }));
+  const rows = (sent ?? entries).map(entry => ({ ...entry, mark: JSON.stringify([context, entry.id, entry.scores.map(({ values }) => summarizeScore(fields, values))]) }));
   const selected = rows.filter(({ mark }) => marked.includes(mark));
   const isAllMarked = selected.length === rows.length;
   const hasNumbers = rows.some(({ number }) => number);
 
   const toggle = (mark: string) => onMark(marked.includes(mark) ? marked.filter(other => other !== mark) : [...marked, mark]);
   const send = () => {
-    if (isSending.current) return;
-    isSending.current = true;
-    confirm.mutate(
-      { eventId, modalityId, judgeId, scores: selected.flatMap(({ scores }) => scores) },
-      { onSuccess: () => { onMark([]); onClose(); }, onSettled: () => { isSending.current = false; } },
-    );
+    setSent(entries);
+    void run({
+      store: () => queue.confirm(selected.flatMap(({ scores }) => scores), { modalityId }),
+      sentText: 'Resultados conferidos',
+      storedText: 'Conferência guardada neste celular',
+      refusedText: 'A conferência não foi salva',
+      onDone: () => { onMark([]); onClose(); },
+    });
   };
 
   return (
@@ -201,8 +203,8 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
           ) : (
             <>
               <p className="mb-2 text-center text-sm">{selected.length} de {rows.length} {rows.length === 1 ? 'marcado' : 'marcados'}. Depois de confirmar, o atleta vê como oficial.</p>
-              <Button className="h-auto min-h-12 w-full whitespace-normal text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={selected.length === 0 || isConfirming} onClick={send}>
-                {isConfirming && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button className="h-auto min-h-12 w-full whitespace-normal text-base disabled:bg-muted disabled:text-foreground disabled:opacity-100" disabled={selected.length === 0 || isSending} onClick={send}>
+                {isSending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {selected.length === 0 ? 'Marque os que estão certos' : `Confirmar ${selected.length}`}
               </Button>
             </>
@@ -217,5 +219,6 @@ function ConfirmScreen({ eventId, modalityId, judgeId, context, fields, modelFie
 function WaitingNotice({ count }: { count: number }) {
   const [isShown] = useState(count > 0);
   if (!isShown) return null;
-  return <p className="mt-1 text-sm">{count === 0 ? 'Já dá para conferir.' : `Espere o envio de ${count === 1 ? '1 marca' : `${count} marcas`} para conferir.`}</p>;
+  // A altura das duas frases é a mesma no celular: a que troca não mexe na lista
+  return <p className="mt-1 text-sm max-sm:min-h-10">{count === 0 ? 'As marcas já foram enviadas.' : `Falta enviar ${count === 1 ? '1 marca' : `${count} marcas`}. Os resultados ficam oficiais quando ${count === 1 ? 'ela chegar' : 'elas chegarem'}.`}</p>;
 }

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import type { Entrant } from '@/hooks/useEntrants';
-import { useScoreQueue } from '@/hooks/useScoreQueue';
+import { useQueuedScores, useScoreQueue } from '@/hooks/useScoreQueue';
 import { DOUBLE_TAP_MS } from '@/hooks/useSingleTap';
-import { applyChanges, type Score, type ScoreChanges } from '@/lib/api/scores';
+import { applyQueued, type Score, type ScoreChanges } from '@/lib/api/scores';
 import { isConfirmed } from '@/lib/scoring';
 import type { CampoModelo } from '@/types/dynamicScoring';
 import { latestByJudge } from './latestByJudge';
@@ -38,9 +38,10 @@ export function useMarks({ judgeId, modalityId, modelId, fields, people, scores,
   const [last, setLast] = useState<{ name: string; text: string; undo: PersonChanges[] } | null>(null);
   const savedAt = useRef(0);
 
+  const shown = applyQueued(scores, judgeId, useQueuedScores(modalityId));
   const entries = people.map((person): MarkEntry => {
-    const { mine, others } = latestByJudge(scores.filter(({ athleteId }) => athleteId === person.id), judgeId);
-    const own = applyChanges(mine?.values ?? {}, queue.getChanges(modalityId, person.id));
+    const { mine, others } = latestByJudge(shown.filter(({ athleteId }) => athleteId === person.id), judgeId);
+    const own = mine?.values ?? {};
     return { id: person.id, person, own, values: merge(others, own), isChecked: !!mine && isConfirmed(mine.values) };
   });
   const send = (list: PersonChanges[]) => queue.add(list.map(item => ({ modalityId, modelId, fields, teamId: null, ...item })));

@@ -158,7 +158,7 @@ export function useGames({ judgeId, modality, context: { modelId, modelFields, s
     /** Guarda no aparelho e já devolve os jogos como ficaram, para abrir o próximo */
     save(...notes: GameNote[]): Tournament {
       const changes = toChanges({ rules, plan, scores: view, players: entrants, judgeId, now: new Date().toISOString() }, ...notes)
-        .map(change => ({ ...change, modalityId: modality.id, modelId, fields: [] }));
+        .map(change => ({ ...change, modalityId: modality.id, modelId, fields: [], seen: {} }));
       add(changes);
       return read(applyQueued(view, judgeId, changes));
     },

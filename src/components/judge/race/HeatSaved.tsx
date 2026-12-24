@@ -21,7 +21,7 @@ export function HeatSaved({ race, note, next, onNext, onConfirm, onClose }: Heat
   const refusal = waiting.map(({ athleteId }) => race.getRefusal(athleteId)).find(Boolean);
   const isSent = waiting.every(({ modalityId }) => modalityId !== race.modality.id);
   const [Icon, status] = !isStored ? [TriangleAlert, 'Este celular não deixa guardar. Não feche esta página até os tempos subirem.']
-    : refusal ? [TriangleAlert, `O sistema não aceitou um dos tempos. ${refusal}`]
+    : refusal ? [TriangleAlert, refusal.type === 'refused' ? `O sistema não aceitou um dos tempos. ${refusal.text}` : refusal.text]
     : isOffline ? [CloudOff, 'Sem internet. Os tempos estão guardados neste celular e sobem sozinhos quando ela voltar. Pode continuar, sem fechar esta página.']
     : [CheckCircle2, isSent ? 'O atleta já vê o tempo, com aviso de que falta conferir.' : 'Enviando...'];
 
@@ -34,7 +34,7 @@ export function HeatSaved({ race, note, next, onNext, onConfirm, onClose }: Heat
       </div>
       <div className="grid shrink-0 gap-2">
         {next && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onNext}>Ir para a {next}</Button>}
-        {!next && isSent && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onConfirm}>Conferir resultados</Button>}
+        {!next && (isSent || isOffline) && !refusal && <Button className="h-auto min-h-16 whitespace-normal text-xl font-bold leading-tight" onClick={onConfirm}>Conferir resultados</Button>}
         <Button variant="outline" className="h-auto min-h-14 whitespace-normal text-base" onClick={onClose}>Voltar para as baterias</Button>
       </div>
     </>

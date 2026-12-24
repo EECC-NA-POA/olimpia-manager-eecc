@@ -1,6 +1,7 @@
 import { CheckCheck, ChevronRight, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { clearSavedNotices } from './clearSavedNotices';
+import { isMisplacedTap } from './noticeShift';
 import { describeScore, type ReadScore } from './readScore';
 import { ResultText, RowContent } from './RowContent';
 
@@ -19,6 +20,8 @@ export interface ListedEntry {
   /** Conferida, com as notas de todos os juízes */
   isConfirmed: boolean;
   isWaiting: boolean;
+  /** Chegou ao sistema com a lista aberta: a linha diz, no lugar de "Falta enviar", e não muda de altura */
+  isSent?: boolean;
   /** O que este juiz digitou ainda não está no banco, ou só entrou para parte da equipe */
   isUnsaved?: boolean;
   /** Uma frase só, a mais importante */
@@ -38,7 +41,8 @@ interface ScoreRowProps {
 }
 
 export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
-  const { name, number, details, score, isMine, isConfirmed, isWaiting, isUnsaved, note, news, onOpen } = entry;
+  const { name, number, details, score, isMine, isConfirmed, isWaiting, isSent, isUnsaved, news, onOpen } = entry;
+  const note = entry.note ?? (isSent ? 'Enviada' : null);
   const result = score && (score.situation ?? score.main);
   // Regra sem um resultado claro: tudo o que foi lançado, embaixo do nome
   const lines = [...details, ...(score && !result ? [score.rest] : [])].filter(Boolean);
@@ -63,7 +67,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
         </span>
         {(isWaiting || note) && (
           // Deste juiz e ainda na lista de quem falta: acabou de subir
-          <span className={cn('flex items-start gap-1 text-sm font-medium leading-snug', isMine && !score && !isUnsaved ? 'text-green-800' : 'text-amber-800')}>
+          <span className={cn('flex items-start gap-1 text-sm font-medium leading-snug', (isMine && !score && !isUnsaved) || (isSent && !entry.note) ? 'text-green-800' : 'text-amber-800')}>
             {isWaiting && <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
             <span className="min-w-0 break-words">{isWaiting ? 'Falta enviar' : note}</span>
           </span>
@@ -84,7 +88,7 @@ export function ScoreRow({ entry, hasNumbers, canEdit }: ScoreRowProps) {
           isConfirmed && 'conferido', news, isWaiting ? 'falta enviar' : note,
         ].filter(Boolean).join(', ')}
         className={cn(row, 'h-full transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent motion-reduce:transition-none')}
-        onClick={() => { clearSavedNotices(); onOpen(); }}
+        onClick={event => { if (isMisplacedTap(event)) return; clearSavedNotices(); onOpen(); }}
       >
         {content}
       </button>

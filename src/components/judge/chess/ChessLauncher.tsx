@@ -86,7 +86,7 @@ export function ChessLauncher({ judgeId, modality, context: { modelId, modelFiel
   const getName = (id: string) => people.get(id)?.name ?? 'Nome não carregado';
   const desk: Desk = { venue, boards: settings.boards, tournament, people, getName, isInCharge };
 
-  const send = (list: AthleteChanges[]) => queue.add(list.map(({ athleteId, changes }) => ({ modalityId: modality.id, modelId, fields: [], athleteId, teamId: null, changes })));
+  const send = (list: AthleteChanges[]) => queue.add(list.map(({ athleteId, changes }) => ({ modalityId: modality.id, modelId, fields: [], athleteId, teamId: null, changes, seen: {} })));
   const publish = (round: Round, count: number, absent: string[] = []) => {
     send([
       ...toAbsentChanges(absent),
