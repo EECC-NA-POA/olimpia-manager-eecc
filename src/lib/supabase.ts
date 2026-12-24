@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { requireSupabaseEnv } from './requireSupabaseEnv';
+import { createSessionFetch } from './sessionFetch';
 
 const { url: supabaseUrl, anonKey: supabaseAnonKey } = requireSupabaseEnv(
   import.meta.env.VITE_SUPABASE_URL,
@@ -31,6 +32,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     timeout: 30_000,
   },
   global: {
+    fetch: createSessionFetch(AUTH_STORAGE_KEY, supabaseAnonKey),
     headers: {
       'X-Client-Info': 'olimpics-app-v2',
     }
