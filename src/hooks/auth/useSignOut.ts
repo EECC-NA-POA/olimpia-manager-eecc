@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { clearEventDraft } from '@/components/events/eventDraft';
 import { clearSessionDrafts } from '@/hooks/useSessionDraft';
+import { clearCopies } from '@/lib/deviceCopy';
 import { clearSavedProfiles } from '@/lib/savedProfile';
 import { supabase, AUTH_STORAGE_KEY } from '@/lib/supabase';
 
@@ -35,6 +36,7 @@ export const useSignOut = () => {
       clearEventDraft();
       clearSessionDrafts();
       clearSavedProfiles();
+      void clearCopies();
       queryClient.clear();
       setLoading(false);
     }

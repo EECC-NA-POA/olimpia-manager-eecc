@@ -2,6 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchPlanSources } from '@/lib/api/heatPlan';
 import { useEventModalities } from './useEventModalities';
 
+export const getPlansQuery = (eventId: string, modalityIds: number[]) =>
+  ({ queryKey: ['plans', eventId, modalityIds], queryFn: () => fetchPlanSources(eventId, modalityIds) });
+
 /** As modalidades do evento com as regras, a montagem e quem está inscrito em cada uma. `isLive`: ler de novo sozinha. */
 export function usePlans(eventId: string, isLive = true) {
   const modalities = useEventModalities(eventId);

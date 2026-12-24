@@ -9,10 +9,9 @@ import { NoEventSelected } from '@/components/dashboard/components/NoEventSelect
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { hasLoadFailed } from '@/lib/api/queryStatus';
+import { getRegulationQuery } from '@/lib/api/regulation';
 import { parseTimestamp } from '@/lib/dates';
 import { sanitizeHtml } from '@/lib/security/htmlSanitizer';
-import { supabase } from '@/lib/supabase';
-import type { EventRegulation } from '@/lib/types/database';
 
 /** Com menos do que isto, rolar a tela é mais rápido do que abrir o índice */
 const MIN_CHAPTERS = 3;
@@ -76,21 +75,7 @@ function RegulationText({ text }: { text: string }) {
 }
 
 function Regulation({ eventId }: { eventId: string }) {
-  const query = useQuery({
-    queryKey: ['active-regulation', eventId],
-    queryFn: async (): Promise<EventRegulation | null> => {
-      const { data, error } = await supabase
-        .from('eventos_regulamentos')
-        .select('*')
-        .eq('evento_id', eventId)
-        .eq('is_ativo', true)
-        .order('criado_em', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const query = useQuery(getRegulationQuery(eventId));
 
   if (hasLoadFailed(query)) return <ErrorState onRetry={() => query.refetch()} message="Não foi possível carregar o regulamento" />;
   if (query.isPending) return <LoadingState />;

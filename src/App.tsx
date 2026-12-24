@@ -24,6 +24,7 @@ import PublicEventPage from "./pages/PublicEventPage";
 import { ForgotPasswordPage, getNextPages, getPagesAt, LoginPage, MENU_PAGES, MenuShell, PLAIN_PAGES, QuestionsPage, ResetPasswordPage } from "./pages/lazyPages";
 
 import { isRefusal } from '@/lib/api/actionErrors';
+import { useDeviceCopy } from '@/hooks/useDeviceCopy';
 import { keepSite } from '@/lib/siteOffline';
 import { getAuthErrorKind } from '@/lib/auth/authErrors';
 
@@ -93,6 +94,7 @@ const PRELOAD_DELAY_MS = 2_000;
 function AppContent() {
   const { pathname, search, hash } = useLocation();
   const { user, isProfileLoading } = useAuth();
+  const isCopyReady = useDeviceCopy();
 
   useEffect(() => {
     // /dashboard é só passagem: com os papéis já dá para saber qual é a tela da pessoa
@@ -123,7 +125,7 @@ function AppContent() {
       <main className="flex-1">
         <ErrorBoundary resetKey={pathname}>
           <Suspense fallback={OPENING}>
-            <Routes>
+            {!isCopyReady ? OPENING : <Routes>
               {/* Públicas: ao incluir uma aqui, incluir também em constants/routes.ts */}
               <Route path="/" element={<Index />} />
               {/* Divulgação de eventos de 2025: o endereço ainda circula */}
@@ -154,7 +156,7 @@ function AppContent() {
               <Route element={user ? <MenuShell /> : <Outlet />}>
                 <Route path="*" element={<NotFound />} />
               </Route>
-            </Routes>
+            </Routes>}
           </Suspense>
         </ErrorBoundary>
       </main>

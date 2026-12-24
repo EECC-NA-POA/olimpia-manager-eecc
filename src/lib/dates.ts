@@ -1,4 +1,4 @@
-import { format, isThisYear } from 'date-fns';
+import { format, isThisYear, isToday, isYesterday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 /**
@@ -39,3 +39,9 @@ export const formatMoment = (value: string) => {
   const date = parseTimestamp(value);
   return format(date, isThisYear(date) ? "dd/MM 'às' HH:mm" : "dd/MM/yyyy 'às' HH:mm");
 };
+
+/** "hoje, 07:40", "ontem, 21:10" ou "12/04, 21:10" */
+export function describeReadTime(time: number): string {
+  const day = isToday(time) ? 'hoje' : isYesterday(time) ? 'ontem' : format(time, 'dd/MM');
+  return `${day}, ${format(time, 'HH:mm')}`;
+}

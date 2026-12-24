@@ -2,9 +2,11 @@ import { useLayoutEffect } from 'react';
 import { EmptyState } from '@/components/dashboard/components/EmptyState';
 import { LoadingState } from '@/components/dashboard/components/LoadingState';
 import { ModalityRow } from '@/components/dashboard/components/ModalityRow';
+import { OfflineReady } from '@/components/dashboard/components/OfflineReady';
 import { SearchInput } from '@/components/dashboard/components/SearchInput';
 import { RowBox } from '@/components/ui/row-box';
 import { type EventModality, getModalityLabel, isTeamModality } from '@/hooks/useEventModalities';
+import { useJudgeDownload } from '@/hooks/useJudgeDownload';
 import { useKeptSearch } from '@/hooks/useKeptSearch';
 import { type ModalityProgress, useModalityProgress } from '@/hooks/useModalityProgress';
 import { isCancelledModality } from '@/lib/modalityEligibility';
@@ -40,6 +42,8 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
   // Só ajuda a escolher: se falhar, ficam os nomes
   const { data: progress, isLoading } = useModalityProgress(eventId, judgeId, modalities);
 
+  const download = useJudgeDownload(eventId, judgeId, modalities, !isLoading);
+
   // O navegador volta ao mesmo ponto antes de a lista chegar, quando ela ainda não tem altura
   useLayoutEffect(() => {
     const { listScroll, ...state } = window.history.state ?? {};
@@ -67,6 +71,7 @@ export function ModalityPicker({ eventId, judgeId, modalities, onChoose }: Modal
 
   return (
     <div className="space-y-6">
+      <OfflineReady {...download} />
       {rows.length > SEARCH_FROM && <SearchInput label="Buscar modalidade" value={search} onChange={setSearch} />}
       {found.length === 0 ? (
         <p className="py-6 text-center">Nenhuma modalidade com este nome.</p>
