@@ -1,11 +1,14 @@
 import { matchPath } from 'react-router-dom';
 
+export const QUESTIONS_ROUTE = '/perguntas-frequentes';
+
 /**
  * Páginas que abrem sem login. Lista única: usada pelo cabeçalho público, pela
  * barra inferior e pela checagem de evento selecionado.
  */
 export const PUBLIC_ROUTES = [
   '/',
+  QUESTIONS_ROUTE,
   '/olimpiadas-nacionais',
   '/torneio-concordia',
   '/login',
@@ -32,9 +35,9 @@ export const isPublicPath = (pathname: string): boolean =>
 /** Telas com login que não são de um evento: abrem sem evento escolhido e sem o menu dele */
 export const isOutsideEventPath = (pathname: string): boolean => [EVENT_SELECTION_ROUTE, CREATE_EVENT_ROUTE].includes(pathname);
 
-/** Páginas que mostram eventos fora do menu do sistema: têm o cabeçalho público */
+/** Páginas fora do menu do sistema em que o cabeçalho leva a entrar ou aos eventos da pessoa */
 export const isEventsPath = (pathname: string): boolean =>
-  ['/', '/events', '/events/:eventId', '/event/:slug'].some(pattern => matchPath({ path: pattern, end: true }, pathname) !== null);
+  ['/', '/events', '/events/:eventId', '/event/:slug', QUESTIONS_ROUTE].some(pattern => matchPath({ path: pattern, end: true }, pathname) !== null);
 
 // Debug mode for additional console logs and development features
 export const DEBUG_MODE = true;
