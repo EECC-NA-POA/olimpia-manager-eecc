@@ -1,4 +1,4 @@
-import { type QueryClient, type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient, type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchPlayedGames, fetchScoredModalities, fetchScores, getTeamKey } from '@/lib/api/scores';
 import { isConfirmedEnrollment } from '@/lib/athleteStatus';
 import { isClosed, readTournament } from '@/lib/boardGames';
@@ -46,9 +46,12 @@ async function isTournamentRunning(eventId: string, modalityId: number, fields: 
   return tournament.rounds.length > 0 && !isClosed(scores, tournament, getPlacementRule(fields)?.key ?? 'resultado');
 }
 
-/** Fica na memória: a prova que o juiz abrir a seguir já começa com isto */
-const read = <T>(queryClient: QueryClient, query: { queryKey: QueryKey; queryFn: () => Promise<T> }): Promise<T | null> =>
-  queryClient.fetchQuery({ ...query, retry: false, networkMode: 'always' }).catch(() => null);
+/** Fica na memória: a prova que o juiz abrir a seguir já começa com isto. Sem internet vale o que já está lá: tentar marcaria erro na prova. */
+const read = async <T>(queryClient: QueryClient, query: { queryKey: QueryKey; queryFn: () => Promise<T> }): Promise<T | null> => {
+  const known = queryClient.getQueryData<T>(query.queryKey);
+  if (known !== undefined && !onlineManager.isOnline()) return known;
+  return queryClient.fetchQuery({ ...query, retry: false, networkMode: 'always' }).catch(() => null);
+};
 
 async function fetchProgress(queryClient: QueryClient, eventId: string, judgeId: string, modalities: EventModality[]) {
   const [scored, sources, teams, played] = await Promise.all([

@@ -69,7 +69,8 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
   if (isCheckingEvent || queries.some(query => query.isLoading)) return <LoadingState />;
 
   // Sem estes, a tela diria "você não está inscrito" para quem está. Sem internet a consulta fica parada: nem carrega, nem falha.
-  const essential = [event, profile, enrollments].filter(({ data }) => data === undefined);
+  // Do perfil a tela tira pouco: parado, ela abre sem ele.
+  const essential = [event, enrollments, ...(profile.fetchStatus === 'paused' ? [] : [profile])].filter(({ data }) => data === undefined);
   if (!event.data || essential.length > 0) {
     return (
       <ErrorState
@@ -118,7 +119,7 @@ export function AthleteDashboardContent({ userId, eventId }: AthleteDashboardCon
         {showsPayment && (
           <div className="empty:hidden lg:col-start-2 lg:row-start-1">
             {payment.data === undefined
-              ? <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
+              ? payment.fetchStatus !== 'paused' && <ErrorState compact message="Não foi possível ver o seu pagamento" onRetry={() => payment.refetch()} />
               : payment.data && <PaymentCard payment={payment.data} />}
           </div>
         )}

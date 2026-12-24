@@ -8,6 +8,7 @@ import { ModalityMini } from '@/components/venue/ModalityMini';
 import { useAuth } from '@/contexts/AuthContext';
 import { type AthleteResult, type ModalityResults, useAthleteGenders, useAthleteResults } from '@/hooks/useAthleteResults';
 import { useDependents } from '@/hooks/useDependents';
+import { useIsOnline } from '@/hooks/useIsOnline';
 import { getModalityLabel } from '@/hooks/useEventModalities';
 import { useReadOnlyEvent } from '@/hooks/useReadOnlyEvent';
 import { hasRole } from '@/lib/access/roles';
@@ -32,6 +33,7 @@ const getResultArt = ({ fields, scores }: ModalityResults) => {
 /** O resultado de cada prova, da pessoa e das crianças dela. A colocação não aparece aqui de propósito. */
 export default function Scores() {
   const { user, currentEventId } = useAuth();
+  const isOnline = useIsOnline();
   const { data: event } = useReadOnlyEvent(user?.id, currentEventId);
   const isFinished = FINISHED.includes(event?.status ?? '');
   const dependents = useDependents(user?.id, currentEventId);
@@ -56,7 +58,7 @@ export default function Scores() {
         {data => data.length === 0 ? (
           <EmptyState
             title={hasDependents && !hasRole(user, 'atleta') ? 'O resultado das crianças aparece aqui' : 'O seu resultado aparece aqui'}
-            description="Assim que o juiz lançar, ele surge nesta tela, sem precisar atualizar. Se já foi lançado e não apareceu, avise a organização."
+            description={!isOnline ? 'Você está sem internet. Quando ela voltar, o resultado aparece aqui sozinho.' : 'Assim que o juiz lançar, ele surge nesta tela, sem precisar atualizar. Se já foi lançado e não apareceu, avise a organização.'}
           />
         ) : (
           <div className="space-y-8">

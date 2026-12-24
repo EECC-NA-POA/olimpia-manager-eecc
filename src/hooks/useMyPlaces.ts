@@ -29,7 +29,7 @@ export function useMyPlaces(userId: string, eventId: string, dependents: ReturnT
     }
   };
 
-  return useQuery({
+  const query = useQuery({
     // A tela de montar e a de inscrição avisam por esta chave
     queryKey: ['my-places', eventId, people],
     queryFn: () => fetchMyPlaces(eventId, people!, readPart),
@@ -38,4 +38,14 @@ export function useMyPlaces(userId: string, eventId: string, dependents: ReturnT
     refetchInterval: ({ state }) => state.data?.length ? REFRESH_MS : IDLE_REFRESH_MS,
     refetchOnWindowFocus: true,
   });
+
+  // Uma parte que falhou deixa a anterior no lugar, sem avisar
+  const oldParts = queryClient.getQueryCache().findAll({ queryKey: ['my-places', eventId] })
+    .flatMap(({ state }) => state.status === 'error' && state.data !== undefined ? state.dataUpdatedAt : []);
+  const isOld = query.fetchStatus === 'paused' || query.isError || oldParts.length > 0;
+  return {
+    places: query.data ?? [],
+    /** De quando é o que está na tela, quando não deu para ler agora */
+    seenAt: isOld && query.data ? Math.min(query.dataUpdatedAt, ...oldParts) : undefined,
+  };
 }

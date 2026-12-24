@@ -6,6 +6,7 @@ import { switchItemClass, switchListClass } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { FOCUS_RING, RefreshButton } from './parts';
+import { TopNotice } from './TopNotice';
 import type { TaskMenu } from './useTaskMenu';
 
 export interface Detail {
@@ -69,6 +70,8 @@ export interface Heading {
   title?: string;
   /** `label`: o nome da lista, quando a volta leva a ela */
   back?: { label?: string; onClick: () => void; disabled?: boolean };
+  /** Sem internet, ou com alguma coisa esperando para subir */
+  status?: string;
 }
 
 export interface PageHeaderProps extends Heading {
@@ -77,7 +80,7 @@ export interface PageHeaderProps extends Heading {
 }
 
 /** Cabeçalho único das telas com menu. No celular o título e a volta ficam na barra do alto. */
-export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
+export function PageHeader({ menu, title, back, status, actionsRef }: PageHeaderProps) {
   const { hint, notice, views = [] } = (!back && menu.current) || {};
 
   return (
@@ -108,6 +111,7 @@ export function PageHeader({ menu, title, back, actionsRef }: PageHeaderProps) {
 
       {/* No celular vem depois da troca: ela não pode sair do lugar quando o botão aparece */}
       <div className="flex items-start gap-2 sm:col-start-2 sm:row-start-1">
+        {status && <TopNotice text={status} className="hidden min-h-9 text-amber-900 lg:flex print:hidden" />}
         {menu.canRefresh && !back && <RefreshButton className="hidden text-gray-700 lg:inline-flex" />}
         <div ref={actionsRef} className="flex w-full flex-wrap gap-2 empty:hidden max-lg:mb-5 max-sm:[&>*]:w-full" />
       </div>

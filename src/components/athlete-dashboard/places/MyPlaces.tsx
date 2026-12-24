@@ -16,11 +16,11 @@ interface MyPlacesProps {
 
 /** Onde a pessoa e as crianças dela competem. Sem nada montado, ou sem conseguir ler, o bloco não aparece. */
 export function MyPlaces({ userId, eventId, dependents, schedules }: MyPlacesProps) {
-  const { data: places = [] } = useMyPlaces(userId, eventId, dependents);
+  const { places, seenAt } = useMyPlaces(userId, eventId, dependents);
   if (places.length === 0) return null;
 
   const cards = places
-    .map(item => ({ item, activity: getNextActivity(schedules, item.modality.id) }))
+    .map(item => ({ item, activity: getNextActivity(schedules, item.modality.id, !!seenAt) }))
     .sort((a, b) => getOrder(a).localeCompare(getOrder(b)));
 
   return (
@@ -33,7 +33,7 @@ export function MyPlaces({ userId, eventId, dependents, schedules }: MyPlacesPro
           const Card = (item.kind && PLACE_CARDS[item.kind]) ?? PlaceCard;
           return (
             <ErrorBoundary key={`${item.athleteId}-${item.modality.id}`} fallback={null}>
-              <li><Card item={item} activity={activity} /></li>
+              <li><Card item={item} activity={activity} seenAt={seenAt} /></li>
             </ErrorBoundary>
           );
         })}

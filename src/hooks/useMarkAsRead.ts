@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getActionErrorDescription } from '@/lib/api/actionErrors';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +24,8 @@ export function useMarkAsRead() {
     },
     onError: error => {
       console.error('Erro ao marcar o aviso como lido:', error);
+      // A pessoa só queria ler, e leu. Abrir de novo com internet marca.
+      if (!onlineManager.isOnline()) return;
       toast.error('Este aviso continua como não lido', { description: getActionErrorDescription(error) });
     },
   });
