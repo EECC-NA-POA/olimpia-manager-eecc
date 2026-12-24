@@ -15,7 +15,7 @@ import { getPlanText } from '@/lib/planText';
 import type { Instant } from '@/lib/race';
 import { getStartGroup, nameRaces } from '@/lib/raceStart';
 import { getRunning, getTeamSize } from '@/lib/relay';
-import type { QueuedScore } from '@/lib/scoreQueue';
+import type { NewMark } from '@/lib/scoreQueue';
 import { formatTime, getHeatSettings, getResultText, getTimeField, MISSED, SITUATION_KEY, STOPPED } from '@/lib/scoring';
 import { getModalityVenue } from '@/lib/scoringTemplates';
 import type { RaceVenue } from '@/lib/venues';
@@ -74,7 +74,7 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
   const [isStored, setIsStored] = useState(true);
   const [openedAt] = useState(Date.now);
 
-  const { others: open, hasFailed } = useOpenRaces(props);
+  const { others: open, hasFailed, retry: retryOthers } = useOpenRaces(props);
   const others = open ?? [];
   const group = isFinal ? [] : getStartGroup(modality.id, [{ modalityId: modality.id, modality, fields: context.modelFields }, ...others]);
   const draft = stored ?? newFinish([modality.id, ...group]);
@@ -117,7 +117,7 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
     const { fields } = getRace(racer.raceId);
     return getRunning(entrant, readHeatPlan(fields), getTeamSize(fields)) ?? draft.ran[racer.key] ?? null;
   };
-  const toQueued = (racer: Racer, result: FinishResult | string): QueuedScore[] => {
+  const toQueued = (racer: Racer, result: FinishResult | string): NewMark[] => {
     const { modelId, fields } = getRace(racer.raceId);
     const { members } = getEntrant(racer);
     const changes = toFinishChanges(racer.wave, result, {
@@ -211,7 +211,7 @@ export function useFinish(props: LauncherProps, mode: FinishMode) {
       const result = results.get(racer.key);
       return isOverruled(racer) && racer.saved ? racer.saved : result && showTime(result.ms, rules.decimals);
     },
-    races, raceNames, others, isReady, refreshPeople: loaded.refreshPeople,
+    races, raceNames, others, knowsOthers: !!open, retryOthers, isReady, refreshPeople: loaded.refreshPeople,
     /** Sem teclado: toca no nome. `isInstant`: todos cabem na tela, e o toque no nome é a hora da chegada. */
     usesNames: racers.length <= NAMES_LIMIT || racers.every(({ number }) => !number),
     isInstant: racers.length <= NAMES_LIMIT,

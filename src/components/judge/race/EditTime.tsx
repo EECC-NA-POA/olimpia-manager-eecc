@@ -6,12 +6,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePauseRefresh } from '@/hooks/useAutoRefresh';
 import { useBackButton } from '@/hooks/useBackButton';
 import type { Race, RaceResult } from '@/hooks/useRace';
-import { useDeleteScore } from '@/hooks/useScoring';
 import { readPaperDecimals } from '@/lib/heatDraft';
 import { toSentence } from '@/lib/planText';
-import type { RacePerson } from '@/lib/race';
+import type { Mark, RacePerson } from '@/lib/race';
 import { LauncherShell, SCROLL_AREA } from '../LauncherShell';
 import { PersonPicker } from '../PersonPicker';
+import { RefusalActions } from '../RefusalActions';
+import { useQueueAction } from '../useQueueAction';
 import { WhoRan } from '../WhoRan';
 import { TimeEntry } from './TimeEntry';
 
@@ -36,7 +37,9 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
   const [asked, setAsked] = useState<{ id: string; results: RaceResult[] } | null>(null);
   const name = race.getName(person.id);
   const call = race.getCall(person.id);
-  const remove = useDeleteScore(name);
+  const { isSending, run } = useQueueAction();
+  /** O que está sendo apagado: a tela já não o tem, e a pergunta continua até terminar */
+  const [removed, setRemoved] = useState<Mark | null>(null);
 
   const getScore = (id: string) => race.runners.find(runner => runner.id === id && runner.heat === heat)?.score;
   const getMark = (id: string) => { const score = getScore(id); return score ? race.readMark(score) : null; };
@@ -44,7 +47,6 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
   const mark = getMark(person.id);
   const isOwn = score?.judgeId === race.judgeId;
   const refusal = race.getRefusal(person.id);
-  const isWaiting = race.isWaiting(person.id);
   const times = people.flatMap(({ id }) => { const saved = getMark(id); return saved && 'ms' in saved ? [{ id, ...saved }] : []; });
   // Bateria que já tem 13,12 se corrige com duas casas, mesmo onde o nosso cronômetro só mostra uma
   const [decimals] = useState(() => Math.max(readPaperDecimals(race.judgeId, race.modality.id) ?? race.decimals, ...times.map(time => time.decimals ?? 0)));
@@ -138,11 +140,8 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
           {refusal && (
             <div className="shrink-0 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              <p><strong>O sistema não aceitou esta marca.</strong> {refusal}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.retry(); onClose(); }}>Tentar de novo</Button>
-                <Button variant="outline" className="h-auto min-h-14 whitespace-normal bg-background" onClick={() => { race.discard(person.id); onClose(); }}>Descartar</Button>
-              </div>
+              <p>{refusal.type === 'refused' && <strong>O sistema não aceitou esta marca. </strong>}{refusal.text}</p>
+              <RefusalActions ids={refusal.ids} type={refusal.type} onDone={onClose} />
             </div>
           )}
           <TimeEntry
@@ -156,7 +155,7 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
           {mark && 'ms' in mark && (
             <Button variant="outline" className="h-auto min-h-14 shrink-0 whitespace-normal text-base" onClick={() => setQuestion('owner')}>Este tempo é de outra {race.noun}</Button>
           )}
-          {isOwn && !isWaiting && (
+          {isOwn && (
             <Button variant="ghost" className="h-12 shrink-0 text-base text-destructive" onClick={() => setQuestion('delete')}>
               <Trash2 className="mr-2 h-4 w-4" />
               Apagar este {mark && 'ms' in mark ? 'tempo' : 'resultado'}
@@ -164,17 +163,23 @@ export function EditTime({ race, heat, person, people, onClose }: EditTimeProps)
           )}
         </div>
       )}
-      {question === 'delete' && mark && (
+      {question === 'delete' && (removed ?? mark) && (
         <ConfirmDialog
           title={`Apagar o resultado de ${call}?`}
-          description={`${race.describeMark(mark)} sai da bateria, e o atleta deixa de ver.`}
+          description={`${race.describeMark(removed ?? mark!)} sai da bateria, e o atleta deixa de ver.`}
           confirmLabel="Apagar"
           destructive
-          isSaving={remove.isPending}
-          onConfirm={() => remove.mutate(
-            { eventId: race.eventId, modalityId: race.modality.id, judgeId: race.judgeId, target: { athleteIds: race.getMembers(person.id), teamId: race.isTeam ? Number(person.id) : null, heat } },
-            { onSuccess: onClose },
-          )}
+          isSaving={isSending}
+          onConfirm={() => {
+            setRemoved(mark);
+            void run({
+              store: () => race.remove(person.id, heat),
+              sentText: `Nota de ${name} apagada`,
+              storedText: `Nota de ${name} apagada neste celular`,
+              refusedText: 'A nota ainda não foi apagada',
+              onDone: onClose,
+            });
+          }}
           onClose={() => setQuestion(null)}
         />
       )}

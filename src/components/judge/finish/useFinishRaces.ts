@@ -27,13 +27,13 @@ const LIMIT_MS = 8000;
 
 /** As provas sem raia do evento, para saber quem larga junto com esta */
 export function useOpenRaces({ eventId, modality }: Pick<LauncherProps, 'eventId' | 'modality'>) {
-  const { data, isError } = usePlans(eventId, false);
+  const { data, isError, refetch } = usePlans(eventId, false);
   const [isLate, setIsLate] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setIsLate(true), LIMIT_MS);
     return () => clearTimeout(timer);
   }, []);
-  return { others: data?.filter(isReady).filter(({ modalityId }) => modalityId !== modality.id), hasFailed: isError || isLate };
+  return { others: data?.filter(isReady).filter(({ modalityId }) => modalityId !== modality.id), hasFailed: isError || isLate, retry: () => { void refetch(); } };
 }
 
 /** Esta prova e as que largam com ela. As outras chegam depois: enquanto isso, falta a prova inteira. */

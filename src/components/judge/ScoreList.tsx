@@ -21,9 +21,7 @@ type Side = 'missing' | 'scored';
 export interface ScoreListEntry extends ListedEntry, Pick<ConfirmableEntry, 'scores'> {}
 
 interface ScoreListProps {
-  eventId: string;
   modalityId: number;
-  judgeId: string;
   /** Bateria ou modalidade: aparece na tela de conferir */
   context: string;
   /** "na bateria 2" */
@@ -152,8 +150,11 @@ function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
   const { key: address } = useLocation();
   const isHere = ({ score }: ScoreListEntry) => !side || !!score === (side === 'scored');
   const [firstIds] = useState(() => new Set(entries.filter(isHere).map(({ id }) => id)));
-  const [settled, setSettled] = useState({ address: '', ids: new Set<string>() });
-  if (settled.address !== address) setSettled({ address, ids: new Set(entries.filter(({ isMine }) => isMine).map(({ id }) => id)) });
+  const [settled, setSettled] = useState({ address: '', ids: new Set<string>(), waitingIds: new Set<string>() });
+  if (settled.address !== address) {
+    const pick = (isPicked: (entry: ScoreListEntry) => boolean) => new Set(entries.filter(isPicked).map(({ id }) => id));
+    setSettled({ address, ids: pick(({ isMine }) => isMine), waitingIds: pick(({ isWaiting }) => isWaiting) });
+  }
   const isLate = ({ id }: ScoreListEntry) => !firstIds.has(id) && !settled.ids.has(id);
   const inPlace = entries.flatMap((entry): ScoreListEntry[] => {
     if (isHere(entry)) return isLate(entry) ? [] : [entry];
@@ -163,7 +164,8 @@ function Rows({ entries, canEdit, side, emptyText }: RowsProps) {
     const note = entry.isUnsaved ? entry.note : entry.isMine ? (result ? `Salva: ${result}` : 'Nota salva') : null;
     return [{ ...entry, score: null, note, news: entry.isMine ? undefined : result ? `Outro juiz: ${result}` : 'Nota de outro juiz' }];
   });
-  const shown = [...inPlace, ...entries.filter(entry => isHere(entry) && isLate(entry))];
+  const shown = [...inPlace, ...entries.filter(entry => isHere(entry) && isLate(entry))]
+    .map(entry => ({ ...entry, isSent: !entry.isWaiting && settled.waitingIds.has(entry.id) }));
   const hasNumbers = entries.some(({ number }) => number);
   if (shown.length === 0) return <p className="py-8 text-center">{emptyText}</p>;
   return (

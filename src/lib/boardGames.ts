@@ -542,7 +542,7 @@ export function getNextRound(tournament: Tournament, settings: ChessSettings, { 
 
 /*
  * O que vai para a fila. Toda mudança leva `jN__conferida`: além de guardar a hora do toque,
- * sem ela um pedido só de apagar seria ignorado por `saveChanges`.
+ * sem ela um pedido só de apagar seria ignorado por `getParts`.
  */
 
 export interface AthleteChanges {
