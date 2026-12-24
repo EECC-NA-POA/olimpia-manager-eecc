@@ -76,6 +76,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 - **Papel se decide por `perfis_tipo.codigo`, nunca pelo nome do perfil** (o nome é editável). Com o usuário logado: `hasRole(user, 'admin', 'organizador')`. Consulta direta ao banco: `fetchRoleCodes` + `codesInclude` (`src/lib/access/eventRoles.ts`), que **lança** em erro: "não consegui verificar" não é "sem permissão".
 - **`AuthProvider`**: eventos de autenticação disparam a cada volta para a aba, então nunca substituem o usuário carregado. Falha de rede mantém os papéis atuais; sem papéis ainda, a tela mostra "Tentar novamente" (`profileError`/`reloadProfile`).
 - **`signOut()` do `useAuth`** já limpa tudo e navega para o início; vale só para o aparelho atual. Não chamar `navigate` nem apagar `currentEventId` antes.
+- **Problema passageiro do servidor de login** (429, 500, 503) não tira ninguém da conta: `src/lib/sessionFetch.ts` faz a tela ver o mesmo que sem internet, e barra pedido sem a identidade de quem está na conta. Testes em `sessionFetch.test.ts`.
 - **Inatividade (30 min)** só derruba ADM/ORG/Master, com aviso 2 min antes. Os demais ficam logados.
 - **Rota pública nova**: incluir em `src/App.tsx` e em `PUBLIC_ROUTES` (`src/constants/routes.ts`).
 - **Tela nova com login**: uma linha em `MENU_PAGES` ou `PLAIN_PAGES` (`src/pages/lazyPages.ts`). `src/App.tsx` monta as rotas dessa lista, dentro de `<RequireAuth>`, que guarda o destino e volta a ele depois do login.
@@ -93,6 +94,7 @@ Login e busca de `filiais` (campos País/Estado/Sede no cadastro) falhavam inter
 ## Base visual (2026-12)
 
 - **Tamanho de toque**: `src/index.css` define `--tap-min` (44 px), `--tap-field` (48 px), `--tap-box` (24 px) e `--tap`. As peças de `src/components/ui/` usam como tamanho **mínimo** no celular e tablet; no computador com mouse valem `auto` e nada muda. `h-8` ou `size="sm"` numa tela continua com 44 px no celular. Botão sem usar `<Button>`: pôr `min-h-[var(--tap-min)]`, ou a classe `tap-area` (aumenta só a área que responde ao dedo).
+- **Letras** ficam no site (`src/assets/letras/`), nunca em servidor de fora: com sinal ruim ele segura a tela em branco.
 - **Letra**: campos têm 16 px no celular (menos que isso o iPhone dá zoom sozinho). Texto nunca abaixo de 12 px (`text-xs`).
 - **Celular antigo** (iPhone 6s e 7 pararam no iOS 15, Android 6 no Chrome 106, e há quem não atualize): expressão regular sem `(?<=` nem `(?<!`, que não deixam a página abrir (capturar em um grupo o que vem antes). Altura de janela em `%`, e dentro dela `var(--screen)`, nunca `dvh` sozinho: sem ele o botão de baixo sai da tela. Medida de caixa (`cqw`, `cqh`) com o valor comum antes. Comando novo do JavaScript: ver se o iOS 14 tem; os que faltam estão em `src/lib/oldPhones.ts`.
 - **Cores**: verde só pelo tema (`primary` ou `olimpics-green-primary`), nunca em código fixo. Laranja da marca é fundo com texto **escuro** (`text-foreground`); laranja como texto é `olimpics-orange-strong`. Todo texto precisa de contraste 4,5:1.
